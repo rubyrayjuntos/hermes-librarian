@@ -146,6 +146,8 @@ class HybridAgeMemoryProvider(MemoryProvider):
         # Timeout is not an empty recall: same "" return, different marker.
         self.prefetch_timeouts = 0
         self.last_prefetch_outcome = ""
+        # Sprint 5: wall time of the last lexical_search (None when it did not run).
+        self.last_lexical_ms: Optional[float] = None
         self.warmup_timing: Dict[str, float] = {}
         self._embed_warm_task: Optional[asyncio.Task] = None
         self._warmup_vec: Optional[list] = None
@@ -1367,8 +1369,63 @@ class HybridAgeMemoryProvider(MemoryProvider):
         )
         return emb, seeds
 
+    async def _afuse_retrieval(self, query: str, emb, kept_seeds: list) -> tuple[list, bool]:
+        """Sprint 5: RRF-fuse vector seeds with lexical hits and/or a recency list.
+
+        Returns (seeds, fused). fused=False means the seeds are untouched and the
+        block is byte-identical to both flags off (no hits, lexical unavailable
+        or failed with recency off). Lexical hits skip min_similarity but not
+        SECRET_RE; the packer's cap still bounds the block.
+        """
+        from .lexical import fuse_seeds
+
+        recency = bool(getattr(self.config, "recency_rrf", False))
+        lexical: list = []
+        if bool(getattr(self.config, "lexical_arm", False)):
+            search = getattr(self.store, "lexical_search", None)
+            rows = None
+            if callable(search):
+                t = time.perf_counter()
+                try:
+                    rows = await search(
+                        query, int(self.config.vector_k),
+                        agent_identity=self._agent_identity,
+                        vec_literal=vec_to_literal(emb) if emb else None,
+                        match=str(getattr(self.config, "lexical_match", "all")),
+                    )
+                except TimeoutError:
+                    raise
+                except Exception:
+                    logger.warning("lexical_search failed; vector seeds only", exc_info=True)
+                    rows = None
+                finally:
+                    self.last_lexical_ms = (time.perf_counter() - t) * 1000
+            else:
+                logger.warning("lexical_arm is on but the store has no lexical_search")
+            lexical = [r for r in (rows or []) if not SECRET_RE.search(r.get("content") or "")]
+        if not lexical and not recency:
+            return kept_seeds, False
+        return fuse_seeds(kept_seeds, lexical, recency=recency), True
+
+    @staticmethod
+    def _fit_block_to_cap(block: str, render, cap: int, *, max_rounds: int = 8) -> str:
+        """Re-render with a shrinking budget until count_tokens(block) <= cap."""
+        from .tokens import count_tokens
+
+        budget = cap
+        for _ in range(max_rounds):
+            over = count_tokens(block) - cap
+            if over <= 0:
+                return block
+            budget = max(0, budget - over - 16)
+            if budget <= 0:
+                return ""
+            block = render(budget)
+        return block if count_tokens(block) <= cap else ""
+
     async def _aprefetch(self, query: str) -> str:
         t0 = time.perf_counter()
+        self.last_lexical_ms = None
         deadline = asyncio.get_running_loop().time() + self.config.prefetch_timeout_s
         try:
             async with asyncio.timeout_at(deadline):
@@ -1388,6 +1445,10 @@ class HybridAgeMemoryProvider(MemoryProvider):
                     if SECRET_RE.search(s["content"] or ""):
                         continue
                     kept_seeds.append(s)
+                fused = False
+                if bool(getattr(self.config, "lexical_arm", False)) or bool(
+                        getattr(self.config, "recency_rrf", False)):
+                    kept_seeds, fused = await self._afuse_retrieval(query, emb, kept_seeds)
                 # The rendered block (format_span_injection) does not read graph
                 # paths, so walking here cost ~600 ms per prompt for nothing.
                 # The graph layer plan (Task 7) replaces this with a facts block.
@@ -1489,7 +1550,12 @@ class HybridAgeMemoryProvider(MemoryProvider):
                 "best_decay": best_decay,
                 "best_score": best_score,
             })
-        seed_payload.sort(key=lambda x: x["score"], reverse=True)
+            if fused:
+                seed_payload[-1]["rank_score"] = s.get("rank_score")
+        if fused:
+            seed_payload.sort(key=lambda x: x["rank_score"], reverse=True)
+        else:
+            seed_payload.sort(key=lambda x: x["score"], reverse=True)
         selected = self._budget_seeds(seed_payload)
         self._last_recall_count = len(selected)
         # Provenance-first packing: speaker + ±1 neighbor per hit, two bins.
@@ -1576,23 +1642,32 @@ class HybridAgeMemoryProvider(MemoryProvider):
                 logger.exception("hybrid prefetch failed")
                 return ""
         else:
-            if bool(getattr(self.config, "tiered_injection", False)):
-                # Spec 8: tiered injection, explicit opt-in via config.
-                block = format_span_injection(
-                    selected, token_budget=cap,
-                    full_span_cap=int(getattr(self.config, "full_span_cap", 4)),
-                    pointer_cap=int(getattr(self.config, "pointer_cap", 15)),
-                    pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
-                )
-            else:
+            def _render(budget: int) -> str:
+                if bool(getattr(self.config, "tiered_injection", False)):
+                    # Spec 8: tiered injection, explicit opt-in via config.
+                    return format_span_injection(
+                        selected, token_budget=budget,
+                        full_span_cap=int(getattr(self.config, "full_span_cap", 4)),
+                        pointer_cap=int(getattr(self.config, "pointer_cap", 15)),
+                        pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
+                    )
                 # Off (default): explicit "no cap" values reproduce the
                 # exact pre-Spec-8 behavior -- format_span_injection's own
                 # defaults are now tiered, so the gate must be enforced
                 # HERE, not left to the function's defaults.
-                block = format_span_injection(
-                    selected, token_budget=cap,
+                return format_span_injection(
+                    selected, token_budget=budget,
                     full_span_cap=10**9, pointer_cap=0, pointer_token_budget=0,
                 )
+
+            block = _render(cap)
+            if fused or bool(getattr(self.config, "lexical_arm", False)) or bool(
+                    getattr(self.config, "recency_rrf", False)):
+                # Sprint 5: the packer estimates len/4 tokens per tag; dense
+                # text can overrun the real count. With either Sprint 5 flag
+                # on, re-pack under a smaller budget until count_tokens fits
+                # the cap. Both flags off keep today's bytes (never runs).
+                block = self._fit_block_to_cap(block, _render, cap)
         if agg_line:
             from .quantities import attach_aggregate
 

@@ -108,6 +108,14 @@ class HybridAgeConfig:
     # sum_duration, latest. Every default route has 0 injected_but_wrong_gold_alternates and the
     # judged runs showed no question type dropping (decision 30). Remove a route here to turn it off.
     quantity_aggregate_routes: tuple[str, ...] = ("date_diff", "count", "sum_money", "sum_duration", "latest")
+    # Sprint 5 (spec 2026-12-03 §3.1, §3.2), off by default. lexical_arm adds an owner-scoped
+    # Postgres full-text list (V27 index) RRF-fused with the vector seeds; a hit needs no
+    # min_similarity and the block stays inside the same cap. lexical_match "all" needs every
+    # query lexeme (plainto_tsquery, the spec text); "any" needs one. recency_rrf adds one
+    # more RRF list over the retrieved candidates, newest first. No weighted sums.
+    lexical_arm: bool = False
+    lexical_match: str = "all"
+    recency_rrf: bool = False
     _raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -364,15 +372,24 @@ def load_config(config_path: Optional[str] = None) -> HybridAgeConfig:
                 "hnsw_ef_search", "extract_timeout_s",
                 "tiered_injection", "full_span_cap", "pointer_cap",
                 "pointer_token_budget", "memory_get_max_ids",
-                "memory_search_max_k", "memory_tool_calls_per_turn", "quantity_aggregate"):
+                "memory_search_max_k", "memory_tool_calls_per_turn", "quantity_aggregate",
+                "lexical_arm", "recency_rrf"):
         if raw.get(key) is not None:
             try:
                 setattr(cfg, key, type(getattr(cfg, key))(raw[key]))
             except (TypeError, ValueError):
                 pass
 
-    if isinstance(raw.get("quantity_aggregate"), str):
-        cfg.quantity_aggregate = raw["quantity_aggregate"].strip().lower() in ("1", "true", "yes", "on")
+    for flag in ("quantity_aggregate", "lexical_arm", "recency_rrf"):
+        if isinstance(raw.get(flag), str):
+            setattr(cfg, flag, raw[flag].strip().lower() in ("1", "true", "yes", "on"))
+
+    if raw.get("lexical_match") is not None:
+        from .lexical import LEXICAL_MATCHES
+
+        match = str(raw["lexical_match"]).strip().lower()
+        if match in LEXICAL_MATCHES:
+            cfg.lexical_match = match
 
     routes_raw = raw.get("quantity_aggregate_routes")
     if routes_raw is not None:
@@ -587,6 +604,31 @@ CONFIG_SCHEMA_FIELDS = [
         "required": False,
         "default": ["date_diff", "count", "sum_money", "sum_duration", "latest"],
         "type": "list",
+    },
+    {
+        "key": "lexical_arm",
+        "description": "Sprint 5: owner-scoped Postgres full-text list (V27 index) RRF-fused with the vector seeds; exact rare tokens are found under min_similarity, inside the same cap. Off by default.",
+        "secret": False,
+        "required": False,
+        "default": False,
+        "type": "boolean",
+    },
+    {
+        "key": "lexical_match",
+        "description": "When lexical_arm is on: 'all' needs every query lexeme (plainto_tsquery), 'any' needs one.",
+        "secret": False,
+        "required": False,
+        "default": "all",
+        "type": "string",
+        "enum": ["all", "any"],
+    },
+    {
+        "key": "recency_rrf",
+        "description": "Sprint 5: one more RRF list over the retrieved candidates, newest first (not a decay weight). Off by default.",
+        "secret": False,
+        "required": False,
+        "default": False,
+        "type": "boolean",
     },
     {
         "key": "full_span_cap",

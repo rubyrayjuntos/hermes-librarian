@@ -67,6 +67,8 @@ DEFAULTS = (
     ("src/hermes_memory/config.py", r'(?m)^    extract_mode: str = "rules_only"$', "extract_mode rules_only"),
     ("src/hermes_memory/config.py", r'(?m)^    tiered_injection: bool = True$', "tiered_injection true"),
     ("src/hermes_memory/config.py", r'(?m)^    quantity_aggregate: bool = False$', "quantity_aggregate false"),
+    ("src/hermes_memory/config.py", r'(?m)^    lexical_arm: bool = False$', "lexical_arm false"),
+    ("src/hermes_memory/config.py", r'(?m)^    recency_rrf: bool = False$', "recency_rrf false"),
     (
         "desktop-plugins/graph-explorer/plugin.js",
         r"(?m)^const GRAPH_EXPLORER_EXPERIMENTAL = false$",

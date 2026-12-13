@@ -1,0 +1,110 @@
+{
+  "what": "Sprint 5 judged run: lexical_arm on (lexical_match all) vs flag off, only the 35 questions whose injection lexical_arm changed",
+  "approved": "Ray, 2026-12-13 07:34 CT (spend under $2)",
+  "git_sha": "b0fcb5c",
+  "answer_model": [
+    "anthropic/claude-sonnet-5"
+  ],
+  "judge_model": [
+    "openai/gpt-4o-mini"
+  ],
+  "flag_off_source": "Sprint 3 V25 baseline answers (tiered_on) judged by the same cheap judge: artifacts/baseline-v25/lme_judged/tiered_on__judge-gpt-4o-mini.jsonl; flag-off injection is byte-identical to that reference on 500/500 (phases.off.reference_identical in 2026-12-13-sprint5-lexical-exit.json)",
+  "flag_off_judge_model": [
+    "openai/gpt-4o-mini"
+  ],
+  "questions": 35,
+  "injection_matches_free_exit_trace": 35,
+  "flag_off_correct": 29,
+  "flag_on_correct": 28,
+  "flips": {
+    "off_wrong_on_right": 1,
+    "off_right_on_wrong": 2
+  },
+  "by_type": {
+    "knowledge-update": {
+      "questions": 13,
+      "flag_off_correct": 12,
+      "flag_on_correct": 10
+    },
+    "multi-session": {
+      "questions": 5,
+      "flag_off_correct": 3,
+      "flag_on_correct": 4
+    },
+    "single-session-assistant": {
+      "questions": 3,
+      "flag_off_correct": 3,
+      "flag_on_correct": 3
+    },
+    "single-session-preference": {
+      "questions": 1,
+      "flag_off_correct": 0,
+      "flag_on_correct": 0
+    },
+    "single-session-user": {
+      "questions": 11,
+      "flag_off_correct": 10,
+      "flag_on_correct": 10
+    },
+    "temporal-reasoning": {
+      "questions": 2,
+      "flag_off_correct": 1,
+      "flag_on_correct": 1
+    }
+  },
+  "all_500_with_cheap_judge": {
+    "flag_off": 331,
+    "flag_on_projected": 330,
+    "note": "flag on projected = flag-off judgments on the 465 unchanged questions (same injected bytes) plus the 35 re-answered ones"
+  },
+  "spend_usd": {
+    "answer": 0.153598,
+    "judge": 0.001034,
+    "total": 0.154632,
+    "caps": {
+      "answer": 0.3,
+      "judge": 0.05
+    }
+  },
+  "question_ids": [
+    "c5e8278d",
+    "6f9b354f",
+    "7527f7e2",
+    "c8c3f81d",
+    "8ebdbe50",
+    "75499fd8",
+    "caf9ead2",
+    "3f1e9474",
+    "4100d0a0",
+    "3d86fd0a",
+    "19b5f2b3_abs",
+    "e831120c",
+    "1c0ddc50",
+    "51c32626",
+    "0100672e",
+    "73d42213",
+    "099778bb",
+    "a3838d2b",
+    "gpt4_c27434e8",
+    "6a1eabeb",
+    "89941a93",
+    "07741c44",
+    "0f05491a",
+    "01493427",
+    "e61a7584",
+    "b01defab",
+    "22d2cb42",
+    "7e974930",
+    "59524333",
+    "e66b632c",
+    "dad224aa",
+    "42ec0761",
+    "1568498a",
+    "41275add",
+    "eaca4986"
+  ],
+  "notes": [
+    "No model answers, dataset text, embeddings or owner ids in this file.",
+    "gpt-4o-mini judgments are not comparable with the gpt-4o headline baseline (331/500)."
+  ]
+}

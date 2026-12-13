@@ -73,6 +73,9 @@ class Arm:
     quantity_aggregate: bool = False
     # None keeps the config default (date_diff, count, sum_money, sum_duration, latest since Sprint 4c).
     quantity_aggregate_routes: tuple[str, ...] | None = None
+    # Sprint 5 (spec 2026-12-03 §3.1, §3.2): opt-in lexical list and recency list, RRF only.
+    lexical_arm: bool = False
+    recency_rrf: bool = False
 
     @property
     def namespace(self) -> str:
@@ -88,7 +91,8 @@ class Arm:
             "full_span_cap": full_span_cap,
             "pointer_cap": pointer_cap,
             "neighbors": "+-1 (unchanged)",
-            "lexical_arm": False,
+            "lexical_arm": self.lexical_arm,
+            "recency_rrf": self.recency_rrf,
             "quantity_aggregate": self.quantity_aggregate,
             "quantity_aggregate_routes": list(self.quantity_aggregate_routes or _default_routes()),
         }
@@ -144,6 +148,17 @@ SWEEP_ARMS: dict[str, Arm] = {
             "sum_duration, latest); used for the judged re-run of the latest route; needs the v2 rules backfill",
             quantity_aggregate=True,
             quantity_aggregate_routes=("date_diff", "count", "sum_money", "sum_duration", "latest"),
+        ),
+        Arm(
+            "lexical_arm",
+            "Sprint 5: lexical_arm on (owner-scoped Postgres full-text list RRF-fused with the vector seeds, "
+            "lexical_match all); needs migration V27 on the eval database",
+            lexical_arm=True,
+        ),
+        Arm(
+            "recency_rrf",
+            "Sprint 5: recency_rrf on (one more RRF list over the retrieved candidates, newest first)",
+            recency_rrf=True,
         ),
     )
 }
@@ -213,7 +228,8 @@ def config_record_from_cfg(cfg, tokens_module=None) -> dict:
         "full_span_cap": int(cfg.full_span_cap),
         "pointer_cap": int(cfg.pointer_cap),
         "neighbors": "+-1 (unchanged)",
-        "lexical_arm": False,
+        "lexical_arm": bool(getattr(cfg, "lexical_arm", False)),
+        "recency_rrf": bool(getattr(cfg, "recency_rrf", False)),
         "quantity_aggregate": bool(getattr(cfg, "quantity_aggregate", False)),
         "quantity_aggregate_routes": list(getattr(cfg, "quantity_aggregate_routes", _default_routes())),
     }
@@ -279,6 +295,8 @@ def apply_arm(cfg, arm: Arm):
     cfg.min_similarity = arm.min_similarity
     cfg.quantity_aggregate = arm.quantity_aggregate
     cfg.quantity_aggregate_routes = tuple(arm.quantity_aggregate_routes or _default_routes())
+    cfg.lexical_arm = arm.lexical_arm
+    cfg.recency_rrf = arm.recency_rrf
     cfg.max_tokens = max_tokens_for_cap(arm.injection_cap, tok)
     if cfg.max_tokens > tok.INJECTION_HARD_CAP:
         return install_injection_cap(tok, arm.injection_cap)

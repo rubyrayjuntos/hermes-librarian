@@ -969,3 +969,27 @@ The summary's `on` phase is the all-routes trace; `off_pre` and `off_post` come 
 Paid, run 2026-12-13 on Ray's approval: re-judge of the 7 date_diff questions whose bytes changed, ids in `sprint4c.rejudge_proposal.date_diff_qids`, with `--arm quantity_aggregate_4b` and a fresh `LME_ARTIFACT_DIR` as in the d851d5ba re-judge above; caps $0.05 answer and $0.02 judge, actual $0.0386305. Result: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json`](../artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json).
 
 The Sprint 3 sweeps script is tracked at `scripts/run_sweeps_v25.sh` (paid). It resolves the repo root with `git -C <script dir> rev-parse --show-toplevel`.
+
+
+## Sprint 5: lexical arm and recency list exit (free)
+
+Eval database only (`hermes_memory_eval_lme500_v25` on 5453). Source an env file that sets `HYBRID_AGE_DSN`, `LME_DATASET_PATH`, `LME_ARTIFACT_DIR`, `LME_INGEST_CHECKPOINT` and `LME_REFERENCE_TRACE` without printing secrets. The provider applies V26 and V27 on first init; the V27 GIN build took about 44 s on 241,342 conversations, so the first init can time out once. Delete that first trace and rerun.
+
+```bash
+cd docs/evals/longmemeval/500_run/scripts
+python3 lme_lexical_exit.py run --phase off            # both flags off; must be 500/500 vs the Sprint 3 reference
+python3 lme_lexical_exit.py run --phase lexical        # lexical_arm on, lexical_match all
+python3 lme_lexical_exit.py run --phase lexical_any    # lexical_arm on, lexical_match any
+python3 lme_lexical_exit.py run --phase recency        # recency_rrf on
+python3 lme_lexical_exit.py summarize --out ../artifacts/committed/2026-12-13-sprint5-lexical-exit.json \
+  --reference-trace "$LME_REFERENCE_TRACE" --git-sha "$(git rev-parse HEAD)"
+```
+
+No model calls. Afterwards restore the eval database to exact V25 (the Sprint 4b restore plus `docs/ops/restore_eval_dump_fixups.psql`) and check it read-only. Judged accuracy for an arm needs Ray's go; the sweep arms are `lexical_arm` and `recency_rrf` in `scripts/eval_sweep_arms.py`, and the cheapest run answers only the questions whose injection changed.
+
+Paid, run 2026-12-13 on Ray's approval: the 35 questions whose injection `lexical_arm` changed (`question_ids` in the judged JSON), with V27 applied by `scripts/migrate.py`, a fresh `LME_ARTIFACT_DIR`, and `OPENROUTER_API_KEY` loaded from the Hermes `.env` without printing it. Caps $0.30 answer and $0.05 judge, actual $0.154632. Then restore the dump again. Result: [`2026-12-13-sprint5-lexical-judged.json`](../artifacts/committed/2026-12-13-sprint5-lexical-judged.json).
+
+```bash
+python3 lme_generate_tiered.py --arm lexical_arm --qids-file <changed qids> --answer-cap-usd 0.30
+python3 lme_judge.py --arm lexical_arm --judge-model openai/gpt-4o-mini --judge-cap-usd 0.05
+```

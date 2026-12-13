@@ -478,6 +478,10 @@ def format_span_injection(
         # paste/noclaim-only ordering for that case.
         score = item.get("score")
         score_key = -float(score) if score is not None else 0.0
+        # Sprint 5: fused seeds (lexical_arm / recency_rrf) carry an RRF
+        # rank_score; their fused order wins. Absent when both flags are off.
+        if item.get("rank_score") is not None:
+            score_key = -float(item["rank_score"])
         paste = 1 if _is_paste(str(item.get("content") or "")) else 0
         noclaim = 0 if (item.get("live_claims") or 0) > 0 else 1
         return (score_key, paste, noclaim)
