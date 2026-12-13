@@ -1,0 +1,130 @@
+{
+  "what": "Packer real-token-budget fix: flag-off prefetch over 500 questions, before vs after",
+  "git_sha": "abd8c4f",
+  "database": "reused *_eval database (V25 plus the migrations this tree applies on init; restored to V25 afterwards)",
+  "before_trace": "the flag-off phase of the Sprint 5 free exit run, injected_sha256 identical to the Sprint 3 reference on 500/500",
+  "result": {
+    "questions_compared": 500,
+    "token_cap": 1080,
+    "over_cap_before": 5,
+    "over_cap_after": 0,
+    "max_injected_tokens_before": 1741,
+    "max_injected_tokens_after": 1069,
+    "under_cap_before": 495,
+    "under_cap_before_identical_after": 495,
+    "changed_blocks": 5,
+    "changed_blocks_were_over_cap": 5,
+    "changed_blocks_were_under_cap": 0,
+    "changed": [
+      {
+        "question_id": "e831120c",
+        "question_type": "multi-session",
+        "was_over_cap": true,
+        "tokens_before": 1083,
+        "tokens_after": 1019,
+        "turns_injected_before": 7,
+        "turns_injected_after": 6,
+        "session_recall_before": 1.0,
+        "session_recall_after": 1.0,
+        "turn_recall_before": 1.0,
+        "turn_recall_after": 1.0
+      },
+      {
+        "question_id": "7e974930",
+        "question_type": "knowledge-update",
+        "was_over_cap": true,
+        "tokens_before": 1125,
+        "tokens_after": 990,
+        "turns_injected_before": 8,
+        "turns_injected_after": 7,
+        "session_recall_before": 1.0,
+        "session_recall_after": 1.0,
+        "turn_recall_before": 1.0,
+        "turn_recall_after": 1.0
+      },
+      {
+        "question_id": "1568498a",
+        "question_type": "single-session-assistant",
+        "was_over_cap": true,
+        "tokens_before": 1741,
+        "tokens_after": 908,
+        "turns_injected_before": 9,
+        "turns_injected_after": 4,
+        "session_recall_before": 1.0,
+        "session_recall_after": 1.0,
+        "turn_recall_before": 0.0,
+        "turn_recall_after": 0.0
+      },
+      {
+        "question_id": "41275add",
+        "question_type": "single-session-assistant",
+        "was_over_cap": true,
+        "tokens_before": 1086,
+        "tokens_after": 969,
+        "turns_injected_before": 7,
+        "turns_injected_after": 6,
+        "session_recall_before": 1.0,
+        "session_recall_after": 1.0,
+        "turn_recall_before": 1.0,
+        "turn_recall_after": 1.0
+      },
+      {
+        "question_id": "eaca4986",
+        "question_type": "single-session-assistant",
+        "was_over_cap": true,
+        "tokens_before": 1252,
+        "tokens_after": 952,
+        "turns_injected_before": 6,
+        "turns_injected_after": 4,
+        "session_recall_before": 1.0,
+        "session_recall_after": 1.0,
+        "turn_recall_before": 1.0,
+        "turn_recall_after": 1.0
+      }
+    ],
+    "completeness_before": {
+      "questions": 500,
+      "questions_with_gold_sessions": 500,
+      "gold_sessions_all_injected": 353,
+      "gold_session_coverage": 0.706,
+      "mean_session_recall": 0.8315666666666667,
+      "mean_turn_recall": 0.6991997216423104
+    },
+    "completeness_after": {
+      "questions": 500,
+      "questions_with_gold_sessions": 500,
+      "gold_sessions_all_injected": 353,
+      "gold_session_coverage": 0.706,
+      "mean_session_recall": 0.8315666666666667,
+      "mean_turn_recall": 0.6991997216423104
+    },
+    "completeness_changed_only_before": {
+      "questions": 5,
+      "questions_with_gold_sessions": 5,
+      "gold_sessions_all_injected": 5,
+      "gold_session_coverage": 1.0,
+      "mean_session_recall": 1.0,
+      "mean_turn_recall": 0.8
+    },
+    "completeness_changed_only_after": {
+      "questions": 5,
+      "questions_with_gold_sessions": 5,
+      "gold_sessions_all_injected": 5,
+      "gold_session_coverage": 1.0,
+      "mean_session_recall": 1.0,
+      "mean_turn_recall": 0.8
+    },
+    "foreign_owner_turns_after": 0,
+    "empty_injections_before": 16,
+    "empty_injections_after": 16
+  },
+  "judged_accuracy": "not run (paid; not authorized for this change)",
+  "spend_usd": 0,
+  "notes": [
+    "Traces hold question ids, turn ids, hashes and numbers only; no dataset text."
+  ],
+  "before_vs_sprint3_reference": {
+    "compared": 500,
+    "identical": 500
+  }
+}

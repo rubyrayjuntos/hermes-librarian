@@ -1407,22 +1407,6 @@ class HybridAgeMemoryProvider(MemoryProvider):
             return kept_seeds, False
         return fuse_seeds(kept_seeds, lexical, recency=recency), True
 
-    @staticmethod
-    def _fit_block_to_cap(block: str, render, cap: int, *, max_rounds: int = 8) -> str:
-        """Re-render with a shrinking budget until count_tokens(block) <= cap."""
-        from .tokens import count_tokens
-
-        budget = cap
-        for _ in range(max_rounds):
-            over = count_tokens(block) - cap
-            if over <= 0:
-                return block
-            budget = max(0, budget - over - 16)
-            if budget <= 0:
-                return ""
-            block = render(budget)
-        return block if count_tokens(block) <= cap else ""
-
     async def _aprefetch(self, query: str) -> str:
         t0 = time.perf_counter()
         self.last_lexical_ms = None
@@ -1642,32 +1626,23 @@ class HybridAgeMemoryProvider(MemoryProvider):
                 logger.exception("hybrid prefetch failed")
                 return ""
         else:
-            def _render(budget: int) -> str:
-                if bool(getattr(self.config, "tiered_injection", False)):
-                    # Spec 8: tiered injection, explicit opt-in via config.
-                    return format_span_injection(
-                        selected, token_budget=budget,
-                        full_span_cap=int(getattr(self.config, "full_span_cap", 4)),
-                        pointer_cap=int(getattr(self.config, "pointer_cap", 15)),
-                        pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
-                    )
+            if bool(getattr(self.config, "tiered_injection", False)):
+                # Spec 8: tiered injection, explicit opt-in via config.
+                block = format_span_injection(
+                    selected, token_budget=cap,
+                    full_span_cap=int(getattr(self.config, "full_span_cap", 4)),
+                    pointer_cap=int(getattr(self.config, "pointer_cap", 15)),
+                    pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
+                )
+            else:
                 # Off (default): explicit "no cap" values reproduce the
                 # exact pre-Spec-8 behavior -- format_span_injection's own
                 # defaults are now tiered, so the gate must be enforced
                 # HERE, not left to the function's defaults.
-                return format_span_injection(
-                    selected, token_budget=budget,
+                block = format_span_injection(
+                    selected, token_budget=cap,
                     full_span_cap=10**9, pointer_cap=0, pointer_token_budget=0,
                 )
-
-            block = _render(cap)
-            if fused or bool(getattr(self.config, "lexical_arm", False)) or bool(
-                    getattr(self.config, "recency_rrf", False)):
-                # Sprint 5: the packer estimates len/4 tokens per tag; dense
-                # text can overrun the real count. With either Sprint 5 flag
-                # on, re-pack under a smaller budget until count_tokens fits
-                # the cap. Both flags off keep today's bytes (never runs).
-                block = self._fit_block_to_cap(block, _render, cap)
         if agg_line:
             from .quantities import attach_aggregate
 
