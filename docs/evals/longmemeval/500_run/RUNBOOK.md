@@ -739,6 +739,8 @@ docker exec hermes-eval-lme500-v102 pg_dump -U hermes -Fc hermes_memory_eval_lme
   > "$HOME/hermes-memory-backups/hermes_memory_eval_lme500_v102-after-ingest.dump"
 ```
 
+Restoring this dump into a fresh database (`DROP DATABASE`, `CREATE DATABASE`, `pg_restore`) leaves 4 errors on 2026-12-12. Run [`docs/ops/restore_eval_dump_fixups.psql`](../../../ops/restore_eval_dump_fixups.psql) afterwards with `-v old_oid=<ag_graph.graphid>` (1809184 for the v25 dump). It remaps the AGE graph id to the new schema oid, rebuilds the vid indexes, and builds the two HNSW indexes without parallel workers. Check: flag-off `lme_quantity_exit.py run --phase off_pre` is 500/500 byte-identical to the Sprint 3 reference.
+
 ### 4f. Old one-process path (~20 h, derived)
 
 Still supported. It runs without the cache, shards or settings above:
@@ -912,3 +914,26 @@ python3 scripts/lme_generate_tiered.py --arm quantity_aggregate --qids-file "$LM
 python3 scripts/lme_judge.py --arm quantity_aggregate --judge-cap-usd 0.10
 ```
 
+
+## Sprint 4b: rules v2 exit (free) and the judged arm (paid)
+
+Eval database only. Rules v2 rows replace the v1 rows: delete the eval database's `quantity_span` rows, then backfill. State claims are rewritten idempotently; check that `state_claims_current` is unchanged.
+
+```bash
+python3 scripts/quantity_backfill.py --dsn "$HYBRID_AGE_DSN" --out "$LME_ARTIFACT_DIR/backfill_stats_v2.json"
+cd docs/evals/longmemeval/500_run/scripts
+python3 lme_quantity_exit.py run --phase off_post                                      # flag off, vs the Sprint 3 reference
+python3 lme_quantity_exit.py run --phase on --routes date_diff,count,sum,latest        # score every route
+python3 lme_quantity_exit.py summarize --out ../artifacts/committed/2026-12-12-sprint4b-quantity-exit.json \
+  --judge-file ../artifacts/baseline-v25/lme_judged/tiered_on.jsonl --backfill-json "$LME_ARTIFACT_DIR/backfill_stats_v2.json" \
+  --reference-trace "$LME_REFERENCE_TRACE" --previous-json <the Sprint 4 all-routes counts> --git-sha "$(git rev-parse --short HEAD)"
+```
+
+Paid, needs Ray's go (run 2026-12-12 on all 15 changed count/sum questions, answer cap $0.08, judge cap $0.02, actual $0.067908). Ids: `judged_qids_4b_all15.txt` in the artifact dir, listed in `judged_accuracy_flag_on.fresh_judged_4b.per_question`. The 6 new-bytes questions alone would cost about $0.0313:
+
+```bash
+python3 lme_generate_tiered.py --arm quantity_aggregate_4b --qids-file "$LME_ARTIFACT_DIR/judged_qids_4b_all15.txt" --answer-cap-usd 0.08
+python3 lme_judge.py --arm quantity_aggregate_4b --judge-cap-usd 0.02
+```
+
+Free follow-up check after the inflection change: `off_pre` (before the backfill), backfill, `off_post` and `on` as above, then compare `injected_sha256` of the `quantity_aggregate_4b` routes against the judged traces. Restoring the eval DB (4e) and then running any `lme_quantity_exit.py` phase auto-applies V26 (empty `quantity_span`); use read-only `psql` checks (`migration_history`, `to_regclass('public.quantity_span')`) to confirm V1–V25 without migrating.
