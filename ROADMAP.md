@@ -120,7 +120,7 @@ Optional sprints are 8, 9, 10, and 11. Skipping one starts the next sprint the f
 | 2 | **v1.2.0** minor, target Mon 4 Jan 2027. **Merged** (#147, 2026-12-04). `v1.2.0` was not tagged; Sprint 2 ships together with Sprint 3 in **v1.2.1** | One lane. Depends on the manifest and the Sprint 0 page decision. | A page that shows which modules are on and the rows they wrote. | Must-be-green list. |
 | 3 | **v1.2.1** patch, target Mon 11 Jan 2027. Baseline and the `vector_k_48` / `hybrid` sweeps finished 2026-12-08 (#157). Sprint 3 ships together with Sprint 2 in **v1.2.1**; the tag follows this release prep | One lane. Depends on the harness. | No default change. A published sweep JSON for every arm that finished. | Must-be-green list. |
 | 4 | **v1.3.0** minor, target Mon 18 Jan 2027. Merged (#161, #162, #163, #164); shipped dark in **v1.3.0** (tagged on 43e4b0d); exit intentionally not claimed (item 5) | One lane. Depends on the manifest and the harness. | Opt-in counting and sums if the flag is in the tag. | Must-be-green list. |
-| 5 | **v1.4.0** minor, target Mon 25 Jan 2027. Built behind flags (PR open, not merged, not tagged; item 6) | One lane. Depends on the manifest and the harness. | Opt-in lexical retrieval. Default off. | Must-be-green list. |
+| 5 | **v1.4.0** minor, target Mon 25 Jan 2027. Sprint 5 merged in #167 (main 1b470e4), not tagged; flags off by default (item 6) | One lane. Depends on the manifest and the harness. | Opt-in lexical retrieval. Default off. | Must-be-green list. |
 | 6 | **v1.5.0** minor, target Mon 1 Feb 2027 | One lane. Depends on quantity rows. | Lookup stays on today's path when the router ships. | Must-be-green list. |
 | 7 | **v1.6.0** minor, target Mon 8 Feb 2027 | One lane. Depends on the harness and the sweeps. | An opt-in stop rule if the JSON exists. k=12 and the cap stay the default. | Must-be-green list. |
 | 8 optional | **v1.7.0** minor, target Mon 15 Feb 2027 | One lane. Depends on sweeps, quantities, routing, and adaptive k. | Nothing, unless the residue says to build it. | Skip the tag if the item is still Maybe. |
@@ -413,7 +413,7 @@ Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_mone
 
 ### 6. Lexical arm and recency as its own RRF list
 
-**Core. Sprint 5.** Status: Built behind flags on `feat/sprint5-lexical-arm` (PR open, not merged, not tagged). `lexical_arm`, `lexical_match` and `recency_rrf` default off.
+**Core. Sprint 5.** Status: Merged in #167 (main 1b470e4), not tagged. `lexical_arm`, `lexical_match` and `recency_rrf` default off.
 
 **Goal.** Postgres `tsvector` on the served vector path, `lexical_arm` default off, plus recency as its own RRF list. Not a revived weighted sum (`docs/CORRECTIONS.md` #8). `ts_rank_cd` is not Okapi BM25. Current-and-previous rendering for knowledge-update stays behind the same flag rule.
 
