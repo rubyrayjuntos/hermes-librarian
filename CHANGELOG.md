@@ -12,6 +12,7 @@ Sprint 6 (#172, ROADMAP item 7): question-type routing and the hybrid repair, be
 
 ### Release scope
 - **Upgrade:** no new migration since v1.4.0 (latest is V27).
+- **Also since v1.4.0:** the G5 live-eval harness and its owner-free report (#170, `scripts/eval_work_capture.py`), and the Hermes Librarian design system with the Graph Explorer on design tokens (#171). Neither changes retrieval defaults.
 - **Defaults:** `question_routing` and `hybrid_excerpts` default **off**, pinned by `release_check`, as are `quantity_aggregate`, `lexical_arm` and `recency_rrf`.
 
 ### Added
