@@ -929,9 +929,9 @@ python3 lme_quantity_exit.py summarize --out ../artifacts/committed/2026-12-12-s
   --reference-trace "$LME_REFERENCE_TRACE" --previous-json <the Sprint 4 all-routes counts> --git-sha "$(git rev-parse --short HEAD)"
 ```
 
-Paid, needs Ray's go: only the count/sum questions whose bytes are new under `quantity_aggregate_4b` (`judged_accuracy_flag_on.judged_question_ids`; 6 questions, estimate $0.0313):
+Paid, needs Ray's go (run 2026-12-12 on all 15 changed count/sum questions, answer cap $0.08, judge cap $0.02, actual $0.067908). Ids: `judged_qids_4b_all15.txt` in the artifact dir, listed in `judged_accuracy_flag_on.fresh_judged_4b.per_question`. The 6 new-bytes questions alone would cost about $0.0313:
 
 ```bash
-python3 lme_generate_tiered.py --arm quantity_aggregate_4b --qids-file "$LME_ARTIFACT_DIR/judged_qids_4b.txt" --answer-cap-usd 0.05
+python3 lme_generate_tiered.py --arm quantity_aggregate_4b --qids-file "$LME_ARTIFACT_DIR/judged_qids_4b_all15.txt" --answer-cap-usd 0.08
 python3 lme_judge.py --arm quantity_aggregate_4b --judge-cap-usd 0.02
 ```

@@ -251,6 +251,7 @@ These are the answers the build took. Each can be overridden in review.
 20. Sprint 4b, rules v2 (`QUANTITY_RULES_VERSION = "2"`, event rows only; state claims keep the v1 rules so claims do not churn): "used to", "each time", "every time", "can" and "could" in the number's clause make a habit or a plan, not an event. "in the last N weeks" and "over the past N days" are windows, not durations.
 21. Sprint 4b, router: "exceed" questions are lookup, and "number of days, hours, minutes or weeks" is a duration sum.
 22. Sprint 4b, routes: `quantity_aggregate_routes` also accepts `sum_money` and `sum_duration`. The default stays `["date_diff"]` until a judged run shows no question type dropping. Exit file: [`2026-12-12-sprint4b-quantity-exit.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4b-quantity-exit.json).
+23. Sprint 4b, judged result: with `quantity_aggregate_4b` (date_diff, count, sum_money, sum_duration) the 15 changed count/sum questions judge 13/15 flag off and 13/15 on, no loss in any type; combined 65 is 41/65 flag off and 43/65 on (15 fresh, 50 derived). Source: [`2026-12-12-sprint4b-quantity-exit.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4b-quantity-exit.json). The default routes stay `["date_diff"]` until Ray decides.
 
 Exit file: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-11-sprint4-quantity-exit.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-11-sprint4-quantity-exit.json).
 

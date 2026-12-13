@@ -184,7 +184,55 @@
       "answer": 0.05,
       "judge": 0.02
     },
+    "combined_65": {
+      "by_question_type": {
+        "knowledge-update": {
+          "flag_off_correct": 7,
+          "flag_on_correct": 7,
+          "n": 9
+        },
+        "multi-session": {
+          "flag_off_correct": 19,
+          "flag_on_correct": 19,
+          "n": 32
+        },
+        "single-session-assistant": {
+          "flag_off_correct": 1,
+          "flag_on_correct": 1,
+          "n": 1
+        },
+        "single-session-user": {
+          "flag_off_correct": 2,
+          "flag_on_correct": 2,
+          "n": 3
+        },
+        "temporal-reasoning": {
+          "flag_off_correct": 12,
+          "flag_on_correct": 14,
+          "n": 20
+        }
+      },
+      "composition": {
+        "derived_date_diff_from_sprint4_judged_run": 16,
+        "derived_flag_off_bytes_lookup_and_latest": 34,
+        "fresh_judged_now_count_sum": 15
+      },
+      "derivation_checks": {
+        "comparison_key": "injected_sha256",
+        "date_diff_bytes_equal_to_sprint4_judged_run": 16,
+        "lookup_and_latest_bytes_equal_to_flag_off": 34
+      },
+      "gain_source": "all gains come from the derived date_diff questions (Sprint 4); the freshly judged count/sum questions gained 0 and lost 0",
+      "label": "65 questions whose injection changed under quantity_aggregate_4b or the Sprint 4 all-routes run (judged_accuracy_flag_on.derivation.qids_file, changed_qids.txt)",
+      "no_drop_bar_passed": true,
+      "total": {
+        "flag_off_correct": 41,
+        "flag_on_correct": 43,
+        "n": 65
+      }
+    },
     "cost_basis": "estimate_usd_per_question from artifacts/committed/2026-12-11-sprint4-quantity-exit.json (judged_accuracy_flag_on.estimate_usd_per_question); Sprint 4 actual spend 0.324605 USD over 65 questions (judged_accuracy_flag_on.all_routes_run.spend)",
+    "estimate_note": "estimates above are pre-run; spend is in fresh_judged_4b.spend",
     "estimate_usd": 0.0313,
     "estimate_usd_all_changed_count_sum": 0.0783,
     "estimate_usd_changed_only": 0.1618,
@@ -192,6 +240,211 @@
     "estimate_usd_full_500": 2.61,
     "estimate_usd_per_question": 0.005219,
     "estimate_usd_per_question_sprint4_actual": 0.004994,
+    "fresh_judged_4b": {
+      "answer_failed": 0,
+      "answer_model": "anthropic/claude-sonnet-5",
+      "arm": "quantity_aggregate_4b",
+      "by_question_type": {
+        "knowledge-update": {
+          "flag_off_correct": 3,
+          "flag_on_correct": 3,
+          "n": 4
+        },
+        "multi-session": {
+          "flag_off_correct": 7,
+          "flag_on_correct": 7,
+          "n": 8
+        },
+        "single-session-user": {
+          "flag_off_correct": 2,
+          "flag_on_correct": 2,
+          "n": 2
+        },
+        "temporal-reasoning": {
+          "flag_off_correct": 1,
+          "flag_on_correct": 1,
+          "n": 1
+        }
+      },
+      "bytes_replayed_equal_to_exit_trace": 15,
+      "carried_9": {
+        "questions": 9,
+        "same_verdict_as_sprint4_judged_all_routes": 9,
+        "source": "judged_accuracy_flag_on.all_routes_run (2026-12-11 exit JSON) vs lme_judged/sweep_quantity_aggregate_4b.jsonl"
+      },
+      "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (Sprint 3 gpt-4o judge, local); summary artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json",
+      "flag_on_source": "lme_judged/sweep_quantity_aggregate_4b.jsonl (local, LME_ARTIFACT_DIR of the run); traces lme_traces/sweep_quantity_aggregate_4b.jsonl",
+      "gained": [],
+      "judge_model": "openai/gpt-4o-2024-08-06",
+      "lost": [],
+      "no_drop_bar_passed": true,
+      "per_question": [
+        {
+          "bytes_equal_sprint4_all_routes_judged": true,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "a49d7b56da3882e785843008920c266ae0b73e059ae22694514e191c0277f36c",
+          "question_id": "7527f7e2",
+          "question_type": "single-session-user",
+          "route": "sum_money"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": true,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "5d557eb260a60187882b6d5f178ae62adfdd959318efa4c37bcdeb59ef53edb8",
+          "question_id": "311778f1",
+          "question_type": "single-session-user",
+          "route": "sum_duration"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": false,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "8beeb0edb7501b901bd75dbaad0d1de1aad1feb2abbd212425e9a1552d9d57f4",
+          "question_id": "b5ef892d",
+          "question_type": "multi-session",
+          "route": "sum_duration"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": true,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "c2f2e6f8a5b5ebe9729d42b6453a26ee41742faa6d569690158bf62c6f36a357",
+          "question_id": "129d1232",
+          "question_type": "multi-session",
+          "route": "sum_money"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": true,
+          "flag_off_correct": false,
+          "flag_on_correct": false,
+          "injected_sha256": "705eb1d03a4c82188e91e25ea7ec6c0fba80cd724885498125f562d4b24a10fb",
+          "question_id": "d851d5ba",
+          "question_type": "multi-session",
+          "route": "sum_money"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": false,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "82666575b64f255fae5537b706b4deea7aa75e9d24d7043093c96062a13dfe0b",
+          "question_id": "85fa3a3f",
+          "question_type": "multi-session",
+          "route": "sum_money"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": true,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "efd27cd9f79ff260b1ff79203faf1e5cb51eb42f2eb7004cc48b709504ff8d46",
+          "question_id": "4bc144e2",
+          "question_type": "multi-session",
+          "route": "sum_money"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": true,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "0ce0cfe83e06e964800d1628e3e3d9b2ce4eeedfa791a708f626649a5919eac4",
+          "question_id": "720133ac",
+          "question_type": "multi-session",
+          "route": "sum_money"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": true,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "cb28ba98d5584fcdb5072bd468fa5010d65b12e5442fec62fb956da8b964e082",
+          "question_id": "1c549ce4",
+          "question_type": "multi-session",
+          "route": "sum_money"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": false,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "8cad85530dd5180df54d6fcc9ffe935d7913075b6c821dadf00b4270de1da565",
+          "question_id": "ef9cf60a",
+          "question_type": "multi-session",
+          "route": "sum_money"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": false,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "a909802b55f88ff4a3da4328af4d0bf6043c913a53ce7f06457ab417136df724",
+          "question_id": "b9cfe692",
+          "question_type": "temporal-reasoning",
+          "route": "sum_duration"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": true,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "f6406fe7af69764a79b5c81b012c82b26559556d52c376722f3d51525a268f5a",
+          "question_id": "71315a70",
+          "question_type": "knowledge-update",
+          "route": "sum_duration"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": false,
+          "flag_off_correct": false,
+          "flag_on_correct": false,
+          "injected_sha256": "d190cff75a6a225fa95d3745937b400ad6e0ab90bd8adcb96480f0826801d5b9",
+          "question_id": "618f13b2",
+          "question_type": "knowledge-update",
+          "route": "count"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": true,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "7b5ae84be43e325c0bd80a3dd61e1172456734066f732340070a18419b71d24d",
+          "question_id": "603deb26",
+          "question_type": "knowledge-update",
+          "route": "count"
+        },
+        {
+          "bytes_equal_sprint4_all_routes_judged": false,
+          "flag_off_correct": true,
+          "flag_on_correct": true,
+          "injected_sha256": "112613b0cfbcb06a72938efab604a25e3c302ba685d1c833a0ec106a2c8094c9",
+          "question_id": "5c40ec5b",
+          "question_type": "knowledge-update",
+          "route": "count"
+        }
+      ],
+      "questions": 15,
+      "routes_enabled": [
+        "date_diff",
+        "count",
+        "sum_money",
+        "sum_duration"
+      ],
+      "spend": {
+        "answer_calls": 15,
+        "answer_usd": 0.060948,
+        "caps_usd": {
+          "answer": 0.08,
+          "hard_ceiling_total": 0.1,
+          "judge": 0.02
+        },
+        "judge_calls": 15,
+        "judge_usd": 0.00696,
+        "source": "lme_ledgers/sweep_quantity_aggregate_4b.json and judge_sweep_quantity_aggregate_4b.json (local)",
+        "total_usd": 0.067908
+      },
+      "total": {
+        "flag_off_correct": 13,
+        "flag_on_correct": 13,
+        "n": 15
+      },
+      "unchanged_wrong": [
+        "d851d5ba",
+        "618f13b2"
+      ]
+    },
     "judge_model": "openai/gpt-4o-2024-08-06",
     "judged_question_ids": [
       {
@@ -229,7 +482,7 @@
     "qids_file": "judged_qids_4b.txt in LME_ARTIFACT_DIR (local; ids listed in judged_question_ids)",
     "questions_to_answer": 6,
     "questions_with_changed_injection": 31,
-    "status": "not run, awaiting Ray's go (Sprint 4b step 3)"
+    "status": "run 2026-12-12 on Ray's go: 15 count/sum questions answered and judged fresh under quantity_aggregate_4b"
   },
   "machine": "Ray's Quadro T1000 4 GB",
   "model_calls": 0,
@@ -388,6 +641,7 @@
     "default_routes_unchanged": [
       "date_diff"
     ],
+    "judged_status": "run; see judged_accuracy_flag_on.fresh_judged_4b",
     "not_proposed": {
       "latest": "no precision change: 2/9 exact, 2 injected-but-wrong (stale values on knowledge-update questions); its misses now inject nothing"
     },

@@ -386,7 +386,7 @@ The fixture module is the small reference module. It is a real deliverable in th
 
 **Follow-up to item 5. In progress.**
 
-**Sprint 4b status (2026-12-12): steps 1–2 done, step 3 awaiting Ray's go.** Branch `feat/sprint4b-quantity-routes`. Exact SQL match, before → after ([`2026-12-12-sprint4b-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4b-quantity-exit.json), `previous_run.aggregate_routes` → `aggregate_routes`):
+**Sprint 4b status (2026-12-12): steps 1–3 done; the no-drop bar passed on the judged run. The default routes await Ray's decision.** Branch `feat/sprint4b-quantity-routes`. Exact SQL match, before → after ([`2026-12-12-sprint4b-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4b-quantity-exit.json), `previous_run.aggregate_routes` → `aggregate_routes`):
 
 | Route | Exact match | Injected but wrong |
 |---|---|---|
@@ -396,6 +396,8 @@ The fixture module is the small reference module. It is a real deliverable in th
 | latest | 2/9 → 2/9 | 2 → 2 (not proposed) |
 
 Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_money, sum_duration). It answers and judges only the 6 questions with new bytes, estimate $0.0313 (`judged_accuracy_flag_on`). Every other question carries its existing judgment by `injected_sha256`. The default stays `[date_diff]` until that run shows no question type dropping.
+
+**Judged result** (`judged_accuracy_flag_on.fresh_judged_4b` and `combined_65` in the exit JSON, spend $0.067908): the 15 count/sum questions that changed judge 13/15 flag off and 13/15 on (0 gained, 0 lost; per type unchanged). Combined 65: 41/65 flag off, 43/65 flag on, where only the 15 are freshly judged and the 16 date_diff and 34 lookup/latest are derived by byte identity. No type drops, so the bar is met. count/sum add no measured gain; the 2 extra correct answers are date_diff.
 
 **Goal.** Make the dormant count, sum (money), duration and latest routes accurate enough to add back to `quantity_aggregate_routes`, and cover distinct-thing counts, implicit single events, and running totals of two different things.
 
