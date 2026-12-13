@@ -33,6 +33,7 @@ Sprint 4 (**partial**: typed quantity facts, date_diff-only aggregate injection;
 - Flag off: `off_pre` and `off_post` byte-identical to the Sprint 3 reference on 500/500.
 - Judged accuracy for the 7 date_diff questions whose bytes changed: **not run** (paid; `sprint4c.rejudge_proposal`).
 - **Precision bar, spec decision 30, adopted by Ray as written (2026-12-13):** a route may sit in the default `quantity_aggregate_routes` only when, on the reused V25 eval, (1) `injected_but_wrong_gold_alternates` is 0 for that route and (2) a judged run shows no question-type drop against flag off. Held-backs are safe; half (1) uses the gold-alternates scorer, not the strict first-number scorer. `quantity_aggregate` stays off until the broader Sprint 4 exit. Decision 26's default list stays; decision 30 is the gate for adding routes, including `latest`. At `b6514e0` every route meets half (1); half (2) is open for the 7 changed date_diff questions. Docs only.
+- **Comparison file, spec decision 31, adopted by Ray (2026-12-13):** the Sprint 3 V25 baseline (0.662, 331/500, [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)) stands in for the never-finished v1.0.1 500 JSON in ROADMAP item 5's "no category drops" exit clause. Docs only.
 - Tracked `docs/evals/longmemeval/500_run/scripts/run_sweeps_v25.sh`: the Sprint 3 sweeps script resolves the repo root with git instead of the unset `REPO_ROOT_FOR_SUMMARY`.
 
 ### Scope at HEAD

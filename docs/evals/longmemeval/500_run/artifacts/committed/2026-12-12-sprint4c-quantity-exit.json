@@ -1114,6 +1114,12 @@
       "exit scorer adds sql_match_gold_alternates beside the unchanged strict sql_exact_match (spec decision 29)"
     ],
     "code_sha": "b6514e0",
+    "comparison_file_decision": {
+      "decision": "the Sprint 3 V25 baseline (0.662, 331/500) is the stand-in for the never-finished v1.0.1 500 JSON in ROADMAP item 5's no-category-drops clause",
+      "flag_on_by_type_vs_baseline_4c_bytes": "not run (see rejudge of the 7 changed date_diff questions)",
+      "source": "docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json",
+      "status": "adopted by Ray, 2026-12-13 12:29 AM CST (spec decision 31)"
+    },
     "date": "2026-12-12",
     "default_routes_on": {
       "changed_vs_off_post": 31,
