@@ -149,6 +149,8 @@ def _tree(repo: Path, *, defect: str | None) -> None:
                 '    retrieval_mode: str = "vector"',
                 "    tiered_injection: bool = True",
                 "    quantity_aggregate: bool = False",
+                "    lexical_arm: bool = False",
+                "    recency_rrf: bool = False",
                 "",
             ]
         ),
