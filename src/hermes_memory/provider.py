@@ -146,6 +146,8 @@ class HybridAgeMemoryProvider(MemoryProvider):
         # Timeout is not an empty recall: same "" return, different marker.
         self.prefetch_timeouts = 0
         self.last_prefetch_outcome = ""
+        # Sprint 5: wall time of the last lexical_search (None when it did not run).
+        self.last_lexical_ms: Optional[float] = None
         self.warmup_timing: Dict[str, float] = {}
         self._embed_warm_task: Optional[asyncio.Task] = None
         self._warmup_vec: Optional[list] = None
@@ -1367,8 +1369,47 @@ class HybridAgeMemoryProvider(MemoryProvider):
         )
         return emb, seeds
 
+    async def _afuse_retrieval(self, query: str, emb, kept_seeds: list) -> tuple[list, bool]:
+        """Sprint 5: RRF-fuse vector seeds with lexical hits and/or a recency list.
+
+        Returns (seeds, fused). fused=False means the seeds are untouched and the
+        block is byte-identical to both flags off (no hits, lexical unavailable
+        or failed with recency off). Lexical hits skip min_similarity but not
+        SECRET_RE; the packer's cap still bounds the block.
+        """
+        from .lexical import fuse_seeds
+
+        recency = bool(getattr(self.config, "recency_rrf", False))
+        lexical: list = []
+        if bool(getattr(self.config, "lexical_arm", False)):
+            search = getattr(self.store, "lexical_search", None)
+            rows = None
+            if callable(search):
+                t = time.perf_counter()
+                try:
+                    rows = await search(
+                        query, int(self.config.vector_k),
+                        agent_identity=self._agent_identity,
+                        vec_literal=vec_to_literal(emb) if emb else None,
+                        match=str(getattr(self.config, "lexical_match", "all")),
+                    )
+                except TimeoutError:
+                    raise
+                except Exception:
+                    logger.warning("lexical_search failed; vector seeds only", exc_info=True)
+                    rows = None
+                finally:
+                    self.last_lexical_ms = (time.perf_counter() - t) * 1000
+            else:
+                logger.warning("lexical_arm is on but the store has no lexical_search")
+            lexical = [r for r in (rows or []) if not SECRET_RE.search(r.get("content") or "")]
+        if not lexical and not recency:
+            return kept_seeds, False
+        return fuse_seeds(kept_seeds, lexical, recency=recency), True
+
     async def _aprefetch(self, query: str) -> str:
         t0 = time.perf_counter()
+        self.last_lexical_ms = None
         deadline = asyncio.get_running_loop().time() + self.config.prefetch_timeout_s
         try:
             async with asyncio.timeout_at(deadline):
@@ -1388,6 +1429,10 @@ class HybridAgeMemoryProvider(MemoryProvider):
                     if SECRET_RE.search(s["content"] or ""):
                         continue
                     kept_seeds.append(s)
+                fused = False
+                if bool(getattr(self.config, "lexical_arm", False)) or bool(
+                        getattr(self.config, "recency_rrf", False)):
+                    kept_seeds, fused = await self._afuse_retrieval(query, emb, kept_seeds)
                 # The rendered block (format_span_injection) does not read graph
                 # paths, so walking here cost ~600 ms per prompt for nothing.
                 # The graph layer plan (Task 7) replaces this with a facts block.
@@ -1489,7 +1534,12 @@ class HybridAgeMemoryProvider(MemoryProvider):
                 "best_decay": best_decay,
                 "best_score": best_score,
             })
-        seed_payload.sort(key=lambda x: x["score"], reverse=True)
+            if fused:
+                seed_payload[-1]["rank_score"] = s.get("rank_score")
+        if fused:
+            seed_payload.sort(key=lambda x: x["rank_score"], reverse=True)
+        else:
+            seed_payload.sort(key=lambda x: x["score"], reverse=True)
         selected = self._budget_seeds(seed_payload)
         self._last_recall_count = len(selected)
         # Provenance-first packing: speaker + ±1 neighbor per hit, two bins.

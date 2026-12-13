@@ -51,6 +51,8 @@ def test_arm_list_is_exactly_the_roadmap_and_spec_fixed_arms():
         "quantity_aggregate",
         "quantity_aggregate_4b",
         "quantity_aggregate_4c",
+        "lexical_arm",
+        "recency_rrf",
     ]
     assert set(SWEEP_ARMS) == set(ARM_ORDER)
     # tiered on/off are the existing conditions, not new arms.
@@ -58,17 +60,17 @@ def test_arm_list_is_exactly_the_roadmap_and_spec_fixed_arms():
 
 
 def test_every_arm_changes_exactly_one_factor_except_the_combined_arm():
-    base = (12, 1080, "vector", True, 0.58, False)
+    base = (12, 1080, "vector", True, 0.58, False, False, False)
 
     def tup(a):
         return (a.vector_k, a.injection_cap, a.retrieval_mode, a.tiered_injection, a.min_similarity,
-                a.quantity_aggregate)
+                a.quantity_aggregate, a.lexical_arm, a.recency_rrf)
 
     for name in ARM_ORDER:
         arm = SWEEP_ARMS[name]
         diffs = sum(1 for x, y in zip(tup(arm), base) if x != y)
         assert diffs == 1, name
-    assert tup(SWEEP_ARMS["combined_k48"]) == (48, 1080, "vector", True, 0.58, False)
+    assert tup(SWEEP_ARMS["combined_k48"]) == (48, 1080, "vector", True, 0.58, False, False, False)
 
 
 def test_min_similarity_is_explicit_and_0_58_on_every_arm():
@@ -474,3 +476,20 @@ def test_quantity_aggregate_4c_arm_adds_latest_to_the_default_routes():
     assert tuple(cfg.quantity_aggregate_routes) == ("date_diff", "count", "sum_money", "sum_duration", "latest")
     assert (cfg.vector_k, cfg.retrieval_mode, cfg.tiered_injection, cfg.min_similarity) == (12, "vector", True, 0.58)
     assert config_record_from_cfg(cfg)["quantity_aggregate_routes"][-1] == "latest"
+
+
+def test_sprint5_arms_turn_on_only_their_own_flag():
+    # Spec 2026-12-03 §4: the widening harness gains a lexical arm and a recency arm.
+    lex = _cfg()
+    apply_arm(lex, SWEEP_ARMS["lexical_arm"])
+    assert (lex.lexical_arm, lex.recency_rrf, lex.quantity_aggregate) == (True, False, False)
+    assert (lex.vector_k, lex.retrieval_mode, lex.tiered_injection, lex.min_similarity) == (12, "vector", True, 0.58)
+    rec = _cfg()
+    apply_arm(rec, SWEEP_ARMS["recency_rrf"])
+    assert (rec.lexical_arm, rec.recency_rrf) == (False, True)
+    plain = _cfg()
+    apply_arm(plain, SWEEP_ARMS["vector_k_48"])
+    assert (plain.lexical_arm, plain.recency_rrf) == (False, False)
+    record = config_record_from_cfg(lex)
+    assert record["lexical_arm"] is True and record["recency_rrf"] is False
+    assert config_record_from_cfg(plain)["lexical_arm"] is False

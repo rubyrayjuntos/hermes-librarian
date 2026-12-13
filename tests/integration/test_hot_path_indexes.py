@@ -24,7 +24,8 @@ HOT_INDEXES = {
                                          "idx_in_session_id"},
     ("hermes_knowledge", "ABOUT"): {"idx_about_start", "idx_about_end", "idx_about_id"},
     ("public", "durable_job"): {"idx_durable_job_live_attempts"},
-    ("public", "conversations"): {"idx_conversations_owner_session_ts"},
+    ("public", "conversations"): {"idx_conversations_owner_session_ts",
+                                  "idx_conversations_content_tsv"},  # V27 (Sprint 5)
     # V26 (Sprint 4): quantity_span idempotency key and the aggregate lookups.
     ("public", "quantity_span"): {"uq_quantity_span_event", "idx_quantity_span_item",
                                   "idx_quantity_span_event_date"},

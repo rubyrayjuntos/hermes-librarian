@@ -7,11 +7,16 @@ from collections import defaultdict
 from collections.abc import Sequence
 
 
-def rrf(rankings: Sequence[Sequence[str]], *, k: int = 60) -> list[str]:
+def rrf_scores(rankings: Sequence[Sequence[str]], *, k: int = 60) -> dict[str, float]:
     scores: dict[str, float] = defaultdict(float)
     for ranking in rankings:
         for rank, item_id in enumerate(ranking, start=1):
             scores[item_id] += 1.0 / (k + rank)
+    return dict(scores)
+
+
+def rrf(rankings: Sequence[Sequence[str]], *, k: int = 60) -> list[str]:
+    scores = rrf_scores(rankings, k=k)
     return sorted(scores, key=lambda item_id: (-scores[item_id], item_id))
 
 
