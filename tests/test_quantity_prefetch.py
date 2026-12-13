@@ -83,7 +83,6 @@ async def test_flag_off_issues_no_aggregate_and_bytes_match_today():
 
 async def test_flag_on_count_question_injects_aggregate_inside_the_cap():
     store = _Store()
-    # count is off by default (quantity_aggregate_routes); enable it to test the line itself.
     block = await _provider(store, quantity_aggregate=True,
                             quantity_aggregate_routes=["date_diff", "count"])._aprefetch(
         "How many times did I ride Space Mountain?")
@@ -152,10 +151,39 @@ async def test_date_diff_embeds_the_two_event_phrases_and_reads_turn_dates():
     assert '<aggregate op="date_diff"' in block and 'value="6"' in block
 
 
-# --- only the enabled routes inject (default: date_diff only) ------------------------------------
+# --- only the enabled routes inject (default: date_diff, count, sum_money, sum_duration) ----------
 
-def test_quantity_aggregate_routes_defaults_to_date_diff_only():
-    assert list(HybridAgeConfig().quantity_aggregate_routes) == ["date_diff"]
+DEFAULT_ROUTES = ["date_diff", "count", "sum_money", "sum_duration"]
+
+
+def test_quantity_aggregate_routes_default_to_the_4b_routes_without_latest():
+    assert list(HybridAgeConfig().quantity_aggregate_routes) == DEFAULT_ROUTES
+    assert "latest" not in HybridAgeConfig().quantity_aggregate_routes
+
+
+def test_quantity_aggregate_stays_off_by_default_with_the_new_routes():
+    assert HybridAgeConfig().quantity_aggregate is False
+
+
+def test_quantity_aggregate_routes_schema_default_matches_the_config_default():
+    from hermes_memory.config import CONFIG_SCHEMA_FIELDS
+
+    field = next(f for f in CONFIG_SCHEMA_FIELDS if f["key"] == "quantity_aggregate_routes")
+    assert field["default"] == DEFAULT_ROUTES
+    flag = next(f for f in CONFIG_SCHEMA_FIELDS if f["key"] == "quantity_aggregate")
+    assert flag["default"] is False
+
+
+def test_quantity_aggregate_routes_default_when_config_yaml_does_not_set_them(tmp_path, monkeypatch):
+    home = tmp_path / "hermes"
+    home.mkdir()
+    (home / "config.yaml").write_text("hybrid_age:\n  dsn: postgres://x@h/db_eval\n")
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://x@h/db_eval")
+    monkeypatch.chdir(tmp_path)
+    cfg = load_config()
+    assert list(cfg.quantity_aggregate_routes) == DEFAULT_ROUTES
+    assert cfg.quantity_aggregate is False
 
 
 def test_quantity_aggregate_routes_reads_from_yaml_and_drops_unknown(tmp_path, monkeypatch):
@@ -185,16 +213,56 @@ def test_quantity_aggregate_routes_reads_a_comma_string(tmp_path, monkeypatch):
     "How many times did I ride Space Mountain?",
     "How much did I spend on coffee in total?",
     "How many hours did I spend playing games in total?",
-    "How many bikes do I currently have?",
 ])
-async def test_disabled_routes_issue_no_aggregate_and_match_flag_off(question):
+async def test_count_and_sum_routes_inject_by_default_when_the_flag_is_on(question):
+    store = _Store()
+    on = await _provider(store, quantity_aggregate=True)._aprefetch(question)
+    assert len(store.aggregate_calls) == 1
+    assert "<aggregate" in on
 
+
+async def test_latest_route_stays_off_by_default_and_matches_flag_off():
+    question = "How many bikes do I currently have?"
     store = _Store()
     on = await _provider(store, quantity_aggregate=True)._aprefetch(question)
     off = await _provider(_Store())._aprefetch(question)
     assert store.aggregate_calls == []
     assert on == off
     assert "<aggregate" not in on
+
+
+@pytest.mark.parametrize("question", [
+    "How many times did I ride Space Mountain?",
+    "How much did I spend on coffee in total?",
+    "How many hours did I spend playing games in total?",
+    "How many bikes do I currently have?",
+])
+async def test_routes_limited_to_date_diff_issue_no_aggregate_and_match_flag_off(question):
+    store = _Store()
+    on = await _provider(store, quantity_aggregate=True,
+                         quantity_aggregate_routes=["date_diff"])._aprefetch(question)
+    off = await _provider(_Store())._aprefetch(question)
+    assert store.aggregate_calls == []
+    assert on == off
+    assert "<aggregate" not in on
+
+
+@pytest.mark.parametrize("question", [
+    "How many times did I ride Space Mountain?",
+    "How much did I spend on coffee in total?",
+    "How many hours did I spend playing games in total?",
+    "How many bikes do I currently have?",
+    "How many days passed between my dentist visit and my eye exam?",
+    "What did I name my cat?",
+])
+async def test_flag_off_matches_a_provider_without_the_route_setting(question):
+    # Flag off never reads quantity_aggregate_routes: the new default routes change nothing.
+    a = await _provider(_Store(), quantity_aggregate=False)._aprefetch(question)
+    b = await _provider(_Store(), quantity_aggregate=False,
+                        quantity_aggregate_routes=["date_diff"])._aprefetch(question)
+    c = await _provider(_Store())._aprefetch(question)
+    assert a == b == c
+    assert "<aggregate" not in a
 
 
 async def test_date_diff_still_injects_by_default_when_the_flag_is_on():

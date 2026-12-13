@@ -174,7 +174,24 @@
     }
   },
   "database": "hermes_memory_eval_lme500_v25 (reused LongMemEval *_eval database, V26 applied)",
-  "defaults_changed": false,
+  "defaults_changed": {
+    "decided_by": "Ray, 2026-12-12",
+    "full_sprint4_exit_claimed": false,
+    "latest_in_default": false,
+    "quantity_aggregate": false,
+    "quantity_aggregate_routes": {
+      "after": [
+        "date_diff",
+        "count",
+        "sum_money",
+        "sum_duration"
+      ],
+      "before": [
+        "date_diff"
+      ]
+    },
+    "spec_decision": 26
+  },
   "flag": "quantity_aggregate (default false)",
   "git_sha": "6eb1385",
   "inflection_followup": {
@@ -1537,6 +1554,6 @@
     "latest",
     "sum"
   ],
-  "scope": "Free and deterministic. Rules v2 backfill on the eval database, flag-off check (off_post vs the Sprint 3 reference), and the flag-on aggregate with every route enabled (date_diff, count, sum, latest) so each route is scored. off_pre was not rerun: flag off never reads quantity_span, and the state claims the backfill writes were unchanged (1523 claims rows, 124 current amount_is/count_is before and after; backfill section). previous_run is the Sprint 4 all-routes run (f4c74d1) from artifacts/committed/2026-12-11-sprint4-quantity-exit.json. Follow-up 2026-12-12: the aggregate matches a one-word item's inflected forms (raise/raised/raising); the eval DB was rebuilt from the v25 dump state (V26 migrated empty), off_pre, backfill (rules v2 unchanged), off_post and on rerun.",
+  "scope": "Free and deterministic. Rules v2 backfill on the eval database, flag-off check (off_post vs the Sprint 3 reference), and the flag-on aggregate with every route enabled (date_diff, count, sum, latest) so each route is scored. off_pre was not rerun: flag off never reads quantity_span, and the state claims the backfill writes were unchanged (1523 claims rows, 124 current amount_is/count_is before and after; backfill section). previous_run is the Sprint 4 all-routes run (f4c74d1) from artifacts/committed/2026-12-11-sprint4-quantity-exit.json. Follow-up 2026-12-12: the aggregate matches a one-word item's inflected forms (raise/raised/raising); the eval DB was rebuilt from the v25 dump state (V26 migrated empty), off_pre, backfill (rules v2 unchanged), off_post and on rerun. Default change 2026-12-12 (Ray's decision, spec decision 26): quantity_aggregate_routes default [date_diff] -> [date_diff, count, sum_money, sum_duration]; quantity_aggregate stays default false; latest excluded. The full Sprint 4 exit is not claimed: latest is still 2/9 exact with 2 injected-but-wrong (aggregate_routes.latest). See defaults_changed.",
   "scoring_note": "sql_exact_match compares the SQL aggregate value in the injected <aggregate/> line with the first number in the gold answer (exact numeric match). It is deterministic and free. It is NOT the judged answer accuracy: no answer model or judge ran for the flag-on condition."
 }
