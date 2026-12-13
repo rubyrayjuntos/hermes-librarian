@@ -966,6 +966,6 @@ python3 lme_quantity_exit.py summarize --out ../artifacts/committed/2026-12-12-s
 
 The summary's `on` phase is the all-routes trace; `off_pre` and `off_post` come from the default-routes directory. Afterwards restore the dump again and check read-only: `migration_history` 23 rows (V1–V25, no V4, V5 or V26), `to_regclass('public.quantity_span')` NULL, 241,342 conversations, 1,395 claims.
 
-Paid, needs Ray's go (not run): re-judge the date_diff questions whose bytes changed, ids in `sprint4c.rejudge_proposal.date_diff_qids`, about $0.005219 each, with `--arm quantity_aggregate_4b` and a fresh `LME_ARTIFACT_DIR` as in the d851d5ba re-judge above.
+Paid, run 2026-12-13 on Ray's approval: re-judge of the 7 date_diff questions whose bytes changed, ids in `sprint4c.rejudge_proposal.date_diff_qids`, with `--arm quantity_aggregate_4b` and a fresh `LME_ARTIFACT_DIR` as in the d851d5ba re-judge above; caps $0.05 answer and $0.02 judge, actual $0.0386305. Result: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json`](../artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json).
 
 The Sprint 3 sweeps script is tracked at `scripts/run_sweeps_v25.sh` (paid). It resolves the repo root with `git -C <script dir> rev-parse --show-toplevel`.
