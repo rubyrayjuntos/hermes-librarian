@@ -1,0 +1,65 @@
+{
+  "run": "G5 re-check (post Spec-7 split + verdict-matcher fix, pre-existing corpus reused)",
+  "db": "hermes_memory_eval_spec7",
+  "wiped_prior_rows": {
+    "work_item": 3264,
+    "work_event": 4932,
+    "work_artifact": 0,
+    "durable_job_extract_work": 3264
+  },
+  "jobs_finished_in_drain": 3264,
+  "note_on_embeddings": "work_item.embedding is a fixed dummy vector in this run -- this pass measures extraction/segmentation/status quality only, not work-item retrieval quality.",
+  "n_sessions_enqueued": 615,
+  "n_segments_enqueued": 3264,
+  "n_work_items_produced": 3264,
+  "n_sessions_with_items": 615,
+  "max_items_in_one_session": 326,
+  "over_split_threshold": 20,
+  "over_split_session_item_counts": [
+    326,
+    211,
+    164,
+    149,
+    130,
+    128,
+    110,
+    109,
+    92,
+    78,
+    72,
+    64,
+    62,
+    58,
+    52,
+    51,
+    50,
+    43,
+    39,
+    38,
+    37,
+    34,
+    33,
+    32,
+    32,
+    32,
+    31,
+    29,
+    24,
+    24
+  ],
+  "over_split_item_share": 0.7151,
+  "status_distribution": {
+    "unknown": 3258,
+    "done": 4,
+    "failed": 2
+  },
+  "metric_b_status": {
+    "confirmed": 6,
+    "confirmed_rate": 0.0018,
+    "unknown": 3258,
+    "unknown_rate": 0.9982
+  },
+  "durable_job_extract_work_final_status": {
+    "done": 3264
+  }
+}
