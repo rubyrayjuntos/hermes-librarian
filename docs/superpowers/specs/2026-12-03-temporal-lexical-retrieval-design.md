@@ -1,6 +1,6 @@
 # Temporal signal, lexical retrieval, and supersession — design
 
-**Status:** draft v0.1, 2026-12-03. Design only. Not approved.
+**Status:** draft v0.2, 2026-12-13. §3.1, §3.2 and §4 are built behind flags (Sprint 5, ROADMAP item 6); §3.3 is not built. Not approved as a default.
 
 **Builds on:** graph-layer spec v0.5.1 §4.2 (event-time timelines, functional verbs, `valid_from` / `valid_to`) and §6 (RRF k=60, MMR λ=0.7, no lexical arm, no recency term). `docs/CORRECTIONS.md` #7 (this store is not bi-temporal) and #8 (the old three-term `recency_score` mixer is deleted; `test_score_contract.py` fails CI on a new three-term weighted sum outside `walk.py` / `store.py`).
 
@@ -102,6 +102,8 @@ The timeline read is a point lookup on `idx_claims_timeline` (`owner, subject_id
 
 Flags: `lexical_arm: false`, `recency_rrf: false`. `retrieval_mode` unchanged. Rollback is setting the flags false. The column can stay.
 
+**Built (v0.2, 2026-12-13).** V27 (`sql/migrations/V27__content_tsv.sql`) is an expression GIN index on `to_tsvector('english', coalesce(content, ''))` instead of a stored generated column, so no install rewrites `conversations` or rebuilds its HNSW index; queries use the same expression (`hermes_memory.lexical.TSV_EXPR`). The build took 44,022 ms on the eval database's 241,342 conversations (`extra.v27_build_ms_on_eval_db`, [`2026-12-13-sprint5-lexical-exit.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint5-lexical-exit.json)). `lexical_match` (default `all`, the `plainto_tsquery` text above) adds `any`, where one query lexeme is enough. With either flag on, the rendered block is re-checked with `count_tokens` and re-packed under the cap. In hybrid mode the fused seeds are what `retrieve_hybrid` receives; a separate fourth list inside `retrieve_hybrid` is not built.
+
 The widening harness gains two arms: lexical on, and recency-RRF on, one factor each, from the recorded baseline. Knowledge-update accuracy is reported only for questions the benchmark labels that way. If the exported slice contains zero such questions, the cell is "not in this export", not a score.
 
 ## 5. Test plan
@@ -134,3 +136,4 @@ No test stores the query string in `retrieval_shadow`. The existing 16-byte `que
 | Version | Created | Modified | Author | Notes |
 |---|---|---|---|---|
 | 0.1 | 2026-12-03 | 2026-12-03 | Cursor cloud agent | `tsvector` arm, recency as an RRF list, current-and-previous render for knowledge-update. Flags default off. Not BM25, not bi-temporal. |
+| 0.2 | 2026-12-03 | 2026-12-13 | Grok Bot for Ray Swan | Sprint 5 build: V27 expression GIN index (not a generated column), `lexical_arm` / `lexical_match` / `recency_rrf` default off, RRF fusion in the vector path, flag-on cap re-pack, sweep arms. §3.3 render and the hybrid fourth list not built. Free exit run in `2026-12-13-sprint5-lexical-exit.json`. |
