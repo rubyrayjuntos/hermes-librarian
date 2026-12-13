@@ -937,3 +937,11 @@ python3 lme_judge.py --arm quantity_aggregate_4b --judge-cap-usd 0.02
 ```
 
 Free follow-up check after the inflection change: `off_pre` (before the backfill), backfill, `off_post` and `on` as above, then compare `injected_sha256` of the `quantity_aggregate_4b` routes against the judged traces. Restoring the eval DB (4e) and then running any `lme_quantity_exit.py` phase auto-applies V26 (empty `quantity_span`); use read-only `psql` checks (`migration_history`, `to_regclass('public.quantity_span')`) to confirm V1–V25 without migrating.
+
+Re-judge of single changed questions (run 2026-12-12 on d851d5ba, Ray's yes, caps answer $0.02 and judge $0.01, actual $0.006708): migrate and backfill as above, check that the qid's `injected_sha256` in the proposed-arm `on` trace equals the post-fix exit trace, then point `LME_ARTIFACT_DIR` at a fresh directory so earlier judged files are kept, write the qid to a one-line file, and run:
+
+```bash
+python3 lme_generate_tiered.py --arm quantity_aggregate_4b --qids-file <one-qid file> --answer-cap-usd 0.02
+python3 lme_judge.py --arm quantity_aggregate_4b --judge-cap-usd 0.01
+```
+
