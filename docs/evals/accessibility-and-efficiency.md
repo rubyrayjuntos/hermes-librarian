@@ -51,7 +51,7 @@ Three machines. A report names which one ran. A machine that did not run stays *
 
 | Machine | Role |
 |---|---|
-| Ray's Quadro T1000, 4 GB GPU | The GPU target already named in the Phase 2 notes. GPU timings on it are not measured yet. |
+| Ray's Quadro T1000, 4 GB GPU | The GPU target already named in the Phase 2 notes. Retrieval latency on it is recorded: baseline prefetch p50 0.0706 s, p95 0.1005 s, [`2026-12-08-sprint3-baseline-gpt4o.json`](longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json); flag-off prefetch p50 0.0485 s, p95 0.0805 s default env, [`2026-12-13-sprint1-cpu-only-retrieval.json`](longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-cpu-only-retrieval.json). Peak VRAM for retrieval is recorded: runner process peak 1100, 1100 and 1136 MiB over 3 fresh runs, [`2026-12-13-sprint1-retrieval-vram-rerun.json`](longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-retrieval-vram-rerun.json). |
 | A CPU-only machine | No GPU. The exact model is not named in this plan. |
 | A machine with 8–16 GB of RAM | The modest-RAM target. The exact model is not named in this plan. Descoped from the Sprint 1 exit by Ray (decision 35, Dec 13, 2026); stays not run. |
 
