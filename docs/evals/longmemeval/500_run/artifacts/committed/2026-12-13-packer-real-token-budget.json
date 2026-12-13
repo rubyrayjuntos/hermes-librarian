@@ -1,7 +1,7 @@
 {
   "what": "Packer real-token-budget fix: flag-off prefetch over 500 questions, before vs after",
-  "git_sha": "abd8c4f",
-  "database": "reused *_eval database (V25 plus the migrations this tree applies on init; restored to V25 afterwards)",
+  "git_sha": "a1b38a1 (fix/packer-real-token-budget, rebased onto main 1b470e4 with Sprint 5)",
+  "database": "reused *_eval database; V26 and V27 applied by the run (Sprint 5 migrations are on main); restored to exact V25 afterwards",
   "before_trace": "the flag-off phase of the Sprint 5 free exit run, injected_sha256 identical to the Sprint 3 reference on 500/500",
   "result": {
     "questions_compared": 500,
@@ -126,5 +126,59 @@
   "before_vs_sprint3_reference": {
     "compared": 500,
     "identical": 500
+  },
+  "rerun_after_rebase": {
+    "note": "Re-run on the rebased branch. The first 5 flag-off questions came back empty because the provider init timed out while V27 built (same warm-up as the Sprint 5 runs); those 5 rows were dropped and rerun.",
+    "flag_off": {
+      "questions": 500,
+      "over_cap_before": 5,
+      "over_cap_after": 0,
+      "max_tokens_before": 1741,
+      "max_tokens_after": 1069,
+      "under_cap_before": 495,
+      "under_cap_before_identical_after": 495,
+      "changed_blocks": 5,
+      "changed_were_over_cap": 5,
+      "gold_sessions_all_injected_before": 353,
+      "gold_sessions_all_injected_after": 353,
+      "mean_turn_recall_before": 0.6992,
+      "mean_turn_recall_after": 0.6992,
+      "foreign_owner_turns_after": 0,
+      "empty_before": 16,
+      "empty_after": 16,
+      "changed_ids": [
+        "e831120c",
+        "7e974930",
+        "1568498a",
+        "41275add",
+        "eaca4986"
+      ]
+    },
+    "lexical_arm_on": {
+      "questions": 500,
+      "over_cap_before": 0,
+      "over_cap_after": 0,
+      "max_tokens_before": 1064,
+      "max_tokens_after": 1064,
+      "under_cap_before": 500,
+      "under_cap_before_identical_after": 499,
+      "changed_blocks": 1,
+      "changed_were_over_cap": 0,
+      "gold_sessions_all_injected_before": 352,
+      "gold_sessions_all_injected_after": 352,
+      "mean_turn_recall_before": 0.7023,
+      "mean_turn_recall_after": 0.7023,
+      "foreign_owner_turns_after": 0,
+      "empty_before": 16,
+      "empty_after": 16,
+      "changed_ids": [
+        "1568498a"
+      ],
+      "before_trace": "Sprint 5 free exit run, phase lexical (ef66522)"
+    },
+    "lexical_arm_changed_vs_flag_off": {
+      "before_fix": 35,
+      "after_fix": 30
+    }
   }
 }
