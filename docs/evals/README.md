@@ -126,3 +126,17 @@ Rubrics and earlier harness notes live beside the JSON:
 The T8.4c rubric was frozen before the run. It still describes the pre-decision default
 (`tiered_injection: false`). The flip is recorded in the v1.0.0 changelog and in
 `src/hermes_memory/config.py`, not by editing that frozen rubric.
+
+## G5 live eval: work-memory extraction (Spec 5 + Spec 7)
+
+[`g5_live_eval_report.json`](g5_live_eval_report.json) is the output of
+[`scripts/eval_work_capture.py`](../../scripts/eval_work_capture.py) from one earlier run against a
+replayed real session corpus in a disposable `*_eval` database. The figures below are
+copied from that JSON, not re-measured for this page: 3264 work items from 615 sessions;
+status confirmed for 6 items (confirmed_rate 0.0018) and unknown for 3258 (unknown_rate 0.9982);
+sessions over the 20-item threshold hold 71.51% of items (over_split_item_share 0.7151).
+Embeddings in that run were a fixed dummy vector, so it says nothing about retrieval quality.
+
+The report carries aggregates only: no owner or session ids, text, embeddings or model answers.
+The script has not been re-run against current main in this change; its summarising code and the
+report file are covered by `tests/test_eval_work_capture.py`.
