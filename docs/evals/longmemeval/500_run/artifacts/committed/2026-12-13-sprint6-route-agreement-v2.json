@@ -1,0 +1,862 @@
+{
+  "what": "Sprint 6 route agreement recomputed on route label file v2 (rubric sprint6-route-rubric-v2, v1 plus Ray's 9 rulings of 2026-12-13)",
+  "label_file": "docs/evals/longmemeval/500_run/route_labels_500_v2.json",
+  "rubric_version": "sprint6-route-rubric-v2",
+  "router": "hermes_memory.quantities.classify_aggregate",
+  "router_source_sha256": "001bf7665d47b2d0a14c9f264a9270dad78ba5b2aebe2ed3dc135d8d4f229c58",
+  "questions": 500,
+  "agree": 362,
+  "agreement": 0.724,
+  "v1_for_comparison": {
+    "label_file": "docs/evals/longmemeval/500_run/route_labels_500.json",
+    "agree": 353,
+    "agreement": 0.706,
+    "per_route": {
+      "count": {
+        "labeled": 79,
+        "routed": 7,
+        "agree": 6,
+        "precision": 0.8571,
+        "recall": 0.0759
+      },
+      "sum": {
+        "labeled": 32,
+        "routed": 32,
+        "agree": 26,
+        "precision": 0.8125,
+        "recall": 0.8125
+      },
+      "date_diff": {
+        "labeled": 60,
+        "routed": 16,
+        "agree": 16,
+        "precision": 1.0,
+        "recall": 0.2667
+      },
+      "latest": {
+        "labeled": 21,
+        "routed": 9,
+        "agree": 3,
+        "precision": 0.3333,
+        "recall": 0.1429
+      },
+      "lookup": {
+        "labeled": 308,
+        "routed": 436,
+        "agree": 302,
+        "precision": 0.6927,
+        "recall": 0.9805
+      }
+    }
+  },
+  "per_route_table": [
+    {
+      "route": "count",
+      "labeled": 74,
+      "routed": 7,
+      "agree": 7,
+      "precision": 1.0,
+      "recall": 0.0946
+    },
+    {
+      "route": "sum",
+      "labeled": 32,
+      "routed": 32,
+      "agree": 26,
+      "precision": 0.8125,
+      "recall": 0.8125
+    },
+    {
+      "route": "date_diff",
+      "labeled": 60,
+      "routed": 16,
+      "agree": 16,
+      "precision": 1.0,
+      "recall": 0.2667
+    },
+    {
+      "route": "latest",
+      "labeled": 19,
+      "routed": 9,
+      "agree": 3,
+      "precision": 0.3333,
+      "recall": 0.1579
+    },
+    {
+      "route": "lookup",
+      "labeled": 315,
+      "routed": 436,
+      "agree": 310,
+      "precision": 0.711,
+      "recall": 0.9841
+    }
+  ],
+  "per_route": {
+    "count": {
+      "labeled": 74,
+      "routed": 7,
+      "agree": 7,
+      "precision": 1.0,
+      "recall": 0.0946
+    },
+    "sum": {
+      "labeled": 32,
+      "routed": 32,
+      "agree": 26,
+      "precision": 0.8125,
+      "recall": 0.8125
+    },
+    "date_diff": {
+      "labeled": 60,
+      "routed": 16,
+      "agree": 16,
+      "precision": 1.0,
+      "recall": 0.2667
+    },
+    "latest": {
+      "labeled": 19,
+      "routed": 9,
+      "agree": 3,
+      "precision": 0.3333,
+      "recall": 0.1579
+    },
+    "lookup": {
+      "labeled": 315,
+      "routed": 436,
+      "agree": 310,
+      "precision": 0.711,
+      "recall": 0.9841
+    }
+  },
+  "confusion": {
+    "count": {
+      "count": 7,
+      "sum": 0,
+      "date_diff": 0,
+      "latest": 6,
+      "lookup": 61
+    },
+    "sum": {
+      "count": 0,
+      "sum": 26,
+      "date_diff": 0,
+      "latest": 0,
+      "lookup": 6
+    },
+    "date_diff": {
+      "count": 0,
+      "sum": 1,
+      "date_diff": 16,
+      "latest": 0,
+      "lookup": 43
+    },
+    "latest": {
+      "count": 0,
+      "sum": 0,
+      "date_diff": 0,
+      "latest": 3,
+      "lookup": 16
+    },
+    "lookup": {
+      "count": 0,
+      "sum": 5,
+      "date_diff": 0,
+      "latest": 0,
+      "lookup": 310
+    }
+  },
+  "confusion_axes": "confusion[label][router]",
+  "disagreements": [
+    {
+      "question_id": "7527f7e2",
+      "router": "sum",
+      "label": "lookup"
+    },
+    {
+      "question_id": "c960da58",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "6b168ec8",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "b86304ba",
+      "router": "sum",
+      "label": "lookup"
+    },
+    {
+      "question_id": "ccb36322",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "86f00804",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "311778f1",
+      "router": "sum",
+      "label": "lookup"
+    },
+    {
+      "question_id": "c14c00dd",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "0a995998",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "6d550036",
+      "router": "latest",
+      "label": "count"
+    },
+    {
+      "question_id": "gpt4_59c863d7",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "3a704032",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "gpt4_f2262a51",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "c4a1ceb8",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "gpt4_a56e767c",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "46a3abf7",
+      "router": "latest",
+      "label": "count"
+    },
+    {
+      "question_id": "36b9f61e",
+      "router": "lookup",
+      "label": "sum"
+    },
+    {
+      "question_id": "gpt4_2f8be40d",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "2e6d26dc",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "gpt4_15e38248",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "80ec1f4f",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "d23cf73b",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "gpt4_7fce9456",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "d682f1a2",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "2ce6a0f2",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "00ca467f",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "b3c15d39",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "eeda8a6d",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "60bf93ed",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "9d25d4e0",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "60472f9c",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "gpt4_194be4b3",
+      "router": "latest",
+      "label": "count"
+    },
+    {
+      "question_id": "a9f6b44c",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "gpt4_ab202e7f",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "gpt4_731e37d7",
+      "router": "lookup",
+      "label": "sum"
+    },
+    {
+      "question_id": "e3038f8c",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "1a8a66a6",
+      "router": "latest",
+      "label": "count"
+    },
+    {
+      "question_id": "c2ac3c61",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "bf659f65",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "gpt4_372c3eed",
+      "router": "lookup",
+      "label": "sum"
+    },
+    {
+      "question_id": "gpt4_2f91af09",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "81507db6",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "80ec1f4f_abs",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "eeda8a6d_abs",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "60bf93ed_abs",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_372c3eed_abs",
+      "router": "lookup",
+      "label": "sum"
+    },
+    {
+      "question_id": "4f54b7c9",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "9aaed6a3",
+      "router": "sum",
+      "label": "lookup"
+    },
+    {
+      "question_id": "f35224e0",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "60036106",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "681a1674",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "4adc0475",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "ef66a6e5",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "8979f9ec",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "1192316e",
+      "router": "lookup",
+      "label": "sum"
+    },
+    {
+      "question_id": "67e0d0f2",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "60159905",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "d6062bb9",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "55241a1f",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "8e91e7d9",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "87f22b4a",
+      "router": "lookup",
+      "label": "sum"
+    },
+    {
+      "question_id": "21d02d0d",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "71017276",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "b46e15ed",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "0bc8ad92",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "af082822",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_b5700ca9",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "9a707b81",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_e072b769",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "0db4c65d",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_1d80365e",
+      "router": "sum",
+      "label": "lookup"
+    },
+    {
+      "question_id": "gpt4_6dc9b45b",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_8279ba02",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_468eb063",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "4dfccbf7",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "2ebe6c90",
+      "router": "sum",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "370a8ff4",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "6e984301",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "8077ef71",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "bcbe585f",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_21adecb5",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "5e1b23de",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_af6db32f",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "eac54adc",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_7ddcf75f",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_a2d1d1f6",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_85da3956",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_b0863698",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_7bc6cf22",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "0bb5a684",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "2c63a862",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "bbf86515",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "a3838d2b",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "982b5123",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "c8090214",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "e4e14d04",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "c9f37c46",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "dcfa8644",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "cc6d1ec1",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "993da5e2",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "a3045048",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "gpt4_4cd9eba1",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "b29f3365",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "6613b389",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "c8090214_abs",
+      "router": "lookup",
+      "label": "date_diff"
+    },
+    {
+      "question_id": "6aeb4375",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "830ce83f",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "89941a93",
+      "router": "latest",
+      "label": "count"
+    },
+    {
+      "question_id": "9ea5eabc",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "a1eacc2a",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "184da446",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "4d6b87c8",
+      "router": "latest",
+      "label": "count"
+    },
+    {
+      "question_id": "f9e8c073",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "41698283",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "b6019101",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "45dc21b6",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "5a4f22c0",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "e493bb7c",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "72e3ee87",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "01493427",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "6a27ffc2",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "18bc8abd",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "8fb83627",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "0e4e4c46",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "4b24c848",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "7e974930",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "5831f84d",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "affe2881",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "0ddfec37",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "69fee5aa",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "c7dc5443",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "06db6396",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "3ba21379",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "c6853660",
+      "router": "lookup",
+      "label": "latest"
+    },
+    {
+      "question_id": "26bdc477",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "6aeb4375_abs",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "0ddfec37_abs",
+      "router": "lookup",
+      "label": "count"
+    },
+    {
+      "question_id": "07741c45",
+      "router": "lookup",
+      "label": "latest"
+    }
+  ],
+  "note": "The remaining gap is mostly the keyword router's narrow count and date_diff patterns (for example count only on 'how many times'); widening the router is later work (ROADMAP item 11 or a later router widening), not a label problem. Router not tuned."
+}
