@@ -71,7 +71,7 @@ class Arm:
     min_similarity: float = BASELINE_MIN_SIMILARITY
     requires_claims: bool = False
     quantity_aggregate: bool = False
-    # None keeps the config default (date_diff only); Sprint 4b's judged arm names its routes.
+    # None keeps the config default (date_diff, count, sum_money, sum_duration since Sprint 4b).
     quantity_aggregate_routes: tuple[str, ...] | None = None
 
     @property
@@ -126,9 +126,10 @@ SWEEP_ARMS: dict[str, Arm] = {
         ),
         Arm(
             "quantity_aggregate",
-            "Sprint 4 quantity_aggregate on (typed quantity rows + SQL aggregate line), everything else "
-            "baseline; needs the rules quantity backfill on the eval database first",
+            "Sprint 4 quantity_aggregate on (typed quantity rows + SQL aggregate line) with routes date_diff "
+            "only, as judged in Sprint 4; needs the rules quantity backfill on the eval database first",
             quantity_aggregate=True,
+            quantity_aggregate_routes=("date_diff",),
         ),
         Arm(
             "quantity_aggregate_4b",

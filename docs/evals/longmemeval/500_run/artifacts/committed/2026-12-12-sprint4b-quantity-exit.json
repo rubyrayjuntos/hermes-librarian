@@ -174,7 +174,24 @@
     }
   },
   "database": "hermes_memory_eval_lme500_v25 (reused LongMemEval *_eval database, V26 applied)",
-  "defaults_changed": false,
+  "defaults_changed": {
+    "decided_by": "Ray, 2026-12-12",
+    "full_sprint4_exit_claimed": false,
+    "latest_in_default": false,
+    "quantity_aggregate": false,
+    "quantity_aggregate_routes": {
+      "after": [
+        "date_diff",
+        "count",
+        "sum_money",
+        "sum_duration"
+      ],
+      "before": [
+        "date_diff"
+      ]
+    },
+    "spec_decision": 26
+  },
   "flag": "quantity_aggregate (default false)",
   "git_sha": "6eb1385",
   "inflection_followup": {
@@ -237,10 +254,30 @@
       "source": "judged_accuracy_flag_on.estimate_usd_per_question; the qid's own cost in the 4b run was answer 0.007756 + judge about 0.0006 (lme_ledgers, local)",
       "total_estimate": 0.005219
     },
-    "rejudge_needed_qids": [
-      "d851d5ba"
-    ],
-    "rejudge_run": "not run, needs Ray's yes"
+    "rejudge_needed_qids": [],
+    "rejudge_run": {
+      "answer_failed": false,
+      "answer_model": "anthropic/claude-sonnet-5",
+      "arm": "quantity_aggregate_4b",
+      "flag_off_correct": false,
+      "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (local)",
+      "flag_on_correct_after_inflection": true,
+      "flag_on_correct_before_inflection": false,
+      "injected_sha256": "5d8057c9f0eba011f100f230c524c0ebb671a859243991455bf35fb7020f0ab4",
+      "injected_sha256_equals_post_fix_exit_trace": true,
+      "judge_model": "openai/gpt-4o-2024-08-06",
+      "other_14_fresh_qids_injected_sha256_unchanged": true,
+      "question_id": "d851d5ba",
+      "question_type": "multi-session",
+      "route": "sum_money",
+      "setup": "eval DB 5453 migrated to V26 by lme_quantity_exit off_pre, v2 backfill; off_pre and off_post 500/500 byte-identical to the Sprint 3 reference; proposed-arm on trace identical to the post-fix trace for all 500 questions",
+      "spend_usd": {
+        "answer": 0.005898,
+        "judge": 0.00081,
+        "total": 0.006708
+      },
+      "status": "run 2026-12-12 on Ray's yes, one question only"
+    }
   },
   "judged_accuracy_flag_on": {
     "answer_model": "anthropic/claude-sonnet-5 (Sprint 3 answer model)",
@@ -250,6 +287,40 @@
       "judge": 0.02
     },
     "combined_65": {
+      "before_inflection_rejudge": {
+        "by_question_type": {
+          "knowledge-update": {
+            "flag_off_correct": 7,
+            "flag_on_correct": 7,
+            "n": 9
+          },
+          "multi-session": {
+            "flag_off_correct": 19,
+            "flag_on_correct": 19,
+            "n": 32
+          },
+          "single-session-assistant": {
+            "flag_off_correct": 1,
+            "flag_on_correct": 1,
+            "n": 1
+          },
+          "single-session-user": {
+            "flag_off_correct": 2,
+            "flag_on_correct": 2,
+            "n": 3
+          },
+          "temporal-reasoning": {
+            "flag_off_correct": 12,
+            "flag_on_correct": 14,
+            "n": 20
+          }
+        },
+        "total": {
+          "flag_off_correct": 41,
+          "flag_on_correct": 43,
+          "n": 65
+        }
+      },
       "by_question_type": {
         "knowledge-update": {
           "flag_off_correct": 7,
@@ -258,7 +329,7 @@
         },
         "multi-session": {
           "flag_off_correct": 19,
-          "flag_on_correct": 19,
+          "flag_on_correct": 20,
           "n": 32
         },
         "single-session-assistant": {
@@ -280,19 +351,32 @@
       "composition": {
         "derived_date_diff_from_sprint4_judged_run": 16,
         "derived_flag_off_bytes_lookup_and_latest": 34,
-        "fresh_judged_now_count_sum": 15
+        "fresh_judged_count_sum": 15,
+        "fresh_judged_count_sum_detail": "14 from the 2026-12-12 4b run (bytes unchanged since) + 1 (d851d5ba) re-judged after the inflection fix"
       },
       "derivation_checks": {
         "comparison_key": "injected_sha256",
         "date_diff_bytes_equal_to_sprint4_judged_run": 16,
         "lookup_and_latest_bytes_equal_to_flag_off": 34
       },
-      "gain_source": "all gains come from the derived date_diff questions (Sprint 4); the freshly judged count/sum questions gained 0 and lost 0",
+      "fresh_vs_derived_totals": {
+        "derived_50": {
+          "flag_off_correct": 28,
+          "flag_on_correct": 30,
+          "n": 50
+        },
+        "fresh_15": {
+          "flag_off_correct": 13,
+          "flag_on_correct": 14,
+          "n": 15
+        }
+      },
+      "gain_source": "2 gains from the derived date_diff questions (Sprint 4) and 1 from the fresh re-judge of d851d5ba after the inflection fix; no losses",
       "label": "65 questions whose injection changed under quantity_aggregate_4b or the Sprint 4 all-routes run (judged_accuracy_flag_on.derivation.qids_file, changed_qids.txt)",
       "no_drop_bar_passed": true,
       "total": {
         "flag_off_correct": 41,
-        "flag_on_correct": 43,
+        "flag_on_correct": 44,
         "n": 65
       }
     },
@@ -309,6 +393,41 @@
       "answer_failed": 0,
       "answer_model": "anthropic/claude-sonnet-5",
       "arm": "quantity_aggregate_4b",
+      "before_inflection_rejudge": {
+        "by_question_type": {
+          "knowledge-update": {
+            "flag_off_correct": 3,
+            "flag_on_correct": 3,
+            "n": 4
+          },
+          "multi-session": {
+            "flag_off_correct": 7,
+            "flag_on_correct": 7,
+            "n": 8
+          },
+          "single-session-user": {
+            "flag_off_correct": 2,
+            "flag_on_correct": 2,
+            "n": 2
+          },
+          "temporal-reasoning": {
+            "flag_off_correct": 1,
+            "flag_on_correct": 1,
+            "n": 1
+          }
+        },
+        "gained": [],
+        "lost": [],
+        "total": {
+          "flag_off_correct": 13,
+          "flag_on_correct": 13,
+          "n": 15
+        },
+        "unchanged_wrong": [
+          "d851d5ba",
+          "618f13b2"
+        ]
+      },
       "by_question_type": {
         "knowledge-update": {
           "flag_off_correct": 3,
@@ -317,7 +436,7 @@
         },
         "multi-session": {
           "flag_off_correct": 7,
-          "flag_on_correct": 7,
+          "flag_on_correct": 8,
           "n": 8
         },
         "single-session-user": {
@@ -333,13 +452,16 @@
       },
       "bytes_replayed_equal_to_exit_trace": 15,
       "carried_9": {
-        "questions": 9,
+        "note": "after the inflection re-judge, d851d5ba no longer injects the Sprint 4 all-routes bytes, so 8 remain identical",
+        "questions": 8,
         "same_verdict_as_sprint4_judged_all_routes": 9,
         "source": "judged_accuracy_flag_on.all_routes_run (2026-12-11 exit JSON) vs lme_judged/sweep_quantity_aggregate_4b.jsonl"
       },
       "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (Sprint 3 gpt-4o judge, local); summary artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json",
-      "flag_on_source": "lme_judged/sweep_quantity_aggregate_4b.jsonl (local, LME_ARTIFACT_DIR of the run); traces lme_traces/sweep_quantity_aggregate_4b.jsonl",
-      "gained": [],
+      "flag_on_source": "lme_judged/sweep_quantity_aggregate_4b.jsonl (local, LME_ARTIFACT_DIR of the run); traces lme_traces/sweep_quantity_aggregate_4b.jsonl; d851d5ba after the inflection fix: artifacts3_rejudge/lme_judged/sweep_quantity_aggregate_4b.jsonl and lme_traces/sweep_quantity_aggregate_4b.jsonl (local)",
+      "gained": [
+        "d851d5ba"
+      ],
       "judge_model": "openai/gpt-4o-2024-08-06",
       "lost": [],
       "no_drop_bar_passed": true,
@@ -381,12 +503,15 @@
           "route": "sum_money"
         },
         {
-          "bytes_equal_sprint4_all_routes_judged": true,
+          "bytes_equal_sprint4_all_routes_judged": false,
           "flag_off_correct": false,
-          "flag_on_correct": false,
-          "injected_sha256": "705eb1d03a4c82188e91e25ea7ec6c0fba80cd724885498125f562d4b24a10fb",
+          "flag_on_correct": true,
+          "flag_on_correct_before_inflection": false,
+          "injected_sha256": "5d8057c9f0eba011f100f230c524c0ebb671a859243991455bf35fb7020f0ab4",
+          "injected_sha256_before_inflection": "705eb1d03a4c82188e91e25ea7ec6c0fba80cd724885498125f562d4b24a10fb",
           "question_id": "d851d5ba",
           "question_type": "multi-session",
+          "rejudged_after_inflection": true,
           "route": "sum_money"
         },
         {
@@ -495,18 +620,29 @@
           "hard_ceiling_total": 0.1,
           "judge": 0.02
         },
+        "first_15_run_usd": 0.067908,
         "judge_calls": 15,
         "judge_usd": 0.00696,
+        "rejudge_d851d5ba_usd": {
+          "answer": 0.005898,
+          "calls": 2,
+          "caps_usd": {
+            "answer": 0.02,
+            "judge": 0.01
+          },
+          "judge": 0.00081,
+          "source": "artifacts3_rejudge/lme_ledgers/sweep_quantity_aggregate_4b.json and judge_sweep_quantity_aggregate_4b.json (local)",
+          "total": 0.006708
+        },
         "source": "lme_ledgers/sweep_quantity_aggregate_4b.json and judge_sweep_quantity_aggregate_4b.json (local)",
-        "total_usd": 0.067908
+        "total_usd": 0.074616
       },
       "total": {
         "flag_off_correct": 13,
-        "flag_on_correct": 13,
+        "flag_on_correct": 14,
         "n": 15
       },
       "unchanged_wrong": [
-        "d851d5ba",
         "618f13b2"
       ]
     },
@@ -550,7 +686,7 @@
     "status": "run 2026-12-12 on Ray's go: 15 count/sum questions answered and judged fresh under quantity_aggregate_4b"
   },
   "machine": "Ray's Quadro T1000 4 GB",
-  "model_calls": 0,
+  "model_calls": 2,
   "phases": {
     "off_post": {
       "byte_identical_to_reference": 500,
@@ -1418,6 +1554,6 @@
     "latest",
     "sum"
   ],
-  "scope": "Free and deterministic. Rules v2 backfill on the eval database, flag-off check (off_post vs the Sprint 3 reference), and the flag-on aggregate with every route enabled (date_diff, count, sum, latest) so each route is scored. off_pre was not rerun: flag off never reads quantity_span, and the state claims the backfill writes were unchanged (1523 claims rows, 124 current amount_is/count_is before and after; backfill section). previous_run is the Sprint 4 all-routes run (f4c74d1) from artifacts/committed/2026-12-11-sprint4-quantity-exit.json. Follow-up 2026-12-12: the aggregate matches a one-word item's inflected forms (raise/raised/raising); the eval DB was rebuilt from the v25 dump state (V26 migrated empty), off_pre, backfill (rules v2 unchanged), off_post and on rerun.",
+  "scope": "Free and deterministic. Rules v2 backfill on the eval database, flag-off check (off_post vs the Sprint 3 reference), and the flag-on aggregate with every route enabled (date_diff, count, sum, latest) so each route is scored. off_pre was not rerun: flag off never reads quantity_span, and the state claims the backfill writes were unchanged (1523 claims rows, 124 current amount_is/count_is before and after; backfill section). previous_run is the Sprint 4 all-routes run (f4c74d1) from artifacts/committed/2026-12-11-sprint4-quantity-exit.json. Follow-up 2026-12-12: the aggregate matches a one-word item's inflected forms (raise/raised/raising); the eval DB was rebuilt from the v25 dump state (V26 migrated empty), off_pre, backfill (rules v2 unchanged), off_post and on rerun. Default change 2026-12-12 (Ray's decision, spec decision 26): quantity_aggregate_routes default [date_diff] -> [date_diff, count, sum_money, sum_duration]; quantity_aggregate stays default false; latest excluded. The full Sprint 4 exit is not claimed: latest is still 2/9 exact with 2 injected-but-wrong (aggregate_routes.latest). See defaults_changed.",
   "scoring_note": "sql_exact_match compares the SQL aggregate value in the injected <aggregate/> line with the first number in the gold answer (exact numeric match). It is deterministic and free. It is NOT the judged answer accuracy: no answer model or judge ran for the flag-on condition."
 }

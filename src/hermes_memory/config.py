@@ -103,11 +103,11 @@ class HybridAgeConfig:
     # count / sum / date_diff / latest questions get one <aggregate/> line
     # carved from the existing injection cap (never added to it).
     quantity_aggregate: bool = False
-    # Which aggregate routes may inject when quantity_aggregate is on. Default: date_diff only.
-    # The judged 65-question run (2026-12-11) found date_diff 9 -> 11 correct, but sum_duration
-    # 10 -> 8 and sum_money 12 -> 11, so count / sum / latest keep today's bytes until improved.
-    # Their router, SQL and rows stay; list them here to turn them back on.
-    quantity_aggregate_routes: tuple[str, ...] = ("date_diff",)
+    # Which aggregate routes may inject when quantity_aggregate is on (the flag itself stays off
+    # by default). Default since Sprint 4b (2026-12-12): date_diff, count, sum_money, sum_duration.
+    # The Sprint 4b judged run found no question type dropping with these routes. latest stays
+    # out (2/9 exact, 2 injected-but-wrong); list it here to turn it on.
+    quantity_aggregate_routes: tuple[str, ...] = ("date_diff", "count", "sum_money", "sum_duration")
     _raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -582,10 +582,10 @@ CONFIG_SCHEMA_FIELDS = [
     },
     {
         "key": "quantity_aggregate_routes",
-        "description": "Aggregate routes that may inject when quantity_aggregate is on: any of count, sum (or sum_money / sum_duration), date_diff, latest. Default date_diff only; the judged run found sum_duration and sum_money worse.",
+        "description": "Aggregate routes that may inject when quantity_aggregate is on: any of count, sum (or sum_money / sum_duration), date_diff, latest. Default date_diff, count, sum_money, sum_duration (Sprint 4b); latest is off by default.",
         "secret": False,
         "required": False,
-        "default": ["date_diff"],
+        "default": ["date_diff", "count", "sum_money", "sum_duration"],
         "type": "list",
     },
     {
