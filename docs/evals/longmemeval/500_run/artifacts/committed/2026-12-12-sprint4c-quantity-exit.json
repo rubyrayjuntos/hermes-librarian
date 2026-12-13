@@ -1233,6 +1233,16 @@
         "89941a93"
       ],
       "status": "proposed, needs Ray's yes (paid)"
+    },
+    "sprint1_rerun_decision": {
+      "decision": "the judged 500 on the V25 build (0.662, 331/500) closes Sprint 1 S1; the v1.0.2 pin is waived",
+      "source": "docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json",
+      "status": "ruled by Ray, 2026-12-13 2:26 AM CST (spec decision 32)"
+    },
+    "sprint3_arms_decision": {
+      "decision": "vector_k_24, cap_2000, cap_4000 and combined_k48 are descoped",
+      "state": "not run (descoped)",
+      "status": "ruled by Ray, 2026-12-13 2:26 AM CST (spec decision 33)"
     }
   }
 }

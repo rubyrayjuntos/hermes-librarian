@@ -270,12 +270,17 @@ Exit file: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-11-sprin
 
 31. **Comparison file for the Sprint 4 exit: adopted by Ray (2026-12-13, 12:29 AM CST).** ROADMAP item 5's exit asks for no category drops against "the finished v1.0.1 500 JSON", which never existed. The Sprint 3 V25 baseline (accuracy 0.662, 331/500, judged by `openai/gpt-4o-2024-08-06`) is the stand-in: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json). A category (question type) drops when flag on has fewer judged-correct answers of that type than this baseline.
 
+32. **Sprint 1 re-run: ruled by Ray (2026-12-13, 2:26 AM CST).** The judged 500-question LongMemEval run on the V25 build (accuracy 0.662, 331/500) closes Sprint 1's re-run (S1). The S1 requirement to pin the run to `v1.0.2` is waived. Source: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json); CPU-only arm: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-cpu-only-retrieval.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-cpu-only-retrieval.json).
+
+33. **Sprint 3 arms descoped: ruled by Ray (2026-12-13, 2:26 AM CST).** The sweep arms `vector_k_24`, `cap_2000`, `cap_4000` and `combined_k48` are descoped and stay **not run** by decision, not by omission. The finished arms (baseline, `vector_k_48`, `hybrid`) stand as Sprint 3's sweep evidence.
+
 ## Changelog
 
 | Version | Created | Modified | Author | Notes |
 |---|---|---|---|---|
 | 0.1 | 2026-12-03 | 2026-12-03 | Cursor cloud agent | Design only. Event rows in `quantity_span`, state quantities on `claims`, rules at write time, SQL aggregate in prefetch. Compute-aware: no per-turn model call. |
 | 0.2 | 2026-12-03 | 2026-12-03 | Cursor cloud agent | Review: `NULLS NOT DISTINCT` on the event unique index (Postgres 17 image). State quantities key by attribute subject so budget and salary stay current together. Retry test covers NULL measures. |
+| 0.12 | 2026-12-03 | 2026-12-13 | Grok Bot (Sprint 4c follow-up) | Decisions 32-33 ruled by Ray: the V25 judged 500 closes Sprint 1 S1; Sprint 3 arms vector_k_24, cap_2000, cap_4000, combined_k48 descoped (not run). |
 | 0.11 | 2026-12-03 | 2026-12-13 | Grok Bot (Sprint 4c follow-up) | Re-judge of the 7 changed date_diff questions: 2/7 → 4/7, no type drops; date_diff passes decision 30. |
 | 0.10 | 2026-12-03 | 2026-12-13 | Grok Bot (Sprint 4c follow-up) | Decision 31 adopted by Ray: the Sprint 3 V25 baseline stands in for the never-finished v1.0.1 500 JSON. |
 | 0.9 | 2026-12-03 | 2026-12-13 | Grok Bot (Sprint 4c follow-up) | Decision 30 adopted by Ray as written: route gate on the gold-alternates zero-wrong half plus no judged type drop; `quantity_aggregate` stays off; decision 26's list unchanged. |
