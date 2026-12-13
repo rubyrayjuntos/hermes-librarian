@@ -61,44 +61,44 @@
         "single-session-user": 2
       },
       "gold_numeric": 13,
-      "injected_but_wrong": 1,
+      "injected_but_wrong": 0,
       "routed": 15,
       "sprint3_judged_correct": 12,
-      "sql_exact_match": 7,
-      "sql_exact_match_rate_of_routed": 0.4666666666666667
+      "sql_exact_match": 8,
+      "sql_exact_match_rate_of_routed": 0.5333333333333333
     }
   },
   "aggregate_statement_ms": {
     "calls": 64,
     "gate_p95_ms": 40,
-    "p50": 0.9576539741829038,
-    "p95": 6.339389947243035
+    "p50": 1.0429900139570236,
+    "p95": 5.877454997971654
   },
   "aggregate_statement_ms_by_route": {
     "count": {
       "calls": 7,
-      "p50": 0.9461169829592109,
-      "p95": 1.224388019181788
+      "p50": 0.8495169458910823,
+      "p95": 1.2228909181430936
     },
     "date_diff": {
       "calls": 16,
-      "p50": 5.915181012824178,
-      "p95": 7.064893958158791
+      "p50": 5.491369985975325,
+      "p95": 6.037148996256292
     },
     "latest": {
       "calls": 9,
-      "p50": 0.8322740904986858,
-      "p95": 1.715528080239892
+      "p50": 0.9880899451673031,
+      "p95": 1.9684359431266785
     },
     "sum_duration": {
       "calls": 17,
-      "p50": 0.9146920638158917,
-      "p95": 1.2977500446140766
+      "p50": 0.9116149740293622,
+      "p95": 1.0843529598787427
     },
     "sum_money": {
       "calls": 15,
-      "p50": 0.8940779371187091,
-      "p95": 1.1312739225104451
+      "p50": 0.9922869503498077,
+      "p95": 1.7324630171060562
     }
   },
   "backfill": {
@@ -117,7 +117,7 @@
       "state:count": 126,
       "state:usd": 11
     },
-    "seconds": 20.8,
+    "seconds": 26.2,
     "state_claims_current": 124,
     "state_claims_written": 137,
     "turns_with_quantities": 4553,
@@ -176,7 +176,72 @@
   "database": "hermes_memory_eval_lme500_v25 (reused LongMemEval *_eval database, V26 applied)",
   "defaults_changed": false,
   "flag": "quantity_aggregate (default false)",
-  "git_sha": "ee28720",
+  "git_sha": "6eb1385",
+  "inflection_followup": {
+    "aggregate_values_changed": 1,
+    "aggregate_values_changed_qids": [
+      "d851d5ba"
+    ],
+    "before": {
+      "routes": {
+        "count": {
+          "aggregate_nonempty": 3,
+          "injected_but_wrong": 1,
+          "routed": 7,
+          "sql_exact_match": 2
+        },
+        "date_diff": {
+          "aggregate_nonempty": 16,
+          "injected_but_wrong": 7,
+          "routed": 16,
+          "sql_exact_match": 9
+        },
+        "latest": {
+          "aggregate_nonempty": 4,
+          "injected_but_wrong": 2,
+          "routed": 9,
+          "sql_exact_match": 2
+        },
+        "sum_duration": {
+          "aggregate_nonempty": 4,
+          "injected_but_wrong": 1,
+          "routed": 17,
+          "sql_exact_match": 3
+        },
+        "sum_money": {
+          "aggregate_nonempty": 8,
+          "injected_but_wrong": 1,
+          "routed": 15,
+          "sql_exact_match": 7
+        }
+      },
+      "source": "exit_4b_before_inflection (the committed 2026-12-12 exit JSON at 63ec15b), aggregate_routes"
+    },
+    "change": "one-word item matches inflected forms in select_rows and the candidate SQL (quantities.inflections, candidate_tokens); items of two or more words keep exact forms; QUANTITY_RULES_VERSION stays 2 (extraction unchanged)",
+    "flag_off_byte_identical": {
+      "off_post": "see phases.off_post",
+      "off_pre": "see phases.off_pre"
+    },
+    "injected_hash_differs_from_judged_run": [
+      {
+        "judged_against": "quantity_aggregate_4b fresh",
+        "judged_injected_sha256": "705eb1d03a4c82188e91e25ea7ec6c0fba80cd724885498125f562d4b24a10fb",
+        "new_injected_sha256": "5d8057c9f0eba011f100f230c524c0ebb671a859243991455bf35fb7020f0ab4",
+        "question_id": "d851d5ba",
+        "question_type": "multi-session",
+        "route": "sum_money"
+      }
+    ],
+    "rejudge_estimate_usd": {
+      "per_question_estimate": 0.005219,
+      "source": "judged_accuracy_flag_on.estimate_usd_per_question; the qid's own cost in the 4b run was answer 0.007756 + judge about 0.0006 (lme_ledgers, local)",
+      "total_estimate": 0.005219
+    },
+    "rejudge_needed_qids": [
+      "d851d5ba"
+    ],
+    "rejudge_run": "not run, needs Ray's yes"
+  },
   "judged_accuracy_flag_on": {
     "answer_model": "anthropic/claude-sonnet-5 (Sprint 3 answer model)",
     "bar": "no question type drops versus flag off; until then quantity_aggregate_routes stays [date_diff]",
@@ -490,8 +555,24 @@
     "off_post": {
       "byte_identical_to_reference": 500,
       "prefetch_latency_s": {
-        "p50": 0.03725740604568273,
-        "p95": 0.043919158983044326
+        "p50": 0.03940548899117857,
+        "p95": 0.046034616068936884
+      },
+      "questions": 500,
+      "reference_rows": 500,
+      "retrieval_completeness": {
+        "gold_session_coverage": 0.706,
+        "gold_sessions_all_injected": 353,
+        "mean_session_recall": 0.8315666666666667,
+        "mean_turn_recall": 0.6991997216423104,
+        "questions_with_gold_sessions": 500
+      }
+    },
+    "off_pre": {
+      "byte_identical_to_reference": 500,
+      "prefetch_latency_s": {
+        "p50": 0.0377539360197261,
+        "p95": 0.043599987984634936
       },
       "questions": 500,
       "reference_rows": 500,
@@ -505,8 +586,8 @@
     },
     "on": {
       "prefetch_latency_s": {
-        "p50": 0.037580201984383166,
-        "p95": 0.04722272406797856
+        "p50": 0.03819801297504455,
+        "p95": 0.04729275603312999
       },
       "questions": 500,
       "retrieval_completeness": {
@@ -658,8 +739,8 @@
         "sum_duration": 4,
         "sum_money": 8
       },
-      "count_sum_changed_identical_to_sprint4_judged_bytes": 9,
-      "count_sum_changed_new_bytes": 6,
+      "count_sum_changed_identical_to_sprint4_judged_bytes": 8,
+      "count_sum_changed_new_bytes": 7,
       "count_sum_changed_vs_flag_off": 15,
       "count_sum_routed": 39,
       "date_diff_identical_to_sprint4_judged_default": 16,
@@ -671,7 +752,7 @@
       "new_bytes_by_route": {
         "count": 2,
         "sum_duration": 2,
-        "sum_money": 2
+        "sum_money": 3
       },
       "questions": 500
     }
@@ -688,7 +769,7 @@
     "questions_with_gold_sessions": 500
   },
   "report": "sprint4_quantity_exit",
-  "report_variant": "sprint4b (ROADMAP 5b) steps 1-2: free rules v2 precision pass and exact-match remeasure",
+  "report_variant": "sprint4b (ROADMAP 5b) steps 1-2: free rules v2 precision pass and exact-match remeasure; follow-up: one-word-item inflection (free)",
   "routed_questions": [
     {
       "aggregate_nonempty": true,
@@ -1072,13 +1153,13 @@
     },
     {
       "aggregate_nonempty": true,
-      "aggregate_rows": 2,
+      "aggregate_rows": 4,
       "gold_numeric": true,
       "injection_changed_vs_off_post": true,
       "question_id": "d851d5ba",
       "question_type": "multi-session",
       "route": "sum_money",
-      "sql_exact_match": false
+      "sql_exact_match": true
     },
     {
       "aggregate_nonempty": false,
@@ -1337,6 +1418,6 @@
     "latest",
     "sum"
   ],
-  "scope": "Free and deterministic. Rules v2 backfill on the eval database, flag-off check (off_post vs the Sprint 3 reference), and the flag-on aggregate with every route enabled (date_diff, count, sum, latest) so each route is scored. off_pre was not rerun: flag off never reads quantity_span, and the state claims the backfill writes were unchanged (1523 claims rows, 124 current amount_is/count_is before and after; backfill section). previous_run is the Sprint 4 all-routes run (f4c74d1) from artifacts/committed/2026-12-11-sprint4-quantity-exit.json.",
+  "scope": "Free and deterministic. Rules v2 backfill on the eval database, flag-off check (off_post vs the Sprint 3 reference), and the flag-on aggregate with every route enabled (date_diff, count, sum, latest) so each route is scored. off_pre was not rerun: flag off never reads quantity_span, and the state claims the backfill writes were unchanged (1523 claims rows, 124 current amount_is/count_is before and after; backfill section). previous_run is the Sprint 4 all-routes run (f4c74d1) from artifacts/committed/2026-12-11-sprint4-quantity-exit.json. Follow-up 2026-12-12: the aggregate matches a one-word item's inflected forms (raise/raised/raising); the eval DB was rebuilt from the v25 dump state (V26 migrated empty), off_pre, backfill (rules v2 unchanged), off_post and on rerun.",
   "scoring_note": "sql_exact_match compares the SQL aggregate value in the injected <aggregate/> line with the first number in the gold answer (exact numeric match). It is deterministic and free. It is NOT the judged answer accuracy: no answer model or judge ran for the flag-on condition."
 }

@@ -391,13 +391,15 @@ The fixture module is the small reference module. It is a real deliverable in th
 | Route | Exact match | Injected but wrong |
 |---|---|---|
 | count | 1/7 → 2/7 | 3 → 1 |
-| sum_money | 6/16 → 7/15 | 8 → 1 |
+| sum_money | 6/16 → 8/15 | 8 → 0 |
 | sum_duration | 1/17 → 3/17 | 11 → 1 |
 | latest | 2/9 → 2/9 | 2 → 2 (not proposed) |
 
 Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_money, sum_duration). It answers and judges only the 6 questions with new bytes, estimate $0.0313 (`judged_accuracy_flag_on`). Every other question carries its existing judgment by `injected_sha256`. The default stays `[date_diff]` until that run shows no question type dropping.
 
 **Judged result** (`judged_accuracy_flag_on.fresh_judged_4b` and `combined_65` in the exit JSON, spend $0.067908): the 15 count/sum questions that changed judge 13/15 flag off and 13/15 on (0 gained, 0 lost; per type unchanged). Combined 65: 41/65 flag off, 43/65 flag on, where only the 15 are freshly judged and the 16 date_diff and 34 lookup/latest are derived by byte identity. No type drops, so the bar is met. count/sum add no measured gain; the 2 extra correct answers are date_diff.
+
+**Follow-up (free, 2026-12-12): one-word items match inflected forms** (spec decision 24). It fixes d851d5ba ($2,500 → the gold $3,750) and changes no other aggregate value; sum_money is 8/15 with 0 injected-but-wrong, as measured in the exit JSON (`inflection_followup`). Judged numbers above are for the pre-follow-up injection. d851d5ba's new injection would need a re-judge (estimate $0.005219, not run, needs Ray's yes).
 
 **Goal.** Make the dormant count, sum (money), duration and latest routes accurate enough to add back to `quantity_aggregate_routes`, and cover distinct-thing counts, implicit single events, and running totals of two different things.
 

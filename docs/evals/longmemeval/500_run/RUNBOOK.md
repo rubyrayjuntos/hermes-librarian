@@ -935,3 +935,5 @@ Paid, needs Ray's go (run 2026-12-12 on all 15 changed count/sum questions, answ
 python3 lme_generate_tiered.py --arm quantity_aggregate_4b --qids-file "$LME_ARTIFACT_DIR/judged_qids_4b_all15.txt" --answer-cap-usd 0.08
 python3 lme_judge.py --arm quantity_aggregate_4b --judge-cap-usd 0.02
 ```
+
+Free follow-up check after the inflection change: `off_pre` (before the backfill), backfill, `off_post` and `on` as above, then compare `injected_sha256` of the `quantity_aggregate_4b` routes against the judged traces. Restoring the eval DB (4e) and then running any `lme_quantity_exit.py` phase auto-applies V26 (empty `quantity_span`); use read-only `psql` checks (`migration_history`, `to_regclass('public.quantity_span')`) to confirm V1–V25 without migrating.
