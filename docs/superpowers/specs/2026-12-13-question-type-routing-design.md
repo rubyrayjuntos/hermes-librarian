@@ -1,6 +1,6 @@
 # Question-type routing — design
 
-**Status:** draft v0.1, 2026-12-13. Not built. Sprint 6, ROADMAP item 7. Open decisions in §7 need Ray before the build starts.
+**Status:** v0.2, 2026-12-13. Built behind flags that default off (`question_routing`, `hybrid_excerpts`). Sprint 6, ROADMAP item 7. Decisions R1–R3 resolved by Ray on 2026-12-13 (§7). Free exit in §8.
 
 **Builds on:** [typed-fact spec](2026-12-03-typed-fact-aggregation-design.md) §3.4 (the keyword router and the aggregate line) and decisions 10, 21, 30 and 34; [competitor comparison](2026-12-03-competitor-memory-comparison.md) §4.3 (route, then choose the path; score against a hand label, not the benchmark type); [temporal-lexical spec](2026-12-03-temporal-lexical-retrieval-design.md) §3.1 (lexical arm), §3.3 (current-and-previous render, not built) and the hybrid fourth list (not built). Both §3.3 and the fourth list ride forward from Sprint 5 (ROADMAP item 6, exit status).
 
@@ -31,7 +31,7 @@ Widening k is not the lever: the Sprint 3 `vector_k_48` arm has the same retriev
 
 `question_routing` (bool, default false). When on, prefetch classifies the query once and records the route in the prefetch trace (route name only, no query text). The route then selects the path in §3.2. Flag off, prefetch does not call the router outside the existing aggregate-line code and the bytes are today's.
 
-### 3.2 Path per route (proposed; decision R2 in §7)
+### 3.2 Path per route (decision R2, resolved in §7)
 
 | Route | Path with `question_routing` on |
 |---|---|
@@ -39,7 +39,7 @@ Widening k is not the lever: the Sprint 3 `vector_k_48` arm has the same retriev
 | `count`, `sum`, `date_diff` | Vector path plus the owner-scoped lexical arm (`lexical_arm` semantics, `lexical_match: all`), fused by the existing RRF in the vector path. Amounts, names and dates are exact tokens. The aggregate line is added only if `quantity_aggregate` is on, as today. |
 | `latest` | Vector path plus the temporal-lexical §3.3 block: the current grounded claim (`valid_to IS NULL`) for the matched functional key and its immediately previous interval, rendered `<fact status="current" …>` and `<fact status="previous" …>`, ahead of the excerpts, inside the cap. No interval, no block. No lexical arm on this route (the Sprint 5 knowledge-update drop). |
 
-At serve time there is no benchmark label, so §3.3 is driven by the router's `latest` route only, not by the LongMemEval `knowledge-update` type. The hybrid fourth list is not part of this design (decision R3).
+At serve time there is no benchmark label, so §3.3 is driven by the router's `latest` route only, not by the LongMemEval `knowledge-update` type. The current/previous read is `Store.current_and_previous_claims(owner, terms)`: grounded claims on functional verbs whose `fact_text` contains one of the router's item tokens (plain substring, no LIKE pattern), newest first, each with the closed interval of the same owner, subject and verb that ended at or before it began. It is carved from the cap like the aggregate line (at most a quarter of the cap, 300 tokens).
 
 ### 3.3 Route label file
 
@@ -53,6 +53,14 @@ Rubric `sprint6-route-rubric-v1` (applied to the question text only, frozen and 
 - `lookup`: everything else, including comparisons, differences, percentages, averages, orderings, preferences, recommendations and recall of what the assistant said.
 
 Labeler (decision R1, Ray 2026-12-13): Grok Bot labels all 500 from the question text before reading the router output; Ray reviews the router-versus-label disagreements as a batch.
+
+### 3.4 Hybrid repair and the fourth list (decision R3)
+
+**Diagnosis.** In `retrieval_mode: hybrid` the provider rendered `format_facts` only, the grounded claims and their evidence spans, and dropped every vector excerpt. On the eval database there are 1,395 claims for 445 owners, 1,274 of them the `is` verb, so the block carried few turns and rarely the gold one. Reproduced free: `hybrid_before` has gold_session_coverage 0.012 and mean_turn_recall 0.0031, the Sprint 3 hybrid arm's numbers, against 0.706 / 0.6992 flag off (§8). It is a rendering bug, not a fusion bug: RRF and MMR were never given turns to rank.
+
+**Fix.** `hybrid_excerpts` (bool, default false): the facts block takes at most a third of the cap, and the vector excerpts are packed under the rest by the same #168 packer. Off keeps the facts-only bytes.
+
+**Fourth list.** `retrieve_hybrid(..., lexical_turn_ids=)`: with `lexical_arm` on, the owner-scoped lexical hits' turn ids go in, and the claims those turns support become a fourth RRF list (k=60). The lexical turns also stay fused into the seeds, as in the vector path. No lexical ids, three lists as before.
 
 ## 4. Exit (ROADMAP item 7 and the Sprint 6 row of the date table)
 
@@ -75,16 +83,37 @@ Labeler (decision R1, Ray 2026-12-13): Grok Bot labels all 500 from the question
 
 ## 6. Paid run (only on Ray's yes)
 
-To put a routed path in the default, decision 30 needs a judged run of the questions whose bytes change. Upper bound: the 64 router-aggregate questions; the free exit gives the exact changed count. Per-question cost from the Sprint 5 judged run: $0.154632 for 35 questions (claude-sonnet-5 answer, gpt-4o-mini judge), about $0.0044 each (`spend_usd`, [`2026-12-13-sprint5-lexical-judged.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint5-lexical-judged.json)), so at most about $0.29 for 64 questions. Proposed caps: answer $0.40, judge $0.05.
+To put a routed path or `hybrid_excerpts` in the default, decision 30 needs a judged run of the questions whose bytes change, flag on against flag off. Per-question cost from the Sprint 5 judged run: $0.154632 for 35 questions (claude-sonnet-5 answer, gpt-4o-mini judge), about $0.0044 per answered-and-judged question (`spend_usd`, [`2026-12-13-sprint5-lexical-judged.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint5-lexical-judged.json)). From the free exit (§8):
 
-## 7. Open decisions
+- `question_routing`: 1 changed question, so 2 answers (on and off), about $0.01.
+- `hybrid_excerpts` (with or without the fourth list): 445 and 449 changed questions. Both arms on the 449, plus flag off on the same 449: 3 × 449 × $0.0044, about $5.93. Hybrid fixed alone against off: 2 × 445 × $0.0044, about $3.92.
 
-- **R1, labeler.** "Hand-labeled" needs a person or an agreed stand-in. Proposal: Grok Bot labels all 500 by the §3.3 rubric before reading router output, and Ray reviews the disagreements with the router as a batch. Alternative: Ray labels.
-- **R2, routed paths.** Proposal as §3.2: lexical arm on count/sum/date_diff only, §3.3 render on latest only. Alternatives: routing ships as classification and trace only in Sprint 6, with paths later; or lexical on every non-lookup route.
-- **R3, hybrid fourth list.** Proposal: not in Sprint 6. The Sprint 3 `hybrid` arm has gold_session_coverage 0.012 and accuracy 0.07 ([`2026-12-08-sprint3-sweeps-mini-baseline.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-sweeps-mini-baseline.json)), so a fourth list there cannot be measured until hybrid itself works. It keeps riding forward.
+None is run without Ray's yes.
+
+## 7. Decisions (resolved by Ray, 2026-12-13)
+
+- **R1, labeler.** Grok Bot labels all 500 by the §3.3 rubric before reading router output, and Ray reviews the disagreements with the router as a batch. Done: the label file was frozen and committed (acaeef8) before agreement was computed.
+- **R2, routed paths.** As §3.2: lexical arm on count/sum/date_diff, §3.3 render on latest, lookup byte-identical.
+- **R3, hybrid fourth list.** Build it in Sprint 6, after diagnosing hybrid and fixing it test-first behind its own flag (§3.4). The v0.1 proposal was not to build it. The Sprint 3 `hybrid` arm has gold_session_coverage 0.012 and accuracy 0.07 ([`2026-12-08-sprint3-sweeps-mini-baseline.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-sweeps-mini-baseline.json)), so a fourth list there could not be measured until hybrid itself worked; §3.4 fixes that first.
+
+## 8. Free exit (V25 eval database, V26–V27 applied for the run, restored after)
+
+All numbers from [`2026-12-13-sprint6-routing-exit.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-routing-exit.json).
+
+| Row | Result | Field |
+|---|---|---|
+| 1 Agreement | 353/500 = 0.706. Router recall: count 0.0759, date_diff 0.2667, latest 0.1429, sum 0.8125, lookup 0.9805. 147 disagreements, 134 of them router `lookup` on a labeled aggregate question | `agreement` |
+| 2 No lookup drop | 436/436 router-lookup questions byte-identical to flag off | `phases.routing.router_lookup_identical_to_off` |
+| 3 Aggregate line targeting (Sprint 4c run, flag on in the eval only) | 31 lines: 29 on labeled aggregate questions, 2 on labeled lookup, 0 wrong against gold alternates; 163 of 192 labeled aggregate questions get no line | `aggregate_targeting` |
+| 4 Routed-path effect | 1 injection changed (of 55 lexical-routed questions), turn recall up 0 / down 0; latest block injected on 0 of 9 router-latest questions; over_cap 0; foreign-owner turns 0; router p95 0.276 ms; lexical p95 4.969 ms | `phases.routing` |
+| Hybrid | before 0.012 / 0.0031; fixed 0.718 / 0.6881 (turn recall up 11 / down 15 vs off); fixed + fourth list 0.716 / 0.6881 (up 12 / down 16), over_cap 0 everywhere | `phases.hybrid_*` |
+| 5 Judged | not run | `judged_accuracy` |
+
+Reading: the routing is safe (lookup untouched) but nearly inert on this database. The keyword router sends only 64 of 500 questions off lookup, `lexical_match: all` finds hits for few of them, and the eval claims (mostly `is`) give the latest route no functional interval to render. The hybrid repair is real (0.012 → 0.718 coverage); the fourth list changes 4 more injections and is measurable but small here. No route or flag joins the defaults (decision 30 needs a judged run).
 
 ## Changelog
 
 | Version | Created | Updated | Author | Change |
 |---|---|---|---|---|
 | 0.1 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | Sprint 6 scope: frozen keyword router behind `question_routing`, lookup byte-identical, per-route paths proposed, route label file, exit, paid-run estimate, open decisions R1–R3. |
+| 0.2 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | R1–R3 resolved (R3 now builds the fourth list); rubric v1 and label file frozen; current/previous store read; §3.4 hybrid diagnosis, `hybrid_excerpts` fix and fourth list; §8 free exit. |

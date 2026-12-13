@@ -433,7 +433,9 @@ Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_mone
 
 ### 7. Question-type routing
 
-**Core. Sprint 6.** Status: Not started.
+**Core. Sprint 6.** Status: Built behind flags that default off (`question_routing`, `hybrid_excerpts`); free exit run; judged accuracy not run; no default changed. Spec: [question-type routing v0.2](docs/superpowers/specs/2026-12-13-question-type-routing-design.md).
+
+**Sprint 6 exit status (free, [`2026-12-13-sprint6-routing-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-routing-exit.json)).** Agreement with the frozen label file ([`route_labels_500.json`](docs/evals/longmemeval/500_run/route_labels_500.json), rubric `sprint6-route-rubric-v1`): 353/500 = 0.706 (`agreement`); the router under-calls count, date_diff and latest (recall 0.0759, 0.2667, 0.1429). No lookup drop: 436/436 router-lookup questions byte-identical to flag off (`phases.routing.router_lookup_identical_to_off`). Aggregate line (Sprint 4c run): 29 of 31 lines on labeled aggregate questions, 0 wrong, 163 of 192 labeled aggregate questions get no line (`aggregate_targeting`). Routed paths change 1 injection; the latest block renders on 0 of 9 router-latest questions on this database (`phases.routing`). Hybrid: the facts-only render was the bug (coverage 0.012); `hybrid_excerpts` brings it to 0.718 against 0.706 flag off, and the fourth lexical list in `retrieve_hybrid` is built (0.716) (`phases.hybrid_*`). Judged accuracy: not run, so nothing joins the defaults under decision 30.
 
 **Goal.** Keyword routes: `count`, `sum`, `date_diff`, `latest`, `lookup`. Lookup keeps today's path. A learned router is item 11 and has to beat these keywords.
 

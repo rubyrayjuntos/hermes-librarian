@@ -151,6 +151,8 @@ def _tree(repo: Path, *, defect: str | None) -> None:
                 "    quantity_aggregate: bool = False",
                 "    lexical_arm: bool = False",
                 "    recency_rrf: bool = False",
+                "    question_routing: bool = False",
+                "    hybrid_excerpts: bool = False",
                 "",
             ]
         ),

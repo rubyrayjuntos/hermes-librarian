@@ -6,6 +6,18 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+Sprint 6 (ROADMAP item 7): question-type routing and the hybrid repair, behind flags that default **off**: `question_routing: false`, `hybrid_excerpts: false`. `quantity_aggregate` stays **off**. No migration. With every flag off, prefetch is byte-identical to main 8a2584e on 500/500 (`phases.off.main_8a2584e_identical`, [`2026-12-13-sprint6-routing-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-routing-exit.json)).
+
+### Added
+- **`question_routing`** (spec [2026-12-13 question-type routing](docs/superpowers/specs/2026-12-13-question-type-routing-design.md) §3): prefetch classifies the question with the existing keyword router. `count`, `sum` and `date_diff` add the owner-scoped lexical arm (`lexical_match: all`); `latest` renders the current grounded claim and its previous interval (`<supersession>`, `<fact status="current">` then `status="previous"`) ahead of the excerpts, carved from the cap; `lookup` keeps today's bytes. `provider.last_route` holds the route name only. Free exit: 436/436 router-lookup questions byte-identical to flag off, 1 routed injection changed, over_cap 0, foreign-owner turns 0, router p95 0.276 ms, lexical p95 4.969 ms (`phases.routing`).
+- **`hybrid_excerpts`**: in `retrieval_mode: hybrid` the facts block (at most a third of the cap) goes ahead of the vector excerpts instead of replacing them. Diagnosis: the hybrid path rendered `format_facts` only and dropped every vector excerpt; reproduced free at gold_session_coverage 0.012, mean_turn_recall 0.0031 (`phases.hybrid_before`), the Sprint 3 hybrid numbers. With the flag on: 0.718 and 0.6881, against 0.706 and 0.6992 flag off (`phases.hybrid_fixed`).
+- **Hybrid fourth list**: `retrieve_hybrid(..., lexical_turn_ids=)`; with `lexical_arm` on in hybrid mode, the claims the lexical turns support are a fourth RRF list (`phases.hybrid_fourth`: 0.716, 0.6881).
+- `Store.current_and_previous_claims`: owner-scoped read of current functional claims and their previous interval.
+- Frozen route label file [`route_labels_500.json`](docs/evals/longmemeval/500_run/route_labels_500.json) (question_id and route only, rubric `sprint6-route-rubric-v1`), `scripts/route_agreement.py` (agreement 353/500 = 0.706, confusion matrix, per-route precision and recall, `agreement`), and the exit runner `lme_routing_exit.py`.
+
+### Not run
+- Judged accuracy for `question_routing` and `hybrid_excerpts` (paid; estimate in spec §6). No route or flag joins the defaults under decision 30.
+
 ## [1.4.0] - 2026-12-13
 
 Sprint 5 (#167): an opt-in lexical arm and recency as its own RRF list (ROADMAP item 6), behind flags that default **off**: `lexical_arm: false`, `lexical_match: all`, `recency_rrf: false`. Also in this release: the post-v1.3.0 doc hygiene (#166) and the packer real-token-budget fix (#168). `quantity_aggregate` stays **off**. With both Sprint 5 flags off, before the packer fix, prefetch was byte-identical to the Sprint 3 reference on 500/500 (`phases.off.reference_identical`, [`2026-12-13-sprint5-lexical-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint5-lexical-exit.json)); after the packer fix, flag off is 495/500 byte-identical, and the other 5 blocks differ only by being brought inside the cap (`rerun_after_rebase.flag_off`, [`2026-12-13-packer-real-token-budget.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-packer-real-token-budget.json)).
