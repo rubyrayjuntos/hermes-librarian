@@ -950,3 +950,53 @@ def format_debug_injection(seeds: list, max_paths: int = 3, meta: dict | None = 
         lines.append("")
     lines.append("</hybrid_injection>")
     return "\n".join(lines).rstrip() + "\n"
+
+
+
+# --- Sprint 6: latest route, the current value and its previous interval ---------------------------
+
+def format_supersession(rows: list[dict], *, token_budget: int) -> str:
+    """Render current-then-previous claim intervals (temporal-lexical spec §3.3), or "".
+
+    rows come in store order: a "current" row, then optionally its "previous"
+    row. A previous row without a current one ahead of it is dropped. Lines are
+    added only while the whole block fits token_budget; nothing is rendered
+    without at least one current line.
+    """
+    from .tokens import count_tokens, truncate_tokens
+
+    budget = int(token_budget)
+    if budget <= 0 or not rows:
+        return ""
+
+    def when(value) -> str:
+        text = value.isoformat() if hasattr(value, "isoformat") else str(value or "")
+        return html.escape(text, quote=True)
+
+    head, tail = "<supersession>", "</supersession>"
+    per_fact = max(8, budget // 3)
+    lines: list[str] = []
+    have_current = False
+    for row in rows:
+        kind = str(row.get("kind") or "")
+        if kind == "previous" and not have_current:
+            continue
+        if kind not in ("current", "previous"):
+            continue
+        text = truncate_tokens(str(row.get("fact_text") or "").strip(), per_fact)
+        if not text:
+            continue
+        attrs = f'status="{kind}" valid_from="{when(row.get("valid_from"))}"'
+        if kind == "previous":
+            attrs += f' valid_to="{when(row.get("valid_to"))}"'
+        line = f"  <fact {attrs}>{html.escape(text)}</fact>"
+        if count_tokens("\n".join([head, *lines, line, tail])) > budget:
+            if kind == "current":
+                have_current = False
+            continue
+        lines.append(line)
+        if kind == "current":
+            have_current = True
+    if not any('status="current"' in line for line in lines):
+        return ""
+    return "\n".join([head, *lines, tail])

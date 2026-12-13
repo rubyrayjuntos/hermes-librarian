@@ -116,6 +116,13 @@ class HybridAgeConfig:
     lexical_arm: bool = False
     lexical_match: str = "all"
     recency_rrf: bool = False
+    # Sprint 6 (spec 2026-12-13 §3), off by default. question_routing classifies each prefetch
+    # question with quantities.classify_aggregate: count/sum/date_diff add the lexical arm,
+    # latest adds the current-and-previous claim block, lookup keeps today's bytes. It never
+    # turns on quantity_aggregate. hybrid_excerpts keeps the vector excerpts under the hybrid
+    # facts block in one cap (the Sprint 3 hybrid arm rendered facts only).
+    question_routing: bool = False
+    hybrid_excerpts: bool = False
     _raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -373,14 +380,14 @@ def load_config(config_path: Optional[str] = None) -> HybridAgeConfig:
                 "tiered_injection", "full_span_cap", "pointer_cap",
                 "pointer_token_budget", "memory_get_max_ids",
                 "memory_search_max_k", "memory_tool_calls_per_turn", "quantity_aggregate",
-                "lexical_arm", "recency_rrf"):
+                "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts"):
         if raw.get(key) is not None:
             try:
                 setattr(cfg, key, type(getattr(cfg, key))(raw[key]))
             except (TypeError, ValueError):
                 pass
 
-    for flag in ("quantity_aggregate", "lexical_arm", "recency_rrf"):
+    for flag in ("quantity_aggregate", "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts"):
         if isinstance(raw.get(flag), str):
             setattr(cfg, flag, raw[flag].strip().lower() in ("1", "true", "yes", "on"))
 
@@ -608,6 +615,22 @@ CONFIG_SCHEMA_FIELDS = [
     {
         "key": "lexical_arm",
         "description": "Sprint 5: owner-scoped Postgres full-text list (V27 index) RRF-fused with the vector seeds; exact rare tokens are found under min_similarity, inside the same cap. Off by default.",
+        "secret": False,
+        "required": False,
+        "default": False,
+        "type": "boolean",
+    },
+    {
+        "key": "question_routing",
+        "description": "Sprint 6: route each prefetch question by type. count/sum/date_diff add the lexical arm; latest adds the current and previous claim interval ahead of the excerpts, inside the same cap; lookup keeps today's bytes. Never turns on quantity_aggregate. Off by default.",
+        "secret": False,
+        "required": False,
+        "default": False,
+        "type": "boolean",
+    },
+    {
+        "key": "hybrid_excerpts",
+        "description": "Sprint 6: in retrieval_mode hybrid, render the grounded facts block ahead of the vector span excerpts in one cap instead of facts only. Off by default.",
         "secret": False,
         "required": False,
         "default": False,

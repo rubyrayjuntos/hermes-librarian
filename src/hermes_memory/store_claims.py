@@ -707,6 +707,60 @@ class StoreClaimsMixin:
                 )
         return [str(row["claim_id"]) for row in rows]
 
+    async def current_and_previous_claims(
+        self, owner: str, terms: Sequence[str], *, limit: int = 2,
+    ) -> list[dict]:
+        """Sprint 6 latest route: current grounded functional claims matching a term, each with
+        its previous interval (same owner, subject and verb, closed at or before it began).
+
+        Owner-scoped, read-only. Rows come current first, then that claim's previous one.
+        Terms are matched as plain substrings of fact_text (no LIKE patterns); nothing from
+        the terms is written anywhere.
+        """
+        words = [str(t).strip().lower() for t in terms if len(str(t).strip()) >= 3]
+        words = list(dict.fromkeys(words))
+        if not words or limit <= 0:
+            return []
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                WITH cur AS (
+                    SELECT c.claim_id, c.owner, c.subject_id, c.verb, c.fact_text, c.valid_from
+                      FROM claims c
+                      JOIN verb v ON v.verb = c.verb AND v.functional
+                     WHERE c.owner = $1 AND c.status = 'grounded' AND c.valid_to IS NULL
+                       AND EXISTS (SELECT 1 FROM unnest($2::text[]) AS t(w)
+                                    WHERE position(t.w IN lower(coalesce(c.fact_text, ''))) > 0)
+                     ORDER BY c.valid_from DESC NULLS LAST, c.claim_id DESC
+                     LIMIT $3
+                )
+                SELECT cur.claim_id AS of_claim_id, 0 AS ord, 'current' AS kind, cur.claim_id,
+                       cur.fact_text, cur.valid_from, NULL::timestamptz AS valid_to, cur.valid_from AS sort_from
+                  FROM cur
+                UNION ALL
+                SELECT cur.claim_id, 1, 'previous', p.claim_id, p.fact_text, p.valid_from, p.valid_to,
+                       cur.valid_from
+                  FROM cur
+                  JOIN LATERAL (
+                        SELECT q.claim_id, q.fact_text, q.valid_from, q.valid_to
+                          FROM claims q
+                         WHERE q.owner = cur.owner AND q.subject_id = cur.subject_id
+                           AND q.verb = cur.verb AND q.status = 'grounded'
+                           AND q.valid_to IS NOT NULL AND q.claim_id <> cur.claim_id
+                           AND (cur.valid_from IS NULL OR q.valid_to <= cur.valid_from)
+                         ORDER BY q.valid_to DESC, q.claim_id DESC
+                         LIMIT 1
+                  ) p ON true
+                 ORDER BY sort_from DESC NULLS LAST, of_claim_id DESC, ord
+                """,
+                owner, words, int(limit),
+            )
+        return [
+            {"kind": r["kind"], "claim_id": str(r["claim_id"]), "of_claim_id": str(r["of_claim_id"]),
+             "fact_text": r["fact_text"], "valid_from": r["valid_from"], "valid_to": r["valid_to"]}
+            for r in rows
+        ]
+
     async def claim_edges(
         self, owner: str, entity_ids: Sequence[int], vec_literal: str, per_node: int = 8,
     ) -> list[dict]:

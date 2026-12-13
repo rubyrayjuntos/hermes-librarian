@@ -40,8 +40,14 @@ async def retrieve_hybrid(
     vector_seeds: list[dict],
     *,
     limit: int = 24,
+    lexical_turn_ids: list[int] | None = None,
 ) -> dict:
-    """Run bounded claim ANN, batched entity linking, two-hop walk, RRF and MMR."""
+    """Run bounded claim ANN, batched entity linking, two-hop walk, RRF and MMR.
+
+    lexical_turn_ids (Sprint 6, temporal-lexical spec line 51): the owner-scoped
+    lexical hits' turn ids. Claims those turns support become a fourth RRF list.
+    None or [] keeps the three-list fusion exactly as before.
+    """
     started = time.perf_counter()
     turn_ids: list[int] = []
     for seed in vector_seeds:
@@ -61,6 +67,9 @@ async def retrieve_hybrid(
     link_ms = (time.perf_counter() - t0) * 1000
 
     turn_claim_ids = await store.claims_for_turns(owner, turn_ids)
+    lexical_claim_ids: list[str] = []
+    if lexical_turn_ids:
+        lexical_claim_ids = [str(c) for c in await store.claims_for_turns(owner, list(lexical_turn_ids))]
     turn_entity_ids = [int(row["entity_id"]) for row in turn_entities]
     linked_entity_ids = [int(row["entity_id"]) for row in linked]
     start_entities = list(dict.fromkeys(linked_entity_ids + turn_entity_ids))
@@ -107,9 +116,11 @@ async def retrieve_hybrid(
         list(dict.fromkeys(turn_claim_ids)),
         walked_claim_ids,
     ]
+    if lexical_claim_ids:
+        rankings.append(list(dict.fromkeys(lexical_claim_ids)))
     fused_ids = rrf(rankings, k=60)
     candidate_ids = list(dict.fromkeys(
-        fused_ids + claim_rank + turn_claim_ids + [str(row["claim_id"]) for row in edge_rows]
+        fused_ids + claim_rank + turn_claim_ids + lexical_claim_ids + [str(row["claim_id"]) for row in edge_rows]
     ))
     candidate_rows = await store.claims_by_ids(owner, candidate_ids)
 

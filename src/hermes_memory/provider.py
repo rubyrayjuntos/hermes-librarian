@@ -106,6 +106,10 @@ def _extract_work_payload(owner: str, session_id: str, first_span_id: int,
     }
 
 
+# Sprint 6: question routes that add the lexical arm when question_routing is on.
+ROUTED_LEXICAL = frozenset({"count", "sum", "date_diff"})
+
+
 class HybridAgeMemoryProvider(MemoryProvider):
     # Optional shadow-retrieval hook: async (query, vector_ids, latency_ms) -> None.
     # None in the default mode; prefetch only schedules it after the string is built.
@@ -148,6 +152,10 @@ class HybridAgeMemoryProvider(MemoryProvider):
         self.last_prefetch_outcome = ""
         # Sprint 5: wall time of the last lexical_search (None when it did not run).
         self.last_lexical_ms: Optional[float] = None
+        # Sprint 6: the last prefetch's question route (route name only, never query text);
+        # None when question_routing is off.
+        self.last_route: Optional[str] = None
+        self._last_lexical_turn_ids: List[int] = []
         self.warmup_timing: Dict[str, float] = {}
         self._embed_warm_task: Optional[asyncio.Task] = None
         self._warmup_vec: Optional[list] = None
@@ -1369,19 +1377,23 @@ class HybridAgeMemoryProvider(MemoryProvider):
         )
         return emb, seeds
 
-    async def _afuse_retrieval(self, query: str, emb, kept_seeds: list) -> tuple[list, bool]:
+    async def _afuse_retrieval(
+        self, query: str, emb, kept_seeds: list, *, lexical: Optional[bool] = None,
+    ) -> tuple[list, bool]:
         """Sprint 5: RRF-fuse vector seeds with lexical hits and/or a recency list.
 
         Returns (seeds, fused). fused=False means the seeds are untouched and the
         block is byte-identical to both flags off (no hits, lexical unavailable
         or failed with recency off). Lexical hits skip min_similarity but not
-        SECRET_RE; the packer's cap still bounds the block.
+        SECRET_RE; the packer's cap still bounds the block. lexical (Sprint 6) overrides
+        lexical_arm for one call, so question_routing can turn the arm on per route.
         """
         from .lexical import fuse_seeds
 
         recency = bool(getattr(self.config, "recency_rrf", False))
-        lexical: list = []
-        if bool(getattr(self.config, "lexical_arm", False)):
+        lexical_on = bool(getattr(self.config, "lexical_arm", False)) if lexical is None else bool(lexical)
+        lexical_rows: list = []
+        if lexical_on:
             search = getattr(self.store, "lexical_search", None)
             rows = None
             if callable(search):
@@ -1402,14 +1414,35 @@ class HybridAgeMemoryProvider(MemoryProvider):
                     self.last_lexical_ms = (time.perf_counter() - t) * 1000
             else:
                 logger.warning("lexical_arm is on but the store has no lexical_search")
-            lexical = [r for r in (rows or []) if not SECRET_RE.search(r.get("content") or "")]
-        if not lexical and not recency:
+            lexical_rows = [r for r in (rows or []) if not SECRET_RE.search(r.get("content") or "")]
+            turn_ids: List[int] = []
+            for r in lexical_rows:
+                raw = str(r.get("id") or "").removeprefix("conv_")
+                if r.get("src", "conversation") == "conversation" and raw.isdigit():
+                    turn_ids.append(int(raw))
+            self._last_lexical_turn_ids = list(dict.fromkeys(turn_ids))
+        if not lexical_rows and not recency:
             return kept_seeds, False
-        return fuse_seeds(kept_seeds, lexical, recency=recency), True
+        return fuse_seeds(kept_seeds, lexical_rows, recency=recency), True
 
     async def _aprefetch(self, query: str) -> str:
         t0 = time.perf_counter()
         self.last_lexical_ms = None
+        self.last_route = None
+        self._last_lexical_turn_ids = []
+        # Sprint 6 (spec 2026-12-13 §3.1): route the question when question_routing is on.
+        route_q = None
+        if bool(getattr(self.config, "question_routing", False)):
+            from .quantities import classify_aggregate
+
+            try:
+                route_q = classify_aggregate(query)
+                self.last_route = route_q.route
+            except Exception:
+                logger.warning("question routing failed; lookup bytes", exc_info=True)
+                route_q = None
+        lexical_on = bool(getattr(self.config, "lexical_arm", False)) or (
+            route_q is not None and route_q.route in ROUTED_LEXICAL)
         deadline = asyncio.get_running_loop().time() + self.config.prefetch_timeout_s
         try:
             async with asyncio.timeout_at(deadline):
@@ -1430,9 +1463,9 @@ class HybridAgeMemoryProvider(MemoryProvider):
                         continue
                     kept_seeds.append(s)
                 fused = False
-                if bool(getattr(self.config, "lexical_arm", False)) or bool(
-                        getattr(self.config, "recency_rrf", False)):
-                    kept_seeds, fused = await self._afuse_retrieval(query, emb, kept_seeds)
+                if lexical_on or bool(getattr(self.config, "recency_rrf", False)):
+                    kept_seeds, fused = await self._afuse_retrieval(
+                        query, emb, kept_seeds, lexical=lexical_on)
                 # The rendered block (format_span_injection) does not read graph
                 # paths, so walking here cost ~600 ms per prompt for nothing.
                 # The graph layer plan (Task 7) replaces this with a facts block.
@@ -1601,7 +1634,38 @@ class HybridAgeMemoryProvider(MemoryProvider):
         if agg_line:
             cap = max(1, cap - count_tokens(agg_line) - 4)
 
+        # Sprint 6 latest route: current value and its previous interval ahead of the excerpts,
+        # carved from the cap like the aggregate line. No interval: "" and today's cap.
+        sup_block = ""
+        if route_q is not None and route_q.route == "latest":
+            sup_block = await self._asupersession_block(route_q, deadline, cap)
+            if sup_block:
+                cap = max(1, cap - count_tokens(sup_block) - 4)
+
+        def render_excerpts(budget: int) -> str:
+            if bool(getattr(self.config, "tiered_injection", False)):
+                # Spec 8: tiered injection, explicit opt-in via config.
+                return format_span_injection(
+                    selected, token_budget=budget,
+                    full_span_cap=int(getattr(self.config, "full_span_cap", 4)),
+                    pointer_cap=int(getattr(self.config, "pointer_cap", 15)),
+                    pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
+                )
+            # Off (default): explicit "no cap" values reproduce the
+            # exact pre-Spec-8 behavior -- format_span_injection's own
+            # defaults are now tiered, so the gate must be enforced
+            # HERE, not left to the function's defaults.
+            return format_span_injection(
+                selected, token_budget=budget,
+                full_span_cap=10**9, pointer_cap=0, pointer_token_budget=0,
+            )
+
+        from .quantities import attach_aggregate
+
         if getattr(self.config, "retrieval_mode", "vector") == "hybrid":
+            # hybrid_excerpts (Sprint 6): facts first, then the vector excerpts, in one cap.
+            # Off: facts only, exactly as before (the Sprint 3 arm's 0.012 coverage).
+            excerpts_on = bool(getattr(self.config, "hybrid_excerpts", False))
             try:
                 from .provider_helpers import format_facts
                 from .retrieve_hybrid import retrieve_hybrid
@@ -1613,39 +1677,34 @@ class HybridAgeMemoryProvider(MemoryProvider):
                         query,
                         vec_to_literal(emb),
                         kept_seeds,
+                        lexical_turn_ids=list(self._last_lexical_turn_ids) or None,
                     )
-                block = format_facts(
-                    hybrid_result["facts"],
-                    total_token_budget=cap,
-                )
+                if excerpts_on:
+                    facts_block = format_facts(
+                        hybrid_result["facts"], total_token_budget=max(0, cap // 3),
+                    ) if hybrid_result["facts"] else ""
+                    rest = max(1, cap - count_tokens(facts_block) - 4) if facts_block else cap
+                    block = attach_aggregate(render_excerpts(rest), facts_block)
+                else:
+                    block = format_facts(
+                        hybrid_result["facts"],
+                        total_token_budget=cap,
+                    )
             except TimeoutError:
                 self._mark_prefetch_timeout(query, hybrid=True)
                 return ""
             except Exception:
-                self.last_prefetch_outcome = "error"
-                logger.exception("hybrid prefetch failed")
-                return ""
+                if not excerpts_on:
+                    self.last_prefetch_outcome = "error"
+                    logger.exception("hybrid prefetch failed")
+                    return ""
+                logger.warning("hybrid facts failed; vector excerpts only", exc_info=True)
+                block = render_excerpts(cap)
         else:
-            if bool(getattr(self.config, "tiered_injection", False)):
-                # Spec 8: tiered injection, explicit opt-in via config.
-                block = format_span_injection(
-                    selected, token_budget=cap,
-                    full_span_cap=int(getattr(self.config, "full_span_cap", 4)),
-                    pointer_cap=int(getattr(self.config, "pointer_cap", 15)),
-                    pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
-                )
-            else:
-                # Off (default): explicit "no cap" values reproduce the
-                # exact pre-Spec-8 behavior -- format_span_injection's own
-                # defaults are now tiered, so the gate must be enforced
-                # HERE, not left to the function's defaults.
-                block = format_span_injection(
-                    selected, token_budget=cap,
-                    full_span_cap=10**9, pointer_cap=0, pointer_token_budget=0,
-                )
+            block = render_excerpts(cap)
+        if sup_block:
+            block = attach_aggregate(block, sup_block)
         if agg_line:
-            from .quantities import attach_aggregate
-
             block = attach_aggregate(block, agg_line)
         if not (block or "").strip():
             logger.info("prefetch empty recall")
@@ -1689,6 +1748,31 @@ class HybridAgeMemoryProvider(MemoryProvider):
             except Exception:
                 logger.warning("shadow hook not scheduled", exc_info=True)
         return block
+
+    async def _asupersession_block(self, aq, deadline: float, cap: int) -> str:
+        """Sprint 6 latest route: the current-and-previous claim block, or "".
+
+        Owner-scoped read through store.current_and_previous_claims; a missing method,
+        no terms, no interval, a failure or a timeout all give "" (today's bytes).
+        Nothing from the query or the rows is logged.
+        """
+        fetch = getattr(self.store, "current_and_previous_claims", None)
+        terms = list(getattr(aq, "item_tokens", ()) or ())
+        if not callable(fetch) or not terms:
+            return ""
+        try:
+            async with asyncio.timeout_at(deadline):
+                rows = await fetch(self._agent_identity, terms, limit=2)
+        except TimeoutError:
+            logger.warning("latest claim block timed out; excerpts only")
+            return ""
+        except Exception:
+            logger.warning("latest claim block failed; excerpts only", exc_info=True)
+            return ""
+        from .provider_helpers import format_supersession
+
+        rows = [r for r in (rows or []) if not SECRET_RE.search(str(r.get("fact_text") or ""))]
+        return format_supersession(rows, token_budget=min(300, max(0, int(cap) // 4)))
 
     async def _aquantity_line(self, query: str, deadline: float) -> str:
         """The prefetch aggregate line, or "" (flag off, lookup route, no store method, miss-by-error).
