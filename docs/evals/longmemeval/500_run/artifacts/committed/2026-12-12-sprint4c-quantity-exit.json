@@ -1205,6 +1205,67 @@
     },
     "eval_db_after": "restored from hermes_memory_eval_lme500_v25-after-ingest.dump plus docs/ops/restore_eval_dump_fixups.psql; read-only check: migration_history 23 rows V1-V25 (no V4, V5, V26), quantity_span absent, 241342 conversations, 1395 claims, 6 HNSW indexes",
     "judged_accuracy": "run for the 7 changed date_diff questions (Ray approved); see date_diff_rejudge",
+    "latest_rejudge": {
+      "all_500_by_question_type": {
+        "knowledge-update": {
+          "flag_off_correct": 64,
+          "flag_on_correct": 64,
+          "n": 78
+        },
+        "multi-session": {
+          "flag_off_correct": 73,
+          "flag_on_correct": 74,
+          "n": 133
+        },
+        "single-session-assistant": {
+          "flag_off_correct": 38,
+          "flag_on_correct": 38,
+          "n": 56
+        },
+        "single-session-preference": {
+          "flag_off_correct": 20,
+          "flag_on_correct": 20,
+          "n": 30
+        },
+        "single-session-user": {
+          "flag_off_correct": 64,
+          "flag_on_correct": 64,
+          "n": 70
+        },
+        "temporal-reasoning": {
+          "flag_off_correct": 72,
+          "flag_on_correct": 75,
+          "n": 133
+        }
+      },
+      "all_500_total": {
+        "flag_off_correct": 331,
+        "flag_on_correct": 335,
+        "n": 500
+      },
+      "artifact": "docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint4c-latest-rejudge.json",
+      "decision_30_latest": "latest passes decision 30; added to the default quantity_aggregate_routes (spec decision 34); quantity_aggregate stays default off",
+      "question": {
+        "aggregate_value_flag_on": "4",
+        "flag_off_correct": true,
+        "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (gpt-4o), valid because off_post is byte-identical to the reference on 500/500",
+        "flag_on_correct_4c": true,
+        "question_id": "89941a93",
+        "question_type": "knowledge-update",
+        "route": "latest"
+      },
+      "spend_usd": {
+        "answer": 0.004546,
+        "answer_cap": 0.02,
+        "judge": 0.0005425,
+        "judge_cap": 0.01,
+        "sources": [
+          "sprint4c-eval/lt_judged/lme_ledgers/sweep_quantity_aggregate_4c.json (local)",
+          "sprint4c-eval/lt_judged/lme_ledgers/judge_sweep_quantity_aggregate_4c.json (local)"
+        ],
+        "total": 0.0050885
+      }
+    },
     "precision_bar_decision": {
       "rule": "a route may sit in the default quantity_aggregate_routes only when both hold on the reused V25 eval: (1) injected_but_wrong_gold_alternates is 0 for that route; (2) a judged run shows no question-type drop against flag off. Held-backs (no line, or a miss line) are safe and do not fail the bar. Half (1) uses the gold-alternates scorer, not the strict first-number scorer.",
       "scope": "governs which routes are listed once the flag is on; quantity_aggregate itself stays off until the broader Sprint 4 exit; decision 26's default list stays; ongoing gate for adding routes, including latest",

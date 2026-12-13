@@ -107,7 +107,7 @@ class HybridAgeConfig:
     # by default). Default since Sprint 4b (2026-12-12): date_diff, count, sum_money, sum_duration.
     # The Sprint 4b judged run found no question type dropping with these routes. latest stays
     # out (2/9 exact, 2 injected-but-wrong); list it here to turn it on.
-    quantity_aggregate_routes: tuple[str, ...] = ("date_diff", "count", "sum_money", "sum_duration")
+    quantity_aggregate_routes: tuple[str, ...] = ("date_diff", "count", "sum_money", "sum_duration", "latest")
     _raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -582,10 +582,10 @@ CONFIG_SCHEMA_FIELDS = [
     },
     {
         "key": "quantity_aggregate_routes",
-        "description": "Aggregate routes that may inject when quantity_aggregate is on: any of count, sum (or sum_money / sum_duration), date_diff, latest. Default date_diff, count, sum_money, sum_duration (Sprint 4b); latest is off by default.",
+        "description": "Aggregate routes that may inject when quantity_aggregate is on: any of count, sum (or sum_money / sum_duration), date_diff, latest. Default date_diff, count, sum_money, sum_duration, latest (Sprint 4c).",
         "secret": False,
         "required": False,
-        "default": ["date_diff", "count", "sum_money", "sum_duration"],
+        "default": ["date_diff", "count", "sum_money", "sum_duration", "latest"],
         "type": "list",
     },
     {

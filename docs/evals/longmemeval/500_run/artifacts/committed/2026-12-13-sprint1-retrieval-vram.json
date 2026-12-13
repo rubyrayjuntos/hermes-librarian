@@ -1,0 +1,40 @@
+{
+  "byte_check": "off_pre injected blocks byte-identical to the Sprint 3 reference on 500/500",
+  "date": "2026-12-13",
+  "git_sha": "9d197da",
+  "machine": "Ray's Quadro T1000 4 GB",
+  "method": "lme_quantity_exit.py run --phase off_pre (flag off prefetch, 500 questions, HYBRID_AGE_EMBED_URL unset so the in-process fastembed embedder is used) while nvidia-smi sampled device memory and compute processes every 200 ms",
+  "report": "Sprint 1 peak VRAM on Ray's Quadro T1000, retrieval path (free)",
+  "result": "not established: one run used the GPU (process peak 1100 MiB, device 1107 MiB), three repeats did not (7 MiB, no compute process). fastembed defaults to cuda=AUTO, which uses CUDA when available; why it differed between runs was not determined.",
+  "runs": [
+    {
+      "compute_process_peak_mib": 1100,
+      "device_memory_idle_mib": 7,
+      "device_memory_peak_mib": 1107,
+      "run": 1,
+      "samples": 126
+    },
+    {
+      "compute_process_peak_mib": 0,
+      "device_memory_idle_mib": 7,
+      "device_memory_peak_mib": 7,
+      "run": 2,
+      "samples": 19
+    },
+    {
+      "compute_process_peak_mib": 0,
+      "device_memory_peak_mib": 7,
+      "run": 3,
+      "samples": 19
+    },
+    {
+      "compute_process_peak_mib": 0,
+      "device_memory_peak_mib": 7,
+      "run": 4,
+      "samples": 19
+    }
+  ],
+  "sources": [
+    "sprint4c-eval/vram/gpu.csv, apps.csv (run 1); gpu2.csv, apps2.csv (run 2); gpu3.csv; gpu4.csv (local)"
+  ]
+}
