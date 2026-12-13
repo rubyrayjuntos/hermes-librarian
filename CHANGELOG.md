@@ -6,6 +6,29 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-13
+
+Sprint 4 (#161, #162, #163, #164): typed quantity facts and SQL aggregate injection, behind a flag that defaults **off**: `quantity_aggregate: false`. With the flag off, prefetch output is byte-identical to the Sprint 3 reference on all 500 LongMemEval questions (`phases.off_pre` and `phases.off_post`, 500/500, in [`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json)). When the flag is on, the default `quantity_aggregate_routes` is `[date_diff, count, sum_money, sum_duration, latest]` (spec decision 34, amending 26). The full Sprint 4 exit is **not** claimed.
+
+### Release scope
+- **Sprint 4 (#161):** V26 `quantity_span` rows, rules extraction, and the SQL aggregate in prefetch. The judged all-routes run regressed multi-session (19/32 → 16/32), so only date_diff injected at that point ([`2026-12-11-sprint4-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-11-sprint4-quantity-exit.json)).
+- **Sprint 4b (#162, #163):** rules v2 precision pass; count and sum misses inject nothing instead of a wrong total. Judged 4b run plus the d851d5ba re-judge: combined 65 flag off 41/65, flag on 44/65, no type drops ([`2026-12-12-sprint4b-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4b-quantity-exit.json)).
+- **Sprint 4c (#164):** latest and date_diff precision fixes, the gold-alternates scorer, the approved re-judges, decisions 30–35, and the accessibility measurements ([`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json)).
+- **Defaults:** `quantity_aggregate` stays **off**. `quantity_aggregate_routes` defaults to `[date_diff, count, sum_money, sum_duration, latest]`; flag off never reads the routes.
+- **Decision 30 (precision bar, Ray, 2026-12-13):** a route may sit in the default routes only when `injected_but_wrong_gold_alternates` is 0 for that route and a judged run shows no question-type drop against flag off. `quantity_aggregate` stays off until the broader Sprint 4 exit.
+- **Decision 31:** the Sprint 3 V25 baseline (0.662, 331/500, [`2026-12-08-sprint3-baseline-gpt4o.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)) stands in for the never-finished v1.0.1 500 JSON.
+- **Decision 32:** the judged 500 on the V25 build (0.662) closes Sprint 1 S1; the `v1.0.2` pin is waived.
+- **Decision 33 (descoped):** Sprint 3 arms `vector_k_24`, `cap_2000`, `cap_4000` and `combined_k48` are descoped and stay not run.
+- **Decision 34:** latest joined the default routes after it passed both halves of decision 30.
+- **Decision 35 (descoped):** Sprint 1's test on an 8–16 GB machine is descoped and stays not run.
+- **Exact SQL match, all routes on** (strict / gold-alternates, `injected_but_wrong_gold_alternates`): date_diff 13/16 (0), count 2/7 / 3/7 (0), sum_money 8/15 (0), sum_duration 3/17 / 4/17 (0), latest 3/9 (0) (`aggregate_routes` in [`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json)). count and sum_duration recall is limited by extraction.
+- **Judged accuracy, all 500, flag off → on with the default routes:** 331 → 335, no question type drops (`all_500_total` in [`2026-12-13-sprint4c-latest-rejudge.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint4c-latest-rejudge.json)).
+- **Accessibility measurements (retrieval only):** peak VRAM on the T1000, default env, 3 fresh runs: runner process peak 1100, 1100 and 1136 MiB; CPU-only device 7 MiB ([`2026-12-13-sprint1-retrieval-vram-rerun.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-retrieval-vram-rerun.json)). CPU-only retrieval: 500/500 byte-identical to the judged baseline ([`2026-12-13-sprint1-cpu-only-retrieval.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-cpu-only-retrieval.json)). Offline: 2 runs of the flag-off prefetch over 500 questions with the network cut off, exit 0, 0 error lines, 500/500 byte-identical. Egress: 0 non-loopback bytes in those runs ([`2026-12-13-sprint1-offline-egress.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-offline-egress.json)). Egress and offline behavior for the answer call, the judge call and ingest are not measured yet.
+- **Also since v1.2.1:** #159 and #160, two `pr-review-autofix` workflow fixes.
+- **Not claimed:** the full Sprint 4 exit. `v1.3.0` is not tagged by this commit.
+
+### Development record (Sprint 4, 4b and 4c notes as written; later bullets supersede earlier defaults)
+
 Sprint 4 (**partial**: typed quantity facts, date_diff-only aggregate injection; ROADMAP item 5), behind a new flag that defaults **off**: `quantity_aggregate: false`. With the flag off, prefetch output is byte-identical to the Sprint 3 reference on all 500 LongMemEval questions (`off_pre.byte_identical_to_reference` 500/500 in [`2026-12-11-sprint4-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-11-sprint4-quantity-exit.json)). Defaults are unchanged: `retrieval_mode` vector, `vector_k` 12, injection cap 1080, `min_similarity` 0.58, `tiered_injection` true.
 
 ### Changed
