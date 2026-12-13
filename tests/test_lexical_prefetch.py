@@ -274,3 +274,15 @@ async def test_flag_on_block_stays_inside_the_cap_when_chars_per_token_is_low():
     cap = injection_token_cap(provider.config.max_tokens)
     assert on
     assert count_tokens(on) <= cap
+
+
+async def test_flag_on_without_lexical_hits_still_fits_the_cap():
+    # Exit row "flag on: the block stays inside the cap" holds even when the
+    # lexical arm finds nothing and the seeds are not re-ordered.
+    dense = "語彙検索の試験 " * 120
+    vec = [_vec_row(i, 0.9 - i * 0.01, body=f"{dense} {i}") for i in range(1, 9)]
+    provider = _provider(_Store(vector=vec, lexical=[]), lexical_arm=True)
+    on = await provider._aprefetch("Zyzzogeton")
+    cap = injection_token_cap(provider.config.max_tokens)
+    assert on
+    assert count_tokens(on) <= cap

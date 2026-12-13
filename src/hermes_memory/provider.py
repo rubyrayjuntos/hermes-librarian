@@ -1661,11 +1661,12 @@ class HybridAgeMemoryProvider(MemoryProvider):
                 )
 
             block = _render(cap)
-            if fused:
+            if fused or bool(getattr(self.config, "lexical_arm", False)) or bool(
+                    getattr(self.config, "recency_rrf", False)):
                 # Sprint 5: the packer estimates len/4 tokens per tag; dense
-                # text can overrun the real count. With fusion on, re-pack
-                # under a smaller budget until count_tokens fits the cap.
-                # Flag off keeps today's bytes (this branch never runs).
+                # text can overrun the real count. With either Sprint 5 flag
+                # on, re-pack under a smaller budget until count_tokens fits
+                # the cap. Both flags off keep today's bytes (never runs).
                 block = self._fit_block_to_cap(block, _render, cap)
         if agg_line:
             from .quantities import attach_aggregate
