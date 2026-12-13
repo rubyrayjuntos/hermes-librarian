@@ -1,6 +1,6 @@
 # Question-type routing — design
 
-**Status:** v0.2, 2026-12-13. Built behind flags that default off (`question_routing`, `hybrid_excerpts`). Sprint 6, ROADMAP item 7. Decisions R1–R3 resolved by Ray on 2026-12-13 (§7). Free exit in §8.
+**Status:** v0.3, 2026-12-13. Built behind flags that default off (`question_routing`, `hybrid_excerpts`). Sprint 6, ROADMAP item 7. Decisions R1–R3 resolved by Ray on 2026-12-13 (§7). Free exit in §8.
 
 **Builds on:** [typed-fact spec](2026-12-03-typed-fact-aggregation-design.md) §3.4 (the keyword router and the aggregate line) and decisions 10, 21, 30 and 34; [competitor comparison](2026-12-03-competitor-memory-comparison.md) §4.3 (route, then choose the path; score against a hand label, not the benchmark type); [temporal-lexical spec](2026-12-03-temporal-lexical-retrieval-design.md) §3.1 (lexical arm), §3.3 (current-and-previous render, not built) and the hybrid fourth list (not built). Both §3.3 and the fourth list ride forward from Sprint 5 (ROADMAP item 6, exit status).
 
@@ -111,9 +111,26 @@ All numbers from [`2026-12-13-sprint6-routing-exit.json`](../../evals/longmemeva
 
 Reading: the routing is safe (lookup untouched) but nearly inert on this database. The keyword router sends only 64 of 500 questions off lookup, `lexical_match: all` finds hits for few of them, and the eval claims (mostly `is`) give the latest route no functional interval to render. The hybrid repair is real (0.012 → 0.718 coverage); the fourth list changes 4 more injections and is measurable but small here. No route or flag joins the defaults (decision 30 needs a judged run).
 
+### 8.1 Label file v2 (Ray's rulings, 2026-12-13)
+
+Ray reviewed the 147 v1 disagreements as a batch and ruled that 9 labels move to the router route: `a08a253f`, `2788b940`, `gpt4_31ff4165` (rates such as "days a week", "typical week", "in a day"), `37f165cf` (page counts of two novels), `6456829e` and `6456829e_abs` (one planting event's quantity), `031748ae` and `f685340e` (asks start and now, or previous and now) become `lookup`; `4baee567` becomes `count` (the text asks how many times). Every other v1 label stands, including `eeda8a6d_abs` (`count`). v1 stays frozen and unchanged. v2 is [`route_labels_500_v2.json`](../../evals/longmemeval/500_run/route_labels_500_v2.json) (rubric `sprint6-route-rubric-v2`, question_id and route only).
+
+v2 agreement is 362/500 = 0.724, against 353/500 = 0.706 on v1 (`agree`, [`2026-12-13-sprint6-route-agreement-v2.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-route-agreement-v2.json)):
+
+| Route | Labeled | Routed | Agree | Precision | Recall |
+|---|---|---|---|---|---|
+| count | 74 | 7 | 7 | 1.0 | 0.0946 |
+| sum | 32 | 32 | 26 | 0.8125 | 0.8125 |
+| date_diff | 60 | 16 | 16 | 1.0 | 0.2667 |
+| latest | 19 | 9 | 3 | 0.3333 | 0.1579 |
+| lookup | 315 | 436 | 310 | 0.711 | 0.9841 |
+
+Source: `per_route`, [`2026-12-13-sprint6-route-agreement-v2.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-route-agreement-v2.json). The 138 remaining disagreements are mostly the keyword router's narrow `count` and `date_diff` patterns (count fires mainly on "how many times"; many "how many days/weeks/months ago" questions route to lookup). That is later router-widening work (ROADMAP item 11 or a later router widening), not a label problem. The router was not tuned.
+
 ## Changelog
 
 | Version | Created | Updated | Author | Change |
 |---|---|---|---|---|
 | 0.1 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | Sprint 6 scope: frozen keyword router behind `question_routing`, lookup byte-identical, per-route paths proposed, route label file, exit, paid-run estimate, open decisions R1–R3. |
 | 0.2 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | R1–R3 resolved (R3 now builds the fourth list); rubric v1 and label file frozen; current/previous store read; §3.4 hybrid diagnosis, `hybrid_excerpts` fix and fourth list; §8 free exit. |
+| 0.3 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | §8.1: label file v2 with Ray's 9 rulings, v2 agreement 362/500 = 0.724 and per-route table; remaining gap is router patterns, later router-widening work. |
