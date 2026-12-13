@@ -45,14 +45,14 @@ At serve time there is no benchmark label, so §3.3 is driven by the router's `l
 
 `docs/evals/longmemeval/500_run/route_labels_500.json`: one entry per question, `question_id` and `route` only, no question text. Labeled from the question text by the rubric below, without reading the router's output first. The benchmark type is not the label (competitor comparison §4.3).
 
-Rubric:
-- `count`: asks how many times or how many distinct occasions of one kind of event or item the user reported, answerable by adding counts across turns.
-- `sum`: asks for a total amount of money or time across reported events.
-- `date_diff`: asks for the gap between two dated events or how long ago or after one event another happened.
-- `latest`: asks for the current value of something that changed (now, currently, most recently set).
-- `lookup`: everything else, including comparisons, rates, single-event facts, preferences and assistant-said questions.
+Rubric `sprint6-route-rubric-v1` (applied to the question text only, frozen and committed with the label file before agreement was computed):
+- `count`: a "how many" for distinct items or occasions accumulated across reports: things owned or currently held ("how many bikes do I own"), occasions attended or done ("how many times", "how many weddings"), and a total formed by adding counts ("total number of episodes from two podcasts", "fish in both tanks"). A single stated quantity of one event ("how many shirts did I pack for the trip") is `lookup`.
+- `sum`: a total of money or time across more than one reported item or event ("total", "combined", "in total", plural events, two named purchases). One purchase price or one duration is `lookup`. Distance and weight totals are `lookup` (sum covers money and time).
+- `date_diff`: elapsed time between two events, "how many days, weeks or months ago", how long one thing had lasted when another happened, or days to finish or receive after starting or ordering. Ordering questions ("which first", "what order") are `lookup`. A stated duration ("how long have I been collecting") is `lookup`.
+- `latest`: the current value of one attribute that changes, cued by currently, now, so far, most recent, lately, these days, or "after the recent move". A previous value ("what was my previous ...") is `lookup`. A count of owned items stays `count` even with "currently".
+- `lookup`: everything else, including comparisons, differences, percentages, averages, orderings, preferences, recommendations and recall of what the assistant said.
 
-Who labels is decision R1.
+Labeler (decision R1, Ray 2026-12-13): Grok Bot labels all 500 from the question text before reading the router output; Ray reviews the router-versus-label disagreements as a batch.
 
 ## 4. Exit (ROADMAP item 7 and the Sprint 6 row of the date table)
 
