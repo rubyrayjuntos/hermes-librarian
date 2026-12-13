@@ -260,3 +260,17 @@ async def test_records_lexical_latency_when_on():
     off = _provider(_Store())
     await off._aprefetch("Zyzzogeton")
     assert getattr(off, "last_lexical_ms", None) is None
+
+
+async def test_flag_on_block_stays_inside_the_cap_when_chars_per_token_is_low():
+    # The packer estimates len/4 tokens; dense text (CJK, digits) costs more real
+    # tokens per char. With fusion on, the rendered block is re-checked with
+    # count_tokens and re-packed under the cap (flag off is untouched).
+    dense = "語彙検索の試験 " * 120
+    vec = [_vec_row(i, 0.9 - i * 0.01, body=f"{dense} {i}") for i in range(1, 9)]
+    lex = [_lex_row(100 + i, 0.05, f"{RARE} {dense} {i}") for i in range(8)]
+    provider = _provider(_Store(vector=vec, lexical=lex), lexical_arm=True)
+    on = await provider._aprefetch("Zyzzogeton")
+    cap = injection_token_cap(provider.config.max_tokens)
+    assert on
+    assert count_tokens(on) <= cap
