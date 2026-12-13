@@ -1,0 +1,116 @@
+{
+  "bytes_sent_off_machine": {
+    "database_traffic": "Database traffic goes over the Unix socket and is local; it is not counted as egress.",
+    "online_control_note": "The online control ran in the host namespace, where /proc/net/dev counts every process on the host, so its non-loopback totals are not attributable to the runner and are not used as an egress figure.",
+    "result": "0 bytes: both offline runs completed with 0 non-loopback bytes received or transmitted in the namespace, which had no non-loopback interface",
+    "scope": "retrieval only: the flag-off prefetch (query embedding, vector lookup, block build) over 500 questions. Not covered: the Hermes chat model's answer call, the judge call, and ingest."
+  },
+  "database": "hermes_memory_eval_lme500_v25 on 5453 (restored V25 dump; the runner auto-applied V26, quantity_aggregate off)",
+  "date": "2026-12-13",
+  "git_sha": "addb01a",
+  "machine": "Ray's Quadro T1000 4 GB host",
+  "method": {
+    "database_path": "The eval Postgres on host 127.0.0.1:5453 is reached through a Unix socket (/tmp/hm4c-pgsock/.s.PGSQL.5432) that a host socat forwards to 127.0.0.1:5453. Unix sockets do not cross the network namespace, so the database needs no IP route.",
+    "egress": "/proc/net/dev of the namespace, bytes received and transmitted on every interface except loopback, read before and after the run.",
+    "isolation": "unshare -rn (unprivileged user and network namespace, no sudo). Only loopback is brought up. /proc/net/dev inside the namespace lists only lo. curl https://example.com from inside fails with exit 6 (could not resolve host).",
+    "models": "Embedding model already local in the fastembed cache (/tmp/fastembed_cache, nomic-embed-text-v1.5); HF_HUB_OFFLINE=1 and TRANSFORMERS_OFFLINE=1.",
+    "reproduce": "source <eval env>; socat UNIX-LISTEN:/tmp/hm4c-pgsock/.s.PGSQL.5432,fork,mode=666 TCP:127.0.0.1:5453 & ; unshare -rn bash -c 'ip link set lo up && python3 docs/evals/longmemeval/500_run/scripts/measure_offline_egress.py --artifact-dir <fresh dir> --socket-dir /tmp/hm4c-pgsock --out <json>'",
+    "runner": "docs/evals/longmemeval/500_run/scripts/measure_offline_egress.py runs lme_quantity_exit.py run --phase off_pre (quantity_aggregate off) in a fresh artifact dir; the helper refuses a dir that already holds a quantity trace."
+  },
+  "offline_functionality": {
+    "offline_runs": 2,
+    "result": "works offline: 2 of 2 offline runs exit 0 with 0 error lines and 500/500 injected blocks byte-identical to the Sprint 3 reference"
+  },
+  "privacy": "counts, hashes and timings only; no question text, answers, embeddings or owner ids",
+  "reference": "Sprint 3 baseline trace (baseline-v25/lme_traces/tiered_on.jsonl, local), sha256 c8ee737b212312e9301df446dee703dd4ceff2a136d6153cc80e6ecf538c2e0a",
+  "report": "Accessibility rows 'Offline functionality' and 'Bytes or data sent off the machine': flag-off prefetch over all 500 questions (free, no model or paid calls)",
+  "runs": {
+    "online": {
+      "aggregate_lines_injected": 0,
+      "byte_identical_to_reference": 500,
+      "curl_https_example_com": {
+        "exit": 0,
+        "http_code": "200"
+      },
+      "error_lines": 0,
+      "fresh_artifact_dir": true,
+      "helper_json_sha256": "b4274db26f8c399690924cc410282fe62220fa6ac00d3cac91cd952ffdf7f272",
+      "network": "available (host namespace, control)",
+      "prefetch_latency_s": {
+        "p50": 0.0897,
+        "p95": 0.1024
+      },
+      "proc_net_dev_loopback_delta_bytes": {
+        "rx_bytes": 75377909,
+        "tx_bytes": 75377909
+      },
+      "proc_net_dev_non_loopback_delta_bytes": {
+        "interfaces_counted": 28,
+        "rx": 140660520,
+        "tx": 12225077
+      },
+      "questions": 500,
+      "runner_exit": 0,
+      "runner_line": "off_pre: 0 done, 500 to run",
+      "trace_sha256_local": "86c355949579fe9cf19105166a3c2ac8053e2523e0d4296417a6c99681c1750d"
+    },
+    "run1": {
+      "aggregate_lines_injected": 0,
+      "byte_identical_to_reference": 500,
+      "curl_https_example_com": {
+        "exit": 6,
+        "http_code": "000"
+      },
+      "error_lines": 0,
+      "fresh_artifact_dir": true,
+      "helper_json_sha256": "94a96bbdac270aeed41d2ce841ed5fe3bec2b44fe5fca4285f964599cbe9b4c7",
+      "network": "cut off (unshare -rn, loopback only)",
+      "prefetch_latency_s": {
+        "p50": 0.1027,
+        "p95": 0.1352
+      },
+      "proc_net_dev_loopback_delta_bytes": {
+        "rx_bytes": 0,
+        "tx_bytes": 0
+      },
+      "proc_net_dev_non_loopback_delta_bytes": {
+        "interfaces_counted": 0,
+        "rx": 0,
+        "tx": 0
+      },
+      "questions": 500,
+      "runner_exit": 0,
+      "runner_line": "off_pre: 0 done, 500 to run",
+      "trace_sha256_local": "0aa9036e005f4697de4127f8451e0752a42b202d490c6db090b0932e9bf90363"
+    },
+    "run2": {
+      "aggregate_lines_injected": 0,
+      "byte_identical_to_reference": 500,
+      "curl_https_example_com": {
+        "exit": 6,
+        "http_code": "000"
+      },
+      "error_lines": 0,
+      "fresh_artifact_dir": true,
+      "helper_json_sha256": "94a96bbdac270aeed41d2ce841ed5fe3bec2b44fe5fca4285f964599cbe9b4c7",
+      "network": "cut off (unshare -rn, loopback only)",
+      "prefetch_latency_s": {
+        "p50": 0.0891,
+        "p95": 0.1025
+      },
+      "proc_net_dev_loopback_delta_bytes": {
+        "rx_bytes": 0,
+        "tx_bytes": 0
+      },
+      "proc_net_dev_non_loopback_delta_bytes": {
+        "interfaces_counted": 0,
+        "rx": 0,
+        "tx": 0
+      },
+      "questions": 500,
+      "runner_exit": 0,
+      "runner_line": "off_pre: 0 done, 500 to run",
+      "trace_sha256_local": "5aa119fc7a19a296bdc6e6ac8af58c7e8f826c2c15626ca2528bf459fb3a751a"
+    }
+  }
+}
