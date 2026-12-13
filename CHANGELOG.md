@@ -6,6 +6,8 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+- **Doc hygiene after v1.3.0:** the ROADMAP Sprint 4 exit status now describes the shipped state (dark module in v1.3.0, flag off 500/500 byte-identical, judged 331 → 335 with no type drops, decision 30 met for every default route, extraction-limited recall deferred to Sprint 8/10, full exit intentionally not claimed, `quantity_aggregate` stays off), and stale "not tagged", "dormant" and "Current" Dec-11 wording in the Sprint 4 sections is corrected. The `quantity_aggregate_routes` comment in `config.py` no longer says latest is excluded (decision 34). Comment and docs only; no behavior change.
+
 ## [1.3.0] - 2026-12-13
 
 Sprint 4 (#161, #162, #163, #164): typed quantity facts and SQL aggregate injection, behind a flag that defaults **off**: `quantity_aggregate: false`. With the flag off, prefetch output is byte-identical to the Sprint 3 reference on all 500 LongMemEval questions (`phases.off_pre` and `phases.off_post`, 500/500, in [`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json)). When the flag is on, the default `quantity_aggregate_routes` is `[date_diff, count, sum_money, sum_duration, latest]` (spec decision 34, amending 26). The full Sprint 4 exit is **not** claimed.

@@ -104,9 +104,9 @@ class HybridAgeConfig:
     # carved from the existing injection cap (never added to it).
     quantity_aggregate: bool = False
     # Which aggregate routes may inject when quantity_aggregate is on (the flag itself stays off
-    # by default). Default since Sprint 4b (2026-12-12): date_diff, count, sum_money, sum_duration.
-    # The Sprint 4b judged run found no question type dropping with these routes. latest stays
-    # out (2/9 exact, 2 injected-but-wrong); list it here to turn it on.
+    # by default). Default since Sprint 4c (2026-12-13, decision 34): date_diff, count, sum_money,
+    # sum_duration, latest. Every default route has 0 injected_but_wrong_gold_alternates and the
+    # judged runs showed no question type dropping (decision 30). Remove a route here to turn it off.
     quantity_aggregate_routes: tuple[str, ...] = ("date_diff", "count", "sum_money", "sum_duration", "latest")
     _raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
