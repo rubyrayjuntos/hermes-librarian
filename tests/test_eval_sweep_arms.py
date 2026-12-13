@@ -50,6 +50,7 @@ def test_arm_list_is_exactly_the_roadmap_and_spec_fixed_arms():
         "combined_k48",
         "quantity_aggregate",
         "quantity_aggregate_4b",
+        "quantity_aggregate_4c",
     ]
     assert set(SWEEP_ARMS) == set(ARM_ORDER)
     # tiered on/off are the existing conditions, not new arms.
@@ -462,3 +463,14 @@ def test_quantity_aggregate_4b_arm_enables_the_candidate_routes_only():
     apply_arm(plain, SWEEP_ARMS["quantity_aggregate"])
     assert tuple(plain.quantity_aggregate_routes) == ("date_diff",)
 
+
+
+
+def test_quantity_aggregate_4c_arm_adds_latest_to_the_default_routes():
+    # Sprint 4c: judged re-run of the latest route needs an arm that enables latest.
+    cfg = _cfg()
+    apply_arm(cfg, SWEEP_ARMS["quantity_aggregate_4c"])
+    assert cfg.quantity_aggregate is True
+    assert tuple(cfg.quantity_aggregate_routes) == ("date_diff", "count", "sum_money", "sum_duration", "latest")
+    assert (cfg.vector_k, cfg.retrieval_mode, cfg.tiered_injection, cfg.min_similarity) == (12, "vector", True, 0.58)
+    assert config_record_from_cfg(cfg)["quantity_aggregate_routes"][-1] == "latest"

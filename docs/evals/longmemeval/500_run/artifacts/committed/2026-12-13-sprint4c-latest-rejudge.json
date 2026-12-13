@@ -1,0 +1,150 @@
+{
+  "all_500_by_question_type": {
+    "knowledge-update": {
+      "flag_off_correct": 64,
+      "flag_on_correct": 64,
+      "n": 78
+    },
+    "multi-session": {
+      "flag_off_correct": 73,
+      "flag_on_correct": 74,
+      "n": 133
+    },
+    "single-session-assistant": {
+      "flag_off_correct": 38,
+      "flag_on_correct": 38,
+      "n": 56
+    },
+    "single-session-preference": {
+      "flag_off_correct": 20,
+      "flag_on_correct": 20,
+      "n": 30
+    },
+    "single-session-user": {
+      "flag_off_correct": 64,
+      "flag_on_correct": 64,
+      "n": 70
+    },
+    "temporal-reasoning": {
+      "flag_off_correct": 72,
+      "flag_on_correct": 75,
+      "n": 133
+    }
+  },
+  "all_500_total": {
+    "flag_off_correct": 331,
+    "flag_on_correct": 335,
+    "n": 500
+  },
+  "answer_model": "anthropic/claude-sonnet-5",
+  "arm": "quantity_aggregate_4c (date_diff, count, sum_money, sum_duration, latest)",
+  "byte_checks": {
+    "all_routes_on_trace_identical_to_4c_exit_trace_a_final3_all": "500/500",
+    "flag_off_bytes_equal_reference_for_89941a93": true,
+    "judged_trace_sha_equals_exit_trace_for_89941a93": true,
+    "off_pre_and_off_post_identical_to_reference": "500/500"
+  },
+  "database": "hermes_memory_eval_lme500_v25 on 5453, restored V25 dump + fixups, V26 auto-applied, rules backfill 5541 live rows",
+  "date": "2026-12-13",
+  "decision_30": {
+    "half_1_zero_wrong_gold_alternates": "met by latest (0); 2026-12-12-sprint4c-quantity-exit.json aggregate_routes.latest",
+    "half_2_no_judged_type_drop_vs_flag_off": "met: no question type has fewer flag-on than flag-off correct answers with latest enabled",
+    "outcome": "latest passes decision 30; added to the default quantity_aggregate_routes (spec decision 34); quantity_aggregate stays default off"
+  },
+  "git_sha": "9d197da plus the eval arm quantity_aggregate_4c (committed with this file)",
+  "judge_model": "openai/gpt-4o-2024-08-06",
+  "label_sources": {
+    "derived: flag-on bytes == flag-off": 466,
+    "fresh latest rejudge": 1,
+    "prior judged rj_judged/lme_judged/sweep_quantity_aggregate_4b.jsonl": 7,
+    "prior judged sprint4-eval/artifacts/lme_judged/sweep_quantity_aggregate.jsonl": 19,
+    "prior judged sprint4b-eval/artifacts/lme_judged/sweep_quantity_aggregate_4b.jsonl": 6,
+    "prior judged sprint4b-eval/artifacts3_rejudge/lme_judged/sweep_quantity_aggregate_4b.jsonl": 1
+  },
+  "latest_route_questions": [
+    {
+      "flag_off_correct": false,
+      "flag_on_correct": false,
+      "injection_changed_vs_flag_off": false,
+      "label_source": "derived: flag-on bytes == flag-off",
+      "question_id": "1a8a66a6"
+    },
+    {
+      "flag_off_correct": true,
+      "flag_on_correct": true,
+      "injection_changed_vs_flag_off": true,
+      "label_source": "prior judged sprint4-eval/artifacts/lme_judged/sweep_quantity_aggregate.jsonl",
+      "question_id": "1cea1afa"
+    },
+    {
+      "flag_off_correct": true,
+      "flag_on_correct": true,
+      "injection_changed_vs_flag_off": false,
+      "label_source": "derived: flag-on bytes == flag-off",
+      "question_id": "46a3abf7"
+    },
+    {
+      "flag_off_correct": true,
+      "flag_on_correct": true,
+      "injection_changed_vs_flag_off": true,
+      "label_source": "prior judged sprint4-eval/artifacts/lme_judged/sweep_quantity_aggregate.jsonl",
+      "question_id": "4d6b87c8"
+    },
+    {
+      "flag_off_correct": false,
+      "flag_on_correct": false,
+      "injection_changed_vs_flag_off": false,
+      "label_source": "derived: flag-on bytes == flag-off",
+      "question_id": "6d550036"
+    },
+    {
+      "flag_off_correct": true,
+      "flag_on_correct": true,
+      "injection_changed_vs_flag_off": true,
+      "label_source": "fresh latest rejudge",
+      "question_id": "89941a93"
+    },
+    {
+      "flag_off_correct": false,
+      "flag_on_correct": false,
+      "injection_changed_vs_flag_off": false,
+      "label_source": "derived: flag-on bytes == flag-off",
+      "question_id": "a2f3aa27"
+    },
+    {
+      "flag_off_correct": true,
+      "flag_on_correct": true,
+      "injection_changed_vs_flag_off": false,
+      "label_source": "derived: flag-on bytes == flag-off",
+      "question_id": "ed4ddc30"
+    },
+    {
+      "flag_off_correct": false,
+      "flag_on_correct": false,
+      "injection_changed_vs_flag_off": false,
+      "label_source": "derived: flag-on bytes == flag-off",
+      "question_id": "gpt4_194be4b3"
+    }
+  ],
+  "question": {
+    "aggregate_value_flag_on": "4",
+    "flag_off_correct": true,
+    "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (gpt-4o), valid because off_post is byte-identical to the reference on 500/500",
+    "flag_on_correct_4c": true,
+    "question_id": "89941a93",
+    "question_type": "knowledge-update",
+    "route": "latest"
+  },
+  "report": "Sprint 4c judged re-run of latest question 89941a93 (Ray approved, 2026-12-13 2:26 AM CST)",
+  "spend_usd": {
+    "answer": 0.004546,
+    "answer_cap": 0.02,
+    "judge": 0.0005425,
+    "judge_cap": 0.01,
+    "sources": [
+      "sprint4c-eval/lt_judged/lme_ledgers/sweep_quantity_aggregate_4c.json (local)",
+      "sprint4c-eval/lt_judged/lme_ledgers/judge_sweep_quantity_aggregate_4c.json (local)"
+    ],
+    "total": 0.0050885
+  }
+}

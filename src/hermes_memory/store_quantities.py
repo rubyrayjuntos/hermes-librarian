@@ -20,8 +20,11 @@ from .quantities import (
     AggregateQuery,
     AggregateResult,
     candidate_tokens,
+    date_diff_value,
     event_date_from_turn,
+    newer_state_value,
     select_rows,
+    token_variants,
 )
 from .quantities import stem as _stem
 from .reception import normalize_surface
@@ -175,24 +178,48 @@ async def aggregate_quantities_on_conn(conn, owner: str, query: AggregateQuery) 
         (s1, d1), (s2, d2) = found
         if d1 is None or d2 is None:
             return _empty(query, target)
-        days = Decimal(abs((d2 - d1).days))
-        value = days / Decimal(7) if target == "week" else days
-        return AggregateResult(route, query.item, value, "week" if target == "week" else "day", 2, (s1, s2))
+        value, unit = date_diff_value(d1, d2, target, same_turn=s1 == s2)
+        if not value:
+            return _empty(query, unit)
+        return AggregateResult(route, query.item, value, unit, 2, (s1, s2))
     if route == "latest":
         if not tokens:
             return _empty(query, None)
         verbs = ["amount_is"] if query.unit_class == "money" else ["count_is", "amount_is"]
         r = await conn.fetchrow(
-            "SELECT c.amount, c.unit, c.span_id FROM claims c JOIN entity e "
-            "ON e.owner = c.owner AND e.id = c.subject_id "
+            "SELECT c.amount, c.unit, c.span_id, e.name_norm, cv.ts FROM claims c JOIN entity e "
+            "ON e.owner = c.owner AND e.id = c.subject_id LEFT JOIN conversations cv ON cv.id = c.span_id "
             "WHERE c.owner = $1 AND c.verb = ANY($3::text[]) AND c.status = 'grounded' "
             "AND c.valid_to IS NULL AND c.amount IS NOT NULL "
             "AND string_to_array(e.name_norm, ' ') && $2::text[] "
             "ORDER BY c.valid_from DESC NULLS LAST, c.claim_id DESC LIMIT 1", owner, tokens, verbs)
         if r is None:
             return _empty(query, None)
+        if r["unit"] == "count" and r["ts"] is not None:
+            # Sprint 4c: a later turn that restates the count supersedes a stale claim; an unclear
+            # later number holds the line back (spec decision 27). Turn text is read, never stored.
+            later = await _later_turns_naming(conn, owner, r["name_norm"], r["ts"])
+            decision, value, idx = newer_state_value(r["name_norm"], r["amount"], [t["content"] for t in later])
+            if decision == "abstain":
+                return _empty(query, None)
+            if decision == "replace" and idx is not None:
+                return AggregateResult(route, query.item, value, "count", 1, (int(later[idx]["id"]),))
         return AggregateResult(route, query.item, r["amount"], r["unit"], 1, (int(r["span_id"]),))
     return _empty(query, None)
+
+
+_LATER_TURNS = (
+    "SELECT id, content FROM conversations WHERE agent_identity = $1 AND role = 'user' AND ts > $2 "
+    "AND content ~* $3 ORDER BY ts DESC, id DESC LIMIT 50")
+
+
+async def _later_turns_naming(conn, owner: str, subject: str, after) -> list:
+    words = [t for t in normalize_surface(subject or "").split() if t]
+    if not words:
+        return []
+    variants = token_variants([words[-1]])
+    pattern = "\\m(?:" + "|".join(sorted(variants, key=len, reverse=True)) + ")\\M"
+    return list(await conn.fetch(_LATER_TURNS, owner, after, pattern))
 
 
 def _sum_result(query: AggregateQuery, kept: list[dict], unit: str, value_of) -> AggregateResult:
@@ -235,9 +262,10 @@ async def date_diff_from_turns_on_conn(conn, owner: str, query: AggregateQuery,
             anchor = ts if isinstance(ts, datetime) else datetime.now(timezone.utc)
             found.append((int(best["id"]), event_date_from_turn(best["content"] or "", tokens, anchor=anchor)))
     (s1, d1), (s2, d2) = found
-    days = Decimal(abs((d2 - d1).days))
-    value = days / Decimal(7) if target == "week" else days
-    return AggregateResult(query.route, query.item, value, "week" if target == "week" else "day", 2, (s1, s2))
+    value, unit = date_diff_value(d1, d2, target, same_turn=s1 == s2)
+    if not value:
+        return _empty(query, unit)
+    return AggregateResult(query.route, query.item, value, unit, 2, (s1, s2))
 
 
 def _result(query: AggregateQuery, row, unit: str) -> AggregateResult:

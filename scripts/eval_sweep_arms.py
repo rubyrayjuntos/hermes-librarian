@@ -71,7 +71,7 @@ class Arm:
     min_similarity: float = BASELINE_MIN_SIMILARITY
     requires_claims: bool = False
     quantity_aggregate: bool = False
-    # None keeps the config default (date_diff, count, sum_money, sum_duration since Sprint 4b).
+    # None keeps the config default (date_diff, count, sum_money, sum_duration, latest since Sprint 4c).
     quantity_aggregate_routes: tuple[str, ...] | None = None
 
     @property
@@ -137,6 +137,13 @@ SWEEP_ARMS: dict[str, Arm] = {
             "precision pass); needs the v2 rules quantity backfill on the eval database first",
             quantity_aggregate=True,
             quantity_aggregate_routes=("date_diff", "count", "sum_money", "sum_duration"),
+        ),
+        Arm(
+            "quantity_aggregate_4c",
+            "Sprint 4c: quantity_aggregate on with the default routes plus latest (date_diff, count, sum_money, "
+            "sum_duration, latest); used for the judged re-run of the latest route; needs the v2 rules backfill",
+            quantity_aggregate=True,
+            quantity_aggregate_routes=("date_diff", "count", "sum_money", "sum_duration", "latest"),
         ),
     )
 }

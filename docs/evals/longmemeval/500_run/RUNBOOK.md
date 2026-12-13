@@ -13,8 +13,8 @@ postgres published at `127.0.0.1:5453` (the eval port already used for
 `hermes_memory_eval` in the 2026-11-17 shadow notes).
 
 Results of this re-run are **not measured yet** until the artifacts exist.
-Do not fill a missing cell with a guess. The 8–16 GB machine is
-**not measured yet**. `CUDA_VISIBLE_DEVICES` set to empty is the CPU-only
+Do not fill a missing cell with a guess. The 8–16 GB machine test is
+**descoped** (decision 35) and stays not run. `CUDA_VISIBLE_DEVICES` set to empty is the CPU-only
 arm on the T1000 host, labelled `CPU-only on T1000 host`.
 
 `HERMES_PG_PASSWORD` is already in the environment. Do not echo it, and do
@@ -887,7 +887,7 @@ python scripts/lme_judge.py --condition tiered_on
 From `artifacts/committed/` only: judgments, per-question metrics, retrieval
 traces (turn ids, hashes, summaries), ingest checkpoint metadata, and
 resource logs. Leave full-text traces untracked. Record the machine name
-on each resource log. Leave the 8–16 GB machine as `not measured yet`.
+on each resource log. The 8–16 GB machine test is descoped (decision 35) and stays not run.
 
 
 ## Sprint 4: quantity aggregate exit (free) and judged arm (paid)
@@ -945,3 +945,27 @@ python3 lme_generate_tiered.py --arm quantity_aggregate_4b --qids-file <one-qid 
 python3 lme_judge.py --arm quantity_aggregate_4b --judge-cap-usd 0.01
 ```
 
+
+
+## Sprint 4c: free full-exit fixes (no model calls)
+
+Eval database only. Restore the V25 dump (4e) and the fixups first. Phases run in this order, each auto-applying V26 on the eval DB:
+
+```bash
+cd docs/evals/longmemeval/500_run/scripts
+python3 lme_quantity_exit.py run --phase off_pre
+python3 ../../../../scripts/quantity_backfill.py --dsn "$HYBRID_AGE_DSN" --out "$LME_ARTIFACT_DIR/backfill_stats.json"
+python3 lme_quantity_exit.py run --phase off_post
+python3 lme_quantity_exit.py run --phase on                                  # default routes
+LME_ARTIFACT_DIR=<all-routes dir> python3 lme_quantity_exit.py run --phase on --routes date_diff,count,sum,latest
+python3 lme_quantity_exit.py summarize --out ../artifacts/committed/2026-12-12-sprint4c-quantity-exit.json \
+  --judge-file ../artifacts/baseline-v25/lme_judged/tiered_on.jsonl --backfill-json <backfill json> \
+  --reference-trace "$LME_REFERENCE_TRACE" --previous-json ../artifacts/committed/2026-12-12-sprint4b-quantity-exit.json \
+  --extra-json <counts-only sprint4c section> --git-sha <sha>
+```
+
+The summary's `on` phase is the all-routes trace; `off_pre` and `off_post` come from the default-routes directory. Afterwards restore the dump again and check read-only: `migration_history` 23 rows (V1–V25, no V4, V5 or V26), `to_regclass('public.quantity_span')` NULL, 241,342 conversations, 1,395 claims.
+
+Paid, run 2026-12-13 on Ray's approval: re-judge of the 7 date_diff questions whose bytes changed, ids in `sprint4c.rejudge_proposal.date_diff_qids`, with `--arm quantity_aggregate_4b` and a fresh `LME_ARTIFACT_DIR` as in the d851d5ba re-judge above; caps $0.05 answer and $0.02 judge, actual $0.0386305. Result: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json`](../artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json).
+
+The Sprint 3 sweeps script is tracked at `scripts/run_sweeps_v25.sh` (paid). It resolves the repo root with `git -C <script dir> rev-parse --show-toplevel`.

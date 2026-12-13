@@ -656,3 +656,113 @@ def test_the_questions_the_broad_inflection_got_wrong_have_multi_word_items(ques
     groups = classify_aggregate(question).groups
     assert groups and all(len(items) >= 2 for items, _ctx in groups)
 
+
+
+# --- Sprint 4c: latest respects a newer mention in a later turn (knowledge-update supersession) -----
+
+from hermes_memory.quantities import newer_state_value  # noqa: E402
+
+
+def test_a_later_turn_with_a_new_attached_count_replaces_the_stale_claim():
+    later = ["By the way, I just got a new one recently, so I'll actually have four bikes with me on this trip."]
+    assert newer_state_value("bikes", Decimal(3), later) == ("replace", Decimal(4), 0)
+
+
+def test_a_later_approximate_or_unattached_number_holds_the_latest_back():
+    later = ["By the way, I've been meaning to check my current follower count - I think I'm close to 1300 now."]
+    assert newer_state_value("followers", Decimal(1250), later) == ("abstain", None, None)
+
+
+def test_no_later_mention_keeps_the_claim():
+    assert newer_state_value("bikes", Decimal(3), []) == ("keep", Decimal(3), None)
+    assert newer_state_value("bikes", Decimal(3), ["I went for a long ride today."]) == ("keep", Decimal(3), None)
+
+
+def test_a_later_mention_without_a_number_keeps_the_claim():
+    later = ["I'm really looking forward to trying out my new hybrid bike on the scenic routes."]
+    assert newer_state_value("bikes", Decimal(3), later) == ("keep", Decimal(3), None)
+
+
+def test_a_later_mention_of_the_same_value_keeps_the_claim():
+    assert newer_state_value("bikes", Decimal(3), ["I still have 3 bikes in the garage."]) == ("keep", Decimal(3), None)
+
+
+def test_conflicting_attached_values_in_the_newest_mention_hold_back():
+    later = ["I have four bikes now, or maybe five bikes if you count the broken one."]
+    assert newer_state_value("bikes", Decimal(3), later) == ("abstain", None, None)
+
+
+def test_the_newest_later_turn_decides():
+    later = ["Now I have four bikes.", "Back then I had 5 bikes."]  # newest first
+    assert newer_state_value("bikes", Decimal(3), later) == ("replace", Decimal(4), 0)
+
+
+def test_a_comma_number_with_one_modifier_is_attached():
+    later = ["I'm now at 1,300 Instagram followers."]
+    assert newer_state_value("followers", Decimal(1250), later) == ("replace", Decimal(1300), 0)
+
+
+def test_the_head_noun_of_a_multi_word_subject_is_matched():
+    later = ["We now keep 30 eggs in the fridge."]
+    assert newer_state_value("dozen eggs", Decimal(20), later) == ("replace", Decimal(30), 0)
+
+
+# --- Sprint 4c: date_diff holds back a zero-day gap and answers weeks in whole weeks ------------------
+
+from datetime import date as _date  # noqa: E402
+
+from hermes_memory.quantities import date_diff_value  # noqa: E402
+
+
+def test_date_diff_value_in_days():
+    assert date_diff_value(_date(2026, 3, 4), _date(2026, 3, 10), "day") == (Decimal(6), "day")
+
+
+def test_a_zero_day_gap_between_two_named_events_is_held_back():
+    assert date_diff_value(_date(2026, 3, 4), _date(2026, 3, 4), "day") == (None, "day")
+
+
+def test_both_events_on_one_turn_are_held_back():
+    assert date_diff_value(_date(2026, 3, 4), _date(2026, 3, 10), "day", same_turn=True) == (None, "day")
+
+
+def test_weeks_are_whole_weeks_rounded_half_up():
+    assert date_diff_value(_date(2026, 3, 1), _date(2026, 3, 23), "week") == (Decimal(3), "week")  # 22 days
+    assert date_diff_value(_date(2026, 3, 1), _date(2026, 3, 6), "week") == (Decimal(1), "week")  # 5 days
+    assert date_diff_value(_date(2026, 3, 1), _date(2026, 3, 4), "week") == (Decimal(0), "week")  # 3 days
+
+
+def test_a_gap_under_half_a_week_asked_in_weeks_is_held_back_by_the_caller():
+    value, unit = date_diff_value(_date(2026, 3, 1), _date(2026, 3, 4), "week")
+    assert value == 0 and unit == "week"
+
+
+# --- Sprint 4c: an abbreviation does not split the sentence that names a date_diff event -------------
+
+def test_an_abbreviation_does_not_cut_the_event_sentence_away_from_its_date():
+    anchor = datetime(2023, 2, 20, 16, 20, tzinfo=timezone.utc)
+    text = "Any tips? By the way, I went to the evening service at St. Luke's chapel on January 2nd and loved it."
+    tokens = ("evening", "service", "st", "luke", "lukes", "chapel")
+    assert event_date_from_turn(text, tokens, anchor=anchor) == _date(2023, 1, 2)
+
+
+def test_a_real_sentence_end_still_splits():
+    anchor = datetime(2023, 2, 20, 16, 20, tzinfo=timezone.utc)
+    text = "I went to the evening service at the chapel. My friend moved on January 2nd."
+    tokens = ("evening", "service", "chapel")
+    assert event_date_from_turn(text, tokens, anchor=anchor) == _date(2023, 2, 20)
+
+
+def test_the_event_date_comes_from_a_dated_sentence_naming_the_event_when_the_top_sentence_has_none():
+    anchor = datetime(2023, 3, 26, 12, 48, tzinfo=timezone.utc)
+    text = ("I'm curious about Hindu festivals. I went to the Holi celebration at the temple on "
+            "February 26th and loved it. Can you tell me more?")
+    tokens = ("hindu", "festival", "festivals", "holi")
+    assert event_date_from_turn(text, tokens, anchor=anchor) == _date(2023, 2, 26)
+
+
+def test_the_top_sentence_date_wins_over_a_lower_dated_sentence():
+    anchor = datetime(2023, 3, 26, 12, 48, tzinfo=timezone.utc)
+    text = "The Holi festival at the temple was on March 1st. Later the Holi party was on March 5th."
+    tokens = ("holi", "festival", "temple")
+    assert event_date_from_turn(text, tokens, anchor=anchor) == _date(2023, 3, 1)

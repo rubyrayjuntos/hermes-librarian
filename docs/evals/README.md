@@ -7,8 +7,10 @@ not in this repository.
 
 Accessibility and efficiency (calls, cost, RAM, VRAM, CPU-only, offline,
 latency, throughput, bytes off the machine, per-module gain) are specified in
-[accessibility-and-efficiency.md](accessibility-and-efficiency.md). Those
-metrics are not measured yet. This page does not preview them.
+[accessibility-and-efficiency.md](accessibility-and-efficiency.md). That table
+records each figure with its source file, and a metric with no file stays not
+measured yet; what remains unmeasured is egress and offline behavior for the
+answer call, the judge call and ingest. This page does not preview them.
 
 There were three rounds of live-model evals before tiered injection became the
 default. The first round was null, and it's included here because it shaped the

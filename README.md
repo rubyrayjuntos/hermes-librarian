@@ -79,7 +79,7 @@ Recall works with the inspector closed.
 
 The direction is local-first. Do the deterministic step first, and call a model only where that step is not enough. Embeddings already run in-process. Facts are extracted by rules unless you opt into a model. A general LLM stays off the prompt path. Later sprints on the roadmap add small task-specific models (a router, a tagger, a reranker) beside the rules, still local, still off until a recorded comparison says otherwise. Answering stays vector retrieval until that comparison is in the repo.
 
-That split is [principle 2](PRINCIPLES.md) (computational proportionality). Accessibility and efficiency — calls, cost, memory, CPU-only, offline, latency, throughput, and bytes that leave the machine — are a release metric in [docs/evals/accessibility-and-efficiency.md](docs/evals/accessibility-and-efficiency.md). Those figures are not measured yet.
+That split is [principle 2](PRINCIPLES.md) (computational proportionality). Accessibility and efficiency — calls, cost, memory, CPU-only, offline, latency, throughput, and bytes that leave the machine — are a release metric in [docs/evals/accessibility-and-efficiency.md](docs/evals/accessibility-and-efficiency.md). That table records each figure with its source file; a figure with no file stays not measured yet.
 
 ## Quick start
 
@@ -195,7 +195,7 @@ Checked against the issue tracker on 2026-12-03:
 
 ## Measured so far
 
-Tiered injection is the default because the T8.4c round met the criteria recorded in [`docs/evals/t84c_final_report.json`](docs/evals/t84c_final_report.json). The tables, the earlier null round, and the LongMemEval dry run live in [`docs/evals/README.md`](docs/evals/README.md). A finished 500-question LongMemEval score is not in this repository. Set `tiered_injection: false` to opt out of tiering.
+Tiered injection is the default because the T8.4c round met the criteria recorded in [`docs/evals/t84c_final_report.json`](docs/evals/t84c_final_report.json). The tables, the earlier null round, and the LongMemEval dry run live in [`docs/evals/README.md`](docs/evals/README.md). LongMemEval-S (500 questions) on the reused V25 eval database, Sprint 3 baseline: 0.662 (331/500), judged by gpt-4o and by gpt-4o-mini, answer model claude-sonnet-5 ([`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)). The opt-in `quantity_aggregate` exit is in [`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json). Set `tiered_injection: false` to opt out of tiering.
 
 ## License
 

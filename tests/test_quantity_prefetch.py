@@ -153,12 +153,13 @@ async def test_date_diff_embeds_the_two_event_phrases_and_reads_turn_dates():
 
 # --- only the enabled routes inject (default: date_diff, count, sum_money, sum_duration) ----------
 
-DEFAULT_ROUTES = ["date_diff", "count", "sum_money", "sum_duration"]
+DEFAULT_ROUTES = ["date_diff", "count", "sum_money", "sum_duration", "latest"]
 
 
-def test_quantity_aggregate_routes_default_to_the_4b_routes_without_latest():
+def test_quantity_aggregate_routes_default_to_the_4c_routes_with_latest():
+    # Sprint 4c decision 34: latest passed decision 30 and joins the default routes.
     assert list(HybridAgeConfig().quantity_aggregate_routes) == DEFAULT_ROUTES
-    assert "latest" not in HybridAgeConfig().quantity_aggregate_routes
+    assert "latest" in HybridAgeConfig().quantity_aggregate_routes
 
 
 def test_quantity_aggregate_stays_off_by_default_with_the_new_routes():
@@ -221,10 +222,19 @@ async def test_count_and_sum_routes_inject_by_default_when_the_flag_is_on(questi
     assert "<aggregate" in on
 
 
-async def test_latest_route_stays_off_by_default_and_matches_flag_off():
+async def test_latest_route_injects_by_default_when_the_flag_is_on():
     question = "How many bikes do I currently have?"
     store = _Store()
     on = await _provider(store, quantity_aggregate=True)._aprefetch(question)
+    assert len(store.aggregate_calls) == 1
+    assert "<aggregate" in on
+
+
+async def test_latest_route_can_still_be_excluded_by_config():
+    question = "How many bikes do I currently have?"
+    store = _Store()
+    on = await _provider(store, quantity_aggregate=True,
+                         quantity_aggregate_routes=["date_diff", "count", "sum_money", "sum_duration"])._aprefetch(question)
     off = await _provider(_Store())._aprefetch(question)
     assert store.aggregate_calls == []
     assert on == off

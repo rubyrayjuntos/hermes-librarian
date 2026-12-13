@@ -40,3 +40,18 @@ def test_routes_argument_is_parsed_for_the_on_phase(monkeypatch, tmp_path):
     assert m.main(["run", "--phase", "off_post"]) == 0
     assert seen["routes"] is None
 
+
+
+def test_gold_numbers_accept_the_alternates_the_gold_text_names(monkeypatch, tmp_path):
+    m = _load(monkeypatch, tmp_path)
+    from decimal import Decimal as D
+    assert m.gold_matches("We've met up twice.", D(2))
+    assert m.gold_matches("10-12 hours", D(12)) and m.gold_matches("10-12 hours", D(10))
+    assert not m.gold_matches("10-12 hours", D(13))
+    assert m.gold_matches("21 days. 22 days (including the last day) is also acceptable.", D(22))
+    assert m.gold_matches("21 days. 22 days (including the last day) is also acceptable.", D(21))
+    assert not m.gold_matches("21 days. 22 days (including the last day) is also acceptable.", D(20))
+    assert m.gold_matches("$1,250", D(1250)) and not m.gold_matches("five model kits", D(4))
+    assert not m.gold_matches("The information provided is not enough.", D(3))
+    # The strict first-number scorer is unchanged.
+    assert m.gold_number("We've met up twice.") is None and m.gold_number("10-12 hours") == D(10)

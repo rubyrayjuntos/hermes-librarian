@@ -58,6 +58,38 @@ def gold_number(answer) -> Decimal | None:
         return None
 
 
+_ONCE = {"once": 1, "twice": 2, "thrice": 3}
+_GOLD_RANGE = re.compile(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(?:-|to)\s*(\d+(?:\.\d+)?)\b")
+_ALSO_OK = re.compile(r"([^.]*?)\bis also acceptable", re.IGNORECASE)
+_ONCE_RE = re.compile(r"\b(once|twice|thrice)\b", re.IGNORECASE)
+
+
+def gold_matches(answer, value: Decimal) -> bool:
+    """Sprint 4c: does value match the gold, counting the alternates the gold text itself names?
+
+    The first number (gold_number) or once/twice/thrice; a range "10-12 hours" (inclusive); and a
+    number in an "... is also acceptable" clause. The strict sql_exact_match keeps gold_number only.
+    """
+    text = str(answer or "")
+    tol = Decimal("0.000001")
+    first = gold_number(text)
+    if first is None:
+        m = _ONCE_RE.search(text)
+        first = Decimal(_ONCE[m.group(1).lower()]) if m else None
+    if first is None:
+        return False
+    if abs(value - first) < tol:
+        return True
+    r = _GOLD_RANGE.search(text)
+    if r and Decimal(r.group(1)) - tol <= value <= Decimal(r.group(2)) + tol:
+        return True
+    for clause in _ALSO_OK.findall(text):
+        alt = gold_number(clause)
+        if alt is not None and abs(value - alt) < tol:
+            return True
+    return False
+
+
 def parse_aggregate(block: str) -> dict | None:
     m = AGG_RE.search(block or "")
     if not m:
@@ -313,19 +345,24 @@ def summarize(out: Path, backfill_json: Path | None, judge_file: Path, ref_trace
             except InvalidOperation:
                 val = None
         match = gold is not None and val is not None and abs(val - gold) < Decimal("0.000001")
+        alt_match = val is not None and gold_matches(dataset[qid]["answer"], val)
         e["gold_numeric"] += int(gold is not None)
         e["aggregate_nonempty"] += int(val is not None)
         e["sql_exact_match"] += int(match)
+        e["sql_match_gold_alternates"] = e.get("sql_match_gold_alternates", 0) + int(alt_match)
         e["sprint3_judged_correct"] += int(bool(judged.get(qid, {}).get("label_correct")))
         per_q.append({"question_id": qid, "question_type": on["question_type"], "route": b,
                       "aggregate_rows": agg.get("rows", 0), "aggregate_nonempty": val is not None,
-                      "sql_exact_match": match, "gold_numeric": gold is not None,
+                      "sql_exact_match": match, "sql_match_gold_alternates": alt_match,
+                      "gold_numeric": gold is not None,
                       "injection_changed_vs_off_post": phases["off_post"].get(qid, {}).get("injected_sha256")
                       != on["injected_sha256"]})
     for e in buckets.values():
         e["sql_exact_match_rate_of_routed"] = (e["sql_exact_match"] / e["routed"]) if e["routed"] else None
         # Sprint 4b: a nonempty aggregate that is not the gold number (what hurt multi-session).
         e["injected_but_wrong"] = e["aggregate_nonempty"] - e["sql_exact_match"]
+        # Sprint 4c: the same, counting the alternates the gold text names (gold_matches).
+        e["injected_but_wrong_gold_alternates"] = e["aggregate_nonempty"] - e.get("sql_match_gold_alternates", 0)
     report["routes_enabled_on"] = sorted({r for q in qids for r in phases["on"][q].get("routes_enabled", [])})
     report["aggregate_routes"] = buckets
     report["routed_questions"] = per_q

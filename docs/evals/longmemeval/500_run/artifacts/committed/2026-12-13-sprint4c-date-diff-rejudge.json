@@ -1,0 +1,160 @@
+{
+  "all_500_by_question_type": {
+    "knowledge-update": {
+      "flag_off_correct": 64,
+      "flag_on_correct": 64,
+      "n": 78
+    },
+    "multi-session": {
+      "flag_off_correct": 73,
+      "flag_on_correct": 74,
+      "n": 133
+    },
+    "single-session-assistant": {
+      "flag_off_correct": 38,
+      "flag_on_correct": 38,
+      "n": 56
+    },
+    "single-session-preference": {
+      "flag_off_correct": 20,
+      "flag_on_correct": 20,
+      "n": 30
+    },
+    "single-session-user": {
+      "flag_off_correct": 64,
+      "flag_on_correct": 64,
+      "n": 70
+    },
+    "temporal-reasoning": {
+      "flag_off_correct": 72,
+      "flag_on_correct": 75,
+      "n": 133
+    }
+  },
+  "all_500_total": {
+    "flag_off_correct": 331,
+    "flag_on_correct": 335,
+    "n": 500
+  },
+  "answer_model": "anthropic/claude-sonnet-5 (same as Sprint 3/4)",
+  "answer_tokens": {
+    "completion": 1345,
+    "prompt": 10044
+  },
+  "arm": "quantity_aggregate_4b (date_diff, count, sum_money, sum_duration)",
+  "byte_checks": {
+    "default_routes_on_trace_identical_to_4c_exit_trace_a_final3": "500/500",
+    "judged_trace_sha_equals_exit_trace_for_7": "7/7",
+    "off_pre_and_off_post_identical_to_reference": "500/500"
+  },
+  "database": "hermes_memory_eval_lme500_v25 on 5453, restored V25 dump + fixups, V26 auto-applied, rules backfill 5541 live rows",
+  "date": "2026-12-13",
+  "decision_30": {
+    "half_1_zero_wrong_gold_alternates": "met by date_diff (0) at b6514e0; see 2026-12-12-sprint4c-quantity-exit.json aggregate_routes.date_diff",
+    "half_2_no_judged_type_drop_vs_flag_off": "met: no question type has fewer flag-on than flag-off correct answers; all 7 re-judged questions are temporal-reasoning"
+  },
+  "decision_31": "flag-on judged by type against the Sprint 3 V25 baseline equals flag-off by type, because flag off is byte-identical to that baseline",
+  "git_sha": "ea808a9",
+  "judge": "same judge as the Sprint 3 baseline (openai/gpt-4o-2024-08-06)",
+  "label_sources": {
+    "derived: flag-on bytes == flag-off": 469,
+    "fresh 4c rejudge": 7,
+    "prior judged sprint4-eval/artifacts/lme_judged/sweep_quantity_aggregate.jsonl": 17,
+    "prior judged sprint4b-eval/artifacts/lme_judged/sweep_quantity_aggregate_4b.jsonl": 6,
+    "prior judged sprint4b-eval/artifacts3_rejudge/lme_judged/sweep_quantity_aggregate_4b.jsonl": 1
+  },
+  "not_included": "latest 89941a93 (not approved)",
+  "per_question": [
+    {
+      "aggregate_value": "30",
+      "flag_off_correct": false,
+      "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (gpt-4o), valid because off_post is byte-identical to the reference on 500/500",
+      "flag_on_correct_4c": true,
+      "injected_sha256_flag_on": "7ff376c7d7057abaac4806e39fef6170e01ddbb0a2620f99efbdc61cff225c19",
+      "question_id": "08f4fc43",
+      "question_type": "temporal-reasoning",
+      "route": "date_diff"
+    },
+    {
+      "aggregate_value": "21",
+      "flag_off_correct": false,
+      "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (gpt-4o), valid because off_post is byte-identical to the reference on 500/500",
+      "flag_on_correct_4c": false,
+      "injected_sha256_flag_on": "1c54bd832e25113de6c54bf54d3e37b05af2a5442e01acd2589f322857ebb9cb",
+      "question_id": "2a1811e2",
+      "question_type": "temporal-reasoning",
+      "route": "date_diff"
+    },
+    {
+      "aggregate_value": null,
+      "flag_off_correct": true,
+      "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (gpt-4o), valid because off_post is byte-identical to the reference on 500/500",
+      "flag_on_correct_4c": true,
+      "injected_sha256_flag_on": "8e62a4daa3d9452aa9c3d9c3f5ae03ac36ed183c9c61e0d432730db2382a80ca",
+      "question_id": "8c18457d",
+      "question_type": "temporal-reasoning",
+      "route": "date_diff"
+    },
+    {
+      "aggregate_value": null,
+      "flag_off_correct": false,
+      "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (gpt-4o), valid because off_post is byte-identical to the reference on 500/500",
+      "flag_on_correct_4c": false,
+      "injected_sha256_flag_on": "6c851d3c89b6bbbe2b83b5db7b82c28bfb756662edcc2a19ddf483e477924af0",
+      "question_id": "gpt4_4fc4f797",
+      "question_type": "temporal-reasoning",
+      "route": "date_diff"
+    },
+    {
+      "aggregate_value": null,
+      "flag_off_correct": false,
+      "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (gpt-4o), valid because off_post is byte-identical to the reference on 500/500",
+      "flag_on_correct_4c": false,
+      "injected_sha256_flag_on": "b70eb094750b023b35abfcbfce26c0bb95ddef32b906435b8a92538f08f6e68d",
+      "question_id": "gpt4_59149c77",
+      "question_type": "temporal-reasoning",
+      "route": "date_diff"
+    },
+    {
+      "aggregate_value": "3",
+      "flag_off_correct": true,
+      "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (gpt-4o), valid because off_post is byte-identical to the reference on 500/500",
+      "flag_on_correct_4c": true,
+      "injected_sha256_flag_on": "550327a0fd9dafa2eb9f4080bc051f8d02d80aa31498780df65488e0fa573b0a",
+      "question_id": "gpt4_61e13b3c",
+      "question_type": "temporal-reasoning",
+      "route": "date_diff"
+    },
+    {
+      "aggregate_value": "1",
+      "flag_off_correct": false,
+      "flag_off_source": "baseline-v25/lme_judged/tiered_on.jsonl (gpt-4o), valid because off_post is byte-identical to the reference on 500/500",
+      "flag_on_correct_4c": true,
+      "injected_sha256_flag_on": "ae2e6b3dae976700aeb75b7b15ab8625029887db16dbaf1c6cc27d7812d98dd2",
+      "question_id": "gpt4_7a0daae1",
+      "question_type": "temporal-reasoning",
+      "route": "date_diff"
+    }
+  ],
+  "report": "Sprint 4c judged re-run of the 7 date_diff questions whose injected bytes changed in 4c (Ray approved, 2026-12-13 12:29 AM CST)",
+  "seven": {
+    "flag_off_correct": 2,
+    "flag_on_correct": 4,
+    "gained": [
+      "08f4fc43",
+      "gpt4_7a0daae1"
+    ],
+    "lost": []
+  },
+  "spend_usd": {
+    "answer": 0.033538,
+    "answer_cap": 0.05,
+    "judge": 0.0050925,
+    "judge_cap": 0.02,
+    "sources": [
+      "sprint4c-eval/rj_judged/lme_ledgers/sweep_quantity_aggregate_4b.json (local)",
+      "sprint4c-eval/rj_judged/lme_ledgers/judge_sweep_quantity_aggregate_4b.json (local)"
+    ],
+    "total": 0.0386305
+  }
+}
