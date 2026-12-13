@@ -5,21 +5,21 @@
 **Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
 Unofficial community plugin, provider name `hybrid-age`. Package `hermes-memory`. License MIT.
 
-**v1.3.0** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+**v1.4.0** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
-New in v1.3.0 (Sprint 4, #161, #162, #163, #164): typed quantity rows (migration V26), rules extraction of counts, amounts and durations, and a SQL aggregate in prefetch, all behind `quantity_aggregate`, which defaults **off**. With the flag off, prefetch output is byte-identical to the Sprint 3 reference on all 500 LongMemEval questions. When the flag is turned on, the default `quantity_aggregate_routes` is `[date_diff, count, sum_money, sum_duration, latest]` (spec decision 34). With the flag on and those routes, judged accuracy over all 500 is 335/500 against 331/500 flag off, with no question type dropping ([`2026-12-13-sprint4c-latest-rejudge.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint4c-latest-rejudge.json), `all_500_total`). The full Sprint 4 exit is **not** claimed, and `quantity_aggregate` stays off until the broader Sprint 4 exit (spec decision 30). Also since v1.2.1: two `pr-review-autofix` workflow fixes (#159, #160). After v1.3.0, the packer budgets with the real token count (see CHANGELOG [Unreleased]): 495 of the 500 flag-off blocks stay byte-identical to the Sprint 3 reference and the 5 that were over the cap are re-packed under it (`result.under_cap_before_identical_after`, `result.changed_blocks`, [`2026-12-13-packer-real-token-budget.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-packer-real-token-budget.json)).
+New in v1.4.0 (Sprint 5, #167, plus #166 and #168): migration V27 adds an expression GIN index on `conversations.content` for Postgres full-text search, and prefetch can RRF-fuse an owner-scoped lexical list (`lexical_arm`) and a recency list (`recency_rrf`) with the vector seeds. `lexical_arm`, `lexical_match` and `recency_rrf` all default **off**. On the 35 questions `lexical_arm` changed, judged accuracy went from 29/35 flag off to 28/35 flag on, with knowledge-update 12/13 → 10/13 ([`2026-12-13-sprint5-lexical-judged.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint5-lexical-judged.json), `flag_off_correct`, `flag_on_correct`, `by_type`), so `lexical_arm` stays off under decision 30. The packer now budgets with the real token count, so 0/500 flag-off blocks are over the 1080-token cap (was 5/500) and the other 495 blocks are byte-identical ([`2026-12-13-packer-real-token-budget.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-packer-real-token-budget.json), `rerun_after_rebase.flag_off`). `quantity_aggregate` stays off. Also since v1.3.0: post-release doc hygiene (#166).
 
 ## Read next
 
 - **[PRINCIPLES.md](PRINCIPLES.md)** — seven principles: accessible, purposeful compute, owned, inspectable, optional complexity, evidence, and a community voice.
-- **[ROADMAP.md](ROADMAP.md)** — the public plan. Sprint 0 was the v1.0.2 patch. Sprint 4 ships in this v1.3.0 release, with `quantity_aggregate` default off (the full Sprint 4 exit is not claimed). New behavior merges turned off until its own recorded comparison says to turn it on.
+- **[ROADMAP.md](ROADMAP.md)** — the public plan. Sprint 0 was the v1.0.2 patch. Sprint 4 shipped in v1.3.0, with `quantity_aggregate` default off (the full Sprint 4 exit is not claimed). Sprint 5 ships in this v1.4.0 release behind flags that default off. New behavior merges turned off until its own recorded comparison says to turn it on.
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — how to set up, test, and open a pull request. The maintainer merges.
 - **[docs/README.md](docs/README.md)** — map of the spec, the pane contract, and the archive.
 - **[docs/evals/README.md](docs/evals/README.md)** — the tiered-injection rounds, with every figure taken from a file in the repo.
 
 Issues that are a good first change use the label `good first issue`. Broader help uses `help wanted`. Both labels already exist on the repository. The roadmap also names `good-first-issue` and `help-wanted`; those hyphenated labels are not on the repository.
 
-## What v1.3.0 actually does
+## What v1.4.0 actually does
 
 Answering is vector retrieval. The graph is not on the prompt path.
 
@@ -29,7 +29,7 @@ The default prompt block is a `<memory>` fence with `<grounded>` and `<unconfirm
 
 `retrieval_mode: hybrid` is the switch that puts grounded claim facts on the prompt. `retrieval_mode: shadow` computes that comparison in the background and leaves the prompt on the vector block. The default is `vector`.
 
-### On by default in v1.3.0
+### On by default in v1.4.0
 
 These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `hermes-memory-install` writes `vector_k`, `min_similarity`, `max_tokens`, the embed model, and the graph name. It does not write the flags below, so a normal install keeps these defaults.
 
@@ -68,7 +68,7 @@ Default answering does not call it. The pane's mention-edge view calls the same 
 
 ### Experimental
 
-| Piece | State in v1.3.0 |
+| Piece | State in v1.4.0 |
 |---|---|
 | Work capture | `work_capture: false`. Tables exist for work items and events. Gate G5 has not flipped the default (`config.py`). Leave it off unless you are ready to inspect the rows |
 | Visualizer | Install still starts a read-only inspector on `http://127.0.0.1:7890/api/librarian/pane` (fountain page) and `http://127.0.0.1:7890/api/librarian/explorer` (claims explorer). Open those in a browser. Do not attach them with `@url`. The in-Hermes Graph page is experimental and off by default. `GRAPH_EXPLORER_EXPERIMENTAL` is false (`desktop-plugins/graph-explorer/plugin.js` and `src/hermes_memory/graph_explorer_page.py`). The page embeds only after `localStorage.setItem('hermes.graphExplorerExperimental', '1')` and a reload. With the flag off, pinning `desktop-plugins/graph-explorer/` shows a notice and does not embed the inspector. Hermes blocks `127.0.0.1` on the `@url` accessor, and the plugin does not bypass that guard. The embed stays experimental. Neither page is on the path that answers. |
@@ -85,7 +85,7 @@ That split is [principle 2](PRINCIPLES.md) (computational proportionality). Acce
 
 <a id="Quick-Start"></a>
 
-Today's install path is the wheel built from the `v1.3.0` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
+Today's install path is the wheel built from the `v1.4.0` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
 
 ### Prerequisites
 
@@ -96,7 +96,7 @@ Today's install path is the wheel built from the `v1.3.0` tag, then `hermes-memo
 ### Install
 
 ```bash
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.3.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.4.0"
 hermes-memory-install --yes
 ```
 
