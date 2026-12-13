@@ -36,5 +36,6 @@
   ],
   "sources": [
     "sprint4c-eval/vram/gpu.csv, apps.csv (run 1); gpu2.csv, apps2.csv (run 2); gpu3.csv; gpu4.csv (local)"
-  ]
+  ],
+  "superseded_by": "2026-12-13-sprint1-retrieval-vram-rerun.json: runs 2-4 reused run 1's artifact dir, and the runner resumed ('500 done, 0 to run'), so they measured an idle GPU"
 }

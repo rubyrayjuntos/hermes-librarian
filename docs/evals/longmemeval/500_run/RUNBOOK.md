@@ -13,8 +13,8 @@ postgres published at `127.0.0.1:5453` (the eval port already used for
 `hermes_memory_eval` in the 2026-11-17 shadow notes).
 
 Results of this re-run are **not measured yet** until the artifacts exist.
-Do not fill a missing cell with a guess. The 8–16 GB machine is
-**not measured yet**. `CUDA_VISIBLE_DEVICES` set to empty is the CPU-only
+Do not fill a missing cell with a guess. The 8–16 GB machine test is
+**descoped** (decision 35) and stays not run. `CUDA_VISIBLE_DEVICES` set to empty is the CPU-only
 arm on the T1000 host, labelled `CPU-only on T1000 host`.
 
 `HERMES_PG_PASSWORD` is already in the environment. Do not echo it, and do
@@ -887,7 +887,7 @@ python scripts/lme_judge.py --condition tiered_on
 From `artifacts/committed/` only: judgments, per-question metrics, retrieval
 traces (turn ids, hashes, summaries), ingest checkpoint metadata, and
 resource logs. Leave full-text traces untracked. Record the machine name
-on each resource log. Leave the 8–16 GB machine as `not measured yet`.
+on each resource log. The 8–16 GB machine test is descoped (decision 35) and stays not run.
 
 
 ## Sprint 4: quantity aggregate exit (free) and judged arm (paid)

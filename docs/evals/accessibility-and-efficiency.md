@@ -1,6 +1,6 @@
 # Accessibility and efficiency
 
-**Status:** plan, 2026-12-04. Not a result. Every metric on this page is **not measured yet**.
+**Status:** plan, 2026-12-04. Table filled on 2026-12-13 from existing artifacts; each number cites its file, and a metric with no file stays **not measured yet**.
 
 Accuracy stays the record in [README.md](README.md). A memory that is accurate only on a large GPU, a hosted model, or a machine with a lot of RAM is not the product this plan measures. Modest-hardware performance is a release metric starting with this plan.
 
@@ -12,16 +12,16 @@ Recorded beside accuracy, for the same questions and the same database.
 
 | Metric | What it answers | Status |
 |---|---|---|
-| LLM calls per 100 turns | How often a general-purpose LLM was invoked for memory work | not measured yet |
-| Cost per correct answer | What a right answer cost, when the API returns a price | not measured yet |
-| Peak RAM | Resident memory at the high-water mark | not measured yet |
-| Peak VRAM | GPU memory at the high-water mark | not measured yet |
-| CPU-only behavior | Whether the same answers return with no GPU | not measured yet |
+| LLM calls per 100 turns | How often a general-purpose LLM was invoked for memory work | Baseline: 0 model calls at extraction (`model_calls_at_extraction` 0) over 500 questions, [`2026-12-08-sprint3-baseline-gpt4o.json`](longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json). The Hermes chat model that writes the reply is outside the provider and is not counted. |
+| Cost per correct answer | What a right answer cost, when the API returns a price | Baseline answer cost $2.307908 for 331 correct of 500, about $0.00697 per correct answer (derived: 2.307908 / 331), plus judge cost $0.3014125, [`2026-12-08-sprint3-baseline-gpt4o.json`](longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json) (`arms[baseline]`). |
+| Peak RAM | Resident memory at the high-water mark | Retrieval, whole runner process (embedder, provider and 500 prefetches): 2,480,656 KiB default env and 2,480,760 KiB CPU-only, [`2026-12-13-sprint1-cpu-only-retrieval.json`](longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-cpu-only-retrieval.json). Ingest, per shard process: 2,551,136,256 to 2,551,918,592 bytes ([RUNBOOK](longmemeval/500_run/RUNBOOK.md), clean V25 run). The 8–16 GB machine test is descoped (decision 35) and stays not run. |
+| Peak VRAM | GPU memory at the high-water mark | Retrieval on the T1000, default env, 3 fresh runs: runner process peak 1100, 1100 and 1136 MiB; device total peak 1107, 1107 and 1143 MiB; idle 7 MiB. CPU-only (CUDA hidden): device 7 MiB, no compute process. [`2026-12-13-sprint1-retrieval-vram-rerun.json`](longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-retrieval-vram-rerun.json). |
+| CPU-only behavior | Whether the same answers return with no GPU | Retrieval with CUDA hidden: all 500 injected blocks byte-identical to the judged baseline, so accuracy 0.662 is derived, not judged; prefetch p50 0.0769 s, p95 0.0986 s, [`2026-12-13-sprint1-cpu-only-retrieval.json`](longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-cpu-only-retrieval.json). |
 | Offline functionality | Whether recall works with the network off, after models that are needed are already local | not measured yet |
-| Retrieval latency | Time to build the memory block | not measured yet |
-| Ingestion throughput | Time to store a known body of turns | not measured yet |
+| Retrieval latency | Time to build the memory block | Baseline prefetch p50 0.0706 s, p95 0.1005 s, [`2026-12-08-sprint3-baseline-gpt4o.json`](longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json). Flag-off prefetch p50 0.0485 s, p95 0.0805 s default env, [`2026-12-13-sprint1-cpu-only-retrieval.json`](longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-cpu-only-retrieval.json). |
+| Ingestion throughput | Time to store a known body of turns | Clean V25 full C3 ingest: `real=7402.552` s (about 2 h 3 m) for 500 questions, 121.6 to 122.6 ms per landed turn per shard ([RUNBOOK](longmemeval/500_run/RUNBOOK.md#clean-v25-full-c3-run-2026-12-05-ingest-baseline); also ROADMAP, Sprint 1 work order). |
 | Bytes or data sent off the machine | What left, and how much | not measured yet |
-| Per-module accuracy gain | Accuracy with that module on, minus the baseline | not measured yet |
+| Per-module accuracy gain | Accuracy with that module on, minus the baseline | Typed quantities (`quantity_aggregate` on, default routes plus latest): 335/500 flag on against 331/500 flag off, +4; by type no drops, [`2026-12-13-sprint4c-latest-rejudge.json`](longmemeval/500_run/artifacts/committed/2026-12-13-sprint4c-latest-rejudge.json) (`all_500_total`). Baseline 0.662 (331/500), [`2026-12-08-sprint3-baseline-gpt4o.json`](longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json). |
 
 Latency and throughput figures already cited from a file in [README.md](README.md) stay there. They are not copied here, and they are not a substitute for the rows above.
 
@@ -53,6 +53,6 @@ Three machines. A report names which one ran. A machine that did not run stays *
 |---|---|
 | Ray's Quadro T1000, 4 GB GPU | The GPU target already named in the Phase 2 notes. GPU timings on it are not measured yet. |
 | A CPU-only machine | No GPU. The exact model is not named in this plan. |
-| A machine with 8–16 GB of RAM | The modest-RAM target. The exact model is not named in this plan. |
+| A machine with 8–16 GB of RAM | The modest-RAM target. The exact model is not named in this plan. Descoped from the Sprint 1 exit by Ray (decision 35, Dec 13, 2026); stays not run. |
 
 Peak RAM on the 8–16 GB machine, peak VRAM on the T1000, and a CPU-only pass are all part of the release note once a module is a candidate to turn on. Until a log is in the repo, the release says **not measured yet**.

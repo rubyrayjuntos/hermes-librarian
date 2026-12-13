@@ -1266,6 +1266,10 @@
         "total": 0.0050885
       }
     },
+    "low_ram_machine_decision": {
+      "decision": "Ray, Dec 13, 2026: Sprint 1's test on an 8\u201316 GB machine is descoped from the exit and stays not run.",
+      "status": "ruled by Ray, Dec 13, 2026 (decision 35)"
+    },
     "precision_bar_decision": {
       "rule": "a route may sit in the default quantity_aggregate_routes only when both hold on the reused V25 eval: (1) injected_but_wrong_gold_alternates is 0 for that route; (2) a judged run shows no question-type drop against flag off. Held-backs (no line, or a miss line) are safe and do not fail the bar. Half (1) uses the gold-alternates scorer, not the strict first-number scorer.",
       "scope": "governs which routes are listed once the flag is on; quantity_aggregate itself stays off until the broader Sprint 4 exit; decision 26's default list stays; ongoing gate for adding routes, including latest",
@@ -1294,6 +1298,20 @@
         "89941a93"
       ],
       "status": "proposed, needs Ray's yes (paid)"
+    },
+    "retrieval_vram_rerun": {
+      "artifact": "docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-retrieval-vram-rerun.json",
+      "cpu_only_device_peak_mib": 7,
+      "device_peak_mib": [
+        1107,
+        1107,
+        1143
+      ],
+      "runner_process_peak_mib": [
+        1100,
+        1100,
+        1136
+      ]
     },
     "sprint1_rerun_decision": {
       "decision": "the judged 500 on the V25 build (0.662, 331/500) closes Sprint 1 S1; the v1.0.2 pin is waived",
