@@ -405,3 +405,46 @@ async def test_a_one_word_item_sums_inflected_mentions_through_the_candidate_que
     r = await store.aggregate_quantities("alice", classify_aggregate("How much money did I raise for charity in total?"))
     assert r.value == Decimal(1200) and r.rows == 2
 
+
+
+@pytest.mark.asyncio
+async def test_latest_takes_a_newer_attached_count_from_a_later_turn(store, db_pool, clean_hermes_test_db):
+    s1 = await _span_with(store, db_pool, "alice", 1, "By the way, I currently have three bikes.")
+    assert (await _write(db_pool, s1, "By the way, I currently have three bikes."))["states"] == 1
+    s2 = await _span_with(store, db_pool, "alice", 5,
+                          "I just got a new one, so I'll actually have four bikes with me on this trip.", session="s2")
+    r = await store.aggregate_quantities("alice", classify_aggregate("How many bikes do I currently own?"))
+    assert r.route == "latest" and r.value == Decimal(4) and r.span_ids == (s2,)
+
+
+@pytest.mark.asyncio
+async def test_latest_holds_back_when_a_later_turn_names_an_unattached_number(store, db_pool, clean_hermes_test_db):
+    s1 = await _span_with(store, db_pool, "alice", 1, "I've got 1250 followers on Instagram now.")
+    assert (await _write(db_pool, s1, "I've got 1250 followers on Instagram now."))["states"] == 1
+    await _span_with(store, db_pool, "alice", 5,
+                     "I've been meaning to check my current follower count - I think I'm close to 1300 now.",
+                     session="s2")
+    r = await store.aggregate_quantities("alice", classify_aggregate("How many followers do I have on Instagram now?"))
+    assert r.route == "latest" and r.value is None and r.rows == 0
+
+
+@pytest.mark.asyncio
+async def test_latest_ignores_another_owners_later_turns(store, db_pool, clean_hermes_test_db):
+    s1 = await _span_with(store, db_pool, "alice", 1, "I have 3 bikes.")
+    assert (await _write(db_pool, s1, "I have 3 bikes."))["states"] == 1
+    await _span_with(store, db_pool, "bob", 5, "I now have four bikes.", session="s9")
+    r = await store.aggregate_quantities("alice", classify_aggregate("How many bikes do I currently have?"))
+    assert r.value == Decimal(3) and r.span_ids == (s1,)
+
+
+@pytest.mark.asyncio
+async def test_date_diff_holds_back_when_both_events_resolve_to_one_turn(store, db_pool, clean_hermes_test_db):
+    sid = int(await store.insert_turn("s1", "alice", "user",
+                                      "I went to the gardening workshop and planted the tomato seedlings today.", None,
+                                      ts="2026-03-04T12:00:00+00:00"))
+    async with db_pool.acquire() as conn:
+        await conn.execute("UPDATE conversations SET embedding = $2::vector WHERE id = $1", sid, _vec(0))
+    q = classify_aggregate(
+        "How many days passed between the day I attended the gardening workshop and the day I planted the tomato seedlings?")
+    r = await store.date_diff_from_turns("alice", q, [_vec(0), _vec(0)])
+    assert r.route == "date_diff" and r.value is None and r.rows == 0

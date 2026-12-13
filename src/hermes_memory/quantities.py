@@ -18,7 +18,7 @@ import html
 import re
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Optional
 
 from .reception import normalize_surface
@@ -819,3 +819,76 @@ def attach_aggregate(block: str, line: str) -> str:
     if block.startswith("<memory>\n"):
         return block.replace("<memory>\n", f"<memory>\n  {line}\n", 1)
     return f"{line}\n{block}"
+
+
+# --- Sprint 4c: latest and a newer mention in a later turn (knowledge-update supersession) ---------
+
+_LATER_NUM = r"(?:\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?|" + "|".join(WORD_NUMBERS) + r")"
+# "one" outside a count ("a new one") is a pronoun, so it alone does not make a sentence ambiguous.
+_ANY_NUM = re.compile(r"\b(?:" + "|".join(w for w in WORD_NUMBERS if w != "one") + r")\b|\d", re.IGNORECASE)
+
+
+def _later_value(raw: str) -> Optional[Decimal]:
+    return _to_decimal(raw.replace(",", ""))
+
+
+def newer_state_value(subject: str, value: Decimal, later_turns) -> tuple[str, Optional[Decimal], Optional[int]]:
+    """Does a later user turn restate the subject's count? (decision, value, index of that turn).
+
+    later_turns: contents of the owner's user turns after the claim's turn, newest first. The newest
+    turn whose sentence names the subject's head noun next to a number decides:
+    - one number written right before the noun ("four bikes", "1,300 Instagram followers") is the
+      newer value: "replace" when it differs from the claim, "keep" when it is the same;
+    - any other number in that sentence, or two different values, holds the latest back ("abstain").
+    No later sentence with the noun and a number: "keep". Text is read in memory only.
+    """
+    words = [t for t in normalize_surface(subject or "").split() if t]
+    if not words:
+        return ("keep", value, None)
+    variants = token_variants([words[-1]])
+    noun = "|".join(re.escape(v) for v in sorted(variants, key=len, reverse=True))
+    noun_re = re.compile(r"\b(?:" + noun + r")\b", re.IGNORECASE)
+    attached_re = re.compile(r"(?<![\w.])(?P<n>" + _LATER_NUM + r")\s+(?:[a-z][a-z\-]*\s+)?(?:" + noun + r")\b",
+                             re.IGNORECASE)
+    for idx, text in enumerate(later_turns or ()):
+        found: set[Decimal] = set()
+        ambiguous = False
+        for _, sentence in _sentences(text or ""):
+            if not noun_re.search(sentence) or not _ANY_NUM.search(sentence):
+                continue
+            attached = [m for m in attached_re.finditer(sentence)]
+            rest = attached_re.sub(" ", sentence)
+            if _ANY_NUM.search(rest):
+                ambiguous = True
+            for m in attached:
+                v = _later_value(m["n"])
+                if v is None:
+                    ambiguous = True
+                else:
+                    found.add(v)
+        if not found and not ambiguous:
+            continue
+        if ambiguous or len(found) != 1:
+            return ("abstain", None, None)
+        newer = next(iter(found))
+        if newer == value:
+            return ("keep", value, None)
+        return ("replace", newer, idx)
+    return ("keep", value, None)
+
+
+# --- Sprint 4c: date_diff value ----------------------------------------------------------------------
+
+def date_diff_value(d1: date, d2: date, target: str, *, same_turn: bool = False) -> tuple[Optional[Decimal], str]:
+    """Days (or whole weeks, rounded half up) between two event dates (spec decision 28).
+
+    Two named events found on one turn, or on the same day, are not a measured gap: the value is
+    None (hold back). A gap asked in weeks is reported in whole weeks; the caller holds back 0.
+    """
+    unit = "week" if target == "week" else "day"
+    days = abs((d2 - d1).days)
+    if same_turn or days == 0:
+        return (None, unit)
+    if unit == "week":
+        return ((Decimal(days) / Decimal(7)).quantize(Decimal(1), rounding=ROUND_HALF_UP), unit)
+    return (Decimal(days), unit)
