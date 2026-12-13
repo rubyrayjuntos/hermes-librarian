@@ -37,7 +37,7 @@ Matching the v1.0.1 defaults in `src/hermes_memory/config.py`:
 - `HYBRID_AGE_EXTRACT_URL` and `HYBRID_AGE_EXTRACT_MODEL` unset
 - every optional module off
 
-Embeddings and deterministic rules are not a general-purpose LLM. The Hermes chat model that writes the reply is outside the provider. It is not counted as an extra memory call. Whether a real run stayed inside this rule is **not measured yet**. The name of the configuration is the rule. It is not a measured call count.
+Embeddings and deterministic rules are not a general-purpose LLM. The Hermes chat model that writes the reply is outside the provider. It is not counted as an extra memory call. The baseline records 0 model calls at extraction (`model_calls_at_extraction` 0) over 500 questions, [`2026-12-08-sprint3-baseline-gpt4o.json`](longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json) (see the table above). The name of the configuration is the rule. It is not a measured call count.
 
 ## One module at a time
 

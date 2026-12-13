@@ -90,7 +90,7 @@ If the password is rejected, use another throwaway `hermes_test` container and p
 
 ## Eval harness and accessibility metrics
 
-Accuracy figures that already exist are recorded in [docs/evals/README.md](docs/evals/README.md), each one cited from its JSON. Accessibility and efficiency (LLM calls, cost, RAM, VRAM, CPU-only, offline, latency, throughput, bytes that leave the machine, per-module gain) are specified in [docs/evals/accessibility-and-efficiency.md](docs/evals/accessibility-and-efficiency.md). Those metrics are **not measured yet**. Do not fill them in from memory.
+Accuracy figures that already exist are recorded in [docs/evals/README.md](docs/evals/README.md), each one cited from its JSON. Accessibility and efficiency (LLM calls, cost, RAM, VRAM, CPU-only, offline, latency, throughput, bytes that leave the machine, per-module gain) are specified in [docs/evals/accessibility-and-efficiency.md](docs/evals/accessibility-and-efficiency.md). That table records each figure with its source file, and a metric with no file stays **not measured yet**; what remains unmeasured is egress and offline behavior for the answer call, the judge call and ingest. Do not fill them in from memory.
 
 Run the harness on an `*_eval` database on the throwaway server:
 

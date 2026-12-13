@@ -63,7 +63,7 @@ An owner-scoped module includes a test that a second owner's delete leaves the f
 
 ## Eval and accessibility
 
-Accuracy stays in [docs/evals/README.md](../evals/README.md). Accessibility and efficiency are the plan in [docs/evals/accessibility-and-efficiency.md](../evals/accessibility-and-efficiency.md). Every metric there is **not measured yet** until a file under `docs/evals/` records a run.
+Accuracy stays in [docs/evals/README.md](../evals/README.md). Accessibility and efficiency are the plan in [docs/evals/accessibility-and-efficiency.md](../evals/accessibility-and-efficiency.md). That table records each figure with its source file, and a metric stays **not measured yet** until a file under `docs/evals/` records a run; what remains unmeasured is egress and offline behavior for the answer call, the judge call and ingest.
 
 Run the current harness only against an `*_eval` database. `scripts/eval_memory.py` refuses port 5450, and it refuses a database name that does not match `_eval` at a word boundary or `hermes_release_gate_`. The name `hermes_memory_eval` matches. The name `hermes_memory_eval_longmemeval_500` does not, because `_` is a word character. Do not point the harness at port 5452 either. That port is the installed database. The script does not yet refuse it; you still do not use it.
 
