@@ -777,17 +777,38 @@ def select_rows(query: AggregateQuery, rows: list[dict]) -> list[dict]:
     return kept
 
 
+_ABBR_END = re.compile(r"\b(?:st|mt|ft|dr|mr|mrs|ms|jr|sr)\.\s*$", re.IGNORECASE)
+
+
+def _event_sentences(text: str) -> list[str]:
+    """Sentences for the date_diff event turn, with "St." / "Dr."-style abbreviations kept inside
+    their sentence (spec decision 28), so "the mass at St. Mary's on January 2nd" keeps its date.
+    Only this read path uses it; extraction sentences are unchanged."""
+    out: list[str] = []
+    for _off, sentence in _sentences(text):
+        if out and _ABBR_END.search(out[-1]):
+            out[-1] = out[-1] + sentence
+        else:
+            out.append(sentence)
+    return out
+
+
 def event_date_from_turn(text: str, item_tokens, *, anchor: datetime) -> date:
     """The date one turn gives for an event: a date phrase in the sentence that names the event
     ("on February 26th", "yesterday", "3 days ago", "last Tuesday"), else the turn's own date."""
     wanted = set(item_tokens or ())
-    best, best_score = "", 0
-    for _off, sentence in _sentences(text or ""):
+    scored = []
+    for i, sentence in enumerate(_event_sentences(text or "")):
         score = len(wanted & set(_content_tokens(sentence)))
-        if score > best_score:
-            best, best_score = sentence, score
-    resolved = _resolve_date(best, anchor) if best else None
-    return resolved or anchor.date()
+        if score:
+            scored.append((-score, i, sentence))
+    # The best-scoring sentence that names the event and carries a date phrase (spec decision 28);
+    # the turn's own date only when no sentence naming the event has one.
+    for _neg, _i, sentence in sorted(scored):
+        resolved = _resolve_date(sentence, anchor)
+        if resolved is not None:
+            return resolved
+    return anchor.date()
 
 
 # --- renderer ---------------------------------------------------------------

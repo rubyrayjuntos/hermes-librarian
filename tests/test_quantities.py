@@ -735,3 +735,34 @@ def test_weeks_are_whole_weeks_rounded_half_up():
 def test_a_gap_under_half_a_week_asked_in_weeks_is_held_back_by_the_caller():
     value, unit = date_diff_value(_date(2026, 3, 1), _date(2026, 3, 4), "week")
     assert value == 0 and unit == "week"
+
+
+# --- Sprint 4c: an abbreviation does not split the sentence that names a date_diff event -------------
+
+def test_an_abbreviation_does_not_cut_the_event_sentence_away_from_its_date():
+    anchor = datetime(2023, 2, 20, 16, 20, tzinfo=timezone.utc)
+    text = "Any tips? By the way, I went to the evening service at St. Luke's chapel on January 2nd and loved it."
+    tokens = ("evening", "service", "st", "luke", "lukes", "chapel")
+    assert event_date_from_turn(text, tokens, anchor=anchor) == _date(2023, 1, 2)
+
+
+def test_a_real_sentence_end_still_splits():
+    anchor = datetime(2023, 2, 20, 16, 20, tzinfo=timezone.utc)
+    text = "I went to the evening service at the chapel. My friend moved on January 2nd."
+    tokens = ("evening", "service", "chapel")
+    assert event_date_from_turn(text, tokens, anchor=anchor) == _date(2023, 2, 20)
+
+
+def test_the_event_date_comes_from_a_dated_sentence_naming_the_event_when_the_top_sentence_has_none():
+    anchor = datetime(2023, 3, 26, 12, 48, tzinfo=timezone.utc)
+    text = ("I'm curious about Hindu festivals. I went to the Holi celebration at the temple on "
+            "February 26th and loved it. Can you tell me more?")
+    tokens = ("hindu", "festival", "festivals", "holi")
+    assert event_date_from_turn(text, tokens, anchor=anchor) == _date(2023, 2, 26)
+
+
+def test_the_top_sentence_date_wins_over_a_lower_dated_sentence():
+    anchor = datetime(2023, 3, 26, 12, 48, tzinfo=timezone.utc)
+    text = "The Holi festival at the temple was on March 1st. Later the Holi party was on March 5th."
+    tokens = ("holi", "festival", "temple")
+    assert event_date_from_turn(text, tokens, anchor=anchor) == _date(2023, 3, 1)
