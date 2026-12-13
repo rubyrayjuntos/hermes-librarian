@@ -78,3 +78,42 @@ async def test_hybrid_retrieval_returns_grounded_cited_facts():
 
     assert set(result["ids"]) == {"7", "8"}
     assert any(fact["fact_text"] == "Acme is connected to Postgres." for fact in result["facts"])
+
+
+class LexicalFakeStore(FakeStore):
+    def __init__(self):
+        self.turn_calls = []
+
+    async def claims_for_turns(self, owner, turn_ids):
+        assert owner == "owner-a"
+        self.turn_calls.append(list(turn_ids))
+        return ["8"] if turn_ids == [920] else ["7"]
+
+    async def claim_edges(self, owner, entity_ids, _vec_literal, per_node):
+        return []
+
+    async def claims_by_ids(self, owner, claim_ids):
+        rows = await FakeStore.claims_by_ids(self, owner, ["7", "8"])
+        return [r for r in rows if str(r["claim_id"]) in claim_ids]
+
+
+@pytest.mark.asyncio
+async def test_lexical_turns_are_a_fourth_rrf_list():
+    store = LexicalFakeStore()
+    result = await retrieve_hybrid(
+        store, "owner-a", "What database does Acme use?", "[1,0]",
+        [{"id": "conv_914", "src": "conversation"}], lexical_turn_ids=[920],
+    )
+    assert store.turn_calls == [[914], [920]]
+    assert "8" in result["ids"]  # reached only through the lexical turn
+
+
+@pytest.mark.asyncio
+async def test_no_lexical_turns_keeps_three_lists():
+    store = LexicalFakeStore()
+    result = await retrieve_hybrid(
+        store, "owner-a", "What database does Acme use?", "[1,0]",
+        [{"id": "conv_914", "src": "conversation"}],
+    )
+    assert store.turn_calls == [[914]]
+    assert "8" not in result["ids"]
