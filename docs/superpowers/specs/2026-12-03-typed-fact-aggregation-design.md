@@ -260,12 +260,21 @@ These are the answers the build took. Each can be overridden in review.
 
 Exit file: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-11-sprint4-quantity-exit.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-11-sprint4-quantity-exit.json).
 
+27. Sprint 4c, latest supersession: a `count_is` claim is replaced by a later user turn of the same owner that names the claim's head noun with exactly one attached count ("I now have 4 bikes"). A number in that sentence that is not attached to the noun, or two different attached values, holds the latest back (no line). Measured: latest 2/9 exact with 2 injected-but-wrong → 3/9 with 0. latest stays out of the default routes. Source: [`2026-12-12-sprint4c-quantity-exit.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json), `aggregate_routes.latest`, `previous_run`.
+
+28. Sprint 4c, date_diff: two named events that resolve to one turn, or a gap of 0 days, hold back (a miss line, never a zero). A weeks question reports whole weeks, rounded half up (`date_diff_value`). The date of an event comes from the best-scoring sentence that names the event and carries a date phrase, else the turn's date; on this read path "St.", "Dr." and similar abbreviations do not end a sentence (extraction sentences are unchanged). Measured: date_diff 9/16 exact with 7 injected-but-wrong → 13/16 with 0. Source: [`2026-12-12-sprint4c-quantity-exit.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json), `aggregate_routes.date_diff`, `sprint4c.aggregate_values_changed_vs_4b_code`.
+
+29. Sprint 4c, scoring: the exit runner adds `sql_match_gold_alternates` and `injected_but_wrong_gold_alternates` beside the unchanged strict `sql_exact_match` (first number in the gold). The alternate metric also accepts once/twice/thrice, a range "10-12", and a number in an "... is also acceptable" clause of the gold. Under it, count has 3/7 with 0 wrong and sum_duration 4/17 with 0 wrong; the strict counts stay 2/7 (1 wrong) and 3/17 (1 wrong). Source: [`2026-12-12-sprint4c-quantity-exit.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json), `aggregate_routes`.
+
+30. Proposed, Ray decides ("accurate enough to inject" had no number): a route may be in the default `quantity_aggregate_routes` only when, on the reused V25 eval, `injected_but_wrong_gold_alternates` is 0, and a judged run shows no question type dropping against flag off. A held-back question (no line, or a miss line) is safe and does not count against the route. At `b6514e0` every route meets the first half ([`2026-12-12-sprint4c-quantity-exit.json`](../../../docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json)). The second half is met for the Sprint 4b bytes only; the 7 date_diff questions whose bytes changed in 4c are not judged (`sprint4c.rejudge_proposal`).
+
 ## Changelog
 
 | Version | Created | Modified | Author | Notes |
 |---|---|---|---|---|
 | 0.1 | 2026-12-03 | 2026-12-03 | Cursor cloud agent | Design only. Event rows in `quantity_span`, state quantities on `claims`, rules at write time, SQL aggregate in prefetch. Compute-aware: no per-turn model call. |
 | 0.2 | 2026-12-03 | 2026-12-03 | Cursor cloud agent | Review: `NULLS NOT DISTINCT` on the event unique index (Postgres 17 image). State quantities key by attribute subject so budget and salary stay current together. Retry test covers NULL measures. |
+| 0.8 | 2026-12-03 | 2026-12-12 | Grok Bot (Sprint 4c) | Decisions 27-30: latest supersession, date_diff hold-back, whole weeks and dated event sentence, gold-alternates scoring, proposed precision bar. |
 | 0.7 | 2026-12-03 | 2026-12-12 | Grok Bot (Sprint 4b) | Decisions 24-26: one-word item inflection, d851d5ba re-judge, default routes include count, sum_money, sum_duration (amends 16). |
 | 0.6 | 2026-12-03 | 2026-12-12 | Grok Bot (Sprint 4b) | Decisions 17-22: abstain over a wrong total, item and context match, dedupe, rules v2, per-kind sum routes. |
 | 0.5 | 2026-12-03 | 2026-12-11 | Grok Bot (Sprint 4) | Decision 16: only date_diff injects by default (quantity_aggregate_routes). |

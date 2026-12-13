@@ -1,0 +1,40 @@
+{
+  "accuracy_cpu_only": {
+    "correct": 331,
+    "kind": "derived, not judged: every injected block is byte-identical to the judged Sprint 3 baseline, and the answer and judge models are unchanged",
+    "n": 500,
+    "overall": 0.662,
+    "source": "2026-12-08-sprint3-baseline-gpt4o.json"
+  },
+  "arms": {
+    "cpu_only_on_t1000_host": {
+      "byte_identical_to_reference": 500,
+      "peak_rss_kib_whole_run": 2480760,
+      "prefetch_latency_s": {
+        "p50": 0.0769,
+        "p95": 0.0986
+      },
+      "questions": 500,
+      "wall_s_whole_run": 43.91
+    },
+    "default_env_same_session": {
+      "byte_identical_to_reference": 500,
+      "peak_rss_kib_whole_run": 2480656,
+      "prefetch_latency_s": {
+        "p50": 0.0485,
+        "p95": 0.0805
+      },
+      "questions": 500,
+      "wall_s_whole_run": 31.67
+    }
+  },
+  "database": "hermes_memory_eval_lme500_v25 on 5453 (restored V25 dump; the runner auto-applied V26, quantity_aggregate off)",
+  "date": "2026-12-13",
+  "git_sha": "b6514e0",
+  "machine": "Ray's Quadro T1000 4 GB host",
+  "method": "lme_quantity_exit.py run --phase off_pre (flag off prefetch over all 500), once with CUDA_VISIBLE_DEVICES empty (CPU-only on T1000 host) and once with the eval env's CUDA libraries, each under /usr/bin/time -v",
+  "note": "Peak RSS is the whole runner process (embedder, provider and 500 prefetches), not the plugin alone. Whether the default-env run used the GPU was not recorded; only the CPU-only arm hid CUDA.",
+  "peak_vram": "not measured yet",
+  "reference": "Sprint 3 baseline trace (baseline-v25/lme_traces/tiered_on.jsonl, local); judged summary 2026-12-08-sprint3-baseline-gpt4o.json",
+  "report": "Sprint 1 S1 CPU-only arm, retrieval only (free, no model calls)"
+}

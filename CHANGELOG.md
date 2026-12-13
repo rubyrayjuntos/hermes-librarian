@@ -25,8 +25,17 @@ Sprint 4 (**partial**: typed quantity facts, date_diff-only aggregate injection;
 - Item match is token overlap with naive singular/plural, not `pg_trgm`.
 - The router was tightened after the first 500-question pass, as spec 3.4 allows: it routed 255 questions with 3 exact SQL matches (local trace `sprint4-eval/artifacts/lme_traces/quantity_on.v1router.jsonl`, not committed). Comparisons ("how much more", "save"), rates, "ago", "most recent", month and year units, and distinct-thing counts now go to lookup. `count` needs "how many times". "How long" needs a total cue and reports in the largest stored unit. `date_diff` needs two named events.
 
-### Scope at HEAD: partial, date_diff-only injection
-- Exact SQL match at HEAD: **9/65** routed questions, date_diff only (9/16). 19/65 is the all-routes figure in `previous_run`. The count/sum/duration/latest exit is open (ROADMAP item 5b).
+### Sprint 4c (free, no model calls; [`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json))
+- **latest** takes a newer attached count from a later turn and holds back on an ambiguous one (spec decision 27): 2/9 exact with 2 injected-but-wrong → 3/9 with 0. Still not in the default routes.
+- **date_diff** holds back a same-turn or 0-day gap, reports weeks as whole weeks, and dates an event from the best dated sentence naming it, keeping "St."-style abbreviations inside the sentence (spec decision 28): 9/16 exact with 7 injected-but-wrong → 13/16 with 0.
+- **Exit scorer**: `sql_match_gold_alternates` beside the strict metric (spec decision 29). count 3/7 and sum_duration 4/17, both with 0 wrong under it (strict: 2/7 and 3/17, 1 wrong each, both gold-format cases).
+- count 2/7 and sum_duration 3/17 strict exact are unchanged; the misses have no matching quantity rows (extraction recall), and those questions hold back.
+- Flag off: `off_pre` and `off_post` byte-identical to the Sprint 3 reference on 500/500.
+- Judged accuracy for the 7 date_diff questions whose bytes changed: **not run** (paid; `sprint4c.rejudge_proposal`).
+- Tracked `docs/evals/longmemeval/500_run/scripts/run_sweeps_v25.sh`: the Sprint 3 sweeps script resolves the repo root with git instead of the unset `REPO_ROOT_FOR_SUMMARY`.
+
+### Scope at HEAD
+- Exact SQL match, all routes on (strict): date_diff 13/16, count 2/7, sum_money 8/15, sum_duration 3/17, latest 3/9 (`aggregate_routes` in the 4c exit JSON). The 9/65 date_diff-only figure is the Sprint 4 file.
 
 ### Only date_diff injects (after the judged run)
 - **`quantity_aggregate_routes`** (default `["date_diff"]`). With `quantity_aggregate` on, only the listed routes add an `<aggregate/>` line; count, sum and latest keep today's prefetch bytes. Their router, SQL and rows stay in place, so listing them (for example `[date_diff, sum]`) turns them back on. The judged run had found sum_duration 10 -> 8 and sum_money 12 -> 11 correct. Tests: `test_quantity_aggregate_routes_defaults_to_date_diff_only`, `test_quantity_aggregate_routes_reads_from_yaml_and_drops_unknown`, `test_quantity_aggregate_routes_reads_a_comma_string`, `test_disabled_routes_issue_no_aggregate_and_match_flag_off` (4 questions), `test_date_diff_still_injects_by_default_when_the_flag_is_on`, `test_enabling_count_route_restores_its_line`.

@@ -195,7 +195,7 @@ Checked against the issue tracker on 2026-12-03:
 
 ## Measured so far
 
-Tiered injection is the default because the T8.4c round met the criteria recorded in [`docs/evals/t84c_final_report.json`](docs/evals/t84c_final_report.json). The tables, the earlier null round, and the LongMemEval dry run live in [`docs/evals/README.md`](docs/evals/README.md). A finished 500-question LongMemEval score is not in this repository. Set `tiered_injection: false` to opt out of tiering.
+Tiered injection is the default because the T8.4c round met the criteria recorded in [`docs/evals/t84c_final_report.json`](docs/evals/t84c_final_report.json). The tables, the earlier null round, and the LongMemEval dry run live in [`docs/evals/README.md`](docs/evals/README.md). LongMemEval-S (500 questions) on the reused V25 eval database, Sprint 3 baseline: 0.662 (331/500), judged by gpt-4o and by gpt-4o-mini, answer model claude-sonnet-5 ([`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)). The opt-in `quantity_aggregate` exit is in [`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json). Set `tiered_injection: false` to opt out of tiering.
 
 ## License
 

@@ -116,10 +116,10 @@ Optional sprints are 8, 9, 10, and 11. Skipping one starts the next sprint the f
 | Sprint | Release | Items | What users get | Release exit |
 |---|---|---|---|---|
 | 0 | **v1.0.2** patch, tagged 2026-12-04 (`42a5f48`) | Six parallel lanes: installer, free CI, #118 and #127, docs, visualizer fix-or-flag, prefetch warm-up | A plugin you can install from a wheel and roll back to v1.0.1. The visualizer page is not broken. The first prefetch after a cold start is not an empty memory. | Done. Tag `v1.0.2`. |
-| 1 | **v1.1.0** minor, tagged 2026-12-04 (target was Tue 22 Dec 2026). **Done**, except the LongMemEval re-run, which is **not run** | Work order: LongMemEval re-run, then the release process, then the three lanes (manifest and the reference module; harness; isolation and contributor onboarding) | Same default memory behavior. A manifest, a copyable reference module, and onboarding pages if they are green. The re-run's numbers stay **not measured yet** until its files exist. | Must-be-green list. See [Sprint 1 work order](#sprint-1-work-order). |
+| 1 | **v1.1.0** minor, tagged 2026-12-04 (target was Tue 22 Dec 2026). **Done.** The LongMemEval re-run's judged 500 is the Sprint 3 V25 baseline, 0.662 (`2026-12-08-sprint3-baseline-gpt4o.json`); CPU-only arm: see S1 | Work order: LongMemEval re-run, then the release process, then the three lanes (manifest and the reference module; harness; isolation and contributor onboarding) | Same default memory behavior. A manifest, a copyable reference module, and onboarding pages if they are green. The re-run's numbers stay **not measured yet** until its files exist. | Must-be-green list. See [Sprint 1 work order](#sprint-1-work-order). |
 | 2 | **v1.2.0** minor, target Mon 4 Jan 2027. **Merged** (#147, 2026-12-04). `v1.2.0` was not tagged; Sprint 2 ships together with Sprint 3 in **v1.2.1** | One lane. Depends on the manifest and the Sprint 0 page decision. | A page that shows which modules are on and the rows they wrote. | Must-be-green list. |
 | 3 | **v1.2.1** patch, target Mon 11 Jan 2027. Baseline and the `vector_k_48` / `hybrid` sweeps finished 2026-12-08 (#157). Sprint 3 ships together with Sprint 2 in **v1.2.1**; the tag follows this release prep | One lane. Depends on the harness. | No default change. A published sweep JSON for every arm that finished. | Must-be-green list. |
-| 4 | **v1.3.0** minor, target Mon 18 Jan 2027 | One lane. Depends on the manifest and the harness. | Opt-in counting and sums if the flag is in the tag. | Must-be-green list. |
+| 4 | **v1.3.0** minor, target Mon 18 Jan 2027. Merged (#161, #163), 4c fixes on a branch; exit not claimed (item 5); not tagged | One lane. Depends on the manifest and the harness. | Opt-in counting and sums if the flag is in the tag. | Must-be-green list. |
 | 5 | **v1.4.0** minor, target Mon 25 Jan 2027 | One lane. Depends on the manifest and the harness. | Opt-in lexical retrieval. Default off. | Must-be-green list. |
 | 6 | **v1.5.0** minor, target Mon 1 Feb 2027 | One lane. Depends on quantity rows. | Lookup stays on today's path when the router ships. | Must-be-green list. |
 | 7 | **v1.6.0** minor, target Mon 8 Feb 2027 | One lane. Depends on the harness and the sweeps. | An opt-in stop rule if the JSON exists. k=12 and the cap stay the default. | Must-be-green list. |
@@ -236,6 +236,8 @@ Decided 2026-12-04, after v1.0.2. Target stays **v1.1.0 on Tue 22 Dec 2026**. Th
 **Acceptance.** The committed files are the source for overall accuracy, accuracy by category, session and turn recall, latency, and the resource rows. `full_context` stays on its fixed 50-question subset and is not extrapolated to 500. Every number cites its file.
 
 **Depends on.** Tag `v1.0.2` and the #137 scripts. It does not wait on the new harness.
+
+**Status update (2026-12-12, Sprint 4c audit).** The judged 500 on the clean V25 ingest exists: 0.662 (331/500), answer model `anthropic/claude-sonnet-5`, judge `openai/gpt-4o-2024-08-06`, by-category accuracy, session and turn recall, prefetch latency p50 0.0706 s and p95 0.1005 s on Ray's Quadro T1000 4 GB ([`2026-12-08-sprint3-baseline-gpt4o.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)). It ran on the V25 build, not the `v1.0.2` pin; Ray decides whether that closes S1. CPU-only arm (retrieval, free, 2026-12-13): with CUDA hidden, all 500 injected blocks are byte-identical to the judged baseline, so CPU-only accuracy is 0.662 **derived, not judged**; prefetch p50 0.0769 s, p95 0.0986 s; whole-runner peak RSS 2,480,760 KiB ([`2026-12-13-sprint1-cpu-only-retrieval.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint1-cpu-only-retrieval.json)). Peak VRAM and the 8–16 GB machine stay **not measured yet**.
 
 ### S2. Release process in the repo
 
@@ -364,7 +366,7 @@ The fixture module is the small reference module. It is a real deliverable in th
 
 ### 5. Typed quantity rows and SQL aggregate
 
-**Core. Sprint 4.** Status: **Partial: date_diff slice in review; count/sum/latest exit open** (branch `feat/sprint4-typed-facts`). Evidence: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-11-sprint4-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-11-sprint4-quantity-exit.json), see its top-level `scope` note. Flag `quantity_aggregate` defaults off; `quantity_aggregate_routes` defaults to `[date_diff]`. Off is byte-identical to the reference on 500/500. Retrieval completeness is unchanged (353/500 all gold sessions). **Exact SQL match at HEAD: 9/65 routed questions, date_diff only (9/16).** The 19/65 all-routes figure is in `previous_run`, not HEAD. **Derived** flag-on accuracy, from existing judgments via the 49/49 + 16/16 byte-identity checks (not a fresh judged run): 43/65 against 41/65, no category drops.
+**Core. Sprint 4.** Status: **Merged (#161, #163); Sprint 4c free fixes on `feat/sprint4c-full-exit`; exit not claimed.** Flag `quantity_aggregate` defaults off; default routes `[date_diff, count, sum_money, sum_duration]` (spec decision 26). Off is byte-identical to the Sprint 3 reference on 500/500 (`phases.off_pre`, `phases.off_post`). Exact SQL match with all routes on (strict / gold-alternates, injected-but-wrong in brackets): date_diff 13/16 (0), count 2/7 (1) / 3/7 (0), sum_money 8/15 (0), sum_duration 3/17 (1) / 4/17 (0), latest 3/9 (0). Source: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json), `aggregate_routes`. Two distinct $15 events stay two rows (`test_two_distinct_15_dollar_events_do_not_collapse`). Still open: judged accuracy for the 7 date_diff questions whose bytes changed in 4c is **not run** (`sprint4c.rejudge_proposal`); the "no category drops against the finished v1.0.1 500 JSON" clause has no file (v1.0.1 never finished) and needs Ray to accept the Sprint 3 V25 baseline in its place; the precision bar is a proposal (spec decision 30); count and sum_duration recall is limited by extraction; `v1.3.0` is not tagged.
 
 **Goal.** Rules write counts, amounts, units, currency, and event dates. Prefetch answers count, sum, date-diff, and latest from SQL. No general model per turn. Flag default off until the exit file shows no category regression.
 
@@ -384,7 +386,7 @@ The fixture module is the small reference module. It is a real deliverable in th
 
 ### 5b. Sprint 4b: make sum/count/latest accurate enough to inject
 
-**Follow-up to item 5. In progress.**
+**Follow-up to item 5. Bar met for the four default routes (judged, Sprint 4b). Sprint 4c (free): latest 3/9 with 0 injected-but-wrong, date_diff 13/16 with 0; see item 5 and [`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json).**
 
 **Sprint 4b status (2026-12-12): steps 1–3 done; the no-drop bar passed on the judged run. Ray decided the default routes: `quantity_aggregate_routes` is now `[date_diff, count, sum_money, sum_duration]`; `quantity_aggregate` stays default off and `latest` stays excluded.** Branch `feat/sprint4b-quantity-routes`. Exact SQL match, before → after ([`2026-12-12-sprint4b-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4b-quantity-exit.json), `previous_run.aggregate_routes` → `aggregate_routes`):
 
@@ -615,6 +617,9 @@ Ray decides these. Agents do not.
 2. Baseline `min_similarity`: decided 2026-12-04. Use the code default, 0.58, so the benchmark reflects what users get. 0.55 can be a later labelled arm. The harness records 0.58 on the baseline.
 3. May a query-time model on a counting question exceed the 300 ms prefetch budget? Item 9 assumes yes, as a separate arm, not the default path.
 4. Does a bare `$` mean USD, and is "three times" one row with `count_value = 3`? The typed-fact spec drafts yes. That draft is not a decision.
+5. Sprint 4 exit bar: is "accurate enough to inject" 0 injected-but-wrong per enabled route under the gold-alternates scorer, plus no judged type drop (spec decision 30, proposed 2026-12-12)?
+6. Sprint 4 item 5 names "the finished v1.0.1 500 JSON", which never existed. Is the Sprint 3 V25 baseline (0.662) the comparison file?
+7. Sprint 1 S1 pinned `v1.0.2`; the judged 500 ran on the V25 build. Does it close S1?
 
 ## Honesty log
 

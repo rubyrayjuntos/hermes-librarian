@@ -945,3 +945,27 @@ python3 lme_generate_tiered.py --arm quantity_aggregate_4b --qids-file <one-qid 
 python3 lme_judge.py --arm quantity_aggregate_4b --judge-cap-usd 0.01
 ```
 
+
+
+## Sprint 4c: free full-exit fixes (no model calls)
+
+Eval database only. Restore the V25 dump (4e) and the fixups first. Phases run in this order, each auto-applying V26 on the eval DB:
+
+```bash
+cd docs/evals/longmemeval/500_run/scripts
+python3 lme_quantity_exit.py run --phase off_pre
+python3 ../../../../scripts/quantity_backfill.py --dsn "$HYBRID_AGE_DSN" --out "$LME_ARTIFACT_DIR/backfill_stats.json"
+python3 lme_quantity_exit.py run --phase off_post
+python3 lme_quantity_exit.py run --phase on                                  # default routes
+LME_ARTIFACT_DIR=<all-routes dir> python3 lme_quantity_exit.py run --phase on --routes date_diff,count,sum,latest
+python3 lme_quantity_exit.py summarize --out ../artifacts/committed/2026-12-12-sprint4c-quantity-exit.json \
+  --judge-file ../artifacts/baseline-v25/lme_judged/tiered_on.jsonl --backfill-json <backfill json> \
+  --reference-trace "$LME_REFERENCE_TRACE" --previous-json ../artifacts/committed/2026-12-12-sprint4b-quantity-exit.json \
+  --extra-json <counts-only sprint4c section> --git-sha <sha>
+```
+
+The summary's `on` phase is the all-routes trace; `off_pre` and `off_post` come from the default-routes directory. Afterwards restore the dump again and check read-only: `migration_history` 23 rows (V1–V25, no V4, V5 or V26), `to_regclass('public.quantity_span')` NULL, 241,342 conversations, 1,395 claims.
+
+Paid, needs Ray's go (not run): re-judge the date_diff questions whose bytes changed, ids in `sprint4c.rejudge_proposal.date_diff_qids`, about $0.005219 each, with `--arm quantity_aggregate_4b` and a fresh `LME_ARTIFACT_DIR` as in the d851d5ba re-judge above.
+
+The Sprint 3 sweeps script is tracked at `scripts/run_sweeps_v25.sh` (paid). It resolves the repo root with `git -C <script dir> rev-parse --show-toplevel`.
