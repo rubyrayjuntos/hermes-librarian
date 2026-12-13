@@ -1,0 +1,135 @@
+{
+  "what": "Sprint 7 Phase 1 read-only probe: candidate depth, similarity floor and pointer tier on the V25 eval database (main dcf44df, default flags). Aggregates only.",
+  "git_sha": "dcf44df",
+  "database": "reused *_eval database; provider initialize applied V26-V27; restored to exact V25 afterwards (23 migrations, 241,342 conversations, 1,395 claims, 6 HNSW indexes)",
+  "depth_probe": {
+    "k12": {
+      "questions": 500,
+      "gold_sessions_all_in_spans": 353,
+      "coverage_spans": 0.706,
+      "gold_sessions_all_in_spans_or_pointers": 385,
+      "coverage_spans_or_pointers": 0.77,
+      "mean_turn_recall_spans": 0.6992,
+      "questions_with_pointers": 377,
+      "mean_pointers": 2.92,
+      "questions_with_gold_session_in_a_pointer": 346,
+      "questions_with_more_line": 244,
+      "mean_spans": 6.184,
+      "mean_tokens": 883.6,
+      "prefetch_p50_s": 0.0875,
+      "prefetch_p95_s": 0.1245,
+      "mean_candidates": 12,
+      "questions_returning_fewer_than_k": 0
+    },
+    "k24": {
+      "questions": 500,
+      "gold_sessions_all_in_spans": 353,
+      "coverage_spans": 0.706,
+      "gold_sessions_all_in_spans_or_pointers": 385,
+      "coverage_spans_or_pointers": 0.77,
+      "mean_turn_recall_spans": 0.6992,
+      "questions_with_pointers": 377,
+      "mean_pointers": 2.918,
+      "questions_with_gold_session_in_a_pointer": 346,
+      "questions_with_more_line": 245,
+      "mean_spans": 6.192,
+      "mean_tokens": 883.7,
+      "prefetch_p50_s": 0.0785,
+      "prefetch_p95_s": 0.1076,
+      "mean_candidates": 24,
+      "questions_returning_fewer_than_k": 0
+    },
+    "k48": {
+      "questions": 500,
+      "gold_sessions_all_in_spans": 353,
+      "coverage_spans": 0.706,
+      "gold_sessions_all_in_spans_or_pointers": 385,
+      "coverage_spans_or_pointers": 0.77,
+      "mean_turn_recall_spans": 0.6992,
+      "questions_with_pointers": 377,
+      "mean_pointers": 2.918,
+      "questions_with_gold_session_in_a_pointer": 346,
+      "questions_with_more_line": 245,
+      "mean_spans": 6.192,
+      "mean_tokens": 883.7,
+      "prefetch_p50_s": 0.0743,
+      "prefetch_p95_s": 0.1038,
+      "mean_candidates": 48,
+      "questions_returning_fewer_than_k": 0
+    },
+    "k24_vs_k12": {
+      "identical_bytes": 380,
+      "same_span_ids": 497,
+      "same_pointer_ids": 498
+    },
+    "k48_vs_k12": {
+      "identical_bytes": 380,
+      "same_span_ids": 497,
+      "same_pointer_ids": 498
+    },
+    "candidate_similarity_by_rank_k48": {
+      "ranks_1_12": {
+        "n": 6000,
+        "mean_sim": 0.6208,
+        "share_ge_min_similarity_0.58": 0.6767
+      },
+      "ranks_13_24": {
+        "n": 6000,
+        "mean_sim": 0.5473,
+        "share_ge_min_similarity_0.58": 0.217
+      },
+      "ranks_25_48": {
+        "n": 12000,
+        "mean_sim": 0.5121,
+        "share_ge_min_similarity_0.58": 0.0458
+      }
+    },
+    "questions_where_higher_k_adds_a_gold_session_missing_at_k12": {
+      "k24": 0,
+      "k48": 0
+    },
+    "questions_with_all_gold_sessions_among_vector_candidates": {
+      "k12": 452,
+      "k24": 476,
+      "k48": 490
+    }
+  },
+  "floor_probe": {
+    "k12": {
+      "coverage_spans": 0.706,
+      "coverage_spans_or_pointers": 0.77,
+      "all_gold_among_candidates": 452,
+      "mean_candidates": 12,
+      "mean_pointers": 2.92
+    },
+    "k48": {
+      "coverage_spans": 0.706,
+      "coverage_spans_or_pointers": 0.77,
+      "all_gold_among_candidates": 490,
+      "mean_candidates": 48,
+      "mean_pointers": 2.918
+    },
+    "k48_ms0": {
+      "coverage_spans": 0.762,
+      "coverage_spans_or_pointers": 0.858,
+      "all_gold_among_candidates": 490,
+      "mean_candidates": 48,
+      "mean_pointers": 4.426
+    },
+    "k96_ms0": {
+      "coverage_spans": 0.762,
+      "coverage_spans_or_pointers": 0.858,
+      "all_gold_among_candidates": 496,
+      "mean_candidates": 96,
+      "mean_pointers": 4.426
+    },
+    "missing_gold_sessions_at_k12": {
+      "questions_missing_any_gold": 115,
+      "missing_gold_sessions": 156,
+      "best_candidate_below_0.58": 120,
+      "candidate_at_or_above_0.58_but_not_injected": 32,
+      "not_among_top96_candidates": 4,
+      "median_best_similarity": 0.5621
+    }
+  }
+}
