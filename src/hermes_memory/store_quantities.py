@@ -19,6 +19,7 @@ from .quantities import (
     QUANTITY_EXTRACTOR,
     AggregateQuery,
     AggregateResult,
+    candidate_tokens,
     event_date_from_turn,
     select_rows,
 )
@@ -56,7 +57,7 @@ _TURN_K = 12
 async def _matched_rows(conn, owner: str, query: AggregateQuery, unit_class: str) -> list[dict]:
     """Candidate rows share a token with the question; select_rows keeps the ones that name one of
     its items, collapses restatements, and returns [] when the total would be partial (Sprint 4b)."""
-    rows = await conn.fetch(_CANDIDATES.format(unit_sql=_UNIT_SQL[unit_class]), owner, list(query.item_tokens))
+    rows = await conn.fetch(_CANDIDATES.format(unit_sql=_UNIT_SQL[unit_class]), owner, candidate_tokens(query))
     return select_rows(query, [dict(r) for r in rows])
 
 

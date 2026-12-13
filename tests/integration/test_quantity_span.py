@@ -392,3 +392,16 @@ async def test_a_row_naming_only_the_context_is_not_summed(store, db_pool, clean
         "alice", classify_aggregate("What is the total cost of the dog leash and the chew toy I got for Rex?"))
     assert r.value == Decimal(33) and r.rows == 2
 
+
+
+
+@pytest.mark.asyncio
+async def test_a_one_word_item_sums_inflected_mentions_through_the_candidate_query(store, db_pool, clean_hermes_test_db):
+    texts = ["We raised $900 for the children's hospital.", "I helped raise $300 for the animal shelter.",
+             "I bought a lamp for $80."]
+    for m, text in enumerate(texts, start=1):
+        s = await _span_with(store, db_pool, "alice", m, text, session=f"s{m}")
+        await _write(db_pool, s, text)
+    r = await store.aggregate_quantities("alice", classify_aggregate("How much money did I raise for charity in total?"))
+    assert r.value == Decimal(1200) and r.rows == 2
+

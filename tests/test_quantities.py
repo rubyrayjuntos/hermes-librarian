@@ -604,3 +604,55 @@ def test_an_event_that_restates_the_running_total_collapses_into_it():
 def test_a_dash_starts_a_new_clause_for_the_habit_check():
     [ev] = _events("It shows what a team can do - we raised $900 for the hospital.")
     assert ev["amount"] == Decimal(900)
+
+
+
+# --- Sprint 4b follow-up: inflected forms for a one-word item only ---------------------------------
+
+from hermes_memory.quantities import inflections  # noqa: E402
+
+
+def test_inflections_of_a_verb_stem():
+    assert {"raise", "raises", "raised", "raising"} <= set(inflections("raise"))
+    assert {"bake", "baked", "baking", "bakes"} <= set(inflections("bake"))
+    assert {"walk", "walked", "walking", "walks"} <= set(inflections("walk"))
+
+
+def test_a_one_word_item_matches_its_inflected_forms():
+    q = classify_aggregate("How much money did I raise for charity in total?")
+    assert len(q.groups) == 1 and len(q.groups[0][0]) == 1
+    rows = [_srow(900, item="raised childrens hospital", summary="We raised $900 for the children's hospital.", t=1),
+            _srow(300, item="helped raise", summary="I helped raise $300 for the shelter.", t=2),
+            _srow(80, item="bought lamp", summary="I bought a lamp for $80.", t=3)]
+    assert sorted(int(r["amount"]) for r in select_rows(q, rows)) == [300, 900]
+
+
+def test_a_multi_word_item_keeps_exact_forms():
+    # The broad version (every item, any inflection) added wrong totals on questions like this one.
+    q = classify_aggregate("How many hours have I spent playing games in total?")
+    assert len(q.groups[0][0]) == 2
+    rows = [_srow(70, unit="hour", item="playing games", summary="I spent 70 hours playing games.", t=1),
+            _srow(30, unit="hour", item="played game", summary="I played a game for 30 hours.", t=2),
+            _srow(40, unit="hour", item="playing games", summary="I spent 40 hours playing games.", t=3)]
+    assert sorted(int(r["amount"]) for r in select_rows(q, rows)) == [40, 70]
+
+
+def test_a_one_word_item_does_not_match_a_different_word_that_shares_letters():
+    q = classify_aggregate("How much money did I raise for charity in total?")
+    rows = [_srow(50, item="raisin bread", summary="I bought raisin bread for $50.", t=1),
+            _srow(20, item="rain jacket", summary="A rain jacket cost $20.", t=2)]
+    assert select_rows(q, rows) == []
+
+
+
+
+@pytest.mark.parametrize("question", [
+    "How many hours in total did I spend driving to my three road trip destinations combined?",
+    "How many hours have I spent playing games in total?",
+    "How many days did I spend on camping trips in the United States this year?",
+])
+def test_the_questions_the_broad_inflection_got_wrong_have_multi_word_items(question):
+    # These three shapes gave wrong totals when every item was inflected; they must keep exact forms.
+    groups = classify_aggregate(question).groups
+    assert groups and all(len(items) >= 2 for items, _ctx in groups)
+

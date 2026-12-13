@@ -707,15 +707,50 @@ def stem(tok: str) -> str:
 
 
 _ROW_WORD = re.compile(r"[a-z0-9]+")
+_VOWELS = "aeiou"
 
 
+def inflections(word: str) -> tuple[str, ...]:
+    """The regular verb and noun forms of one word ('raise' -> raises, raised, raising). Matching only."""
+    w = (word or "").lower()
+    if len(w) < 3 or not w.isalpha():
+        return (w,) if w else ()
+    out = [w, w + "s"]
+    if w.endswith(("s", "x", "z", "ch", "sh")):
+        out.append(w + "es")
+    if w.endswith("e"):
+        out += [w + "d", w[:-1] + "ing"]
+    elif w.endswith("y") and w[-2] not in _VOWELS:
+        out += [w[:-1] + "ies", w[:-1] + "ied", w + "ing"]
+    else:
+        out += [w + "ed", w + "ing"]
+        if len(w) >= 3 and w[-1] not in _VOWELS + "wxy" and w[-2] in _VOWELS and w[-3] not in _VOWELS:
+            out += [w + w[-1] + "ed", w + w[-1] + "ing"]  # run -> running
+    return tuple(dict.fromkeys(out))
+
+
+def candidate_tokens(query: AggregateQuery) -> list[str]:
+    """Tokens for the candidate SQL: the question's tokens plus the inflections of a one-word item."""
+    out = list(query.item_tokens)
+    for items, _context in query.groups:
+        if len(items) == 1:
+            for form in inflections(stem(items[0])):
+                if form not in out:
+                    out.append(form)
+    return out
 
 
 def _group_hit(row: dict, items: set[str], context: set[str]) -> bool:
     """A row is about one named item when its item words or its summary hold at least two of that
-    item's words (one, for a one-word item). Context words ("for Rex", "at the market") never count."""
+    item's words (one, for a one-word item). Context words ("for Rex", "at the market") never count.
+    A one-word item also matches its inflected forms ("raise" meets "raised"); a longer item keeps
+    exact forms, because inflecting every item added wrong totals (Sprint 4b follow-up)."""
     words = {stem(t) for t in (row.get("item_canon") or "").split()}
     words |= {stem(t) for t in _ROW_WORD.findall((row.get("summary") or "").lower())}
+    if len(items) == 1:
+        (item,) = items
+        forms = set(inflections(item))
+        return bool(words & forms) or any(item in inflections(w) for w in words)
     hit = words & items
     if not hit:
         return False
