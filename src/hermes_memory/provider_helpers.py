@@ -404,7 +404,7 @@ _RESERVE_FRACTION = 0.3  # share of token_budget reserved for the globally
 # unconfirmed bucket-priority pass runs on what's left of the budget.
 
 
-def format_span_injection(
+def _pack_span_injection(
     spans: list,
     *,
     token_budget: int = 1200,
@@ -613,6 +613,80 @@ def format_span_injection(
         lines.append(f'  <more count="{leftover_count}"/>')
     lines.append("</memory>")
     return "\n".join(lines) + "\n"
+
+
+
+_FIT_ROUNDS = 12  # binary-search steps: resolves the packing budget to 1 token for caps up to 4096
+
+
+def format_span_injection(
+    spans: list,
+    *,
+    token_budget: int = 1200,
+    neighbor_body_chars: int = 300,
+    full_span_cap: int = 4,
+    pointer_cap: int = 15,
+    pointer_token_budget: int = 300,
+) -> str:
+    """Render spans (see `_pack_span_injection`) so the block fits `token_budget`.
+
+    The packer prices each tag at len(tag)//4 + 20, which is a fair guess for
+    English prose and a poor one for dense text (CJK, digits, code): the first
+    free Sprint 5 exit run found 5 of 500 blocks over the 1080-token cap (max
+    1741 tokens). The cap is measured with `count_tokens` over the whole
+    rendered block, tags and wrapper included, so this wrapper measures the
+    same thing. A block that already fits is returned untouched
+    (byte-identical to the single pass). Otherwise the pack repeats under a
+    smaller packing budget, found by bisection on the largest budget whose real
+    count fits. If even the strongest span does not fit whole, its body is
+    shortened to the longest prefix that does. Never an overrun.
+    """
+    from .tokens import count_tokens
+
+    kwargs = dict(
+        neighbor_body_chars=neighbor_body_chars, full_span_cap=full_span_cap,
+        pointer_cap=pointer_cap, pointer_token_budget=pointer_token_budget,
+    )
+    limit = int(token_budget)
+    block = _pack_span_injection(spans, token_budget=limit, **kwargs)
+    if not block or count_tokens(block) <= limit:
+        return block
+    # Over: find the largest packing budget whose real count fits. The packer's
+    # cost is not linear in the budget (reserve slice, pointer carve-out), so a
+    # proportional shrink can overshoot to an empty block; search instead.
+    best = ""
+    lo, hi = 0, limit - 1
+    for _ in range(_FIT_ROUNDS):
+        if lo > hi:
+            break
+        mid = (lo + hi) // 2
+        trial = _pack_span_injection(spans, token_budget=mid, **kwargs)
+        if not trial or count_tokens(trial) <= limit:
+            if len(trial) >= len(best):
+                best = trial
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    if best or not spans:
+        return best
+    # Not even the strongest span fits whole (a long dense turn). Silence would
+    # drop all recall, so shorten that one body (as the 600-char tag window
+    # already does for every span) to the longest prefix whose block fits.
+    top = dict(max(spans, key=lambda it: float(it.get("score") or 0.0)))
+    text = str(top.get("content") or "")
+    lo, hi = 0, len(text)
+    for _ in range(_FIT_ROUNDS):
+        if lo >= hi:
+            break
+        mid = (lo + hi + 1) // 2
+        top["content"] = text[:mid]
+        trial = _pack_span_injection([top], token_budget=limit, **kwargs)
+        if trial and count_tokens(trial) <= limit:
+            best = trial
+            lo = mid
+        else:
+            hi = mid - 1
+    return best
 
 
 def format_fetched_spans(
