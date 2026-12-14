@@ -54,6 +54,7 @@ def test_arm_list_is_exactly_the_roadmap_and_spec_fixed_arms():
         "lexical_arm",
         "recency_rrf",
         "adaptive_sessions",
+        "adaptive_gap",
     ]
     assert set(SWEEP_ARMS) == set(ARM_ORDER)
     # tiered on/off are the existing conditions, not new arms.
