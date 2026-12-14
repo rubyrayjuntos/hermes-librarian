@@ -402,6 +402,10 @@ def _pointer_tag(item: dict, *, summary_chars: int = 140) -> str:
 _RESERVE_FRACTION = 0.3  # share of token_budget reserved for the globally
 # strongest matches (any bucket), before the normal grounded-then-
 # unconfirmed bucket-priority pass runs on what's left of the budget.
+# Sprint 9 (Phase A): the reserve slice is sized from at most the served cap, so a larger
+# budget cannot change which hits take the full_span_cap slots (it used to fill every slot by
+# rank at caps 2000/4000 and skip the grounded-first pass). At or under 1080: unchanged.
+_RESERVE_REFERENCE_BUDGET = 1080
 
 
 def _pack_span_injection(
@@ -520,7 +524,7 @@ def _pack_span_injection(
     # budget up front for the globally strongest matches, in rank order,
     # regardless of which bucket they fall in -- then run the normal
     # bucket-priority pass on whatever's left for the rest.
-    reserve_budget = token_budget * _RESERVE_FRACTION
+    reserve_budget = min(token_budget, _RESERVE_REFERENCE_BUDGET) * _RESERVE_FRACTION
     for bbin, item, tag in ranked_all:
         if full_count >= full_span_cap:
             break
