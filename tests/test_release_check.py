@@ -153,6 +153,7 @@ def _tree(repo: Path, *, defect: str | None) -> None:
                 "    recency_rrf: bool = False",
                 "    question_routing: bool = False",
                 "    hybrid_excerpts: bool = False",
+                "    adaptive_k: bool = False",
                 "",
             ]
         ),
@@ -489,3 +490,15 @@ def test_releasing_doc_describes_the_two_paths():
     assert "pre-tag" in text
     assert "tag-push" in text
     assert "does not create a tag" in text
+
+
+def test_adaptive_k_is_pinned_off(checker, tmp_path):
+    """Sprint 7: release_check fails a tree whose adaptive_k default is on."""
+    assert any(label == "adaptive_k false" for _path, _pattern, label in checker.DEFAULTS)
+    cfg = tmp_path / "src" / "hermes_memory" / "config.py"
+    cfg.parent.mkdir(parents=True)
+    src = (ROOT / "src" / "hermes_memory" / "config.py").read_text()
+    assert "    adaptive_k: bool = False\n" in src
+    cfg.write_text(src.replace("    adaptive_k: bool = False\n", "    adaptive_k: bool = True\n"))
+    problems = checker.check_defaults(tmp_path)
+    assert any("adaptive_k" in str(p) for p in problems)

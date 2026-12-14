@@ -16,6 +16,7 @@ from hermes_memory.quantities import QUANTITY_EXTRACTOR, classify_aggregate, ext
 from hermes_memory.store_quantities import write_quantities_on_conn
 from hermes_memory.versions import QUANTITY_RULES_VERSION
 
+from . import latency_gate
 from .claims_helpers import current, span
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
@@ -303,7 +304,13 @@ async def test_aggregate_p95_over_a_seeded_10k_turn_owner(store, db_pool, clean_
     p95 = timings[int(0.95 * (len(timings) - 1))]
     print(f"quantity aggregate p95_ms={p95:.2f} rows={r.rows}")
     assert r.rows > 0
-    assert p95 <= 40.0
+    # The gate measures the statement, not the host: after the loop (own work finished), a miss
+    # on a CPU-saturated host is inconclusive, on a quiet host it fails. See tests/test_latency_gate.py.
+    busy = latency_gate.sample_busy() if p95 > 40.0 else None
+    outcome = latency_gate.verdict(p95, 40.0, busy)
+    if outcome == "inconclusive":
+        pytest.skip(f"aggregate p95 {p95:.1f} ms > 40 ms while the host was {busy:.0%} busy; not a verdict")
+    assert outcome == "pass", f"aggregate p95 {p95:.1f} ms > 40 ms on a quiet host (busy={busy})"
 
 
 

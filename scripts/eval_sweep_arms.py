@@ -76,6 +76,10 @@ class Arm:
     # Sprint 5 (spec 2026-12-03 §3.1, §3.2): opt-in lexical list and recency list, RRF only.
     lexical_arm: bool = False
     recency_rrf: bool = False
+    # Sprint 7 (spec 2026-12-13 adaptive k): adaptive candidate depth, pointer-only tail.
+    adaptive_k: bool = False
+    adaptive_k_rule: str = "gap"
+    adaptive_k_max: int = 48
 
     @property
     def namespace(self) -> str:
@@ -93,6 +97,9 @@ class Arm:
             "neighbors": "+-1 (unchanged)",
             "lexical_arm": self.lexical_arm,
             "recency_rrf": self.recency_rrf,
+            "adaptive_k": self.adaptive_k,
+            "adaptive_k_rule": self.adaptive_k_rule,
+            "adaptive_k_max": self.adaptive_k_max,
             "quantity_aggregate": self.quantity_aggregate,
             "quantity_aggregate_routes": list(self.quantity_aggregate_routes or _default_routes()),
         }
@@ -159,6 +166,13 @@ SWEEP_ARMS: dict[str, Arm] = {
             "recency_rrf",
             "Sprint 5: recency_rrf on (one more RRF list over the retrieved candidates, newest first)",
             recency_rrf=True,
+        ),
+        Arm(
+            "adaptive_sessions",
+            "Sprint 7: adaptive_k on, rule sessions (one query for 48 hits; hits past vector_k are a "
+            "pointer-only tail); everything else baseline",
+            adaptive_k=True,
+            adaptive_k_rule="sessions",
         ),
     )
 }
@@ -230,6 +244,9 @@ def config_record_from_cfg(cfg, tokens_module=None) -> dict:
         "neighbors": "+-1 (unchanged)",
         "lexical_arm": bool(getattr(cfg, "lexical_arm", False)),
         "recency_rrf": bool(getattr(cfg, "recency_rrf", False)),
+        "adaptive_k": bool(getattr(cfg, "adaptive_k", False)),
+        "adaptive_k_rule": str(getattr(cfg, "adaptive_k_rule", "gap")),
+        "adaptive_k_max": int(getattr(cfg, "adaptive_k_max", 48)),
         "quantity_aggregate": bool(getattr(cfg, "quantity_aggregate", False)),
         "quantity_aggregate_routes": list(getattr(cfg, "quantity_aggregate_routes", _default_routes())),
     }
@@ -297,6 +314,9 @@ def apply_arm(cfg, arm: Arm):
     cfg.quantity_aggregate_routes = tuple(arm.quantity_aggregate_routes or _default_routes())
     cfg.lexical_arm = arm.lexical_arm
     cfg.recency_rrf = arm.recency_rrf
+    cfg.adaptive_k = arm.adaptive_k
+    cfg.adaptive_k_rule = arm.adaptive_k_rule
+    cfg.adaptive_k_max = arm.adaptive_k_max
     cfg.max_tokens = max_tokens_for_cap(arm.injection_cap, tok)
     if cfg.max_tokens > tok.INJECTION_HARD_CAP:
         return install_injection_cap(tok, arm.injection_cap)

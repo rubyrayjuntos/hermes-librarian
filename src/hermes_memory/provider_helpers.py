@@ -446,7 +446,15 @@ def _pack_span_injection(
     hits: list[tuple[str, dict]] = []
     sup_notes: list[str] = []
     neighbors: list[tuple[str, str]] = []
+    # Sprint 7 (adaptive k, decision A1): tail hits carry pointer_only. They are offered to
+    # the pointer tier only, after every span, pointer and neighbor of the same block, from
+    # what is left of the pointer budget; never a full span, never a neighbor, never counted
+    # in <more>. So every span of the block is the one it would be without them.
+    pointer_only: list[dict] = []
     for item in spans:
+        if item.get("pointer_only"):
+            pointer_only.append(item)
+            continue
         speaker = str(item.get("speaker") or item.get("role") or "unknown")
         uptake = str(item.get("uptake") or "unknown")
         if speaker == "assistant" and uptake == "repaired":
@@ -586,6 +594,16 @@ def _pack_span_injection(
         else:
             kept_unconfirmed.append(tag)
         used += cost
+    for item in pointer_only:
+        if len(kept_pointers) >= pointer_cap:
+            break
+        ptag = _pointer_tag(item)
+        pcost = len(ptag) // 4 + 20
+        if pointer_used + pcost > pointer_token_budget or used + pcost > token_budget:
+            break
+        kept_pointers.append(ptag)
+        pointer_used += pcost
+        used += pcost
     if not kept_grounded and not kept_unconfirmed and not kept_notes and not kept_pointers:
         return ""
     lines = ["<memory>"]
@@ -648,13 +666,49 @@ def format_span_injection(
         pointer_cap=pointer_cap, pointer_token_budget=pointer_token_budget,
     )
     limit = int(token_budget)
+    tail = [it for it in spans if it.get("pointer_only")]
+    if not tail:
+        return _fit_span_injection(spans, limit, kwargs)[0]
+    # Sprint 7 (adaptive k): fit the block without the tail first, exactly as before, then
+    # add as many tail pointers as still fit under the same packing budget and the real
+    # count. The spans never change; when no tail pointer fits, the tail-free block stands.
+    base = [it for it in spans if not it.get("pointer_only")]
+    block, budget, used_spans = _fit_span_injection(base, limit, kwargs)
+    if budget is None:
+        budget, used_spans = limit, []
+    best = block
+    lo, hi = 1, len(tail)
+    for _ in range(_FIT_ROUNDS):
+        if lo > hi:
+            break
+        mid = (lo + hi) // 2
+        trial = _pack_span_injection(used_spans + tail[:mid], token_budget=budget, **kwargs)
+        if trial and count_tokens(trial) <= limit:
+            best = trial
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return best
+
+
+def _fit_span_injection(spans: list, limit: int, kwargs: dict) -> tuple[str, int | None, list]:
+    """The #168 fit (see format_span_injection): (block, packing budget, spans packed).
+
+    The budget and spans are what produced the block, so a caller can repack the same
+    block with extra pointer-only items; ("", None, []) when nothing fits.
+    """
+    from .tokens import count_tokens
+
     block = _pack_span_injection(spans, token_budget=limit, **kwargs)
-    if not block or count_tokens(block) <= limit:
-        return block
+    if not block:
+        return block, None, []
+    if count_tokens(block) <= limit:
+        return block, limit, spans
     # Over: find the largest packing budget whose real count fits. The packer's
     # cost is not linear in the budget (reserve slice, pointer carve-out), so a
     # proportional shrink can overshoot to an empty block; search instead.
     best = ""
+    best_budget: int | None = None
     lo, hi = 0, limit - 1
     for _ in range(_FIT_ROUNDS):
         if lo > hi:
@@ -664,11 +718,12 @@ def format_span_injection(
         if not trial or count_tokens(trial) <= limit:
             if len(trial) >= len(best):
                 best = trial
+                best_budget = mid
             lo = mid + 1
         else:
             hi = mid - 1
     if best or not spans:
-        return best
+        return best, (best_budget if best else None), (spans if best else [])
     # Not even the strongest span fits whole (a long dense turn). Silence would
     # drop all recall, so shorten that one body (as the 600-char tag window
     # already does for every span) to the longest prefix whose block fits.
@@ -683,10 +738,11 @@ def format_span_injection(
         trial = _pack_span_injection([top], token_budget=limit, **kwargs)
         if trial and count_tokens(trial) <= limit:
             best = trial
+            best_top = dict(top)
             lo = mid
         else:
             hi = mid - 1
-    return best
+    return best, (limit if best else None), ([best_top] if best else [])
 
 
 def format_fetched_spans(

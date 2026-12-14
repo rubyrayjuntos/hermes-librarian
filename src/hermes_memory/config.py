@@ -123,6 +123,13 @@ class HybridAgeConfig:
     # facts block in one cap (the Sprint 3 hybrid arm rendered facts only).
     question_routing: bool = False
     hybrid_excerpts: bool = False
+    # Sprint 7 (spec 2026-12-13 adaptive-k), off by default. adaptive_k asks one vector query for
+    # adaptive_k_max hits; a stop rule (gap or sessions) picks how far past vector_k to look. Hits
+    # past vector_k that pass min_similarity are ordinary seeds; hits below it render only as
+    # one-line pointers (decision A1). vector_k, min_similarity and the cap are unchanged.
+    adaptive_k: bool = False
+    adaptive_k_max: int = 48
+    adaptive_k_rule: str = "gap"
     _raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -380,16 +387,24 @@ def load_config(config_path: Optional[str] = None) -> HybridAgeConfig:
                 "tiered_injection", "full_span_cap", "pointer_cap",
                 "pointer_token_budget", "memory_get_max_ids",
                 "memory_search_max_k", "memory_tool_calls_per_turn", "quantity_aggregate",
-                "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts"):
+                "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts", "adaptive_k", "adaptive_k_max"):
         if raw.get(key) is not None:
             try:
                 setattr(cfg, key, type(getattr(cfg, key))(raw[key]))
             except (TypeError, ValueError):
                 pass
 
-    for flag in ("quantity_aggregate", "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts"):
+    for flag in ("quantity_aggregate", "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts",
+                 "adaptive_k"):
         if isinstance(raw.get(flag), str):
             setattr(cfg, flag, raw[flag].strip().lower() in ("1", "true", "yes", "on"))
+
+    if raw.get("adaptive_k_rule") is not None:
+        from .adaptive import ADAPTIVE_RULES
+
+        rule = str(raw["adaptive_k_rule"]).strip().lower()
+        if rule in ADAPTIVE_RULES:
+            cfg.adaptive_k_rule = rule
 
     if raw.get("lexical_match") is not None:
         from .lexical import LEXICAL_MATCHES
@@ -635,6 +650,30 @@ CONFIG_SCHEMA_FIELDS = [
         "required": False,
         "default": False,
         "type": "boolean",
+    },
+    {
+        "key": "adaptive_k",
+        "description": "Sprint 7: one vector query for adaptive_k_max hits and a stop rule past vector_k; hits below min_similarity render only as one-line pointers inside the same cap. vector_k, min_similarity and the cap are unchanged. Off by default.",
+        "secret": False,
+        "required": False,
+        "default": False,
+        "type": "boolean",
+    },
+    {
+        "key": "adaptive_k_max",
+        "description": "When adaptive_k is on: size of the single candidate query.",
+        "secret": False,
+        "required": False,
+        "default": 48,
+        "type": "integer",
+    },
+    {
+        "key": "adaptive_k_rule",
+        "description": "When adaptive_k is on: 'gap' (stop before the first similarity drop larger than the median drop of the first vector_k) or 'sessions' (stop before a batch with no new session).",
+        "secret": False,
+        "required": False,
+        "default": "gap",
+        "type": "string",
     },
     {
         "key": "lexical_match",

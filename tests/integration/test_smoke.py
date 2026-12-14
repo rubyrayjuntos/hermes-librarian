@@ -1,14 +1,12 @@
 """Integration smoke — verify CLI + bridge symmetry against a live Postgres.
 
-Prefers ``HYBRID_AGE_DSN`` (CI uses hermes_test on 5432). Locally, if that
-env is unset, brings up docker compose on 5450 when Docker is available.
+Uses --dsn, then PG_DSN_HERMES_TEST, then HYBRID_AGE_DSN, each only when it targets the isolated
+hermes_test database (CI uses hermes_test on 5432). With none of them, the live tests skip:
+there is no docker-compose fallback onto a long-lived local database.
 """
 from __future__ import annotations
 
 import os
-import shutil
-import socket
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -17,33 +15,24 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 pytestmark = pytest.mark.integration
 
-_DEFAULT_COMPOSE_DSN = (
-    f"postgres://hermes:{os.environ.get('HERMES_PG_PASSWORD', 'ci-local-password')}"
-    "@localhost:5450/hermes_memory"
-)
+
+def _is_test_target(dsn: str) -> bool:
+    """Only the isolated hermes_test database, never hermes_memory or an *_eval database."""
+    path = dsn.rsplit("/", 1)[-1].split("?", 1)[0]
+    return path == "hermes_test"
 
 
-def _compose(*args: str) -> subprocess.CompletedProcess:
-    env = dict(os.environ)
-    env.setdefault("HERMES_PG_PASSWORD", "ci-local-password")
-    return subprocess.run(
-        ["docker", "compose", "-f", str(REPO_ROOT / "docker-compose.yml"), *args],
-        capture_output=True,
-        text=True,
-        timeout=600,
-        env=env,
-        cwd=str(REPO_ROOT),
-    )
+def _env_test_dsn(environ) -> str | None:
+    """PG_DSN_HERMES_TEST first, then HYBRID_AGE_DSN, each only when it targets hermes_test.
 
-
-def _stack_up() -> bool:
-    if _compose("up", "-d", "--wait", "--wait-timeout", "120").returncode != 0:
-        return False
-    try:
-        with socket.create_connection(("127.0.0.1", 5450), timeout=5):
-            return True
-    except OSError:
-        return False
+    A shell that sourced an eval env exports HYBRID_AGE_DSN for the *_eval database; the
+    smoke must never run verify (which writes and migrates) against it.
+    """
+    for key in ("PG_DSN_HERMES_TEST", "HYBRID_AGE_DSN"):
+        dsn = environ.get(key) or ""
+        if dsn and _is_test_target(dsn):
+            return dsn
+    return None
 
 
 def _can_connect(dsn: str) -> bool:
@@ -60,6 +49,30 @@ def _can_connect(dsn: str) -> bool:
         return True
     except Exception:
         return False
+
+
+_SKIP_NO_DSN = (
+    "no isolated hermes_test database: set PG_DSN_HERMES_TEST (or HYBRID_AGE_DSN) to a "
+    "hermes_test DSN, or pass --dsn"
+)
+
+
+def _resolve_live_dsn(cli_dsn, environ, can_connect=None) -> str:
+    """The hermes_test DSN to run against, or skip. Never starts or finds a database itself."""
+    can_connect = can_connect or _can_connect
+    if cli_dsn:
+        if not _is_test_target(cli_dsn):
+            pytest.fail("--dsn for integration smoke must target the isolated hermes_test database")
+        if not can_connect(cli_dsn):
+            pytest.fail("--dsn for integration smoke is unreachable")
+        return cli_dsn
+    env_dsn = _env_test_dsn(environ)
+    if env_dsn is None:
+        pytest.skip(_SKIP_NO_DSN)
+    if not can_connect(env_dsn):
+        pytest.skip("the hermes_test DSN in PG_DSN_HERMES_TEST / HYBRID_AGE_DSN is unreachable")
+    environ["HYBRID_AGE_DSN"] = env_dsn  # verify's own fallback must see the same target
+    return env_dsn
 
 
 @pytest.fixture(scope="module")
@@ -83,21 +96,7 @@ def live_dsn(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFa
         else os.environ.__setitem__("HERMES_HOME", old_home)
     )
 
-    cli_dsn = request.config.getoption("--dsn")
-    if cli_dsn:
-        if "hermes_test" not in cli_dsn or "hermes_memory" in cli_dsn:
-            pytest.fail("--dsn for integration smoke must target the isolated hermes_test database")
-        if not _can_connect(cli_dsn):
-            pytest.fail("--dsn for integration smoke is unreachable")
-        return cli_dsn
-    env_dsn = os.environ.get("HYBRID_AGE_DSN")
-    if env_dsn and _can_connect(env_dsn):
-        return env_dsn
-    if shutil.which("docker") is None:
-        pytest.skip("HYBRID_AGE_DSN unreachable and docker not available")
-    if not _stack_up():
-        pytest.skip("compose stack unavailable")
-    return _DEFAULT_COMPOSE_DSN
+    return _resolve_live_dsn(request.config.getoption("--dsn"), os.environ)
 
 
 def test_verify_pipeline(live_dsn: str) -> None:

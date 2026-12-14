@@ -156,6 +156,9 @@ class HybridAgeMemoryProvider(MemoryProvider):
         # None when question_routing is off.
         self.last_route: Optional[str] = None
         self._last_lexical_turn_ids: List[int] = []
+        # Sprint 7: last prefetch's adaptive depth {rule, depth, tail} (numbers and the rule
+        # name only); None when adaptive_k is off or inert (hybrid mode).
+        self.last_adaptive: Optional[dict] = None
         self.warmup_timing: Dict[str, float] = {}
         self._embed_warm_task: Optional[asyncio.Task] = None
         self._warmup_vec: Optional[list] = None
@@ -1430,6 +1433,14 @@ class HybridAgeMemoryProvider(MemoryProvider):
         self.last_lexical_ms = None
         self.last_route = None
         self._last_lexical_turn_ids = []
+        self.last_adaptive = None
+        # Sprint 7 (adaptive k): inert in hybrid mode; vector_k, the floor and the cap unchanged.
+        adaptive_on = bool(getattr(self.config, "adaptive_k", False)) and (
+            getattr(self.config, "retrieval_mode", "vector") != "hybrid")
+        k_query = int(self.config.vector_k)
+        if adaptive_on:
+            k_query = max(k_query, int(getattr(self.config, "adaptive_k_max", 48)))
+        tail_rows: List[dict] = []
         # Sprint 6 (spec 2026-12-13 §3.1): route the question when question_routing is on.
         route_q = None
         if bool(getattr(self.config, "question_routing", False)):
@@ -1447,7 +1458,9 @@ class HybridAgeMemoryProvider(MemoryProvider):
         try:
             async with asyncio.timeout_at(deadline):
                 t_embed = time.perf_counter()
-                emb, seeds = await self._aembed_and_search(query, self.config.vector_k)
+                emb, seeds = await self._aembed_and_search(query, k_query)
+                if adaptive_on:
+                    seeds, tail_rows = self._adaptive_split(seeds)
                 t_vec = time.perf_counter()
                 logger.info(
                     "prefetch k=%s hnsw.ef_search=%s seeds=%s",
@@ -1575,6 +1588,7 @@ class HybridAgeMemoryProvider(MemoryProvider):
             seed_payload.sort(key=lambda x: x["score"], reverse=True)
         selected = self._budget_seeds(seed_payload)
         self._last_recall_count = len(selected)
+        tail_payload = self._adaptive_tail_payload(tail_rows, selected)
         # Provenance-first packing: speaker + ±1 neighbor per hit, two bins.
         # Neighbors are packed context (never embedded); uptake stays unknown
         # until the classifier runs. Revert to format_injection(selected) below
@@ -1646,7 +1660,7 @@ class HybridAgeMemoryProvider(MemoryProvider):
             if bool(getattr(self.config, "tiered_injection", False)):
                 # Spec 8: tiered injection, explicit opt-in via config.
                 return format_span_injection(
-                    selected, token_budget=budget,
+                    selected + tail_payload, token_budget=budget,
                     full_span_cap=int(getattr(self.config, "full_span_cap", 4)),
                     pointer_cap=int(getattr(self.config, "pointer_cap", 15)),
                     pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
@@ -1955,6 +1969,54 @@ class HybridAgeMemoryProvider(MemoryProvider):
                 continue
             kept.append({**p, "provenance_turns": mine})
         return kept
+
+    def _adaptive_split(self, seeds: List[dict]) -> tuple[List[dict], List[dict]]:
+        """Sprint 7: cut the ranked list at the stop-rule depth; return (seeds, tail).
+
+        seeds is ranks 1..vector_k, handled exactly as with the flag off. tail is ranks
+        vector_k+1..depth, secret-filtered, for the pointer tier only (decision A1; spec v0.2
+        §3.3: a hit past vector_k never becomes a full span, above or below the floor, so the
+        spans of a block are the flag-off spans).
+        """
+        from .adaptive import gap_depth, sessions_depth
+
+        k = int(self.config.vector_k)
+        k_max = max(k, int(getattr(self.config, "adaptive_k_max", 48)))
+        rule = str(getattr(self.config, "adaptive_k_rule", "gap"))
+        if rule == "sessions":
+            depth = sessions_depth([s.get("session_id") for s in seeds], k=k, k_max=k_max)
+        else:
+            rule = "gap"
+            depth = gap_depth([float(s.get("similarity") or 0.0) for s in seeds], k=k, k_max=k_max)
+        tail = [s for s in seeds[k:depth] if not SECRET_RE.search(s.get("content") or "")]
+        self.last_adaptive = {"rule": rule, "depth": int(depth), "tail": len(tail)}
+        return seeds[:k], tail
+
+    @staticmethod
+    def _adaptive_tail_payload(tail_rows: List[dict], selected: List[dict]) -> List[dict]:
+        """Pointer-only render items for the tail, in rank order, minus ids already selected."""
+        if not tail_rows:
+            return []
+        from .provider_helpers import span_ref
+
+        taken = {str(s.get("id")) for s in selected}
+        out: List[dict] = []
+        for s in tail_rows:
+            if str(s.get("id")) in taken:
+                continue
+            raw_id = str(s.get("id") or "").removeprefix("conv_")
+            out.append({
+                "score": s.get("similarity"),
+                "src": s.get("src"),
+                "id": s.get("id"),
+                "ref": span_ref(s.get("src"), s.get("id")),
+                "content": (s.get("content") or "").strip(),
+                "session_id": s.get("session_id"),
+                "created_at": s.get("ts") or s.get("created_at"),
+                "turn_id": int(raw_id) if s.get("src") == "conversation" and raw_id.isdigit() else None,
+                "pointer_only": True,
+            })
+        return out
 
     def _budget_seeds(self, seeds: List[dict]) -> List[dict]:
         from .tokens import count_tokens, injection_token_cap

@@ -6,6 +6,21 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+Sprint 7 (ROADMAP item 8): adaptive candidate depth behind `adaptive_k: false` (default **off**, pinned by `release_check`). `vector_k` 12, `min_similarity` 0.58 and the 1080 cap are unchanged. No migration. With the flag off, prefetch is byte-identical on 500/500 to the Sprint 6 flag-off trace (`phases.off.main_trace_identical`, [`2026-12-13-sprint7-adaptive-k-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-k-exit.json)). Exit not claimed. Judged on Ray's go (sessions arm only, the 154 questions it changed, cheap judge): 96 to 99 correct, 3 wrong-to-right, 0 right-to-wrong, no question-type drop, `injected_but_wrong_gold_alternates` 0, spend 0.642539 USD ([`2026-12-13-sprint7-adaptive-sessions-judged.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-sessions-judged.json)). The gap arm is not judged; no default changes.
+
+### Added
+- **`adaptive_k`**, `adaptive_k_max` (48), `adaptive_k_rule` (`gap` or `sessions`) (spec [2026-12-13 adaptive k](docs/superpowers/specs/2026-12-13-adaptive-k-design.md) v0.2): one owner-scoped vector query for `adaptive_k_max` hits; a stop rule picks a depth past `vector_k`; hits past `vector_k` are a secret-filtered tail rendered only as one-line pointers, packed after every span and neighbor from the leftover pointer budget, so the spans of a block equal flag off. Inert in `retrieval_mode: hybrid`. `provider.last_adaptive` holds the rule, depth and tail count only. Free exit: coverage with pointers 0.77 off, 0.786 gap, 0.8 sessions; span-id sets changed 0/500 in both arms; over_cap 0; foreign-owner turns 0 (`phases`).
+- Exit runner `lme_adaptive_exit.py` and the aggregate exit JSON (ids, hashes and numbers only).
+- `adaptive_sessions` sweep arm in `scripts/eval_sweep_arms.py` and the aggregate-only judged summary `lme_adaptive_judged_summary.py`.
+
+### Fixed
+- Integration smoke: the `live_dsn` fixture no longer falls back to starting docker compose on 5450; with no `hermes_test` DSN the live tests skip with a reason.
+- `test_aggregate_p95_over_a_seeded_10k_turn_owner` (40 ms gate): reproduced failing at 85–98 ms under CPU load (23–28 ms idle). A miss is now inconclusive (skip) when the host is over 50% CPU busy right after the loop, and a failure on a quiet host.
+- Integration smoke (`tests/integration/test_smoke.py`): the `live_dsn` fixture took any reachable `HYBRID_AGE_DSN` and ignored `PG_DSN_HERMES_TEST`, so a shell with an eval env ran `test_verify_pipeline` (which writes, and migrates on init) against the `*_eval` database; on a V25 copy, init applied V26–V27, outlasted its 8 s timeout, and verify failed with "conversations rows count=0". It now uses `PG_DSN_HERMES_TEST`, then `HYBRID_AGE_DSN`, each only when it targets `hermes_test`.
+
+### Not run
+- Judged accuracy for the `adaptive_k` gap arm (paid; estimate in the spec §9). The 10k-turn latency cell.
+
 ## [1.5.0] - 2026-12-13
 
 Sprint 6 (#172, ROADMAP item 7): question-type routing and the hybrid repair, behind flags that default **off**: `question_routing: false`, `hybrid_excerpts: false`. `quantity_aggregate`, `lexical_arm` and `recency_rrf` stay **off**. No migration. With every flag off, prefetch is byte-identical to main 8a2584e on 500/500 (`phases.off.main_8a2584e_identical`, [`2026-12-13-sprint6-routing-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-routing-exit.json)). The Sprint 6 exit is not claimed: judged accuracy is not run.
