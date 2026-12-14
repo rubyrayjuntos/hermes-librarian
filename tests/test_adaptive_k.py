@@ -174,19 +174,25 @@ async def test_flag_on_runs_one_query_at_adaptive_k_max_owner_scoped():
 
 
 async def test_tail_renders_only_as_pointers_and_full_spans_match_off():
-    # Floor 0.85: ranks 1-6 pass; ranks 7-12 are dropped as today; ranks 13-48 are the tail,
-    # offered to the pointer tier after the floor-passing seeds (spec §3.3).
+    # Floor 0.85: ranks 1-6 pass it. Recall-first packing (2026-12-14): ranks 7-12 are no
+    # longer dropped -- they are ordinary top-k candidates packed by score. Ranks 13-48 are
+    # still the tail, offered to the pointer tier only after every top-k candidate (spec §3.3).
     off = await _provider(_Store(), min_similarity=0.85)._aprefetch(Q)
     p = _provider(_Store(), adaptive_k=True, min_similarity=0.85)
     on = await p._aprefetch(Q)
     tail_ids = {str(i) for i in range(13, 49)}
+    top_k = {str(i) for i in range(1, 13)}
     assert not (set(SPAN.findall(on)) & tail_ids)
-    assert set(PTR.findall(on)) & tail_ids
     assert SPAN.findall(on) == SPAN.findall(off)
     assert len(PTR.findall(on)) <= p.config.pointer_cap
     assert count_tokens(on) <= injection_token_cap(p.config.max_tokens)
     assert p.last_adaptive == {"rule": "gap", "depth": 48, "tail": 36}
-    assert not (set(PTR.findall(on)) & {str(i) for i in range(7, 13)})
+    rendered_on = set(SPAN.findall(on)) | set(PTR.findall(on))
+    rendered_off = set(SPAN.findall(off)) | set(PTR.findall(off))
+    assert {str(i) for i in range(7, 13)} & rendered_off  # below-floor top-k now kept
+    assert rendered_off <= rendered_on
+    if set(PTR.findall(on)) & tail_ids:
+        assert top_k <= rendered_on
 
 
 async def test_hits_past_vector_k_above_the_floor_are_pointers_not_spans():
