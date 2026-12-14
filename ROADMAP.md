@@ -455,7 +455,7 @@ Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_mone
 
 ### 8. Adaptive k
 
-**Core as a measurement. Sprint 7.** Status: Not started.
+**Core as a measurement. Sprint 7.** Status: Built behind `adaptive_k` (default off) on `feat/sprint7-adaptive-k`; free exit recorded ([`2026-12-13-sprint7-adaptive-k-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-k-exit.json)); judged accuracy and the 10k cell `not run`, so the exit is not claimed. Spec: [adaptive k](docs/superpowers/specs/2026-12-13-adaptive-k-design.md) v0.2.
 
 **Goal.** After the fixed sweeps, add a stop rule: raise k until the similarity gap falls or the last batch adds no new session. Tiered pointers hold the tail. Do not change the default k or cap in this sprint.
 

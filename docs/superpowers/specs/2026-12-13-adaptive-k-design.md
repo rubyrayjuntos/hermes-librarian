@@ -1,6 +1,6 @@
 # Adaptive k — design
 
-**Status:** draft v0.1, 2026-12-13. Phase 1 (spec and decisions only; not built). Sprint 7, ROADMAP item 8. Open decisions A1–A3 in §7 need Ray before the build starts.
+**Status:** v0.2, 2026-12-13. Built behind `adaptive_k` (default off); free exit recorded in §8; judged accuracy not run (A3), so the exit is not claimed. Sprint 7, ROADMAP item 8. Decisions A1–A3 resolved by Ray (§7).
 
 **Builds on:** [competitor comparison](2026-12-03-competitor-memory-comparison.md) §4.4 (adaptive depth: raise k until the similarity gap falls or new sessions stop appearing; stop at the token cap; tiered pointers hold the tail); [retrieval widening](2026-12-03-retrieval-widening-ablation-design.md) §3.3 (the fixed arms and the per-arm report fields); the Sprint 3 sweeps ([`2026-12-08-sprint3-sweeps-mini-baseline.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-sweeps-mini-baseline.json)); the #168 packer (the one budget mechanism).
 
@@ -42,7 +42,6 @@ So a stop rule that only chooses how far to raise k, with today's floor and toda
 | `adaptive_k` | `false` | Turn the adaptive candidate depth on. |
 | `adaptive_k_max` | `48` | Size of the single candidate query when `adaptive_k` is on. |
 | `adaptive_k_rule` | `gap` | Stop rule: `gap` (similarity gap) or `sessions` (no new session in the last batch). |
-| `adaptive_tail` | `pointers` | Where admitted hits below the floor go: `pointers` (pointer tier only) — see decision A1. |
 
 ### 3.2 Candidate depth and stop rule
 
@@ -51,13 +50,16 @@ When `adaptive_k` is on, prefetch runs one owner-scoped vector query with k = `a
 - `gap`: walk down from rank `vector_k`; stop at the first rank whose similarity drop from the previous rank is larger than the median drop among ranks 2..`vector_k` of the same question (a relative gap, no tuned constant), or at `adaptive_k_max`.
 - `sessions`: in batches of `vector_k`, stop after the first batch that adds no session not already seen.
 
-Hits at ranks `vector_k`+1..d that pass the floor are treated as today. Hits in that range below the floor are the **tail** (§3.3). The rule and the chosen depth are recorded as numbers only (`provider.last_adaptive` = depth, rule name, tail count), never query text.
+Every hit at ranks `vector_k`+1..d is the **tail** (§3.3), above or below the floor (v0.2; v0.1 made above-floor hits there ordinary seeds, which let them displace flag-off spans, see §3.3). The rule and the chosen depth are recorded as numbers only (`provider.last_adaptive` = depth, rule name, tail count), never query text.
 
-### 3.3 The tail (decision A1)
+### 3.3 The tail (decision A1: pointers only)
 
-- `pointers`: tail hits skip the floor but not the secret filter, never become full spans, and are offered to the pointer tier after the seeds that pass the floor, in similarity order, within the existing `pointer_cap` (15) and `pointer_token_budget` (300, carved from the cap). Full-span selection is unchanged, so the spans of a question stay as they are today and only pointers can be added.
-- `spans`: tail hits are treated like ordinary seeds and may become full spans (decision A1 option).
-- `none`: the stop rule only shortens or lengthens the above-floor list (expected inert).
+Ray chose A1 (a): the tail becomes one-line pointers only. There is no `adaptive_tail` setting; the `spans` and `none` options were rejected.
+
+- Tail hits keep the secret filter (`SECRET_RE`), skip the floor, never become full spans or neighbors, never enter `_budget_seeds`, neighbor fetch or span overlays, and are not counted in `<more>`.
+- In the #168 packer they are offered to the pointer tier last: after every full span, ordinary pointer and neighbor of the same block, from what is left of `pointer_token_budget` (300) and the packing budget, within `pointer_cap` (15), in rank order.
+- `format_span_injection` fits the block without the tail first, exactly as with the flag off, then adds as many tail pointers as still fit under the same packing budget and the real `count_tokens` cap. When none fits, the tail-free block stands. So the spans of a block are the flag-off spans.
+- Why v0.2 changed this: the first free run of v0.1 (above-floor hits past `vector_k` as seeds, tail pointers packed before neighbors) changed the full-span ids of 120 (gap) and 146 (sessions) questions, mostly neighbors pushed out by tail pointers. That broke "only pointers can be added". With v0.2 the span-id sets match flag off on 500/500 in both arms (§8).
 
 ### 3.4 Interaction with other flags
 
@@ -86,15 +88,36 @@ No new tables or columns. No migration expected; if one is needed it is V28. Pro
 
 ## 7. Open decisions
 
+Resolved by Ray on 2026-12-13: A1 (a) pointers only; A2 (c) both rules side by side, no primary; A3 (a) free exit only, judged accuracy `not run`.
+
 - **A1, what the tail may become.** Options: (a) pointers only; (b) ordinary seeds that may become full spans; (c) no tail, stop rule only. Recommendation: (a). It cannot displace today's full spans, costs about one line per hit, and the probe shows pointers already carry gold sessions (coverage 0.77 with pointers against 0.706 spans only, `depth_probe.k12`).
 - **A2, which stop rule is the primary arm.** Options: (a) `gap`; (b) `sessions`; (c) both, reported side by side, no primary. Recommendation: (c) for the free exit, since both are cheap and the roadmap names both; pick a primary only if a judged run is approved.
 - **A3, judged accuracy.** Options: (a) free exit only, accuracy `not run`; (b) judge the changed questions of the best free arm. Recommendation: (a) now; propose (b) with its exact changed count and cost after the free exit.
 
-## 8. Free exit plan (500 eval DB)
+## 8. Free exit (500 eval DB), results
 
-Runner `lme_adaptive_exit.py`, phases: `off` (must match main byte for byte), `adaptive_gap`, `adaptive_sessions`, `adaptive_gap_spans` (only if A1 chooses it), plus fixed references `k48` and the diagnostic `k48_floor_off`. Report per phase and per question type: gold-session coverage for spans and for spans or pointers, mean turn recall, turn recall up/down against off, changed injections, mean tokens, pointers per question, depth chosen (histogram), `over_cap` 0, foreign-owner turns 0, prefetch p50/p95. Judged accuracy is `not run` unless Ray approves §9. Committed aggregate JSON only, no dataset text.
+Runner [`lme_adaptive_exit.py`](../../evals/longmemeval/500_run/scripts/lme_adaptive_exit.py), phases `off`, `adaptive_gap`, `adaptive_sessions` and the diagnostic `k48_floor_off` (vector_k 48, min_similarity 0, adaptive off; never a candidate). `adaptive_gap_spans` was dropped with A1; the fixed `k48` reference is the Sprint 3 arm and the probe (§1). Source for every number: [`2026-12-13-sprint7-adaptive-k-exit.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-k-exit.json), `phases.<phase>`.
 
-The 10k-turn latency cell (graph-layer budget p95 ≤ 300 ms, [graph-layer spec](2026-11-14-graph-layer-design.md) §6) is `not run` until that corpus exists; prefetch p95 on the 500 is reported instead.
+| Field | off | adaptive_gap | adaptive_sessions | k48_floor_off (diagnostic) |
+|---|---|---|---|---|
+| Gold-session coverage, spans (`completeness.gold_session_coverage_spans`) | 0.706 | 0.706 | 0.706 | 0.762 |
+| Gold-session coverage, spans or pointers (`completeness.gold_session_coverage_spans_or_pointers`) | 0.77 | 0.786 | 0.8 | 0.858 |
+| Mean turn recall, spans (`completeness.mean_turn_recall_spans`) | 0.6992 | 0.6992 | 0.6992 | 0.7354 |
+| Mean turn recall, spans or pointers (`completeness.mean_turn_recall_spans_or_pointers`) | 0.7512 | 0.7512 | 0.755 | 0.7997 |
+| Mean injected tokens (`completeness.mean_injected_tokens`) | 883.6 | 910.3 | 928.0 | 967.2 |
+| Mean pointers per question (`completeness.mean_pointers`) | 2.92 | 3.37 | 3.686 | 4.426 |
+| Over cap (`over_cap`) | 0 | 0 | 0 | 0 |
+| Foreign-owner turns (`foreign_owner_turns`) | 0 | 0 | 0 | 0 |
+| Prefetch p95, s (`prefetch_latency_s.p95`) | 0.1188 | 0.1714 | 0.2515 | 0.2039 |
+| Changed injections vs off (`changed_injection`) | — | 119 | 154 | 463 |
+| Changed span-id sets vs off (`changed_full_span_id_sets`) | — | 0 | 0 | 202 |
+| Turn recall (spans or pointers) up / down vs off | — | 0 / 0 | 3 / 0 | 37 / 0 |
+
+- Flag off is byte-identical to the Sprint 6 flag-off trace on 500/500 (`phases.off.main_trace_identical`; that code, 75870d0, differs from main dcf44df in `src/hermes_memory` only in the version string). Against the older v25 reference trace it is 495/500 (`reference_identical`), the same 5 blocks the #168 fit repacks, as in Sprint 6.
+- One question per adaptive arm lists the same span ids in another order (`changed_full_span_id_order` 1): two duplicate turns with identical embeddings tie exactly, and the k=48 ANN query returns the tie in the other order.
+- Depth chosen (`adaptive_depth_histogram`): gap stops at 12 on 130 questions and reaches 48 on 140; sessions reaches 48 on 463.
+- p95 for the adaptive phases was measured while a local integration run shared the machine for part of the time; off was rerun alone. Treat the latency differences as indicative.
+- Judged accuracy: `not run` (A3). The 10k-turn latency cell: `not run` (the corpus does not exist).
 
 ## 9. Paid estimate (only on Ray's yes)
 
@@ -105,3 +128,4 @@ Per answered-and-judged question about $0.0044, from $0.154632 for 35 questions 
 | Version | Created | Updated | Author | Change |
 |---|---|---|---|---|
 | 0.1 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | Sprint 7 scope: probe evidence that raising k alone is inert and the floor drops most missing gold sessions; adaptive depth behind `adaptive_k` with a pointer tail; test plan, free exit, paid estimate, open decisions A1–A3. |
+| 0.2 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | A1–A3 resolved (pointers only; both rules; free exit only). Tail is every hit past `vector_k`, packed after neighbors from the leftover pointer budget, so spans equal flag off. Free exit results (§8). |
