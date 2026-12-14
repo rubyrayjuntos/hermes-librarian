@@ -49,7 +49,8 @@ COMBOS: dict[str, tuple[str, ...]] = {
     "combo_sqlk2_window": ("sql_next_k2", "match_window"),
     "combo_sqlk2_promote_window": ("sql_next_k2", "pointer_promote", "match_window"),
 }
-SPAN_RE = re.compile(r'<span id="(\d+)"[^>]*?(neighbor="true")?>')
+SPAN_TAG_RE = re.compile(r"<span\b([^>]*)>")
+SPAN_ID_ATTR_RE = re.compile(r'\bid="(\d+)"')
 WINDOW = 600
 
 
@@ -87,8 +88,12 @@ def trace_path(phase: str) -> Path:
 def split_spans(block: str) -> tuple[list[int], list[int]]:
     """(full span ids, neighbour span ids) in render order."""
     full, neigh = [], []
-    for m in SPAN_RE.finditer(block or ""):
-        (neigh if m.group(2) else full).append(int(m.group(1)))
+    for m in SPAN_TAG_RE.finditer(block or ""):
+        attrs = m.group(1)
+        sid = SPAN_ID_ATTR_RE.search(attrs)
+        if sid is None:
+            continue
+        (neigh if 'neighbor="true"' in attrs else full).append(int(sid.group(1)))
     return full, neigh
 
 
@@ -461,8 +466,19 @@ def summarize(out: Path, failure: Path, triage: Path, ref_trace, git_sha: str,
                    "base_reference_trace": Path(ref_trace).name if ref_trace and str(ref_trace) else None},
         "base_vs_cap_sweep_cap_1080": {"compared": len(common), "identical_injected_sha256": sum(
             1 for q in common if base[q]["injected_sha256"] == ref[q].get("injected_sha256"))},
+        "git_sha_note": "arms ran at 680c411; the later flower_window owner fix changes nothing on this DB "
+                        "(0 of 217,536 NEXT edges cross owners, turn ids unique), and pointer_promote and "
+                        "combo_sqlk2_promote_window were rerun after the paste-span parser fix",
+        "framing": {
+            "flower_vs_sql": "binary verdict: AGE wins only if flower +-2 beats SQL +-2 on gold sessions in spans "
+                             "and turn recall without over cap or a p95 blowout; a tie or SQL win keeps the flower "
+                             "pane/topology only and makes the SQL window the candidate",
+            "pointer_promote_and_match_window": "scored on their own buckets (gold_session_pointer_only; the 12 "
+                                                "answer_past_600_char_span_window questions), not as AGE support",
+            "phase_a_crowding": "crowding check of the reserve-slice fix on the raised-cap sweep; not a flower vote",
+        },
         "cypher_probe": probe,
-        "phase_a_crowding": ({f"cap_{c}": crowding_check(
+        "phase_a_crowding_check": ({f"cap_{c}": crowding_check(
             ax._load_jsonl(Path(capsweep_before) / "capsweep_cap_1080.jsonl"),
             ax._load_jsonl(Path(capsweep_before) / f"capsweep_cap_{c}.jsonl"),
             ax._load_jsonl(Path(capsweep_after) / f"capsweep_cap_{c}.jsonl")) for c in (2000, 4000)}

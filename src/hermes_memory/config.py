@@ -396,7 +396,8 @@ def load_config(config_path: Optional[str] = None) -> HybridAgeConfig:
                 "tiered_injection", "full_span_cap", "pointer_cap",
                 "pointer_token_budget", "memory_get_max_ids",
                 "memory_search_max_k", "memory_tool_calls_per_turn", "quantity_aggregate",
-                "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts", "adaptive_k", "adaptive_k_max"):
+                "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts", "adaptive_k", "adaptive_k_max",
+                "pointer_promote"):
         if raw.get(key) is not None:
             try:
                 setattr(cfg, key, type(getattr(cfg, key))(raw[key]))
@@ -407,6 +408,22 @@ def load_config(config_path: Optional[str] = None) -> HybridAgeConfig:
                  "adaptive_k"):
         if isinstance(raw.get(flag), str):
             setattr(cfg, flag, raw[flag].strip().lower() in ("1", "true", "yes", "on"))
+
+    # Sprint 9 flags (all default off); unknown values keep the defaults.
+    if raw.get("neighbor_radius") is not None:
+        try:
+            cfg.neighbor_radius = max(1, int(raw["neighbor_radius"]))
+        except (TypeError, ValueError):
+            pass
+    if isinstance(raw.get("pointer_promote"), str):
+        cfg.pointer_promote = raw["pointer_promote"].strip().lower() in ("1", "true", "yes", "on")
+    elif isinstance(raw.get("pointer_promote"), bool):
+        cfg.pointer_promote = raw["pointer_promote"]
+    for key, allowed in (("neighbor_source", ("sql", "flower")), ("span_window", ("head", "match"))):
+        if raw.get(key) is not None:
+            value = str(raw[key]).strip().lower()
+            if value in allowed:
+                setattr(cfg, key, value)
 
     if raw.get("adaptive_k_rule") is not None:
         from .adaptive import ADAPTIVE_RULES

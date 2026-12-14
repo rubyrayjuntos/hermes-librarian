@@ -152,3 +152,27 @@ async def test_flower_source_uses_the_flower_fetch():
     block = await p._aprefetch("Lisbon")
     assert any(c[0] == "flower_window" and c[3] == OWNER for c in p.store.calls)
     assert NEIGH.findall(block) == ["40"]
+
+
+
+def _s9_yaml(tmp_path, monkeypatch, body):
+    home = tmp_path / "hermes"
+    home.mkdir()
+    (home / "config.yaml").write_text("hybrid_age:\n  dsn: postgres://x@h/db_eval\n" + body)
+    monkeypatch.setenv("HERMES_HOME", str(home))
+    monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://x@h/db_eval")
+    monkeypatch.chdir(tmp_path)
+    from hermes_memory.config import load_config
+
+    return load_config()
+
+
+def test_yaml_loads_the_sprint9_flags(tmp_path, monkeypatch):
+    cfg = _s9_yaml(tmp_path, monkeypatch,
+                   "  neighbor_radius: 2\n  neighbor_source: flower\n  pointer_promote: 'yes'\n  span_window: match\n")
+    assert (cfg.neighbor_radius, cfg.neighbor_source, cfg.pointer_promote, cfg.span_window) == (2, "flower", True, "match")
+
+
+def test_yaml_unknown_sprint9_values_keep_the_defaults(tmp_path, monkeypatch):
+    cfg = _s9_yaml(tmp_path, monkeypatch, "  neighbor_source: graph\n  span_window: tail\n")
+    assert (cfg.neighbor_radius, cfg.neighbor_source, cfg.pointer_promote, cfg.span_window) == (1, "sql", False, "head")

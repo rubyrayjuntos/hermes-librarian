@@ -905,7 +905,7 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
         if not wanted:
             return {}
         hop2 = int(radius) >= 2
-        graph = self.graph_name
+        graph = '"' + self.graph_name.replace('"', '""') + '"'
         # One GIN probe per seed, OR-ed into a BitmapOr: a LATERAL ... LIMIT 1 probe built from
         # the seed column plans as a sequential scan of every Turn vertex (1.3 s for 5 seeds).
         probes = " OR ".join("properties @> $%d::text::agtype" % n for n in range(3, 3 + len(wanted)))

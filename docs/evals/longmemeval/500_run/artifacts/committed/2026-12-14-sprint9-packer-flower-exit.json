@@ -13,6 +13,12 @@
     "compared": 500,
     "identical_injected_sha256": 500
   },
+  "git_sha_note": "arms ran at 680c411; the later flower_window owner fix changes nothing on this DB (0 of 217,536 NEXT edges cross owners, turn ids unique), and pointer_promote and combo_sqlk2_promote_window were rerun after the paste-span parser fix",
+  "framing": {
+    "flower_vs_sql": "binary verdict: AGE wins only if flower +-2 beats SQL +-2 on gold sessions in spans and turn recall without over cap or a p95 blowout; a tie or SQL win keeps the flower pane/topology only and makes the SQL window the candidate",
+    "pointer_promote_and_match_window": "scored on their own buckets (gold_session_pointer_only; the 12 answer_past_600_char_span_window questions), not as AGE support",
+    "phase_a_crowding": "crowding check of the reserve-slice fix on the raised-cap sweep; not a flower vote"
+  },
   "cypher_probe": {
     "seeds": 10,
     "statement_timeout_ms": 20000,
@@ -25,7 +31,7 @@
     "label_sql_hop2_p50_s": 0.004,
     "label_sql_hop2_max_s": 0.026
   },
-  "phase_a_crowding": {
+  "phase_a_crowding_check": {
     "cap_2000": {
       "before_fix": {
         "compared": 479,
@@ -1119,7 +1125,7 @@
           "mean_pointers": 4.383
         }
       },
-      "mean_full_spans": 3.994,
+      "mean_full_spans": 4.0,
       "mean_neighbor_spans": 1.776,
       "over_cap": 0,
       "max_injected_tokens": 1075,
@@ -1127,9 +1133,9 @@
       "empty_injections": 0,
       "prefetch_timeouts": 0,
       "prefetch_latency_s": {
-        "p50": 0.1893,
-        "p95": 0.3171,
-        "max": 0.6078585279174149
+        "p50": 0.1082,
+        "p95": 0.1542,
+        "max": 0.2699061690364033
       },
       "baseline_wrong_answers": {
         "by_bucket": {
@@ -2150,7 +2156,7 @@
           "mean_pointers": 4.383
         }
       },
-      "mean_full_spans": 3.994,
+      "mean_full_spans": 4.0,
       "mean_neighbor_spans": 1.698,
       "over_cap": 0,
       "max_injected_tokens": 1071,
@@ -2158,9 +2164,9 @@
       "empty_injections": 0,
       "prefetch_timeouts": 0,
       "prefetch_latency_s": {
-        "p50": 0.2255,
-        "p95": 0.3871,
-        "max": 0.6267078998498619
+        "p50": 0.1056,
+        "p95": 0.1378,
+        "max": 0.2231450998224318
       },
       "baseline_wrong_answers": {
         "by_bucket": {

@@ -10,7 +10,7 @@ Sprint 8b's free cap sweep also lost span turn recall on 32 questions at cap 200
 This sprint root-causes that loss, then runs one free head-to-head inside the served cap: the flower
 against packer-only levers. Every new behaviour is a config flag that defaults off.
 
-## Phase A: crowding at raised caps
+## Phase A: crowding check at raised caps (not a flower vote)
 
 Mechanism: the reserve pass sized its slice as token_budget * 0.3. Above the served cap the slice
 grows with the budget, fills all full_span_cap 4 slots in global rank order, and the grounded-first
@@ -46,11 +46,16 @@ combo_sqlk2_promote_window (SQL window + pointer promotion + match window).
   questions, and the 12 answer_past_600_char_span_window questions (does the answer now fall inside
   the rendered window).
 
+## Framing
+
+1. Flower vs SQL +-2 is the binary verdict (rule above).
+2. Pointer promotion and match window are each scored on their own buckets, not as support for AGE.
+3. The cap sweep after the fix is the crowding check, not a flower vote.
+
 ## Outcome (see the exit JSON for every number)
 
-- Flower and SQL +-2 injected byte-identical blocks on 500/500 questions: a tie, so AGE does not win.
+- Binary verdict: flower and SQL +-2 injected byte-identical blocks on 500/500 questions: a tie, so AGE does not win; the flower stays pane/topology only and the SQL window is the candidate.
 - The SQL window raises gold sessions in spans (381 to 409) with a small mean turn recall cost
   (0.7354 to 0.7301) and type drops on single-session-assistant and single-session-user.
-- Pointer promotion raises session coverage (381 to 432) but lowers mean turn recall to 0.6653.
-- Match window leaves recall unchanged and puts the answer inside the rendered window for 10 of the 12
-  past-window questions (2 at base).
+- Pointer promotion, on its own bucket: 18 of the 21 gold_session_pointer_only questions get every gold session into the spans (0 at base), but questions in that bucket with a gold turn in the spans fall from 15 to 12, and overall mean turn recall falls from 0.7354 to 0.6653.
+- Match window, on its own bucket: the answer falls inside the rendered window for 10 of the 12 past-window questions (2 at base), with recall unchanged.
