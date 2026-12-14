@@ -12,9 +12,9 @@ PTR = re.compile(r'<pointer id="(\d+)"')
 OWNER = "agent-a"
 
 
-def test_defaults_are_off():
+def test_defaults_are_off_except_span_window_match():
     c = HybridAgeConfig()
-    assert (c.neighbor_radius, c.neighbor_source, c.pointer_promote, c.span_window) == (1, "sql", False, "head")
+    assert (c.neighbor_radius, c.neighbor_source, c.pointer_promote, c.span_window) == (1, "sql", False, "match")
 
 
 # -- match window ---------------------------------------------------------------------------
@@ -175,4 +175,4 @@ def test_yaml_loads_the_sprint9_flags(tmp_path, monkeypatch):
 
 def test_yaml_unknown_sprint9_values_keep_the_defaults(tmp_path, monkeypatch):
     cfg = _s9_yaml(tmp_path, monkeypatch, "  neighbor_source: graph\n  span_window: tail\n")
-    assert (cfg.neighbor_radius, cfg.neighbor_source, cfg.pointer_promote, cfg.span_window) == (1, "sql", False, "head")
+    assert (cfg.neighbor_radius, cfg.neighbor_source, cfg.pointer_promote, cfg.span_window) == (1, "sql", False, "match")
