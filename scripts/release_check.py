@@ -71,6 +71,7 @@ DEFAULTS = (
     ("src/hermes_memory/config.py", r'(?m)^    recency_rrf: bool = False$', "recency_rrf false"),
     ("src/hermes_memory/config.py", r'(?m)^    question_routing: bool = False$', "question_routing false"),
     ("src/hermes_memory/config.py", r'(?m)^    hybrid_excerpts: bool = False$', "hybrid_excerpts false"),
+    ("src/hermes_memory/config.py", r'(?m)^    adaptive_k: bool = False$', "adaptive_k false"),
     (
         "desktop-plugins/graph-explorer/plugin.js",
         r"(?m)^const GRAPH_EXPLORER_EXPERIMENTAL = false$",

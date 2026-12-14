@@ -446,7 +446,13 @@ def _pack_span_injection(
     hits: list[tuple[str, dict]] = []
     sup_notes: list[str] = []
     neighbors: list[tuple[str, str]] = []
+    # Sprint 7 (adaptive k, decision A1): below-floor tail hits carry pointer_only and are
+    # offered to the pointer tier only, after every ranked hit; never a full span or neighbor.
+    pointer_only: list[dict] = []
     for item in spans:
+        if item.get("pointer_only"):
+            pointer_only.append(item)
+            continue
         speaker = str(item.get("speaker") or item.get("role") or "unknown")
         uptake = str(item.get("uptake") or "unknown")
         if speaker == "assistant" and uptake == "repaired":
@@ -560,7 +566,7 @@ def _pack_span_injection(
     pointer_budget_cap = min(pointer_token_budget, max(0, token_budget - used))
     pointer_candidates = [
         (bbin, item, tag) for bbin, item, tag in ranked_all if id(tag) not in reserved_tags
-    ]
+    ] + [("unconfirmed", item, "") for item in pointer_only]
     consumed = 0
     for bbin, item, tag in pointer_candidates:
         if len(kept_pointers) >= pointer_cap:
@@ -667,12 +673,13 @@ def format_span_injection(
             lo = mid + 1
         else:
             hi = mid - 1
-    if best or not spans:
+    full_candidates = [it for it in spans if not it.get("pointer_only")]
+    if best or not full_candidates:
         return best
     # Not even the strongest span fits whole (a long dense turn). Silence would
     # drop all recall, so shorten that one body (as the 600-char tag window
     # already does for every span) to the longest prefix whose block fits.
-    top = dict(max(spans, key=lambda it: float(it.get("score") or 0.0)))
+    top = dict(max(full_candidates, key=lambda it: float(it.get("score") or 0.0)))
     text = str(top.get("content") or "")
     lo, hi = 0, len(text)
     for _ in range(_FIT_ROUNDS):

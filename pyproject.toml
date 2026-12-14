@@ -108,4 +108,5 @@ files = [
     "src/hermes_memory/provider.py",
     "src/hermes_memory/graph_runtime.py",
     "src/hermes_memory/librarian_install.py",
+    "src/hermes_memory/adaptive.py",
 ]
