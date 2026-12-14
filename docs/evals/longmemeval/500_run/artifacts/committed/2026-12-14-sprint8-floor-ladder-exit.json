@@ -2812,5 +2812,6 @@
   "notes": [
     "Traces hold question ids, turn ids, hashes and numbers only; no dataset text, no owner ids.",
     "Turn recall compares the first 120 characters of a gold has_answer turn with the injected turns."
-  ]
+  ],
+  "judged_run": "not run: the approved judged run of floor_k12_f45 (300 changed questions) was blocked before any call: OpenRouter credits exhausted (402 Payment Required on the noise run, 10:57 CST). Spend 0 USD."
 }
