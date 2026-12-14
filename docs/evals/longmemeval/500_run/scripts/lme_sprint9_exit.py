@@ -43,7 +43,12 @@ ARM_FLAGS: dict[str, dict] = {
     "pointer_promote": {"pointer_promote": True},
     "match_window": {"span_window": "match"},
 }
-COMBOS: dict[str, tuple[str, ...]] = {}
+# Chosen after the single arms (flower and SQL windows were byte-identical, so the combos use the
+# cheaper SQL window): the session-coverage lever with the window lever, then with promotion too.
+COMBOS: dict[str, tuple[str, ...]] = {
+    "combo_sqlk2_window": ("sql_next_k2", "match_window"),
+    "combo_sqlk2_promote_window": ("sql_next_k2", "pointer_promote", "match_window"),
+}
 SPAN_RE = re.compile(r'<span id="(\d+)"[^>]*?(neighbor="true")?>')
 WINDOW = 600
 
@@ -278,12 +283,50 @@ def summarize_rows(traces: dict, failure: dict, triage: dict) -> dict:
             "gold_answer_in_rendered_window": sum(int(r.get("gold_answer_in_rendered_window") or 0) for r in past),
             "questions_with_answer_in_rendered_window": sum(1 for r in past if r.get("gold_answer_in_rendered_window")),
         })
+        entry["answer_in_rendered_window_all"] = {
+            "gold_full_span_turns": sum(int(r.get("gold_full_span_turns") or 0) for r in rows),
+            "gold_answer_in_rendered_window": sum(int(r.get("gold_answer_in_rendered_window") or 0) for r in rows),
+            "questions_lost_vs_base": sum(1 for q, r in rows_by_q.items() if q in base
+                                          and int(base[q].get("gold_answer_in_rendered_window") or 0)
+                                          > int(r.get("gold_answer_in_rendered_window") or 0)),
+            "questions_gained_vs_base": sum(1 for q, r in rows_by_q.items() if q in base
+                                            and int(base[q].get("gold_answer_in_rendered_window") or 0)
+                                            < int(r.get("gold_answer_in_rendered_window") or 0)),
+        }
+        only = list((((failure.get("result") or {}).get("buckets") or {}).get("gold_session_pointer_only") or {})
+                    .get("question_ids") or [])
+        traced = [q for q in only if q in rows_by_q and q in base]
+        ptr_q = [q for q in base if (base[q].get("evidence_turn_recall_with_pointers") or 0)
+                 > (base[q].get("evidence_turn_recall") or 0)]
+        entry["pointer_only_bucket"] = {
+            "questions": len(only), "traced": len(traced),
+            "all_gold_sessions_in_spans_base": sum(1 for q in traced if base[q].get("evidence_session_recall") == 1.0),
+            "all_gold_sessions_in_spans": sum(1 for q in traced if rows_by_q[q].get("evidence_session_recall") == 1.0),
+            "gold_turn_in_spans_questions_base": sum(1 for q in traced if (base[q].get("evidence_turn_recall") or 0) > 0),
+            "gold_turn_in_spans_questions": sum(1 for q in traced if (rows_by_q[q].get("evidence_turn_recall") or 0) > 0),
+            "all500_questions_with_pointer_only_gold_turn_in_base": len(ptr_q),
+            "all500_gained_span_turn_recall": sum(1 for q in ptr_q if q in rows_by_q
+                                                  and (rows_by_q[q].get("evidence_turn_recall") or 0)
+                                                  > (base[q].get("evidence_turn_recall") or 0)),
+        }
+        types: dict = {}
+        for q, r in rows_by_q.items():
+            if q not in base or r.get("evidence_turn_recall") is None or base[q].get("evidence_turn_recall") is None:
+                continue
+            t = types.setdefault(r.get("question_type") or "unknown", {"turn_recall_spans_up_vs_base": 0,
+                                                                       "turn_recall_spans_down_vs_base": 0})
+            t["turn_recall_spans_up_vs_base"] += r["evidence_turn_recall"] > base[q]["evidence_turn_recall"]
+            t["turn_recall_spans_down_vs_base"] += r["evidence_turn_recall"] < base[q]["evidence_turn_recall"]
+        entry["turn_recall_moves_by_type"] = dict(sorted(types.items()))
         if phase != "base":
             entry.update(ax._vs_off(rows_by_q, base))
             entry.update(rf.completeness_moves(rows_by_q, base))
             entry["vs_base_by_type"] = {t: ax._vs_off(g, base) for t, g in sorted(by_type.items())}
         out["phases"][phase] = entry
     return out
+
+
+traces_ref: dict = {}
 
 
 def verdict(summary: dict) -> dict:
@@ -300,10 +343,27 @@ def verdict(summary: dict) -> dict:
     if not isinstance(fl, dict) or not isinstance(base, dict):
         return {"flower_wins": None, "reason": "not run"}
     rivals = {n: score(n) for n in ("sql_next_k2", "pointer_promote", "match_window")}
+    def sess(name):
+        e = ph.get(name)
+        return (e.get("completeness") or {}).get("gold_sessions_all_in_spans") if isinstance(e, dict) else None
+
+    sql = score("sql_next_k2")
     beats = all(score("flower_next_k2") is not None and v is not None and score("flower_next_k2") > v
-                for v in rivals.values())
+                for v in rivals.values()) and sess("flower_next_k2") is not None and sess("sql_next_k2") is not None \
+        and sess("flower_next_k2") > sess("sql_next_k2")
     p95_ok = (fl["prefetch_latency_s"]["p95"] or 0) <= 1.5 * (base["prefetch_latency_s"]["p95"] or 0)
-    return {"flower_wins": bool(beats and fl["over_cap"] == 0 and p95_ok),
+    wins = bool(beats and fl["over_cap"] == 0 and p95_ok)
+    return {"flower_wins": wins,
+            "verdict": ("AGE wins: flower +-2 beats SQL +-2 and the packer-only levers" if wins else
+                        "AGE does not win: flower +-2 does not beat SQL +-2 on gold-in-spans and turn recall "
+                        "without over cap or a p95 blowout, so the flower stays pane/topology only and the SQL "
+                        "window is the candidate"),
+            "flower_identical_injections_vs_sql": sum(1 for q, r in (traces_ref.get("flower_next_k2") or {}).items()
+                                                      if q in (traces_ref.get("sql_next_k2") or {}) and r["injected_sha256"]
+                                                      == traces_ref["sql_next_k2"][q]["injected_sha256"])
+            if traces_ref else None,
+            "flower_vs_sql_gold_sessions_all_in_spans": [sess("flower_next_k2"), sess("sql_next_k2")],
+            "sql_mean_turn_recall_spans": sql,
             "flower_mean_turn_recall_spans": score("flower_next_k2"), "rivals": rivals,
             "flower_over_cap": fl["over_cap"], "flower_p95_within_1_5x_base": p95_ok}
 
@@ -362,11 +422,28 @@ def cypher_probe(seeds: int, timeout_ms: int) -> dict:
     return res
 
 
-def summarize(out: Path, failure: Path, triage: Path, ref_trace, git_sha: str) -> None:
+def crowding_check(cap_1080: dict, before: dict, after: dict) -> dict:
+    """Phase A: turn-recall losses of a raised-cap trace against the served cap, before and after the
+    reserve-slice fix (losses should vanish: a bigger budget must never drop a full span)."""
+    def moves(rows):
+        common = [q for q in rows if q in cap_1080 and rows[q].get("evidence_turn_recall") is not None
+                  and cap_1080[q].get("evidence_turn_recall") is not None]
+        return {"compared": len(common),
+                "turn_recall_down_vs_cap_1080": sum(1 for q in common if rows[q]["evidence_turn_recall"] < cap_1080[q]["evidence_turn_recall"]),
+                "turn_recall_up_vs_cap_1080": sum(1 for q in common if rows[q]["evidence_turn_recall"] > cap_1080[q]["evidence_turn_recall"]),
+                "mean_turn_recall_spans": ax._mean([rows[q]["evidence_turn_recall"] for q in common]),
+                "over_cap": sum(1 for r in rows.values() if r.get("injected_tokens", 0) > r.get("token_cap", 0))}
+    return {"before_fix": moves(before), "after_fix": moves(after)}
+
+
+def summarize(out: Path, failure: Path, triage: Path, ref_trace, git_sha: str,
+              capsweep_before: Path | None = None, capsweep_after: Path | None = None) -> None:
     traces = {p: ax._load_jsonl(trace_path(p)) for p in phases()}
     fa = json.loads(Path(failure).read_text())
     tr = json.loads(Path(triage).read_text())
     summary = summarize_rows(traces, fa, tr)
+    global traces_ref
+    traces_ref = traces
     ref = ax._load_jsonl(ref_trace) if ref_trace and str(ref_trace) else {}
     base = traces.get("base") or {}
     common = [q for q in base if q in ref]
@@ -385,6 +462,11 @@ def summarize(out: Path, failure: Path, triage: Path, ref_trace, git_sha: str) -
         "base_vs_cap_sweep_cap_1080": {"compared": len(common), "identical_injected_sha256": sum(
             1 for q in common if base[q]["injected_sha256"] == ref[q].get("injected_sha256"))},
         "cypher_probe": probe,
+        "phase_a_crowding": ({f"cap_{c}": crowding_check(
+            ax._load_jsonl(Path(capsweep_before) / "capsweep_cap_1080.jsonl"),
+            ax._load_jsonl(Path(capsweep_before) / f"capsweep_cap_{c}.jsonl"),
+            ax._load_jsonl(Path(capsweep_after) / f"capsweep_cap_{c}.jsonl")) for c in (2000, 4000)}
+            if capsweep_before and capsweep_after else "not run"),
         "combos": {k: list(v) for k, v in COMBOS.items()},
         **summary,
         "falsification": verdict(summary),
@@ -416,13 +498,16 @@ def main(argv=None) -> int:
     s.add_argument("--reader-triage", type=Path, required=True)
     s.add_argument("--reference-trace", type=Path, default=None)
     s.add_argument("--git-sha", default="not recorded")
+    s.add_argument("--capsweep-before", type=Path, default=None, help="trace dir of the Sprint 8b cap sweep")
+    s.add_argument("--capsweep-after", type=Path, default=None, help="trace dir of the cap sweep rerun with the fix")
     args = ap.parse_args(argv)
     if args.cmd == "run":
         run(args.phase, args.limit)
     elif args.cmd == "cypher-probe":
         print(json.dumps(cypher_probe(args.seeds, args.timeout_ms)))
     else:
-        summarize(args.out, args.failure_analysis, args.reader_triage, args.reference_trace, args.git_sha)
+        summarize(args.out, args.failure_analysis, args.reader_triage, args.reference_trace, args.git_sha,
+                  args.capsweep_before, args.capsweep_after)
     return 0
 
 

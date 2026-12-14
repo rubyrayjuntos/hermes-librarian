@@ -81,3 +81,19 @@ def test_verdict_rejects_over_cap_and_reports_not_run():
     assert out["phases"]["flower_next_k2"]["over_cap"] == 1
     assert s9.verdict(out)["flower_wins"] is False
     assert s9.verdict(s9.summarize_rows({"base": base}, {}, {}))["flower_wins"] is None
+
+
+def test_combos_are_the_chosen_two_and_use_the_sql_window():
+    assert set(s9.COMBOS) == {"combo_sqlk2_window", "combo_sqlk2_promote_window"}
+    assert s9.arm_flags("combo_sqlk2_promote_window") == {
+        "neighbor_source": "sql", "neighbor_radius": 2, "pointer_promote": True, "span_window": "match"}
+    assert len(s9.COMBOS) <= 2
+
+
+def test_crowding_check_counts_losses_before_and_after_the_fix():
+    c1080 = {"a": _row("a", t=1.0), "b": _row("b", t=0.5)}
+    before = {"a": _row("a", t=0.5), "b": _row("b", t=1.0)}
+    after = {"a": _row("a", t=1.0), "b": _row("b", t=1.0)}
+    out = s9.crowding_check(c1080, before, after)
+    assert out["before_fix"]["turn_recall_down_vs_cap_1080"] == 1
+    assert (out["after_fix"]["turn_recall_down_vs_cap_1080"], out["after_fix"]["turn_recall_up_vs_cap_1080"]) == (0, 1)
