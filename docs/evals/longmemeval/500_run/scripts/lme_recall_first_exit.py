@@ -130,6 +130,18 @@ def _complete(rows_by_q: dict, qids: list) -> dict:
             "all_gold_in_spans_or_pointers": sum(1 for r in rows if r.get("evidence_session_recall_with_pointers") == 1.0)}
 
 
+def completeness_moves(rows_by_q: dict, old: dict) -> dict:
+    """Questions that gained or lost every-gold-session coverage against old_main."""
+    out = {}
+    for key, label in (("evidence_session_recall", "spans"), ("evidence_session_recall_with_pointers", "spans_or_pointers")):
+        common = [q for q in rows_by_q if q in old]
+        out[f"all_gold_in_{label}_gained_vs_off"] = sum(
+            1 for q in common if old[q].get(key) != 1.0 and rows_by_q[q].get(key) == 1.0)
+        out[f"all_gold_in_{label}_lost_vs_off"] = sum(
+            1 for q in common if old[q].get(key) == 1.0 and rows_by_q[q].get(key) != 1.0)
+    return out
+
+
 def summarize_rows(variants: dict, reference: dict, failure_analysis: dict) -> dict:
     old = variants.get("old_main") or {}
     out: dict = {}
@@ -158,6 +170,7 @@ def summarize_rows(variants: dict, reference: dict, failure_analysis: dict) -> d
                 1 for q in common if rows_by_q[q]["injected_sha256"] == reference[q].get("injected_sha256"))
         else:
             entry.update(ax._vs_off(rows_by_q, old))
+            entry.update(completeness_moves(rows_by_q, old))
             entry["vs_old_main_by_type"] = {t: ax._vs_off(g, old) for t, g in sorted(by_type.items())}
         out[name] = entry
     return out

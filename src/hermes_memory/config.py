@@ -125,8 +125,8 @@ class HybridAgeConfig:
     hybrid_excerpts: bool = False
     # Sprint 7 (spec 2026-12-13 adaptive-k), off by default. adaptive_k asks one vector query for
     # adaptive_k_max hits; a stop rule (gap or sessions) picks how far past vector_k to look. Hits
-    # past vector_k that pass min_similarity are ordinary seeds; hits below it render only as
-    # one-line pointers (decision A1). vector_k, min_similarity and the cap are unchanged.
+    # past vector_k are a secret-filtered tail rendered only as one-line pointers (decision A1),
+    # packed after every top-k candidate. vector_k and the cap are unchanged.
     adaptive_k: bool = False
     adaptive_k_max: int = 48
     adaptive_k_rule: str = "gap"
@@ -573,7 +573,7 @@ CONFIG_SCHEMA_FIELDS = [
     },
     {
         "key": "min_similarity",
-        "description": "Minimum cosine similarity for a hit to be injected",
+        "description": "Cosine floor for hybrid-mode seeds. Vector-mode prefetch and memory_search pack the top vector_k hits by score into the cap and do not drop hits under it (recall-first packing)",
         "secret": False,
         "required": False,
         "default": 0.58,
@@ -653,7 +653,7 @@ CONFIG_SCHEMA_FIELDS = [
     },
     {
         "key": "adaptive_k",
-        "description": "Sprint 7: one vector query for adaptive_k_max hits and a stop rule past vector_k; hits below min_similarity render only as one-line pointers inside the same cap. vector_k, min_similarity and the cap are unchanged. Off by default.",
+        "description": "Sprint 7: one vector query for adaptive_k_max hits and a stop rule past vector_k; hits past vector_k are a tail rendered only as one-line pointers inside the same cap. vector_k and the cap are unchanged. Off by default.",
         "secret": False,
         "required": False,
         "default": False,

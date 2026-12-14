@@ -50,8 +50,10 @@ def test_judged_summary_reads_against_both_references_and_decision_30():
 
 
 def test_ledger_keys_keep_two_ledgers_with_the_same_file_name(tmp_path):
-    a = tmp_path / "noise" / "lme_ledgers"; b = tmp_path / "rejudge" / "lme_ledgers"
-    a.mkdir(parents=True); b.mkdir(parents=True)
+    a = tmp_path / "noise" / "lme_ledgers"
+    b = tmp_path / "rejudge" / "lme_ledgers"
+    a.mkdir(parents=True)
+    b.mkdir(parents=True)
     (a / "judge.json").write_text(json.dumps({"total_usd": 0.01}))
     (b / "judge.json").write_text(json.dumps({"total_usd": 0.02}))
     out = nf.ledger_totals([a / "judge.json", b / "judge.json"])

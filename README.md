@@ -154,7 +154,7 @@ hermes-memory-uninstall --force
 | `embed_url_env` | `HYBRID_AGE_EMBED_URL` | Empty means in-process fastembed |
 | `graph` | `hermes_knowledge` | AGE graph name |
 | `vector_k` | `12` | Nearest neighbors fetched per prefetch |
-| `min_similarity` | `0.58` | Cosine floor for a hit to be injected |
+| `min_similarity` | `0.58` | Cosine floor for hybrid-mode seeds. Vector-mode prefetch and `memory_search` do not drop hits under it: the top `vector_k` hits are packed by score into the cap (recall-first packing, 2026-12-14) |
 | `max_tokens` | `1200` | Budget input. The injection cap is `int(min(max_tokens, 1200) * 0.9)` (`src/hermes_memory/tokens.py`), so 1080 at the default |
 | `prefetch_timeout_s` | `2` | Prefetch deadline, seconds. A timeout returns an empty block |
 | `retrieval_mode` | `vector` | `vector`, `shadow`, or `hybrid` |

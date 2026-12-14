@@ -6,6 +6,13 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Recall-first packing** (Ray, 2026-12-14; spec [2026-12-14 recall-first packing](docs/superpowers/specs/2026-12-14-recall-first-packing-design.md)): in vector mode, prefetch and `memory_search` no longer drop hits under `min_similarity`. The owner-scoped, secret-filtered top `vector_k` hits are packed by score into the 1080-token cap by the existing #168 packer. `retrieval_mode: hybrid` keeps the floor on its seeds; `min_similarity` (default 0.58) now applies there only. No new config option, no flag. Free exit over 500 questions: every gold session in the spans 353 → 381 (coverage 0.706 → 0.762; with pointers 0.77 → 0.858), mean turn recall 0.6992 → 0.7354 with 28 up and 0 down, empty blocks 16 → 0, over_cap 0, foreign-owner turns 0, prefetch p95 0.0932 → 0.1326 s (`variants`, [`2026-12-14-recall-first-packing-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-14-recall-first-packing-exit.json)). Answer accuracy not measured.
+
+### Added
+- Free exit runner `lme_recall_first_exit.py` (variants old_main, a_score, b_tier, c_floor45; decision rule fixed before the run) and its aggregate JSON (ids, hashes and numbers only).
+- Sprint 8 eval tooling: failure analysis, noise floor and similarity-floor ladder runners with their committed JSONs.
+
 ## [1.6.0] - 2026-12-13
 
 Sprint 7 (#174, ROADMAP item 8): adaptive candidate depth behind `adaptive_k: false` (default **off**, pinned by `release_check`). `vector_k` 12, `min_similarity` 0.58 and the 1080 cap are unchanged. No migration. With the flag off, prefetch is byte-identical on 500/500 to the Sprint 6 flag-off trace (`phases.off.main_trace_identical`, [`2026-12-13-sprint7-adaptive-k-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-k-exit.json)). Exit not claimed. Judged on Ray's go (sessions arm only, the 154 questions it changed, cheap judge): 96 to 99 correct, 3 wrong-to-right, 0 right-to-wrong, no question-type drop, `injected_but_wrong_gold_alternates` 0, spend 0.642539 USD ([`2026-12-13-sprint7-adaptive-sessions-judged.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-sessions-judged.json)). Gap arm, judged the same way on its 119 changed questions (Ray's go, 9:55 PM CT): 78 to 78 correct, 1 wrong-to-right, 1 right-to-wrong, no question-type drop, `injected_but_wrong_gold_alternates` 0, spend 0.493555 USD ([`2026-12-13-sprint7-adaptive-gap-judged.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-gap-judged.json)). No default changes.

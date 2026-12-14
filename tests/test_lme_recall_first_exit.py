@@ -71,3 +71,13 @@ def test_wrong_answer_completeness_counts_union_and_buckets():
     out = rf.wrong_answer_completeness(rows, fa)
     assert (out["questions"], out["traced"], out["all_gold_in_spans"], out["all_gold_in_spans_or_pointers"]) == (3, 2, 1, 2)
     assert out["by_bucket"]["y"] == {"questions": 1, "traced": 0, "all_gold_in_spans": 0, "all_gold_in_spans_or_pointers": 0}
+
+
+def test_completeness_moves_counts_gains_and_losses_against_old_main():
+    old = {"q1": {"evidence_session_recall": 1.0, "evidence_session_recall_with_pointers": 1.0},
+           "q2": {"evidence_session_recall": 0.5, "evidence_session_recall_with_pointers": 0.5}}
+    new = {"q1": {"evidence_session_recall": 0.5, "evidence_session_recall_with_pointers": 1.0},
+           "q2": {"evidence_session_recall": 1.0, "evidence_session_recall_with_pointers": 1.0}}
+    m = rf.completeness_moves(new, old)
+    assert (m["all_gold_in_spans_gained_vs_off"], m["all_gold_in_spans_lost_vs_off"]) == (1, 1)
+    assert (m["all_gold_in_spans_or_pointers_gained_vs_off"], m["all_gold_in_spans_or_pointers_lost_vs_off"]) == (1, 0)

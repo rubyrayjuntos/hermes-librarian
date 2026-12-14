@@ -89,6 +89,9 @@ async def test_recall_golden_contract(store) -> None:
         if case.get("expect_empty"):
             assert block.strip() == "", f"expected silence for {case['query']!r}"
             continue
+        if case.get("expect_nonempty"):
+            # Recall-first packing (2026-12-14): min_similarity no longer deletes vector hits.
+            assert block.strip(), f"expected the top-k packed for {case['query']!r}"
         for needle in case.get("expect_present", []):
             assert needle in block, f"{needle!r} missing for {case['query']!r}"
         for needle in case.get("expect_absent", []):
