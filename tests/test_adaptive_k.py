@@ -189,6 +189,25 @@ async def test_tail_renders_only_as_pointers_and_full_spans_match_off():
     assert not (set(PTR.findall(on)) & {str(i) for i in range(7, 13)})
 
 
+async def test_hits_past_vector_k_above_the_floor_are_pointers_not_spans():
+    # Default floor 0.75 here: ranks 13-15 pass it but sit past vector_k, so they are tail.
+    off = await _provider(_Store())._aprefetch(Q)
+    p = _provider(_Store(), adaptive_k=True)
+    on = await p._aprefetch(Q)
+    assert SPAN.findall(on) == SPAN.findall(off)
+    assert not (set(SPAN.findall(on)) & {"13", "14", "15"})
+    assert p.last_adaptive["tail"] == 36
+
+
+async def test_spans_and_neighbors_survive_a_full_pointer_tier():
+    # Long seeds and neighbors: tail pointers only take what is left, spans equal flag off.
+    rows = [_row(i, round(0.9 - 0.002 * i, 6), body=("long turn %d " % i) + "lorem ipsum " * 120) for i in range(1, 49)]
+    off = await _provider(_Store(rows), min_similarity=0.85)._aprefetch(Q)
+    on = await _provider(_Store(rows), adaptive_k=True, min_similarity=0.85)._aprefetch(Q)
+    assert SPAN.findall(on) == SPAN.findall(off)
+    assert on.split("<pointers")[0] == off.split("<pointers")[0]
+
+
 async def test_secret_tail_hits_are_dropped():
     rows = _linear()
     rows[20] = _row(21, rows[20]["similarity"], body="my password is hunter2 api_key=sk-abcdefghijklmnopqrstuvwx")
@@ -251,3 +270,19 @@ def test_packer_without_pointer_only_items_is_unchanged():
     b = format_span_injection([dict(x) for x in items], token_budget=1080, full_span_cap=4, pointer_cap=15,
                               pointer_token_budget=300)
     assert a == b and SPAN.findall(a)
+
+
+def test_packer_tail_never_changes_spans_even_when_the_fit_repacks():
+    dense = [dict(_item(i, 0.9 - i * 0.01), content="密集 1234567890 " * 60) for i in range(1, 9)]
+    tail = [_item(100 + i, 0.5, pointer_only=True) for i in range(20)]
+    base = format_span_injection(dense, token_budget=1080)
+    mixed = format_span_injection(dense + tail, token_budget=1080)
+    assert SPAN.findall(mixed) == SPAN.findall(base)
+    assert count_tokens(mixed) <= 1080
+
+
+def test_packer_tail_only_block_fits():
+    tail = [_item(100 + i, 0.5, pointer_only=True) for i in range(30)]
+    block = format_span_injection(tail, token_budget=1080)
+    assert not SPAN.findall(block) and 0 < len(PTR.findall(block)) <= 15
+    assert count_tokens(block) <= 1080

@@ -1973,9 +1973,10 @@ class HybridAgeMemoryProvider(MemoryProvider):
     def _adaptive_split(self, seeds: List[dict]) -> tuple[List[dict], List[dict]]:
         """Sprint 7: cut the ranked list at the stop-rule depth; return (seeds, tail).
 
-        seeds keeps ranks 1..depth for the usual floor and secret filter (so hits past
-        vector_k that pass the floor are ordinary seeds). tail is ranks vector_k+1..depth
-        below min_similarity, secret-filtered, for the pointer tier only (decision A1).
+        seeds is ranks 1..vector_k, handled exactly as with the flag off. tail is ranks
+        vector_k+1..depth, secret-filtered, for the pointer tier only (decision A1; spec v0.2
+        §3.3: a hit past vector_k never becomes a full span, above or below the floor, so the
+        spans of a block are the flag-off spans).
         """
         from .adaptive import gap_depth, sessions_depth
 
@@ -1987,13 +1988,9 @@ class HybridAgeMemoryProvider(MemoryProvider):
         else:
             rule = "gap"
             depth = gap_depth([float(s.get("similarity") or 0.0) for s in seeds], k=k, k_max=k_max)
-        floor = float(self.config.min_similarity)
-        tail = [
-            s for s in seeds[k:depth]
-            if float(s.get("similarity") or 0.0) < floor and not SECRET_RE.search(s.get("content") or "")
-        ]
+        tail = [s for s in seeds[k:depth] if not SECRET_RE.search(s.get("content") or "")]
         self.last_adaptive = {"rule": rule, "depth": int(depth), "tail": len(tail)}
-        return seeds[:depth], tail
+        return seeds[:k], tail
 
     @staticmethod
     def _adaptive_tail_payload(tail_rows: List[dict], selected: List[dict]) -> List[dict]:

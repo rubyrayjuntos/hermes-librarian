@@ -218,7 +218,13 @@ def run(phase: str, limit: int | None) -> None:
     for q in todo:
         qid = q["question_id"]
         owner = owner_map[qid]
-        provider.initialize(session_id=f"{owner}:gen", agent_identity=owner)
+        for _attempt in range(4):
+            provider.initialize(session_id=f"{owner}:gen", agent_identity=owner)
+            if getattr(provider, "pool", None) is not None and getattr(provider, "store", None) is not None:
+                break
+            time.sleep(5)
+        else:
+            raise SystemExit(f"{phase}: provider init incomplete after retries; no row written")
         provider.config.tiered_injection = True
         for key, value in flags.items():
             setattr(provider.config, key, value)
