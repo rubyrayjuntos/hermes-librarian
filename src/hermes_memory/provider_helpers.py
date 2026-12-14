@@ -337,7 +337,43 @@ def _span_uptake(item: dict) -> str:
     return str(item.get("uptake") or "unknown")
 
 
-def _span_tag(item: dict, *, neighbor: bool = False, body_chars: int = 600) -> str:
+_MW_STOP = frozenset((
+    "the", "and", "for", "with", "that", "this", "what", "which", "when", "where", "who", "how", "did",
+    "does", "was", "were", "are", "you", "your", "have", "has", "had", "from", "about", "into", "can",
+    "could", "would", "should", "there", "their", "them", "they", "then", "than", "also", "just", "some",
+    "any", "all", "our", "out", "its", "but", "not", "tell", "remind", "previous", "conversation",
+))
+_MW_TOKEN = re.compile(r"[a-z0-9]{3,}")
+
+
+def match_window(text: str, query: str, chars: int = 600) -> tuple[int, str]:
+    """Sprint 9 (span_window: match): the chars-long window of text that holds the most distinct
+    query terms, starting near the first of them; (0, text[:chars]) when no term matches."""
+    text = text or ""
+    if len(text) <= chars:
+        return 0, text
+    terms = {t for t in _MW_TOKEN.findall((query or "").lower()) if t not in _MW_STOP}
+    if not terms:
+        return 0, text[:chars]
+    low = text.lower()
+    hits = [(m.start(), m.group(0)) for m in _MW_TOKEN.finditer(low) if m.group(0) in terms]
+    if not hits:
+        return 0, text[:chars]
+    best_start, best_n = 0, -1
+    for pos, _tok in hits:
+        start = max(0, min(pos - chars // 4, len(text) - chars))
+        n = len({tok for p2, tok in hits if start <= p2 < start + chars})
+        if n > best_n:
+            best_start, best_n = start, n
+    if best_start > 0:
+        space = text.rfind(" ", 0, best_start + 1)
+        if space > best_start - 40 and space >= 0:
+            best_start = space + 1
+    return best_start, text[best_start:best_start + chars]
+
+
+def _span_tag(item: dict, *, neighbor: bool = False, body_chars: int = 600,
+              match_query: str | None = None) -> str:
     import html as _html
 
     when = _when(item.get("created_at") or item.get("ts"))
@@ -349,7 +385,12 @@ def _span_tag(item: dict, *, neighbor: bool = False, body_chars: int = 600) -> s
     # it only escaped the body for fence-injection safety and never ran
     # secret/PII redaction. Redact first, then escape, same order
     # extractive_summary and _clean_excerpt both already use.
-    body = _html.escape(_redact_secrets(str(item.get("content") or "").strip()[:body_chars]))
+    if match_query and not neighbor:
+        # Redact the whole body first, then window it: a window edge never splits a secret.
+        start, window = match_window(_redact_secrets(str(item.get("content") or "").strip()), match_query, body_chars)
+        body = ("…" if start else "") + _html.escape(window)
+    else:
+        body = _html.escape(_redact_secrets(str(item.get("content") or "").strip()[:body_chars]))
     flag = ' neighbor="true"' if neighbor else ""
     return (
         f'<span id="{tid}" speaker="{speaker}" when="{when}" '
@@ -416,6 +457,8 @@ def _pack_span_injection(
     full_span_cap: int = 4,
     pointer_cap: int = 15,
     pointer_token_budget: int = 300,
+    pointer_promote: bool = False,
+    match_query: str | None = None,
 ) -> str:
     """Provenance-first renderer: quoted spans in grounded/unconfirmed bins.
 
@@ -455,6 +498,7 @@ def _pack_span_injection(
     # what is left of the pointer budget; never a full span, never a neighbor, never counted
     # in <more>. So every span of the block is the one it would be without them.
     pointer_only: list[dict] = []
+    scored_neighbors: list[tuple[float, int, dict]] = []
     for item in spans:
         if item.get("pointer_only"):
             pointer_only.append(item)
@@ -477,6 +521,22 @@ def _pack_span_injection(
             neighbors.append(
                 (nspeaker, _span_tag(nb, neighbor=True, body_chars=neighbor_body_chars))
             )
+        # Sprint 9 (neighbor_radius / neighbor_source): scored session neighbours, packed after
+        # the plain prev/next ones, best query similarity first. Absent by default.
+        for nb in item.get("context") or []:
+            if not str(nb.get("content") or "").strip():
+                continue
+            scored_neighbors.append((float(nb.get("score") or 0.0), len(scored_neighbors), nb))
+    if scored_neighbors:
+        hit_ids = {str(it.get("turn_id") if it.get("turn_id") is not None else it.get("id")) for _b, it in hits}
+        seen_nb: set = set()
+        for _score, _order, nb in sorted(scored_neighbors, key=lambda x: (-x[0], x[1])):
+            key = str(nb.get("turn_id"))
+            if key in hit_ids or key in seen_nb:
+                continue
+            seen_nb.add(key)
+            nspeaker = str(nb.get("speaker") or nb.get("role") or "unknown")
+            neighbors.append((nspeaker, _span_tag(nb, neighbor=True, body_chars=neighbor_body_chars)))
 
     def _rank(entry: tuple[str, dict]) -> tuple[float, int, int]:
         _, item = entry
@@ -502,7 +562,7 @@ def _pack_span_injection(
     unconfirmed: list[str] = []
     ranked_all: list[tuple[str, dict, str]] = []  # (bbin, item, tag), global rank order
     for bbin, item in sorted(hits, key=_rank):
-        tag = _span_tag(item)
+        tag = _span_tag(item, match_query=match_query)
         if _is_paste(str(item.get("content") or "")):
             tag = tag.replace("<span ", "<span paste=\"true\" ", 1)
         ranked_all.append((bbin, item, tag))
@@ -556,6 +616,10 @@ def _pack_span_injection(
             reserved_tags.add(id(tag))
             used += cost
             full_count += 1
+
+    if pointer_promote:
+        used = _promote_pointer_sessions(ranked_all, reserved_tags, kept_grounded, kept_unconfirmed,
+                                         used, token_budget)
 
     for tag in sup_notes:
         cost = len(tag) // 4 + 20
@@ -638,6 +702,42 @@ def _pack_span_injection(
 
 
 
+def _promote_pointer_sessions(ranked_all, reserved_tags, kept_grounded, kept_unconfirmed, used, token_budget):
+    """Sprint 9 (pointer_promote): give a session that would only appear as pointers a full span --
+    its best-scoring hit -- by displacing the lowest-scoring full span of a session that keeps
+    another full span, while the block stays under token_budget. Never orphans a session."""
+    def sess(item):
+        return item.get("session_id")
+
+    full = [(b, it, tag) for b, it, tag in ranked_all if id(tag) in reserved_tags]
+    counts: dict = {}
+    for _b, it, _t in full:
+        counts[sess(it)] = counts.get(sess(it), 0) + 1
+    done: set = set()
+    for b, it, tag in ranked_all:
+        s = sess(it)
+        if id(tag) in reserved_tags or s is None or counts.get(s) or s in done:
+            continue
+        done.add(s)
+        victims = [f for f in reversed(full) if f[1].get("session_id") is not None and counts.get(sess(f[1]), 0) >= 2]
+        if not victims:
+            break
+        vb, vit, vtag = victims[0]
+        delta = (len(tag) // 4 + 20) - (len(vtag) // 4 + 20)
+        if used + delta > token_budget:
+            continue
+        (kept_grounded if vb == "grounded" else kept_unconfirmed).remove(vtag)
+        reserved_tags.discard(id(vtag))
+        (kept_grounded if b == "grounded" else kept_unconfirmed).append(tag)
+        reserved_tags.add(id(tag))
+        full.remove((vb, vit, vtag))
+        full.append((b, it, tag))
+        counts[sess(vit)] -= 1
+        counts[s] = 1
+        used += delta
+    return used
+
+
 _FIT_ROUNDS = 12  # binary-search steps: resolves the packing budget to 1 token for caps up to 4096
 
 
@@ -649,6 +749,8 @@ def format_span_injection(
     full_span_cap: int = 4,
     pointer_cap: int = 15,
     pointer_token_budget: int = 300,
+    pointer_promote: bool = False,
+    match_query: str | None = None,
 ) -> str:
     """Render spans (see `_pack_span_injection`) so the block fits `token_budget`.
 
@@ -669,6 +771,10 @@ def format_span_injection(
         neighbor_body_chars=neighbor_body_chars, full_span_cap=full_span_cap,
         pointer_cap=pointer_cap, pointer_token_budget=pointer_token_budget,
     )
+    if pointer_promote:
+        kwargs["pointer_promote"] = True
+    if match_query:
+        kwargs["match_query"] = match_query
     limit = int(token_budget)
     tail = [it for it in spans if it.get("pointer_only")]
     if not tail:
