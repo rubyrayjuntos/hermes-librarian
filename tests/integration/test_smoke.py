@@ -46,6 +46,25 @@ def _stack_up() -> bool:
         return False
 
 
+def _is_test_target(dsn: str) -> bool:
+    """Only the isolated hermes_test database, never hermes_memory or an *_eval database."""
+    path = dsn.rsplit("/", 1)[-1].split("?", 1)[0]
+    return path == "hermes_test"
+
+
+def _env_test_dsn(environ) -> str | None:
+    """PG_DSN_HERMES_TEST first, then HYBRID_AGE_DSN, each only when it targets hermes_test.
+
+    A shell that sourced an eval env exports HYBRID_AGE_DSN for the *_eval database; the
+    smoke must never run verify (which writes and migrates) against it.
+    """
+    for key in ("PG_DSN_HERMES_TEST", "HYBRID_AGE_DSN"):
+        dsn = environ.get(key) or ""
+        if dsn and _is_test_target(dsn):
+            return dsn
+    return None
+
+
 def _can_connect(dsn: str) -> bool:
     try:
         import asyncio
@@ -90,8 +109,9 @@ def live_dsn(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFa
         if not _can_connect(cli_dsn):
             pytest.fail("--dsn for integration smoke is unreachable")
         return cli_dsn
-    env_dsn = os.environ.get("HYBRID_AGE_DSN")
+    env_dsn = _env_test_dsn(os.environ)
     if env_dsn and _can_connect(env_dsn):
+        os.environ["HYBRID_AGE_DSN"] = env_dsn  # verify's own fallback must see the same target
         return env_dsn
     if shutil.which("docker") is None:
         pytest.skip("HYBRID_AGE_DSN unreachable and docker not available")

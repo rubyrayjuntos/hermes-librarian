@@ -13,7 +13,7 @@ Sprint 7 (ROADMAP item 8): adaptive candidate depth behind `adaptive_k: false` (
 - Exit runner `lme_adaptive_exit.py` and the aggregate exit JSON (ids, hashes and numbers only).
 
 ### Fixed
-- `verify` (and `tests/integration/test_smoke.py::test_verify_pipeline`): when `provider.initialize` hit its 8 s init timeout, writes became no-ops and verify reported a misleading "conversations rows count=0". It now retries initialize (3 attempts) and reports `provider initialize` as its own layer.
+- Integration smoke (`tests/integration/test_smoke.py`): the `live_dsn` fixture took any reachable `HYBRID_AGE_DSN` and ignored `PG_DSN_HERMES_TEST`, so a shell with an eval env ran `test_verify_pipeline` (which writes, and migrates on init) against the `*_eval` database; on a V25 copy, init applied V26–V27, outlasted its 8 s timeout, and verify failed with "conversations rows count=0". It now uses `PG_DSN_HERMES_TEST`, then `HYBRID_AGE_DSN`, each only when it targets `hermes_test`.
 
 ### Not run
 - Judged accuracy for `adaptive_k` (paid; estimate in the spec §9). The 10k-turn latency cell.
