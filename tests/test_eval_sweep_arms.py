@@ -53,6 +53,7 @@ def test_arm_list_is_exactly_the_roadmap_and_spec_fixed_arms():
         "quantity_aggregate_4c",
         "lexical_arm",
         "recency_rrf",
+        "adaptive_sessions",
     ]
     assert set(SWEEP_ARMS) == set(ARM_ORDER)
     # tiered on/off are the existing conditions, not new arms.
@@ -60,17 +61,17 @@ def test_arm_list_is_exactly_the_roadmap_and_spec_fixed_arms():
 
 
 def test_every_arm_changes_exactly_one_factor_except_the_combined_arm():
-    base = (12, 1080, "vector", True, 0.58, False, False, False)
+    base = (12, 1080, "vector", True, 0.58, False, False, False, False)
 
     def tup(a):
         return (a.vector_k, a.injection_cap, a.retrieval_mode, a.tiered_injection, a.min_similarity,
-                a.quantity_aggregate, a.lexical_arm, a.recency_rrf)
+                a.quantity_aggregate, a.lexical_arm, a.recency_rrf, a.adaptive_k)
 
     for name in ARM_ORDER:
         arm = SWEEP_ARMS[name]
         diffs = sum(1 for x, y in zip(tup(arm), base) if x != y)
         assert diffs == 1, name
-    assert tup(SWEEP_ARMS["combined_k48"]) == (48, 1080, "vector", True, 0.58, False, False, False)
+    assert tup(SWEEP_ARMS["combined_k48"]) == (48, 1080, "vector", True, 0.58, False, False, False, False)
 
 
 def test_min_similarity_is_explicit_and_0_58_on_every_arm():
