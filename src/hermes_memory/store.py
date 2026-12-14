@@ -937,19 +937,25 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
             finally:
                 await conn.execute("SET search_path = public;")
             nids = sorted({int(h["turn_id"]) for h in hops if h["turn_id"] is not None})
+            # The flower chains turns in drain order, which can cross owners that share a session id,
+            # and a reused conversation id can leave an older Turn vertex with the same turn_id. Keep a
+            # neighbour only when it has the seed's owner (and the requested owner, if any).
             rows = await conn.fetch(
-                """SELECT id, role, content, ts,
+                """SELECT id, role, content, ts, agent_identity,
                           CASE WHEN $2::text IS NULL OR embedding IS NULL THEN NULL
                                ELSE 1 - (embedding <=> $2::text::vector) END AS score
-                     FROM conversations WHERE id = ANY($1::bigint[])
-                      AND ($3::text IS NULL OR agent_identity = $3::text)""",
-                nids, vec_literal, agent_identity,
+                     FROM conversations WHERE id = ANY($1::bigint[])""",
+                sorted(set(nids) | set(wanted)), vec_literal,
             ) if nids else []
         by_id = {int(r["id"]): r for r in rows}
+        seed_owner = {int(r["id"]): r["agent_identity"] for r in rows if int(r["id"]) in set(wanted)}
         out: dict[int, list[dict]] = {}
         for h in sorted(hops, key=lambda h: (int(h["seed"]), int(h["dist"]), int(h["turn_id"] or 0))):
             r = by_id.get(int(h["turn_id"])) if h["turn_id"] is not None else None
             if r is None or int(h["turn_id"]) == int(h["seed"]):
+                continue
+            owner = seed_owner.get(int(h["seed"]))
+            if owner is None or r["agent_identity"] != owner or (agent_identity is not None and owner != agent_identity):
                 continue
             out.setdefault(int(h["seed"]), []).append({
                 "turn_id": int(r["id"]), "dist": int(h["dist"]), "role": r["role"], "content": r["content"],
