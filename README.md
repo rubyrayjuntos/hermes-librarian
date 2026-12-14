@@ -5,7 +5,9 @@
 **Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
 Unofficial community plugin, provider name `hybrid-age`. Package `hermes-memory`. License MIT.
 
-**v1.5.0** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+**v1.6.0** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+
+New in v1.6.0 (Sprint 7, #174, ROADMAP item 8): adaptive candidate depth behind `adaptive_k: false` (default **off**, pinned by `release_check`). With it on, one owner-scoped vector query asks for `adaptive_k_max` (48) hits, a stop rule (`gap` or `sessions`) picks a depth past `vector_k` (12), and the hits past `vector_k` become one-line pointers packed after every span and neighbor, so the spans of a block stay the flag-off spans. Free exit: gold-session coverage with pointers 0.77 flag off, 0.786 gap, 0.8 sessions, with over_cap 0 and other-owner turns 0 ([`2026-12-13-sprint7-adaptive-k-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-k-exit.json), `phases`). Judged with the cheap judge: sessions 96 to 99 correct on its 154 changed questions (+3, 0 right-to-wrong; [`2026-12-13-sprint7-adaptive-sessions-judged.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-sessions-judged.json)), gap 78 to 78 on its 119 (1 right-to-wrong; [`2026-12-13-sprint7-adaptive-gap-judged.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-gap-judged.json)). `adaptive_k` stays off, and the Sprint 7 exit is not claimed. Also in this release: the integration smoke test targets only `hermes_test` and no longer falls back to docker compose, and the 40 ms aggregate latency gate is a verdict only on a quiet host. No migration. `vector_k` 12, `min_similarity` 0.58 and the 1080 cap are unchanged.
 
 New in v1.5.0 (Sprint 6, #172): question-type routing and a hybrid-retrieval repair, all behind flags that default **off**. With `question_routing` on, `count`, `sum` and `date_diff` questions add the owner-scoped lexical arm, `latest` questions add the current claim and its previous interval ahead of the excerpts, and `lookup` questions keep today's bytes (436/436 router-lookup questions byte-identical to flag off, `phases.routing.router_lookup_identical_to_off`, [`2026-12-13-sprint6-routing-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-routing-exit.json)). The hybrid path showed only grounded facts and dropped the vector excerpts (gold_session_coverage 0.012); with `hybrid_excerpts` on it keeps the excerpts under the facts (0.718, `phases.hybrid_before`, `phases.hybrid_fixed`, same file). Router agreement with the v2 route label file is 362/500 = 0.724 ([`2026-12-13-sprint6-route-agreement-v2.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-route-agreement-v2.json), `agree`). Judged accuracy is not run, so both flags stay off and the Sprint 6 exit is not claimed. `quantity_aggregate`, `lexical_arm` and `recency_rrf` stay off.
 
@@ -14,14 +16,14 @@ New in v1.4.0 (Sprint 5, #167, plus #166 and #168): migration V27 adds an expres
 ## Read next
 
 - **[PRINCIPLES.md](PRINCIPLES.md)** — seven principles: accessible, purposeful compute, owned, inspectable, optional complexity, evidence, and a community voice.
-- **[ROADMAP.md](ROADMAP.md)** — the public plan. Sprint 0 was the v1.0.2 patch. Sprint 4 shipped in v1.3.0, with `quantity_aggregate` default off (the full Sprint 4 exit is not claimed). Sprint 5 shipped in v1.4.0 behind flags that default off. Sprint 6 ships in this v1.5.0 release behind flags that default off. New behavior merges turned off until its own recorded comparison says to turn it on.
+- **[ROADMAP.md](ROADMAP.md)** — the public plan. Sprint 0 was the v1.0.2 patch. Sprint 4 shipped in v1.3.0, with `quantity_aggregate` default off (the full Sprint 4 exit is not claimed). Sprint 5 shipped in v1.4.0 behind flags that default off. Sprint 6 shipped in v1.5.0 behind flags that default off. Sprint 7 ships in this v1.6.0 release behind `adaptive_k`, which defaults off. New behavior merges turned off until its own recorded comparison says to turn it on.
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — how to set up, test, and open a pull request. The maintainer merges.
 - **[docs/README.md](docs/README.md)** — map of the spec, the pane contract, and the archive.
 - **[docs/evals/README.md](docs/evals/README.md)** — the tiered-injection rounds, with every figure taken from a file in the repo.
 
 Issues that are a good first change use the label `good first issue`. Broader help uses `help wanted`. Both labels already exist on the repository. The roadmap also names `good-first-issue` and `help-wanted`; those hyphenated labels are not on the repository.
 
-## What v1.5.0 actually does
+## What v1.6.0 actually does
 
 Answering is vector retrieval. The graph is not on the prompt path.
 
@@ -31,7 +33,7 @@ The default prompt block is a `<memory>` fence with `<grounded>` and `<unconfirm
 
 `retrieval_mode: hybrid` is the switch that puts grounded claim facts on the prompt. `retrieval_mode: shadow` computes that comparison in the background and leaves the prompt on the vector block. The default is `vector`.
 
-### On by default in v1.5.0
+### On by default in v1.6.0
 
 These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `hermes-memory-install` writes `vector_k`, `min_similarity`, `max_tokens`, the embed model, and the graph name. It does not write the flags below, so a normal install keeps these defaults.
 
@@ -70,7 +72,7 @@ Default answering does not call it. The pane's mention-edge view calls the same 
 
 ### Experimental
 
-| Piece | State in v1.5.0 |
+| Piece | State in v1.6.0 |
 |---|---|
 | Work capture | `work_capture: false`. Tables exist for work items and events. Gate G5 has not flipped the default (`config.py`). Leave it off unless you are ready to inspect the rows |
 | Visualizer | Install still starts a read-only inspector on `http://127.0.0.1:7890/api/librarian/pane` (fountain page) and `http://127.0.0.1:7890/api/librarian/explorer` (claims explorer). Open those in a browser. Do not attach them with `@url`. The in-Hermes Graph page is experimental and off by default. `GRAPH_EXPLORER_EXPERIMENTAL` is false (`desktop-plugins/graph-explorer/plugin.js` and `src/hermes_memory/graph_explorer_page.py`). The page embeds only after `localStorage.setItem('hermes.graphExplorerExperimental', '1')` and a reload. With the flag off, pinning `desktop-plugins/graph-explorer/` shows a notice and does not embed the inspector. Hermes blocks `127.0.0.1` on the `@url` accessor, and the plugin does not bypass that guard. The embed stays experimental. Neither page is on the path that answers. |
@@ -87,7 +89,7 @@ That split is [principle 2](PRINCIPLES.md) (computational proportionality). Acce
 
 <a id="Quick-Start"></a>
 
-Today's install path is the wheel built from the `v1.5.0` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
+Today's install path is the wheel built from the `v1.6.0` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
 
 ### Prerequisites
 
@@ -98,7 +100,7 @@ Today's install path is the wheel built from the `v1.5.0` tag, then `hermes-memo
 ### Install
 
 ```bash
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.5.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.6.0"
 hermes-memory-install --yes
 ```
 

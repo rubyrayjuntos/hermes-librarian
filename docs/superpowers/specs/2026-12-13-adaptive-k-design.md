@@ -1,6 +1,6 @@
 # Adaptive k — design
 
-**Status:** v0.3, 2026-12-13. Built behind `adaptive_k` (default off); free exit in §8; judged run of the sessions arm in §8.1 (Ray's go, 9:00 PM CT). No default changes. Sprint 7, ROADMAP item 8. Decisions A1–A3 resolved by Ray (§7).
+**Status:** v0.4, 2026-12-13. Merged in #174 (main ddd2363); v1.6.0 prepared on `release/v1.6.0-prep`. Built behind `adaptive_k` (default off); free exit in §8; judged runs of the sessions arm (§8.1, Ray's go 9:00 PM CT) and the gap arm (§8.2, Ray's go 9:55 PM CT). No default changes. Sprint 7, ROADMAP item 8. Decisions A1–A3 resolved by Ray (§7).
 
 **Builds on:** [competitor comparison](2026-12-03-competitor-memory-comparison.md) §4.4 (adaptive depth: raise k until the similarity gap falls or new sessions stop appearing; stop at the token cap; tiered pointers hold the tail); [retrieval widening](2026-12-03-retrieval-widening-ablation-design.md) §3.3 (the fixed arms and the per-arm report fields); the Sprint 3 sweeps ([`2026-12-08-sprint3-sweeps-mini-baseline.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-sweeps-mini-baseline.json)); the #168 packer (the one budget mechanism).
 
@@ -138,6 +138,36 @@ Same harness as Sprint 5 (`lme_generate_tiered.py --arm adaptive_sessions`, `lme
 - Decision 30: `injected_but_wrong_gold_alternates` = 0 (the arm renders no aggregate line or current/previous block, so it does not apply); no question-type drop (`no_question_type_drop`). The sample is small (3 flips on 154) and the answer model is not a fixed function of the block, so this is a signal, not a proof; the default stays off.
 - Spend: 0.642539 USD (answer 0.637194, judge 0.005345; `spend_usd`, against the 0.68 estimate and the 1.00 stop).
 
+### 8.2 Judged run, gap arm (Ray's go, 2026-12-13 9:55 PM CT)
+
+Same harness and models as §8.1 (`lme_generate_tiered.py --arm adaptive_gap`, `lme_judge.py`; `adaptive_gap` added to `scripts/eval_sweep_arms.py`): answer `anthropic/claude-sonnet-5`, judge `openai/gpt-4o-mini`, only the 119 questions whose injection the gap arm changed; the flag-off side is the same reused Sprint 3 V25 baseline judgments (all 119 exist; the off injection equals the baseline's on 116 of 119). V27 was applied for the run and the eval database restored to exact V25 afterwards. Source: [`2026-12-13-sprint7-adaptive-gap-judged.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-gap-judged.json).
+
+| Question type | Questions | Flag off correct | Flag on correct | Net |
+|---|---|---|---|---|
+| knowledge-update | 18 | 16 | 16 | 0 |
+| multi-session | 32 | 15 | 15 | 0 |
+| single-session-assistant | 10 | 5 | 5 | 0 |
+| single-session-preference | 4 | 4 | 4 | 0 |
+| single-session-user | 21 | 20 | 20 | 0 |
+| temporal-reasoning | 34 | 18 | 18 | 0 |
+| **All 119** | 119 | 78 | 78 | **0** |
+
+Side by side with the sessions arm (`side_by_side_with_sessions`):
+
+| | gap | sessions |
+|---|---|---|
+| Changed questions judged | 119 | 154 |
+| Flag off correct | 78 | 96 |
+| Flag on correct | 78 | 99 |
+| Net | 0 | +3 |
+| Wrong to right / right to wrong | 1 / 1 | 3 / 0 |
+| Spend, USD | 0.493555 | 0.642539 |
+
+- 116 questions changed in both arms, 97 of them with identical injection bytes; 3 changed only in gap, 38 only in sessions.
+- All 119 injections match the free-exit trace; 0 failed answers. The one right-to-wrong flip is multi-session and had new pointers.
+- Decision 30: `injected_but_wrong_gold_alternates` = 0 (not applicable, as in §8.1); no question-type drop; but gap gained nothing and lost one question, so it is not a candidate for a default. The default stays off.
+- Spend: 0.493555 USD (answer 0.48947, judge 0.004085; `spend_usd`).
+
 ## 9. Paid estimate (only on Ray's yes)
 
 Per answered-and-judged question about $0.0044, from $0.154632 for 35 questions (`spend_usd`, [`2026-12-13-sprint5-lexical-judged.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint5-lexical-judged.json)). Upper bound for one arm against off: 2 × 500 × $0.0044 ≈ $4.40; the free exit gives the exact changed count.
@@ -149,3 +179,4 @@ Per answered-and-judged question about $0.0044, from $0.154632 for 35 questions 
 | 0.1 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | Sprint 7 scope: probe evidence that raising k alone is inert and the floor drops most missing gold sessions; adaptive depth behind `adaptive_k` with a pointer tail; test plan, free exit, paid estimate, open decisions A1–A3. |
 | 0.2 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | A1–A3 resolved (pointers only; both rules; free exit only). Tail is every hit past `vector_k`, packed after neighbors from the leftover pointer budget, so spans equal flag off. Free exit results (§8). |
 | 0.3 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | Judged run of the sessions arm on the 154 changed questions (§8.1): +3 net, 0 right-to-wrong, 0 wrong gold alternates, 0.64 USD. No default changed. |
+| 0.4 | 2026-12-13 | 2026-12-13 | Grok Bot for Ray Swan | Judged run of the gap arm on its 119 changed questions (§8.2): 78 to 78, 1 right-to-wrong, 1 wrong-to-right, 0.49 USD; side by side with sessions. Merged in #174; v1.6.0 prep. |
