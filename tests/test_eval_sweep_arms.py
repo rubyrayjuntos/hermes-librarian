@@ -55,6 +55,8 @@ def test_arm_list_is_exactly_the_roadmap_and_spec_fixed_arms():
         "recency_rrf",
         "adaptive_sessions",
         "adaptive_gap",
+        "noise_repeat",
+        "floor_k12_f45",
     ]
     assert set(SWEEP_ARMS) == set(ARM_ORDER)
     # tiered on/off are the existing conditions, not new arms.
@@ -71,12 +73,17 @@ def test_every_arm_changes_exactly_one_factor_except_the_combined_arm():
     for name in ARM_ORDER:
         arm = SWEEP_ARMS[name]
         diffs = sum(1 for x, y in zip(tup(arm), base) if x != y)
+        if name == "noise_repeat":  # Sprint 8: the baseline repeated, zero factors changed
+            assert diffs == 0, name
+            continue
         assert diffs == 1, name
     assert tup(SWEEP_ARMS["combined_k48"]) == (48, 1080, "vector", True, 0.58, False, False, False, False)
 
 
 def test_min_similarity_is_explicit_and_0_58_on_every_arm():
-    assert {a.min_similarity for a in SWEEP_ARMS.values()} == {0.58}
+    # Sprint 8: floor_k12_f45 is the one arm whose single factor is the floor.
+    assert {a.min_similarity for n, a in SWEEP_ARMS.items() if n != "floor_k12_f45"} == {0.58}
+    assert SWEEP_ARMS["floor_k12_f45"].min_similarity == 0.45
 
 
 def test_apply_arm_sets_only_the_arm_factors_on_top_of_baseline():

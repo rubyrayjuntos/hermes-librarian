@@ -181,6 +181,17 @@ SWEEP_ARMS: dict[str, Arm] = {
             adaptive_k=True,
             adaptive_k_rule="gap",
         ),
+        Arm(
+            "noise_repeat",
+            "Sprint 8: the flag-off baseline (tiered_on, vector, k=12, cap 1080, min_similarity 0.58) answered "
+            "and judged again in its own namespace, to measure run-to-run variance (the noise floor)",
+        ),
+        Arm(
+            "floor_k12_f45",
+            "Sprint 8: min_similarity 0.45 (the floor-ladder pick: most questions with every gold session in "
+            "the spans, then the higher floor, then the smaller k); everything else baseline",
+            min_similarity=0.45,
+        ),
     )
 }
 ARM_ORDER = list(SWEEP_ARMS)

@@ -1,0 +1,2816 @@
+{
+  "what": "Sprint 8 similarity-floor ladder vs flag off, retrieval only (free)",
+  "git_sha": "bd8d101",
+  "machine": "Ray's Quadro T1000 4 GB",
+  "database": "reused *_eval database (V26-V27 applied for the run, restored to exact V25 afterwards)",
+  "defaults_changed": false,
+  "phases": {
+    "off": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 12,
+        "min_similarity": 0.58
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 353,
+        "gold_session_coverage_spans": 0.706,
+        "gold_sessions_all_in_spans_or_pointers": 385,
+        "gold_session_coverage_spans_or_pointers": 0.77,
+        "mean_turn_recall_spans": 0.6992,
+        "mean_turn_recall_spans_or_pointers": 0.7512,
+        "mean_injected_tokens": 883.6,
+        "mean_spans": 6.184,
+        "mean_pointers": 2.92
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 71,
+          "gold_session_coverage_spans_or_pointers": 0.9103,
+          "mean_turn_recall_spans": 0.8125,
+          "mean_turn_recall_spans_or_pointers": 0.8611,
+          "mean_injected_tokens": 948.9,
+          "mean_spans": 6.295,
+          "mean_pointers": 3.5
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 73,
+          "gold_session_coverage_spans": 0.5489,
+          "gold_sessions_all_in_spans_or_pointers": 92,
+          "gold_session_coverage_spans_or_pointers": 0.6917,
+          "mean_turn_recall_spans": 0.6356,
+          "mean_turn_recall_spans_or_pointers": 0.7113,
+          "mean_injected_tokens": 909.2,
+          "mean_spans": 6.068,
+          "mean_pointers": 3.286
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 890.2,
+          "mean_spans": 7.357,
+          "mean_pointers": 3.286
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 905.6,
+          "mean_spans": 6.467,
+          "mean_pointers": 3.9
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 66,
+          "gold_session_coverage_spans": 0.9429,
+          "gold_sessions_all_in_spans_or_pointers": 67,
+          "gold_session_coverage_spans_or_pointers": 0.9571,
+          "mean_turn_recall_spans": 0.9375,
+          "mean_turn_recall_spans_or_pointers": 0.9531,
+          "mean_injected_tokens": 846.3,
+          "mean_spans": 6.1,
+          "mean_pointers": 1.971
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 65,
+          "gold_session_coverage_spans": 0.4887,
+          "gold_sessions_all_in_spans_or_pointers": 74,
+          "gold_session_coverage_spans_or_pointers": 0.5564,
+          "mean_turn_recall_spans": 0.5275,
+          "mean_turn_recall_spans_or_pointers": 0.5687,
+          "mean_injected_tokens": 831.5,
+          "mean_spans": 5.722,
+          "mean_pointers": 2.338
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 16,
+      "prefetch_latency_s": {
+        "p50": 0.0658,
+        "p95": 0.0897
+      },
+      "reference_compared": 500,
+      "reference_identical": 495
+    },
+    "k12_f55": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 12,
+        "min_similarity": 0.55
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 374,
+        "gold_session_coverage_spans": 0.748,
+        "gold_sessions_all_in_spans_or_pointers": 416,
+        "gold_session_coverage_spans_or_pointers": 0.832,
+        "mean_turn_recall_spans": 0.7232,
+        "mean_turn_recall_spans_or_pointers": 0.7823,
+        "mean_injected_tokens": 943.7,
+        "mean_spans": 6.344,
+        "mean_pointers": 3.758
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8125,
+          "mean_turn_recall_spans_or_pointers": 0.8611,
+          "mean_injected_tokens": 975.1,
+          "mean_spans": 6.295,
+          "mean_pointers": 4.128
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 81,
+          "gold_session_coverage_spans": 0.609,
+          "gold_sessions_all_in_spans_or_pointers": 101,
+          "gold_session_coverage_spans_or_pointers": 0.7594,
+          "mean_turn_recall_spans": 0.6716,
+          "mean_turn_recall_spans_or_pointers": 0.7505,
+          "mean_injected_tokens": 961.1,
+          "mean_spans": 6.203,
+          "mean_pointers": 4.023
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 908.2,
+          "mean_spans": 7.286,
+          "mean_pointers": 3.857
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 955.7,
+          "mean_spans": 6.867,
+          "mean_pointers": 4.2
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 935.1,
+          "mean_spans": 6.4,
+          "mean_pointers": 3.186
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 77,
+          "gold_session_coverage_spans": 0.5789,
+          "gold_sessions_all_in_spans_or_pointers": 93,
+          "gold_session_coverage_spans_or_pointers": 0.6992,
+          "mean_turn_recall_spans": 0.5654,
+          "mean_turn_recall_spans_or_pointers": 0.6293,
+          "mean_injected_tokens": 924.7,
+          "mean_spans": 5.97,
+          "mean_pointers": 3.436
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 1,
+      "prefetch_latency_s": {
+        "p50": 0.0891,
+        "p95": 0.1208
+      },
+      "compared_with_off": 500,
+      "changed_injection": 274,
+      "changed_full_span_id_sets": 175,
+      "changed_full_span_id_order": 194,
+      "turn_recall_spans_up_vs_off": 17,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 23,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 37,
+          "changed_full_span_id_sets": 13,
+          "changed_full_span_id_order": 16,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 67,
+          "changed_full_span_id_sets": 39,
+          "changed_full_span_id_order": 43,
+          "turn_recall_spans_up_vs_off": 8,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 10,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 24,
+          "changed_full_span_id_sets": 14,
+          "changed_full_span_id_order": 15,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 6,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 5,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 50,
+          "changed_full_span_id_sets": 34,
+          "changed_full_span_id_order": 40,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 90,
+          "changed_full_span_id_sets": 70,
+          "changed_full_span_id_order": 75,
+          "turn_recall_spans_up_vs_off": 7,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 11,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k12_f50": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 12,
+        "min_similarity": 0.5
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 380,
+        "gold_session_coverage_spans": 0.76,
+        "gold_sessions_all_in_spans_or_pointers": 428,
+        "gold_session_coverage_spans_or_pointers": 0.856,
+        "mean_turn_recall_spans": 0.7333,
+        "mean_turn_recall_spans_or_pointers": 0.7976,
+        "mean_injected_tokens": 966.6,
+        "mean_spans": 6.262,
+        "mean_pointers": 4.374
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 976.9,
+          "mean_spans": 6.141,
+          "mean_pointers": 4.513
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.6,
+          "mean_spans": 6.083,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 942.5,
+          "mean_spans": 7.393,
+          "mean_pointers": 4.304
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 968.8,
+          "mean_spans": 6.214,
+          "mean_pointers": 4.343
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 81,
+          "gold_session_coverage_spans": 0.609,
+          "gold_sessions_all_in_spans_or_pointers": 99,
+          "gold_session_coverage_spans_or_pointers": 0.7444,
+          "mean_turn_recall_spans": 0.5957,
+          "mean_turn_recall_spans_or_pointers": 0.6672,
+          "mean_injected_tokens": 965.1,
+          "mean_spans": 5.932,
+          "mean_pointers": 4.241
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0842,
+        "p95": 0.1126
+      },
+      "compared_with_off": 500,
+      "changed_injection": 300,
+      "changed_full_span_id_sets": 198,
+      "changed_full_span_id_order": 217,
+      "turn_recall_spans_up_vs_off": 26,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 35,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 41,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 23,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 69,
+          "changed_full_span_id_sets": 40,
+          "changed_full_span_id_order": 44,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 31,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 6,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 5,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 58,
+          "changed_full_span_id_sets": 40,
+          "changed_full_span_id_order": 46,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 95,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 14,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 19,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k12_f45": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 12,
+        "min_similarity": 0.45
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 381,
+        "gold_session_coverage_spans": 0.762,
+        "gold_sessions_all_in_spans_or_pointers": 429,
+        "gold_session_coverage_spans_or_pointers": 0.858,
+        "mean_turn_recall_spans": 0.7354,
+        "mean_turn_recall_spans_or_pointers": 0.7997,
+        "mean_injected_tokens": 967.0,
+        "mean_spans": 6.244,
+        "mean_pointers": 4.424
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 976.9,
+          "mean_spans": 6.141,
+          "mean_pointers": 4.513
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.6,
+          "mean_spans": 6.083,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 945.9,
+          "mean_spans": 7.357,
+          "mean_pointers": 4.393
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 967.0,
+          "mean_spans": 6.157,
+          "mean_pointers": 4.429
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 82,
+          "gold_session_coverage_spans": 0.6165,
+          "gold_sessions_all_in_spans_or_pointers": 100,
+          "gold_session_coverage_spans_or_pointers": 0.7519,
+          "mean_turn_recall_spans": 0.6033,
+          "mean_turn_recall_spans_or_pointers": 0.6747,
+          "mean_injected_tokens": 966.1,
+          "mean_spans": 5.91,
+          "mean_pointers": 4.346
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0859,
+        "p95": 0.1217
+      },
+      "compared_with_off": 500,
+      "changed_injection": 300,
+      "changed_full_span_id_sets": 198,
+      "changed_full_span_id_order": 217,
+      "turn_recall_spans_up_vs_off": 28,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 37,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 41,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 23,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 69,
+          "changed_full_span_id_sets": 40,
+          "changed_full_span_id_order": 44,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 31,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 6,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 5,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 58,
+          "changed_full_span_id_sets": 40,
+          "changed_full_span_id_order": 46,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 95,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 16,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 21,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k12_f40": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 12,
+        "min_similarity": 0.4
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 381,
+        "gold_session_coverage_spans": 0.762,
+        "gold_sessions_all_in_spans_or_pointers": 429,
+        "gold_session_coverage_spans_or_pointers": 0.858,
+        "mean_turn_recall_spans": 0.7354,
+        "mean_turn_recall_spans_or_pointers": 0.7997,
+        "mean_injected_tokens": 967.0,
+        "mean_spans": 6.244,
+        "mean_pointers": 4.43
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 976.9,
+          "mean_spans": 6.141,
+          "mean_pointers": 4.513
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.6,
+          "mean_spans": 6.083,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 945.9,
+          "mean_spans": 7.357,
+          "mean_pointers": 4.393
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 967.0,
+          "mean_spans": 6.157,
+          "mean_pointers": 4.429
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 82,
+          "gold_session_coverage_spans": 0.6165,
+          "gold_sessions_all_in_spans_or_pointers": 100,
+          "gold_session_coverage_spans_or_pointers": 0.7519,
+          "mean_turn_recall_spans": 0.6033,
+          "mean_turn_recall_spans_or_pointers": 0.6747,
+          "mean_injected_tokens": 966.2,
+          "mean_spans": 5.91,
+          "mean_pointers": 4.368
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0837,
+        "p95": 0.1245
+      },
+      "compared_with_off": 500,
+      "changed_injection": 300,
+      "changed_full_span_id_sets": 198,
+      "changed_full_span_id_order": 217,
+      "turn_recall_spans_up_vs_off": 28,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 37,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 41,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 23,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 69,
+          "changed_full_span_id_sets": 40,
+          "changed_full_span_id_order": 44,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 31,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 6,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 5,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 58,
+          "changed_full_span_id_sets": 40,
+          "changed_full_span_id_order": 46,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 95,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 16,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 21,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k12_f00": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 12,
+        "min_similarity": 0.0
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 381,
+        "gold_session_coverage_spans": 0.762,
+        "gold_sessions_all_in_spans_or_pointers": 429,
+        "gold_session_coverage_spans_or_pointers": 0.858,
+        "mean_turn_recall_spans": 0.7354,
+        "mean_turn_recall_spans_or_pointers": 0.7997,
+        "mean_injected_tokens": 967.0,
+        "mean_spans": 6.244,
+        "mean_pointers": 4.43
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 976.9,
+          "mean_spans": 6.141,
+          "mean_pointers": 4.513
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.6,
+          "mean_spans": 6.083,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 945.9,
+          "mean_spans": 7.357,
+          "mean_pointers": 4.393
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 967.0,
+          "mean_spans": 6.157,
+          "mean_pointers": 4.429
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 82,
+          "gold_session_coverage_spans": 0.6165,
+          "gold_sessions_all_in_spans_or_pointers": 100,
+          "gold_session_coverage_spans_or_pointers": 0.7519,
+          "mean_turn_recall_spans": 0.6033,
+          "mean_turn_recall_spans_or_pointers": 0.6747,
+          "mean_injected_tokens": 966.2,
+          "mean_spans": 5.91,
+          "mean_pointers": 4.368
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0853,
+        "p95": 0.1336
+      },
+      "compared_with_off": 500,
+      "changed_injection": 300,
+      "changed_full_span_id_sets": 198,
+      "changed_full_span_id_order": 217,
+      "turn_recall_spans_up_vs_off": 28,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 37,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 41,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 23,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 69,
+          "changed_full_span_id_sets": 40,
+          "changed_full_span_id_order": 44,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 31,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 6,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 5,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 58,
+          "changed_full_span_id_sets": 40,
+          "changed_full_span_id_order": 46,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 95,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 16,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 21,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k24_f55": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 24,
+        "min_similarity": 0.55
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 374,
+        "gold_session_coverage_spans": 0.748,
+        "gold_sessions_all_in_spans_or_pointers": 416,
+        "gold_session_coverage_spans_or_pointers": 0.832,
+        "mean_turn_recall_spans": 0.7232,
+        "mean_turn_recall_spans_or_pointers": 0.7823,
+        "mean_injected_tokens": 943.9,
+        "mean_spans": 6.354,
+        "mean_pointers": 3.756
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8125,
+          "mean_turn_recall_spans_or_pointers": 0.8611,
+          "mean_injected_tokens": 975.4,
+          "mean_spans": 6.321,
+          "mean_pointers": 4.115
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 81,
+          "gold_session_coverage_spans": 0.609,
+          "gold_sessions_all_in_spans_or_pointers": 101,
+          "gold_session_coverage_spans_or_pointers": 0.7594,
+          "mean_turn_recall_spans": 0.6716,
+          "mean_turn_recall_spans_or_pointers": 0.7505,
+          "mean_injected_tokens": 961.2,
+          "mean_spans": 6.218,
+          "mean_pointers": 4.023
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 908.3,
+          "mean_spans": 7.286,
+          "mean_pointers": 3.857
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 955.7,
+          "mean_spans": 6.867,
+          "mean_pointers": 4.2
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 935.6,
+          "mean_spans": 6.414,
+          "mean_pointers": 3.186
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 77,
+          "gold_session_coverage_spans": 0.5789,
+          "gold_sessions_all_in_spans_or_pointers": 93,
+          "gold_session_coverage_spans_or_pointers": 0.6992,
+          "mean_turn_recall_spans": 0.5654,
+          "mean_turn_recall_spans_or_pointers": 0.6293,
+          "mean_injected_tokens": 924.7,
+          "mean_spans": 5.97,
+          "mean_pointers": 3.436
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 1,
+      "prefetch_latency_s": {
+        "p50": 0.0848,
+        "p95": 0.1378
+      },
+      "compared_with_off": 500,
+      "changed_injection": 421,
+      "changed_full_span_id_sets": 178,
+      "changed_full_span_id_order": 198,
+      "turn_recall_spans_up_vs_off": 17,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 23,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 63,
+          "changed_full_span_id_sets": 14,
+          "changed_full_span_id_order": 17,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 112,
+          "changed_full_span_id_sets": 40,
+          "changed_full_span_id_order": 44,
+          "turn_recall_spans_up_vs_off": 8,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 10,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 44,
+          "changed_full_span_id_sets": 14,
+          "changed_full_span_id_order": 15,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 27,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 60,
+          "changed_full_span_id_sets": 35,
+          "changed_full_span_id_order": 41,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 115,
+          "changed_full_span_id_sets": 70,
+          "changed_full_span_id_order": 75,
+          "turn_recall_spans_up_vs_off": 7,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 11,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k24_f50": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 24,
+        "min_similarity": 0.5
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 380,
+        "gold_session_coverage_spans": 0.76,
+        "gold_sessions_all_in_spans_or_pointers": 428,
+        "gold_session_coverage_spans_or_pointers": 0.856,
+        "mean_turn_recall_spans": 0.7333,
+        "mean_turn_recall_spans_or_pointers": 0.7976,
+        "mean_injected_tokens": 966.9,
+        "mean_spans": 6.282,
+        "mean_pointers": 4.37
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 977.2,
+          "mean_spans": 6.167,
+          "mean_pointers": 4.5
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.7,
+          "mean_spans": 6.098,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 942.8,
+          "mean_spans": 7.393,
+          "mean_pointers": 4.304
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 969.2,
+          "mean_spans": 6.243,
+          "mean_pointers": 4.343
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 81,
+          "gold_session_coverage_spans": 0.609,
+          "gold_sessions_all_in_spans_or_pointers": 99,
+          "gold_session_coverage_spans_or_pointers": 0.7444,
+          "mean_turn_recall_spans": 0.5957,
+          "mean_turn_recall_spans_or_pointers": 0.6672,
+          "mean_injected_tokens": 965.4,
+          "mean_spans": 5.962,
+          "mean_pointers": 4.233
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0906,
+        "p95": 0.1227
+      },
+      "compared_with_off": 500,
+      "changed_injection": 450,
+      "changed_full_span_id_sets": 201,
+      "changed_full_span_id_order": 221,
+      "turn_recall_spans_up_vs_off": 26,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 35,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 67,
+          "changed_full_span_id_sets": 20,
+          "changed_full_span_id_order": 24,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 116,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 45,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 51,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 27,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 68,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 47,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 121,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 14,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 19,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k24_f45": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 24,
+        "min_similarity": 0.45
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 381,
+        "gold_session_coverage_spans": 0.762,
+        "gold_sessions_all_in_spans_or_pointers": 429,
+        "gold_session_coverage_spans_or_pointers": 0.858,
+        "mean_turn_recall_spans": 0.7354,
+        "mean_turn_recall_spans_or_pointers": 0.7997,
+        "mean_injected_tokens": 967.3,
+        "mean_spans": 6.264,
+        "mean_pointers": 4.42
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 977.2,
+          "mean_spans": 6.167,
+          "mean_pointers": 4.5
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.7,
+          "mean_spans": 6.098,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 946.2,
+          "mean_spans": 7.357,
+          "mean_pointers": 4.393
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 967.4,
+          "mean_spans": 6.186,
+          "mean_pointers": 4.429
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 82,
+          "gold_session_coverage_spans": 0.6165,
+          "gold_sessions_all_in_spans_or_pointers": 100,
+          "gold_session_coverage_spans_or_pointers": 0.7519,
+          "mean_turn_recall_spans": 0.6033,
+          "mean_turn_recall_spans_or_pointers": 0.6747,
+          "mean_injected_tokens": 966.4,
+          "mean_spans": 5.94,
+          "mean_pointers": 4.338
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0797,
+        "p95": 0.1173
+      },
+      "compared_with_off": 500,
+      "changed_injection": 450,
+      "changed_full_span_id_sets": 201,
+      "changed_full_span_id_order": 221,
+      "turn_recall_spans_up_vs_off": 28,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 37,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 67,
+          "changed_full_span_id_sets": 20,
+          "changed_full_span_id_order": 24,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 116,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 45,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 51,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 27,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 68,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 47,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 121,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 16,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 21,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k24_f40": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 24,
+        "min_similarity": 0.4
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 381,
+        "gold_session_coverage_spans": 0.762,
+        "gold_sessions_all_in_spans_or_pointers": 429,
+        "gold_session_coverage_spans_or_pointers": 0.858,
+        "mean_turn_recall_spans": 0.7354,
+        "mean_turn_recall_spans_or_pointers": 0.7997,
+        "mean_injected_tokens": 967.3,
+        "mean_spans": 6.264,
+        "mean_pointers": 4.426
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 977.2,
+          "mean_spans": 6.167,
+          "mean_pointers": 4.5
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.7,
+          "mean_spans": 6.098,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 946.2,
+          "mean_spans": 7.357,
+          "mean_pointers": 4.393
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 967.4,
+          "mean_spans": 6.186,
+          "mean_pointers": 4.429
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 82,
+          "gold_session_coverage_spans": 0.6165,
+          "gold_sessions_all_in_spans_or_pointers": 100,
+          "gold_session_coverage_spans_or_pointers": 0.7519,
+          "mean_turn_recall_spans": 0.6033,
+          "mean_turn_recall_spans_or_pointers": 0.6747,
+          "mean_injected_tokens": 966.4,
+          "mean_spans": 5.94,
+          "mean_pointers": 4.361
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0859,
+        "p95": 0.112
+      },
+      "compared_with_off": 500,
+      "changed_injection": 450,
+      "changed_full_span_id_sets": 201,
+      "changed_full_span_id_order": 221,
+      "turn_recall_spans_up_vs_off": 28,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 37,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 67,
+          "changed_full_span_id_sets": 20,
+          "changed_full_span_id_order": 24,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 116,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 45,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 51,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 27,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 68,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 47,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 121,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 16,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 21,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k24_f00": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 24,
+        "min_similarity": 0.0
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 381,
+        "gold_session_coverage_spans": 0.762,
+        "gold_sessions_all_in_spans_or_pointers": 429,
+        "gold_session_coverage_spans_or_pointers": 0.858,
+        "mean_turn_recall_spans": 0.7354,
+        "mean_turn_recall_spans_or_pointers": 0.7997,
+        "mean_injected_tokens": 967.3,
+        "mean_spans": 6.264,
+        "mean_pointers": 4.426
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 977.2,
+          "mean_spans": 6.167,
+          "mean_pointers": 4.5
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.7,
+          "mean_spans": 6.098,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 946.2,
+          "mean_spans": 7.357,
+          "mean_pointers": 4.393
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 967.4,
+          "mean_spans": 6.186,
+          "mean_pointers": 4.429
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 82,
+          "gold_session_coverage_spans": 0.6165,
+          "gold_sessions_all_in_spans_or_pointers": 100,
+          "gold_session_coverage_spans_or_pointers": 0.7519,
+          "mean_turn_recall_spans": 0.6033,
+          "mean_turn_recall_spans_or_pointers": 0.6747,
+          "mean_injected_tokens": 966.4,
+          "mean_spans": 5.94,
+          "mean_pointers": 4.361
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.081,
+        "p95": 0.1047
+      },
+      "compared_with_off": 500,
+      "changed_injection": 450,
+      "changed_full_span_id_sets": 201,
+      "changed_full_span_id_order": 221,
+      "turn_recall_spans_up_vs_off": 28,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 37,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 67,
+          "changed_full_span_id_sets": 20,
+          "changed_full_span_id_order": 24,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 116,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 45,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 51,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 27,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 68,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 47,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 121,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 16,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 21,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k48_f55": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 48,
+        "min_similarity": 0.55
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 374,
+        "gold_session_coverage_spans": 0.748,
+        "gold_sessions_all_in_spans_or_pointers": 416,
+        "gold_session_coverage_spans_or_pointers": 0.832,
+        "mean_turn_recall_spans": 0.7232,
+        "mean_turn_recall_spans_or_pointers": 0.7823,
+        "mean_injected_tokens": 943.8,
+        "mean_spans": 6.356,
+        "mean_pointers": 3.756
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8125,
+          "mean_turn_recall_spans_or_pointers": 0.8611,
+          "mean_injected_tokens": 975.4,
+          "mean_spans": 6.321,
+          "mean_pointers": 4.115
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 81,
+          "gold_session_coverage_spans": 0.609,
+          "gold_sessions_all_in_spans_or_pointers": 101,
+          "gold_session_coverage_spans_or_pointers": 0.7594,
+          "mean_turn_recall_spans": 0.6716,
+          "mean_turn_recall_spans_or_pointers": 0.7505,
+          "mean_injected_tokens": 960.9,
+          "mean_spans": 6.226,
+          "mean_pointers": 4.023
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 908.3,
+          "mean_spans": 7.286,
+          "mean_pointers": 3.857
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 955.7,
+          "mean_spans": 6.867,
+          "mean_pointers": 4.2
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 935.6,
+          "mean_spans": 6.414,
+          "mean_pointers": 3.186
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 77,
+          "gold_session_coverage_spans": 0.5789,
+          "gold_sessions_all_in_spans_or_pointers": 93,
+          "gold_session_coverage_spans_or_pointers": 0.6992,
+          "mean_turn_recall_spans": 0.5654,
+          "mean_turn_recall_spans_or_pointers": 0.6293,
+          "mean_injected_tokens": 924.7,
+          "mean_spans": 5.97,
+          "mean_pointers": 3.436
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 1,
+      "prefetch_latency_s": {
+        "p50": 0.0799,
+        "p95": 0.1144
+      },
+      "compared_with_off": 500,
+      "changed_injection": 426,
+      "changed_full_span_id_sets": 179,
+      "changed_full_span_id_order": 199,
+      "turn_recall_spans_up_vs_off": 17,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 23,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 64,
+          "changed_full_span_id_sets": 14,
+          "changed_full_span_id_order": 17,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 113,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 45,
+          "turn_recall_spans_up_vs_off": 8,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 10,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 45,
+          "changed_full_span_id_sets": 14,
+          "changed_full_span_id_order": 15,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 28,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 60,
+          "changed_full_span_id_sets": 35,
+          "changed_full_span_id_order": 41,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 116,
+          "changed_full_span_id_sets": 70,
+          "changed_full_span_id_order": 75,
+          "turn_recall_spans_up_vs_off": 7,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 11,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k48_f50": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 48,
+        "min_similarity": 0.5
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 380,
+        "gold_session_coverage_spans": 0.76,
+        "gold_sessions_all_in_spans_or_pointers": 428,
+        "gold_session_coverage_spans_or_pointers": 0.856,
+        "mean_turn_recall_spans": 0.7333,
+        "mean_turn_recall_spans_or_pointers": 0.7976,
+        "mean_injected_tokens": 966.8,
+        "mean_spans": 6.284,
+        "mean_pointers": 4.37
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 977.2,
+          "mean_spans": 6.167,
+          "mean_pointers": 4.5
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.4,
+          "mean_spans": 6.105,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 942.8,
+          "mean_spans": 7.393,
+          "mean_pointers": 4.304
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 969.2,
+          "mean_spans": 6.243,
+          "mean_pointers": 4.343
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 81,
+          "gold_session_coverage_spans": 0.609,
+          "gold_sessions_all_in_spans_or_pointers": 99,
+          "gold_session_coverage_spans_or_pointers": 0.7444,
+          "mean_turn_recall_spans": 0.5957,
+          "mean_turn_recall_spans_or_pointers": 0.6672,
+          "mean_injected_tokens": 965.4,
+          "mean_spans": 5.962,
+          "mean_pointers": 4.233
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0851,
+        "p95": 0.1171
+      },
+      "compared_with_off": 500,
+      "changed_injection": 462,
+      "changed_full_span_id_sets": 202,
+      "changed_full_span_id_order": 222,
+      "turn_recall_spans_up_vs_off": 26,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 35,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 68,
+          "changed_full_span_id_sets": 20,
+          "changed_full_span_id_order": 24,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 121,
+          "changed_full_span_id_sets": 42,
+          "changed_full_span_id_order": 46,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 53,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 28,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 69,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 47,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 123,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 14,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 19,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k48_f45": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 48,
+        "min_similarity": 0.45
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 381,
+        "gold_session_coverage_spans": 0.762,
+        "gold_sessions_all_in_spans_or_pointers": 429,
+        "gold_session_coverage_spans_or_pointers": 0.858,
+        "mean_turn_recall_spans": 0.7354,
+        "mean_turn_recall_spans_or_pointers": 0.7997,
+        "mean_injected_tokens": 967.2,
+        "mean_spans": 6.268,
+        "mean_pointers": 4.42
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 977.2,
+          "mean_spans": 6.167,
+          "mean_pointers": 4.5
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.5,
+          "mean_spans": 6.105,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 946.2,
+          "mean_spans": 7.375,
+          "mean_pointers": 4.393
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 967.4,
+          "mean_spans": 6.186,
+          "mean_pointers": 4.429
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 82,
+          "gold_session_coverage_spans": 0.6165,
+          "gold_sessions_all_in_spans_or_pointers": 100,
+          "gold_session_coverage_spans_or_pointers": 0.7519,
+          "mean_turn_recall_spans": 0.6033,
+          "mean_turn_recall_spans_or_pointers": 0.6747,
+          "mean_injected_tokens": 966.4,
+          "mean_spans": 5.94,
+          "mean_pointers": 4.338
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0857,
+        "p95": 0.1118
+      },
+      "compared_with_off": 500,
+      "changed_injection": 462,
+      "changed_full_span_id_sets": 202,
+      "changed_full_span_id_order": 222,
+      "turn_recall_spans_up_vs_off": 28,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 37,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 68,
+          "changed_full_span_id_sets": 20,
+          "changed_full_span_id_order": 24,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 121,
+          "changed_full_span_id_sets": 42,
+          "changed_full_span_id_order": 46,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 53,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 28,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 69,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 47,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 123,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 16,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 21,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k48_f40": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 48,
+        "min_similarity": 0.4
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 381,
+        "gold_session_coverage_spans": 0.762,
+        "gold_sessions_all_in_spans_or_pointers": 429,
+        "gold_session_coverage_spans_or_pointers": 0.858,
+        "mean_turn_recall_spans": 0.7354,
+        "mean_turn_recall_spans_or_pointers": 0.7997,
+        "mean_injected_tokens": 967.2,
+        "mean_spans": 6.268,
+        "mean_pointers": 4.426
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 977.2,
+          "mean_spans": 6.167,
+          "mean_pointers": 4.5
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.5,
+          "mean_spans": 6.105,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 946.2,
+          "mean_spans": 7.375,
+          "mean_pointers": 4.393
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 967.4,
+          "mean_spans": 6.186,
+          "mean_pointers": 4.429
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 82,
+          "gold_session_coverage_spans": 0.6165,
+          "gold_sessions_all_in_spans_or_pointers": 100,
+          "gold_session_coverage_spans_or_pointers": 0.7519,
+          "mean_turn_recall_spans": 0.6033,
+          "mean_turn_recall_spans_or_pointers": 0.6747,
+          "mean_injected_tokens": 966.4,
+          "mean_spans": 5.94,
+          "mean_pointers": 4.361
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.0843,
+        "p95": 0.1113
+      },
+      "compared_with_off": 500,
+      "changed_injection": 463,
+      "changed_full_span_id_sets": 202,
+      "changed_full_span_id_order": 222,
+      "turn_recall_spans_up_vs_off": 28,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 37,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 68,
+          "changed_full_span_id_sets": 20,
+          "changed_full_span_id_order": 24,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 121,
+          "changed_full_span_id_sets": 42,
+          "changed_full_span_id_order": 46,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 53,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 28,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 69,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 47,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 124,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 16,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 21,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    },
+    "k48_f00": {
+      "config": {
+        "retrieval_mode": "vector",
+        "question_routing": false,
+        "hybrid_excerpts": false,
+        "lexical_arm": false,
+        "recency_rrf": false,
+        "quantity_aggregate": false,
+        "adaptive_k": false,
+        "adaptive_k_max": 48,
+        "adaptive_k_rule": "gap",
+        "vector_k": 48,
+        "min_similarity": 0.0
+      },
+      "completeness": {
+        "questions": 500,
+        "gold_sessions_all_in_spans": 381,
+        "gold_session_coverage_spans": 0.762,
+        "gold_sessions_all_in_spans_or_pointers": 429,
+        "gold_session_coverage_spans_or_pointers": 0.858,
+        "mean_turn_recall_spans": 0.7354,
+        "mean_turn_recall_spans_or_pointers": 0.7997,
+        "mean_injected_tokens": 967.2,
+        "mean_spans": 6.268,
+        "mean_pointers": 4.426
+      },
+      "completeness_by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "gold_sessions_all_in_spans": 68,
+          "gold_session_coverage_spans": 0.8718,
+          "gold_sessions_all_in_spans_or_pointers": 72,
+          "gold_session_coverage_spans_or_pointers": 0.9231,
+          "mean_turn_recall_spans": 0.8194,
+          "mean_turn_recall_spans_or_pointers": 0.875,
+          "mean_injected_tokens": 977.2,
+          "mean_spans": 6.167,
+          "mean_pointers": 4.5
+        },
+        "multi-session": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 83,
+          "gold_session_coverage_spans": 0.6241,
+          "gold_sessions_all_in_spans_or_pointers": 107,
+          "gold_session_coverage_spans_or_pointers": 0.8045,
+          "mean_turn_recall_spans": 0.6743,
+          "mean_turn_recall_spans_or_pointers": 0.7612,
+          "mean_injected_tokens": 972.5,
+          "mean_spans": 6.105,
+          "mean_pointers": 4.481
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "gold_sessions_all_in_spans": 54,
+          "gold_session_coverage_spans": 0.9643,
+          "gold_sessions_all_in_spans_or_pointers": 54,
+          "gold_session_coverage_spans_or_pointers": 0.9643,
+          "mean_turn_recall_spans": 0.8036,
+          "mean_turn_recall_spans_or_pointers": 0.8929,
+          "mean_injected_tokens": 946.2,
+          "mean_spans": 7.375,
+          "mean_pointers": 4.393
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "gold_sessions_all_in_spans": 27,
+          "gold_session_coverage_spans": 0.9,
+          "gold_sessions_all_in_spans_or_pointers": 27,
+          "gold_session_coverage_spans_or_pointers": 0.9,
+          "mean_turn_recall_spans": 0.7444,
+          "mean_turn_recall_spans_or_pointers": 0.7611,
+          "mean_injected_tokens": 960.2,
+          "mean_spans": 6.833,
+          "mean_pointers": 4.333
+        },
+        "single-session-user": {
+          "questions": 70,
+          "gold_sessions_all_in_spans": 67,
+          "gold_session_coverage_spans": 0.9571,
+          "gold_sessions_all_in_spans_or_pointers": 69,
+          "gold_session_coverage_spans_or_pointers": 0.9857,
+          "mean_turn_recall_spans": 0.9688,
+          "mean_turn_recall_spans_or_pointers": 0.9844,
+          "mean_injected_tokens": 967.4,
+          "mean_spans": 6.186,
+          "mean_pointers": 4.429
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "gold_sessions_all_in_spans": 82,
+          "gold_session_coverage_spans": 0.6165,
+          "gold_sessions_all_in_spans_or_pointers": 100,
+          "gold_session_coverage_spans_or_pointers": 0.7519,
+          "mean_turn_recall_spans": 0.6033,
+          "mean_turn_recall_spans_or_pointers": 0.6747,
+          "mean_injected_tokens": 966.4,
+          "mean_spans": 5.94,
+          "mean_pointers": 4.361
+        }
+      },
+      "over_cap": 0,
+      "max_injected_tokens": 1069,
+      "foreign_owner_turns": 0,
+      "empty_injections": 0,
+      "prefetch_latency_s": {
+        "p50": 0.087,
+        "p95": 0.1115
+      },
+      "compared_with_off": 500,
+      "changed_injection": 463,
+      "changed_full_span_id_sets": 202,
+      "changed_full_span_id_order": 222,
+      "turn_recall_spans_up_vs_off": 28,
+      "turn_recall_spans_down_vs_off": 0,
+      "turn_recall_spans_or_pointers_up_vs_off": 37,
+      "turn_recall_spans_or_pointers_down_vs_off": 0,
+      "vs_off_by_type": {
+        "knowledge-update": {
+          "compared_with_off": 78,
+          "changed_injection": 68,
+          "changed_full_span_id_sets": 20,
+          "changed_full_span_id_order": 24,
+          "turn_recall_spans_up_vs_off": 1,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 1,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "multi-session": {
+          "compared_with_off": 133,
+          "changed_injection": 121,
+          "changed_full_span_id_sets": 42,
+          "changed_full_span_id_order": 46,
+          "turn_recall_spans_up_vs_off": 9,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 13,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-assistant": {
+          "compared_with_off": 56,
+          "changed_injection": 53,
+          "changed_full_span_id_sets": 19,
+          "changed_full_span_id_order": 20,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-preference": {
+          "compared_with_off": 30,
+          "changed_injection": 28,
+          "changed_full_span_id_sets": 5,
+          "changed_full_span_id_order": 6,
+          "turn_recall_spans_up_vs_off": 0,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 0,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "single-session-user": {
+          "compared_with_off": 70,
+          "changed_injection": 69,
+          "changed_full_span_id_sets": 41,
+          "changed_full_span_id_order": 47,
+          "turn_recall_spans_up_vs_off": 2,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 2,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        },
+        "temporal-reasoning": {
+          "compared_with_off": 133,
+          "changed_injection": 124,
+          "changed_full_span_id_sets": 75,
+          "changed_full_span_id_order": 79,
+          "turn_recall_spans_up_vs_off": 16,
+          "turn_recall_spans_down_vs_off": 0,
+          "turn_recall_spans_or_pointers_up_vs_off": 21,
+          "turn_recall_spans_or_pointers_down_vs_off": 0
+        }
+      }
+    }
+  },
+  "selection": {
+    "selected": "k12_f45",
+    "gold_sessions_all_in_spans": 381,
+    "rule": "The rule fixed before the run. Candidates: over_cap 0, foreign-owner turns 0, prefetch p95 at most P95_BUDGET_S. Best: most questions with every gold session in the spans; ties go to the higher floor, then the smaller k (fewer changed questions).",
+    "changed_questions": 300
+  },
+  "spend_usd": 0,
+  "notes": [
+    "Traces hold question ids, turn ids, hashes and numbers only; no dataset text, no owner ids.",
+    "Turn recall compares the first 120 characters of a gold has_answer turn with the injected turns."
+  ]
+}
