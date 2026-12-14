@@ -16,8 +16,9 @@ if [[ -z "${OPENROUTER_API_KEY:-}" ]]; then
     echo "OPENROUTER_API_KEY must be set in the environment" >&2
     exit 1
 fi
-if [[ -z "${HYBRID_AGE_DSN:-}${HYBRID_AGE_DSN_LINKIBINKI:-}" ]]; then
-    echo "HYBRID_AGE_DSN (or HYBRID_AGE_DSN_LINKIBINKI) must be set" >&2
+# Accept HYBRID_AGE_DSN or any profile-scoped HYBRID_AGE_DSN_<PROFILE>.
+if [[ -z "${HYBRID_AGE_DSN:-}" && -z "$(compgen -v HYBRID_AGE_DSN_)" ]]; then
+    echo "HYBRID_AGE_DSN (or a profile-scoped HYBRID_AGE_DSN_<PROFILE>) must be set" >&2
     exit 1
 fi
 

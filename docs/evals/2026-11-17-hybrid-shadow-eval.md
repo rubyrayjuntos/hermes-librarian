@@ -4,7 +4,7 @@ Branch: `shadow-replay-v2` from `origin/main` `1fd56c03571e485b06f82bee8b82f44b6
 `retrieval_mode` package default was not changed (`HybridAgeConfig().retrieval_mode == vector`).
 Throwaway eval Postgres: `hermes-memory-postgres:local` as `hermes-eval-pg` on `127.0.0.1:5453`, database `hermes_memory_eval`.
 Installed DB: `127.0.0.1:5452/hermes_memory_installed` (SELECT on `conversations`; writes only `retrieval_shadow`).
-Runner: `/home/rswan/Documents/Codex/hermes-memory/.venv-replay/bin/python`.
+Runner: `<repo>/.venv-replay/bin/python`.
 
 DSN passwords are `$HERMES_PG_PASSWORD` from `~/.hermes/.env` (not copied here).
 
@@ -84,7 +84,7 @@ stderr (complete file):
 ```
 hybrid-age embed warmup failed:
 Traceback (most recent call last):
-  File "/home/rswan/Documents/Codex/hermes-memory/src/hermes_memory/provider.py", line 177, in initialize
+  File "<repo>/src/hermes_memory/provider.py", line 177, in initialize
     self._run(self.embedder.embed_text("warmup"), timeout=4.0)
 ...
 TimeoutError
@@ -215,7 +215,7 @@ stderr tail (shutdown race; eval still exited 0):
 ```
 extraction step failed
 Traceback (most recent call last):
-  File "/home/rswan/Documents/Codex/hermes-memory/src/hermes_memory/extraction_worker.py", line 152, in run_extraction_once
+  File "<repo>/src/hermes_memory/extraction_worker.py", line 152, in run_extraction_once
     finished += await step()
   ...
   File ".../asyncpg/pool.py", line 1010, in _acquire
@@ -267,8 +267,8 @@ shadow_installed_exit=0 shadow_installed_end=2026-11-17T03:21:17-06:00
 User turn counts per agent_identity:
   default: 56
   librarian: 5
-  agent:linkibinki:local:dm:local-292f132e9b6fb71470dd3401b9578c65efb5f13d5c453b4ffa243a50bf49953c: 2
-  agent:linkibinki:local:dm:local-b605bfac516b843635d08e4d0bcb4fdf90e00322ac55095871d19d085b45f453: 1
+  agent:<profile>:local:dm:<session-id-1>: 2
+  agent:<profile>:local:dm:<session-id-2>: 1
 Read 64 user turns (SELECT only)
 {
   "turns_read": 64,
@@ -388,7 +388,7 @@ extract_model_jobs|2
 user_turns_without_rules_job|62
 ```
 
-Backup: `/home/rswan/hermes-memory-backups/pre-claims-backfill-202611170545.dump` size 3207417.
+Backup: `<backup-dir>/pre-claims-backfill-202611170545.dump` size 3207417.
 
 Stopped before enqueue/publish on `:5452`. `:5450` untouched. V22 not applied to installed.
 
