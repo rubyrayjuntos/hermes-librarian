@@ -275,3 +275,28 @@ def test_derived_compose_names_match_installer_contract():
     gate = load_gate()
     assert gate.derived_compose_names("postgresql://u:p@127.0.0.1:5461/hermes_release_gate_ab12") == (
         "hermes-release-gate-ab12", "hermes-release-gate-ab12-postgres", "hermes-release-gate-ab12_pgdata")
+
+
+
+def test_static_failure_prints_pytest_failed_node_ids_but_not_secrets(tmp_path):
+    gate = load_gate()
+    (tmp_path / "pyproject.toml").write_text("")
+    stdout = "\n".join([
+        "E password=secret",
+        "FAILED tests/test_a.py::test_one - AssertionError: postgres://u:p@h/db",
+        "ERROR tests/test_b.py::test_two",
+        "1 failed, 1 error, 3 passed in 0.10s",
+    ])
+
+    def runner(argv, **kwargs):
+        code = 1 if "pytest" in argv else 0
+        return subprocess.CompletedProcess(argv, code, stdout if code else "", "")
+
+    output = io.StringIO()
+    assert gate.run_static(tmp_path, runner=runner, output=output) == 1
+    text = output.getvalue()
+    assert "FAILED tests/test_a.py::test_one" in text
+    assert "ERROR tests/test_b.py::test_two" in text
+    assert "secret" not in text
+    assert "postgres://" not in text
+    assert "AssertionError" not in text

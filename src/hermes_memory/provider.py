@@ -1633,6 +1633,40 @@ class HybridAgeMemoryProvider(MemoryProvider):
                     "content": body,
                     "ts": row.get("ts"),
                 }
+        # Sprint 9: session window (off by default). Replaces prev/next with scored neighbours.
+        radius = max(1, int(getattr(self.config, "neighbor_radius", 1) or 1))
+        source = str(getattr(self.config, "neighbor_source", "sql") or "sql")
+        if selected and (radius > 1 or source == "flower"):
+            fetch_name = "flower_window" if source == "flower" else "conversations_window"
+            window_fetch = getattr(self.store, fetch_name, None)
+            window_map: dict = {}
+            if callable(window_fetch):
+                try:
+                    async with asyncio.timeout_at(deadline):
+                        window_map = await window_fetch(
+                            [s["turn_id"] for s in selected if s.get("turn_id")], radius,
+                            vec_to_literal(emb), agent_identity=self._agent_identity)
+                except TimeoutError:
+                    self._mark_prefetch_timeout(query)
+                    return ""
+                except Exception:
+                    logger.exception("%s failed", fetch_name)
+                    window_map = {}
+            seed_ids = {s.get("turn_id") for s in selected if s.get("turn_id") is not None}
+            for s in selected:
+                if s.get("src") in ("doc_chunk", "memory_entry"):
+                    continue
+                s.pop("prev", None)
+                s.pop("next", None)
+                ctx = []
+                for row in window_map.get(s.get("turn_id")) or []:
+                    body = str(row.get("content") or "")
+                    if row.get("turn_id") in seed_ids or not body.strip() or SECRET_RE.search(body):
+                        continue
+                    ctx.append({"turn_id": row.get("turn_id"), "role": row.get("role"), "content": body,
+                                "ts": row.get("ts"), "score": row.get("score"), "dist": row.get("dist")})
+                if ctx:
+                    s["context"] = ctx
         # Uptake + claim overlays for contract binning. Same graceful
         # degradation as neighbors: pre-migration stores simply lack the
         # method and every hit packs as uptake-unknown.
@@ -1669,6 +1703,8 @@ class HybridAgeMemoryProvider(MemoryProvider):
                     full_span_cap=int(getattr(self.config, "full_span_cap", 4)),
                     pointer_cap=int(getattr(self.config, "pointer_cap", 15)),
                     pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
+                    pointer_promote=bool(getattr(self.config, "pointer_promote", False)),
+                    match_query=(query if getattr(self.config, "span_window", "head") == "match" else None),
                 )
             # Off (default): explicit "no cap" values reproduce the
             # exact pre-Spec-8 behavior -- format_span_injection's own

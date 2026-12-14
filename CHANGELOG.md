@@ -6,6 +6,13 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Packer reserve slice at raised caps** (Sprint 9 Phase A; spec [2026-12-14 packer vs flower](docs/superpowers/specs/2026-12-14-sprint9-packer-flower-design.md)): the reserve slice is now sized from at most the served 1080-token cap, so a raised budget no longer fills every full-span slot in rank order and drops grounded spans to pointers. No served change (served cap <= 1080). Regression test tests/test_packer_reserve_budget_invariance.py.
+
+### Added
+- **Sprint 9 flags, all default off:** neighbor_radius (1), neighbor_source (sql; flower walks the Session/Turn NEXT edges with read-only SQL over the AGE label tables, owner-scoped), pointer_promote (false), span_window (head; match centres a full span on the best query match). No migration.
+- Sprint 9 free runner lme_sprint9_exit.py (arms, combos, Cypher probe, Phase A crowding check) and its aggregate JSON [docs/evals/longmemeval/500_run/artifacts/committed/2026-12-14-sprint9-packer-flower-exit.json](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-14-sprint9-packer-flower-exit.json).
+
 ### Changed
 - **Recall-first packing** (Ray, 2026-12-14; spec [2026-12-14 recall-first packing](docs/superpowers/specs/2026-12-14-recall-first-packing-design.md)): in vector mode, prefetch and `memory_search` no longer drop hits under `min_similarity`. The owner-scoped, secret-filtered top `vector_k` hits are packed by score into the 1080-token cap by the existing #168 packer. `retrieval_mode: hybrid` keeps the floor on its seeds; `min_similarity` (default 0.58) now applies there only. No new config option, no flag. Free exit over 500 questions: every gold session in the spans 353 → 381 (coverage 0.706 → 0.762; with pointers 0.77 → 0.858), mean turn recall 0.6992 → 0.7354 with 28 up and 0 down, empty blocks 16 → 0, over_cap 0, foreign-owner turns 0, prefetch p95 0.0932 → 0.1326 s (`variants`, [`2026-12-14-recall-first-packing-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-14-recall-first-packing-exit.json)). Answer accuracy not measured.
 
