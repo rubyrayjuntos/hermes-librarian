@@ -1,0 +1,109 @@
+{
+  "what": "Sprint 7 judged run: adaptive_k (rule sessions) on vs flag off, only the questions whose injection the arm changed",
+  "approved": "Ray, 2026-12-13 9:00 PM CT (about $0.68, hard stop at $1.00; sessions arm only, no gap arm, no off redo)",
+  "git_sha": "e79e520 (arm and runner), code under test 4339b58 logic",
+  "answer_model": [
+    "anthropic/claude-sonnet-5"
+  ],
+  "judge_model": [
+    "openai/gpt-4o-mini"
+  ],
+  "flag_off_source": "Sprint 3 V25 baseline answers (tiered_on) judged by the same cheap judge: artifacts/baseline-v25/lme_judged/tiered_on__judge-gpt-4o-mini.jsonl; reused, not redone",
+  "questions": 154,
+  "flag_off_correct": 96,
+  "flag_on_correct": 99,
+  "net_change": 3,
+  "flips": {
+    "off_wrong_on_right": 3,
+    "off_right_on_wrong": 0
+  },
+  "by_type": {
+    "knowledge-update": {
+      "questions": 20,
+      "flag_off_correct": 16,
+      "flag_on_correct": 16,
+      "off_wrong_on_right": 0,
+      "off_right_on_wrong": 0,
+      "net": 0
+    },
+    "multi-session": {
+      "questions": 36,
+      "flag_off_correct": 15,
+      "flag_on_correct": 15,
+      "off_wrong_on_right": 0,
+      "off_right_on_wrong": 0,
+      "net": 0
+    },
+    "single-session-assistant": {
+      "questions": 12,
+      "flag_off_correct": 6,
+      "flag_on_correct": 6,
+      "off_wrong_on_right": 0,
+      "off_right_on_wrong": 0,
+      "net": 0
+    },
+    "single-session-preference": {
+      "questions": 4,
+      "flag_off_correct": 4,
+      "flag_on_correct": 4,
+      "off_wrong_on_right": 0,
+      "off_right_on_wrong": 0,
+      "net": 0
+    },
+    "single-session-user": {
+      "questions": 32,
+      "flag_off_correct": 29,
+      "flag_on_correct": 29,
+      "off_wrong_on_right": 0,
+      "off_right_on_wrong": 0,
+      "net": 0
+    },
+    "temporal-reasoning": {
+      "questions": 50,
+      "flag_off_correct": 26,
+      "flag_on_correct": 29,
+      "off_wrong_on_right": 3,
+      "off_right_on_wrong": 0,
+      "net": 3
+    }
+  },
+  "answer_failed": 0,
+  "injection_matches_free_exit_trace": 154,
+  "questions_with_new_pointers": 146,
+  "right_to_wrong_flips_with_new_pointers": 0,
+  "right_to_wrong_flips_without_new_pointers": 0,
+  "off_wrong_on_right_with_new_pointers": 3,
+  "flipped_question_ids": {
+    "off_wrong_on_right": [
+      "gpt4_68e94287",
+      "gpt4_8279ba02",
+      "gpt4_d31cdae3"
+    ],
+    "off_right_on_wrong": []
+  },
+  "all_500_with_cheap_judge": {
+    "flag_off": 331,
+    "flag_on_projected": 334,
+    "note": "flag on projected = flag-off judgments on the unchanged questions (same injected bytes) plus the re-answered ones"
+  },
+  "decision_30": {
+    "injected_but_wrong_gold_alternates": 0,
+    "applies": "no: adaptive_k renders no aggregate line or current/previous block; quantity_aggregate and question_routing are off in this arm, so the count of such lines is 0 by construction",
+    "right_to_wrong_flips": 0,
+    "no_question_type_drop": true
+  },
+  "spend_usd": {
+    "answer": 0.637194,
+    "judge": 0.005345,
+    "total": 0.642539,
+    "caps": {
+      "answer": 0.8,
+      "judge": 0.1,
+      "hard_stop_total": 1.0
+    }
+  },
+  "notes": [
+    "No model answers, dataset text, embeddings or owner ids in this file.",
+    "gpt-4o-mini judgments are not comparable with the gpt-4o headline baseline."
+  ]
+}
