@@ -174,6 +174,13 @@ SWEEP_ARMS: dict[str, Arm] = {
             adaptive_k=True,
             adaptive_k_rule="sessions",
         ),
+        Arm(
+            "adaptive_gap",
+            "Sprint 7: adaptive_k on, rule gap (one query for 48 hits; hits past vector_k are a "
+            "pointer-only tail); everything else baseline",
+            adaptive_k=True,
+            adaptive_k_rule="gap",
+        ),
     )
 }
 ARM_ORDER = list(SWEEP_ARMS)
