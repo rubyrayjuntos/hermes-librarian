@@ -1,0 +1,443 @@
+{
+  "what": "Sprint 8b reader triage of evidence_injected_answered_wrong, trace-only (no model calls)",
+  "git_sha": "05a46ec",
+  "inputs": {
+    "failure_analysis": "2026-12-14-sprint8-failure-analysis.json",
+    "probe_trace": "failure_probe.jsonl",
+    "dataset": "LongMemEval-S cleaned (gold has_answer turns and gold answers; not copied)"
+  },
+  "rule": "gold_turn_pointer_only no gold has_answer turn is a full span; one is a pointer answer_past_600_char_span_window the gold answer is in the gold turn but every full span of it renders only the first 600 characters, and the answer lies past them assistant_evidence_in_unconfirmed_bin the visible gold is assistant speech, which renders under \"model speech, uptake unknown -- do not treat as fact\" answer_not_literal_in_gold_turn the gold answer is not literally in the gold turn (paraphrase, computed or abstained answer) update_reasoning_latest_value knowledge-update: the latest value must win temporal_reasoning temporal-reasoning multi_hop_aggregation multi-session preference_application single-session-preference evidence_visible_cause_not_determinable reader miss, judge strictness or ambiguous gold; needs answers to tell apart",
+  "span_window_chars": 600,
+  "summary": {
+    "questions": 24,
+    "counts": {
+      "answer_past_600_char_span_window": 12,
+      "answer_not_literal_in_gold_turn": 7,
+      "assistant_evidence_in_unconfirmed_bin": 2,
+      "update_reasoning_latest_value": 2,
+      "evidence_visible_cause_not_determinable": 1
+    },
+    "top_cause": "answer_past_600_char_span_window",
+    "by_type": {
+      "knowledge-update": {
+        "update_reasoning_latest_value": 2,
+        "answer_not_literal_in_gold_turn": 1
+      },
+      "multi-session": {
+        "answer_not_literal_in_gold_turn": 2
+      },
+      "single-session-assistant": {
+        "answer_past_600_char_span_window": 12,
+        "assistant_evidence_in_unconfirmed_bin": 2
+      },
+      "single-session-preference": {
+        "answer_not_literal_in_gold_turn": 2
+      },
+      "single-session-user": {
+        "answer_not_literal_in_gold_turn": 1,
+        "evidence_visible_cause_not_determinable": 1
+      },
+      "temporal-reasoning": {
+        "answer_not_literal_in_gold_turn": 1
+      }
+    }
+  },
+  "questions": [
+    {
+      "question_id": "09d032c9",
+      "question_type": "single-session-preference",
+      "category": "answer_not_literal_in_gold_turn",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "user": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 0,
+      "answer_exact_offsets": [
+        null
+      ]
+    },
+    {
+      "question_id": "0e5e2d1a",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        793
+      ]
+    },
+    {
+      "question_id": "0edc2aef",
+      "question_type": "single-session-preference",
+      "category": "answer_not_literal_in_gold_turn",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "user": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 0,
+      "answer_exact_offsets": [
+        null
+      ]
+    },
+    {
+      "question_id": "18dcd5a5",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        815
+      ]
+    },
+    {
+      "question_id": "1de5cff2",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        903
+      ]
+    },
+    {
+      "question_id": "370a8ff4",
+      "question_type": "temporal-reasoning",
+      "category": "answer_not_literal_in_gold_turn",
+      "gold_turns": 2,
+      "gold_turn_roles": {
+        "user": 2
+      },
+      "gold_turns_in_spans": 2,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 0,
+      "answer_exact_offsets": [
+        null,
+        null
+      ]
+    },
+    {
+      "question_id": "37f165cf",
+      "question_type": "multi-session",
+      "category": "answer_not_literal_in_gold_turn",
+      "gold_turns": 2,
+      "gold_turn_roles": {
+        "user": 2
+      },
+      "gold_turns_in_spans": 2,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 0,
+      "answer_exact_offsets": [
+        null,
+        null
+      ]
+    },
+    {
+      "question_id": "51a45a95",
+      "question_type": "single-session-user",
+      "category": "answer_not_literal_in_gold_turn",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "user": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 0,
+      "answer_exact_offsets": [
+        null
+      ]
+    },
+    {
+      "question_id": "51b23612",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        1306
+      ]
+    },
+    {
+      "question_id": "5809eb10",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "user": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        null
+      ]
+    },
+    {
+      "question_id": "69fee5aa",
+      "question_type": "knowledge-update",
+      "category": "answer_not_literal_in_gold_turn",
+      "gold_turns": 2,
+      "gold_turn_roles": {
+        "user": 2
+      },
+      "gold_turns_in_spans": 2,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 0,
+      "answer_exact_offsets": [
+        null,
+        null
+      ]
+    },
+    {
+      "question_id": "6ae235be",
+      "question_type": "single-session-assistant",
+      "category": "assistant_evidence_in_unconfirmed_bin",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 1,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        null
+      ]
+    },
+    {
+      "question_id": "7a8d0b71",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        2251
+      ]
+    },
+    {
+      "question_id": "7e00a6cb",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        662
+      ]
+    },
+    {
+      "question_id": "8752c811",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        null
+      ]
+    },
+    {
+      "question_id": "89527b6b",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        null
+      ]
+    },
+    {
+      "question_id": "8a137a7f",
+      "question_type": "single-session-user",
+      "category": "evidence_visible_cause_not_determinable",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "user": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 1,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        201
+      ]
+    },
+    {
+      "question_id": "8cf51dda",
+      "question_type": "single-session-assistant",
+      "category": "assistant_evidence_in_unconfirmed_bin",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 1,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        null
+      ]
+    },
+    {
+      "question_id": "9ee3ecd6",
+      "question_type": "multi-session",
+      "category": "answer_not_literal_in_gold_turn",
+      "gold_turns": 2,
+      "gold_turn_roles": {
+        "user": 2
+      },
+      "gold_turns_in_spans": 2,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 0,
+      "answer_exact_offsets": [
+        null,
+        null
+      ]
+    },
+    {
+      "question_id": "a2f3aa27",
+      "question_type": "knowledge-update",
+      "category": "update_reasoning_latest_value",
+      "gold_turns": 2,
+      "gold_turn_roles": {
+        "user": 2
+      },
+      "gold_turns_in_spans": 2,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 1,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        null,
+        317
+      ]
+    },
+    {
+      "question_id": "b759caee",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        null
+      ]
+    },
+    {
+      "question_id": "c7cf7dfd",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        637
+      ]
+    },
+    {
+      "question_id": "c8f1aeed",
+      "question_type": "single-session-assistant",
+      "category": "answer_past_600_char_span_window",
+      "gold_turns": 1,
+      "gold_turn_roles": {
+        "assistant": 1
+      },
+      "gold_turns_in_spans": 1,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 0,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        1331
+      ]
+    },
+    {
+      "question_id": "f685340e",
+      "question_type": "knowledge-update",
+      "category": "update_reasoning_latest_value",
+      "gold_turns": 2,
+      "gold_turn_roles": {
+        "user": 2
+      },
+      "gold_turns_in_spans": 2,
+      "gold_turns_pointer_only": 0,
+      "answer_in_600_char_window": 1,
+      "answer_in_gold_turn": 1,
+      "answer_exact_offsets": [
+        null,
+        null
+      ]
+    }
+  ],
+  "spend_usd": 0,
+  "notes": [
+    "Question ids, categories, counts and character offsets only; no dataset text, no answers.",
+    "Model answers were not read, so judge strictness and ambiguous gold cannot be told apart from a reader miss.",
+    "Span flags come from the Sprint 8 probe of the baseline served block (0.58 floor)."
+  ]
+}
