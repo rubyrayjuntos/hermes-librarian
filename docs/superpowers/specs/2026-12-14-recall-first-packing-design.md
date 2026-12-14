@@ -17,7 +17,7 @@ using `min_similarity` as a hard reject; retrieve the top-k, pack by score into 
   (`_budget_seeds`, then the #168 real-token `format_span_injection`) decide what fits the 1080 cap. No new
   budget mechanism.
 - `memory_search`: same; the k hits are returned by score, secret-filtered, owner-scoped.
-- `retrieval_mode: hybrid`: unchanged. Its seeds keep the `min_similarity` floor.
+- `retrieval_mode: hybrid`: unchanged. Its seeds keep the `min_similarity` floor until hybrid is unparked (pinned by `test_hybrid_mode_keeps_the_floor_on_its_seeds`). Pure score packing has no near-zero floor.
 - `adaptive_k` (default off): unchanged and compatible. Ranks past `vector_k` are still a pointer-only tail
   packed after every top-k candidate.
 - No new config option. `min_similarity` keeps its 0.58 default; it now applies to hybrid seeds only.
@@ -48,6 +48,6 @@ Source: `docs/evals/longmemeval/500_run/artifacts/committed/2026-12-14-recall-fi
 
 Selected: **a_score**. It ties c_floor45 on coverage and wins the pre-fixed tie-break because it
 deletes no candidate. Its blocks are byte-identical on 500/500 to the morning ladder's k12_f00 trace.
-One question loses every-gold-in-spans against old_main (its gold stays reachable as a pointer); 29 gain.
+Every-gold-in-spans against old_main: 29 gained, 1 lost (net +28); turn recall 28 up, 0 down. The one loss, gpt4_7a0daae1 (temporal-reasoning), is the bin rule: two newly kept below-floor user turns pack in the grounded bin ahead of the unconfirmed assistant turn that held the second gold session, so that turn moves from a full span to a pointer (all gold still in spans or pointers; its turn recall is 0.5 before and after).
 Of the 169 baseline wrong answers, 78 now have every gold session in the spans (62 before) and 113 in
 spans or pointers (84 before). Answer accuracy is not measured (a judged run is optional and later).

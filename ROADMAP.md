@@ -551,6 +551,16 @@ The curator is last in this sprint. It runs in GPU idle time, never on the promp
 
 **Verdict.** Maybe. Do not block earlier releases on a corpus that does not exist.
 
+### 13. Background memory review
+
+**Proposed. Not scheduled.** Status: Not started. Doc only; nothing is built.
+
+**Goal.** A process that runs outside the turn-based path (never inside prefetch or sync_turn) and keeps reviewing stored memory to find and fix mishaps: bad or missing extraction, stale or contradicted facts, and duplicates. It works on the owner's stored rows only, owner-scoped, and logs each fix with its source ids so it can be reviewed and undone.
+
+**Relation.** Overlaps the background curator in item 11; scope and model choice are open decisions. Any write it makes follows the same rules as today's write path (secret filtering, no raw text in shadow tables).
+
+**Exit.** Not defined yet. A first exit would be a free count of the mishaps it finds on the *_eval database, before any fix is applied.
+
 ## Release engineering / CI-CD
 
 Audit date 2026-12-03, updated 2026-12-04 from `.github/workflows/ci.yml` and `.github/workflows/librarian-health.yml` after #131. The GitHub settings page was not re-read. Ray's decision the same day is that the seven job names in the honesty log are the protected set.
