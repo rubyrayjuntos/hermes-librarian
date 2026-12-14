@@ -471,6 +471,8 @@ Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_mone
 
 **Verdict.** Yes for the measurement. Not for a silent default change.
 
+**Follow-up (2026-12-14): recall-first packing.** The Sprint 8 floor ladder showed the similarity floor, not k, deleted the evidence; at floors of 0.45 or lower every k from 12 to 48 is identical and the cap binds. On Ray's go, vector-mode prefetch and `memory_search` no longer drop hits under `min_similarity`; the top-k is packed by score into the cap (default change, no flag; hybrid unchanged). Free exit: every gold session in the spans 353 → 381, turn recall 28 up and 0 down, empty blocks 16 → 0, over_cap 0, p95 0.1326 s ([`2026-12-14-recall-first-packing-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-14-recall-first-packing-exit.json), [spec](docs/superpowers/specs/2026-12-14-recall-first-packing-design.md)). The next binding limit is the 1080 cap (oracle 452 at k12 f0.45, `2026-12-14-sprint8-floor-ladder-exit.json`).
+
 ### 9. One cached query-time extraction pass, counting questions only
 
 **Optional. Sprint 8.** Status: Not started.
@@ -548,6 +550,16 @@ The curator is last in this sprint. It runs in GPU idle time, never on the promp
 **ROI.** Scale and abuse resistance, not the MEM-8 49 misses.
 
 **Verdict.** Maybe. Do not block earlier releases on a corpus that does not exist.
+
+### 13. Background memory review
+
+**Proposed. Not scheduled.** Status: Not started. Doc only; nothing is built.
+
+**Goal.** A process that runs outside the turn-based path (never inside prefetch or sync_turn) and keeps reviewing stored memory to find and fix mishaps: bad or missing extraction, stale or contradicted facts, and duplicates. It works on the owner's stored rows only, owner-scoped, and logs each fix with its source ids so it can be reviewed and undone.
+
+**Relation.** Overlaps the background curator in item 11; scope and model choice are open decisions. Any write it makes follows the same rules as today's write path (secret filtering, no raw text in shadow tables).
+
+**Exit.** Not defined yet. A first exit would be a free count of the mishaps it finds on the *_eval database, before any fix is applied.
 
 ## Release engineering / CI-CD
 

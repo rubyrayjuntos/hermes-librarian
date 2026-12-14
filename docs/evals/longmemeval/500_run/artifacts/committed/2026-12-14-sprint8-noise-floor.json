@@ -1,0 +1,159 @@
+{
+  "what": "Sprint 8 noise floor: the flag-off baseline answered twice by anthropic/claude-sonnet-5 and judged by openai/gpt-4o-mini; run 1 also re-judged",
+  "approved": "Ray, 2026-12-14 (estimate 2.33 USD, hard stop 3.00 USD)",
+  "git_sha": "bd8d101",
+  "run1": "Sprint 3 V25 baseline answers: artifacts/baseline-v25/lme_traces/tiered_on.jsonl, judged in tiered_on__judge-gpt-4o-mini.jsonl",
+  "run2": "arm noise_repeat (identical configuration), answered 2026-12-14",
+  "questions_in_both_runs": 342,
+  "identical_injected_bytes": 341,
+  "identical_answer_text_among_identical_bytes": 15,
+  "judge_only_run1_original_vs_run1_rejudge": {
+    "questions": 341,
+    "a_correct": 216,
+    "b_correct": 217,
+    "net": 1,
+    "flips": {
+      "a_wrong_b_right": 2,
+      "a_right_b_wrong": 1,
+      "total": 3
+    },
+    "flip_rate": 0.0088,
+    "by_type": {
+      "multi-session": {
+        "questions": 132,
+        "a_correct": 72,
+        "b_correct": 72,
+        "a_wrong_b_right": 0,
+        "a_right_b_wrong": 0,
+        "net": 0
+      },
+      "single-session-preference": {
+        "questions": 30,
+        "a_correct": 22,
+        "b_correct": 23,
+        "a_wrong_b_right": 1,
+        "a_right_b_wrong": 0,
+        "net": 1
+      },
+      "single-session-user": {
+        "questions": 70,
+        "a_correct": 64,
+        "b_correct": 65,
+        "a_wrong_b_right": 1,
+        "a_right_b_wrong": 0,
+        "net": 1
+      },
+      "temporal-reasoning": {
+        "questions": 109,
+        "a_correct": 58,
+        "b_correct": 57,
+        "a_wrong_b_right": 0,
+        "a_right_b_wrong": 1,
+        "net": -1
+      }
+    },
+    "flipped_question_ids": {
+      "a_wrong_b_right": [
+        "09d032c9",
+        "8a137a7f"
+      ],
+      "a_right_b_wrong": [
+        "gpt4_e061b84g"
+      ]
+    }
+  },
+  "run_to_run_run1_vs_run2": {
+    "questions": 341,
+    "a_correct": 216,
+    "b_correct": 222,
+    "net": 6,
+    "flips": {
+      "a_wrong_b_right": 11,
+      "a_right_b_wrong": 5,
+      "total": 16
+    },
+    "flip_rate": 0.0469,
+    "by_type": {
+      "multi-session": {
+        "questions": 132,
+        "a_correct": 72,
+        "b_correct": 75,
+        "a_wrong_b_right": 4,
+        "a_right_b_wrong": 1,
+        "net": 3
+      },
+      "single-session-preference": {
+        "questions": 30,
+        "a_correct": 22,
+        "b_correct": 24,
+        "a_wrong_b_right": 2,
+        "a_right_b_wrong": 0,
+        "net": 2
+      },
+      "single-session-user": {
+        "questions": 70,
+        "a_correct": 64,
+        "b_correct": 66,
+        "a_wrong_b_right": 2,
+        "a_right_b_wrong": 0,
+        "net": 2
+      },
+      "temporal-reasoning": {
+        "questions": 109,
+        "a_correct": 58,
+        "b_correct": 57,
+        "a_wrong_b_right": 3,
+        "a_right_b_wrong": 4,
+        "net": -1
+      }
+    },
+    "flipped_question_ids": {
+      "a_wrong_b_right": [
+        "09d032c9",
+        "195a1a1b",
+        "2e6d26dc",
+        "51a45a95",
+        "88432d0a",
+        "8a137a7f",
+        "a4996e51",
+        "dd2973ad",
+        "gpt4_18c2b244",
+        "gpt4_68e94287",
+        "gpt4_f420262d"
+      ],
+      "a_right_b_wrong": [
+        "c4a1ceb8",
+        "gpt4_1d80365e",
+        "gpt4_70e84552",
+        "gpt4_af6db32f",
+        "gpt4_e061b84g"
+      ]
+    }
+  },
+  "run2_all_500_correct": 223,
+  "run1_all_500_correct": 331,
+  "minimum_detectable_effect_net_correct": {
+    "rule": "1.96 * sqrt(n * flip_rate), flip_rate from run 1 vs run 2 on identical bytes",
+    "n500": 9.5,
+    "n154": 5.3,
+    "n119": 4.6,
+    "n35": 2.5
+  },
+  "spend_usd_from_ledgers": {
+    "noise/sweep_noise_repeat.json": 1.590754,
+    "noise/judge_sweep_noise_repeat__judge-gpt-4o-mini.json": 0.012564,
+    "rejudge/judge_sweep_noise_repeat__judge-gpt-4o-mini.json": 0.017904,
+    "total": 1.621222,
+    "hard_stop": 3.0
+  },
+  "notes": [
+    "Labels compared are gpt-4o-mini in every run; the gpt-4o headline is not re-run here.",
+    "Run 1 answers were generated on 2026-12-08; the answer model endpoint may have changed since, which this design counts as noise."
+  ],
+  "run_status": {
+    "design": "full 500 planned (answer cap 2.75 USD, judge caps 0.10 and 0.05 USD, total under the 3.00 USD hard stop)",
+    "stopped": "the answer run stopped after 342 of 500 questions: OpenRouter returned 402 Payment Required after 5 retries (account credits exhausted: total_credits 50, total_usage 50.08 from GET /api/v1/credits at 10:58 CST)",
+    "covered": "341 questions with identical injected bytes in both runs: multi-session 132, temporal-reasoning 109, single-session-user 70, single-session-preference 30; knowledge-update and single-session-assistant not covered (the dataset is ordered by type)",
+    "run2_all_500_correct_note": "run 2 has 342 answers, so run2_all_500_correct counts only those; it is not an all-500 total"
+  }
+}

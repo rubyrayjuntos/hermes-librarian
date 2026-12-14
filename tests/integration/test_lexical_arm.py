@@ -110,8 +110,11 @@ async def test_rare_token_under_min_similarity_returned_for_that_owner_only(stor
     query = "Zyzzogeton key"
     off = await _provider(store, "owner-a")._aprefetch(query)
     on = await _provider(store, "owner-a", lexical_arm=True)._aprefetch(query)
-    assert "blue pot" not in off
+    # Recall-first packing (2026-12-14): the vector arm no longer deletes the sim-0.0 hit, so it
+    # is packed by score with the arm off too; the lexical arm still finds it, owner-scoped.
+    assert "blue pot" in off
     assert "blue pot" in on
+    assert "owner b also" not in off
     assert "owner b also" not in on
     other = await _provider(store, "owner-b", lexical_arm=True)._aprefetch(query)
     assert "blue pot" not in other

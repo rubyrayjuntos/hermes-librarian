@@ -1468,9 +1468,14 @@ class HybridAgeMemoryProvider(MemoryProvider):
                     clamp_hnsw_ef_search(getattr(self.store, "hnsw_ef_search", 100)),
                     len(seeds),
                 )
+                # Recall-first packing (2026-12-14): in vector mode min_similarity is no
+                # longer a hard reject. Every owner-scoped top-k hit stays a candidate and the
+                # #168 real-token packer decides by score what fits the cap. Hybrid mode keeps
+                # the floor on its seeds (unchanged).
+                floor_seeds = getattr(self.config, "retrieval_mode", "vector") == "hybrid"
                 kept_seeds = []
                 for s in seeds:
-                    if s["similarity"] < self.config.min_similarity:
+                    if floor_seeds and s["similarity"] < self.config.min_similarity:
                         continue
                     if SECRET_RE.search(s["content"] or ""):
                         continue
@@ -2371,8 +2376,7 @@ class HybridAgeMemoryProvider(MemoryProvider):
         _emb, seeds = await self._aembed_and_search(query, k)
         items: list[dict] = []
         for s in seeds:
-            if s["similarity"] < self.config.min_similarity:
-                continue
+            # Recall-first (2026-12-14): no similarity floor; the k hits are returned by score.
             if SECRET_RE.search(s.get("content") or ""):
                 continue
             src = s.get("src")
