@@ -121,6 +121,27 @@ def inspect_wheel(path: Path) -> None:
             raise ValueError("wheel lacks bundled install assets")
 
 
+_PYTEST_OUTCOME = re.compile(r"^(FAILED|ERROR) (\S+)")
+_SENSITIVE = re.compile(r"://|@|password=|passwd=", re.IGNORECASE)
+
+
+def failure_node_ids(result) -> list[str]:
+    """Pytest FAILED/ERROR node ids from a failed child, without assertion text.
+
+    Child output stays withheld for privacy; only the outcome word and the node id are
+    printed, and a node id that looks like a credential or URL is dropped.
+    """
+    ids: list[str] = []
+    for stream in (getattr(result, "stdout", "") or "", getattr(result, "stderr", "") or ""):
+        for line in stream.splitlines():
+            m = _PYTEST_OUTCOME.match(line.strip())
+            if m and not _SENSITIVE.search(m.group(2)):
+                entry = f"{m.group(1)} {m.group(2)}"
+                if entry not in ids:
+                    ids.append(entry)
+    return ids
+
+
 def subprocess_runner(argv: list[str], *, cwd: Path, env: dict[str, str]):
     return subprocess.run(argv, cwd=cwd, env=env, capture_output=True, text=True, check=False)
 
@@ -204,6 +225,9 @@ def run_static(repo: Path, *, runner=subprocess_runner, output: TextIO = sys.std
             except OSError:
                 raise GateError("command could not start") from None
             print(f"{'PASS' if result.returncode == 0 else 'FAIL'} {label}: exit {result.returncode}", file=output, flush=True)
+            if result.returncode and label.startswith("pytest"):
+                for entry in failure_node_ids(result):
+                    print(f"  {entry}", file=output, flush=True)
             return result.returncode
 
         try:
