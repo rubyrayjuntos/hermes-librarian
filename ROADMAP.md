@@ -2,7 +2,7 @@
 
 This is the public plan and the file dev agents work from. `main` stays a working plugin. Features ship as release updates. New behavior merges turned off until its own benchmark says to turn it on.
 
-Rules: the production DB is `hermes_memory_installed` on 5452. Make no writes there without a fresh `pg_dump -Fc` into `/home/rswan/hermes-memory-backups/` and Ray's explicit yes after you've shown the counts. Never touch 5450. Evals run only on `*_eval` databases. Make no edits in `src/`, `~/.hermes`, or profile configs. Print no secrets. Don't open PRs or push to main.
+Rules for agents working on the maintainer's machine (contributors can skip this paragraph): the maintainer's installed DB is `hermes_memory_installed` on 5452. Make no writes there without a fresh `pg_dump -Fc` into `~/hermes-memory-backups/` and the maintainer's explicit yes after you've shown the counts. Never touch 5450. Evals run only on `*_eval` databases. Make no edits in `src/`, `~/.hermes`, or profile configs. Print no secrets. Don't open PRs or push to main.
 
 Also: tests first (RED then GREEN). Migrations take the next free V number (on 2026-12-03 the highest file in `sql/migrations/` is `V24`; V4 and V5 were never used; re-check `ls sql/migrations` at merge). Every reported number cites its source file, otherwise write `not run` or `unknown`. Red CI blocks merge.
 

@@ -362,7 +362,7 @@ Wave 4:   [code-reviewer] + [pr-test-analyzer] + parent pytest
 ## Sub-agent prompt template (parent fills SCOPE)
 
 ```text
-You are agent {ID} on hermes-memory (/home/rswan/Documents/hermes-memory).
+You are agent {ID} on hermes-memory (<repo>).
 Read AGENTS.md. You own ONLY these files: {FILES}.
 If you need another file, stop and report BLOCKED.
 Task: {TASK SECTION from this plan, copied verbatim}.

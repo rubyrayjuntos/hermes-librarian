@@ -6,10 +6,10 @@ This is the load-bearing inventory: table, function, and (for write + recall) ci
 
 | Field | Value |
 |---|---|
-| `pwd` | `/home/rswan/Documents/hermes-memory` |
+| `pwd` | `<repo>` |
 | `git rev-parse HEAD` | `8c3e0de1c360219c6d5d2f34349a1f44a047fdbe` (`8c3e0de` — `fix: installed plugin verifies schema from migration_history, not sql/`) |
 | Branch | `main` tracking `origin/main` |
-| Runtime install | **Not an editable clone.** `hermes-memory-install` pins `origin/main` via `git archive`, copies the package into `~/.hermes/plugins/hybrid-age` (not a symlink, no `.git`), `pip install`s that pin into site-packages, and stamps `~/.hermes/plugins/hybrid-age/.hermes-memory-version` (`sha=8c3e0de…`, `ref=origin/main`, `installed_at=2026-09-07T21:15:53Z`). The stalled clone at `/home/rswan/hermes-memory` is **gone**. |
+| Runtime install | **Not an editable clone.** `hermes-memory-install` pins `origin/main` via `git archive`, copies the package into `~/.hermes/plugins/hybrid-age` (not a symlink, no `.git`), `pip install`s that pin into site-packages, and stamps `~/.hermes/plugins/hybrid-age/.hermes-memory-version` (`sha=8c3e0de…`, `ref=origin/main`, `installed_at=2026-09-07T21:15:53Z`). The stalled clone at `~/hermes-memory` is **gone**. |
 
 `--live` C–F on `scripts/replay_conversation_manifold.py` is on `main` (`90f8a94`). `.serena/` remains local-only.
 

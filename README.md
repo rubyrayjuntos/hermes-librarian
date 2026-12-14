@@ -7,11 +7,78 @@ Unofficial community plugin, provider name `hybrid-age`. Package `hermes-memory`
 
 **v1.6.0** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
-New in v1.6.0 (Sprint 7, #174, ROADMAP item 8): adaptive candidate depth behind `adaptive_k: false` (default **off**, pinned by `release_check`). With it on, one owner-scoped vector query asks for `adaptive_k_max` (48) hits, a stop rule (`gap` or `sessions`) picks a depth past `vector_k` (12), and the hits past `vector_k` become one-line pointers packed after every span and neighbor, so the spans of a block stay the flag-off spans. Free exit: gold-session coverage with pointers 0.77 flag off, 0.786 gap, 0.8 sessions, with over_cap 0 and other-owner turns 0 ([`2026-12-13-sprint7-adaptive-k-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-k-exit.json), `phases`). Judged with the cheap judge: sessions 96 to 99 correct on its 154 changed questions (+3, 0 right-to-wrong; [`2026-12-13-sprint7-adaptive-sessions-judged.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-sessions-judged.json)), gap 78 to 78 on its 119 (1 right-to-wrong; [`2026-12-13-sprint7-adaptive-gap-judged.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint7-adaptive-gap-judged.json)). `adaptive_k` stays off, and the Sprint 7 exit is not claimed. Also in this release: the integration smoke test targets only `hermes_test` and no longer falls back to docker compose, and the 40 ms aggregate latency gate is a verdict only on a quiet host. No migration. `vector_k` 12, `min_similarity` 0.58 and the 1080 cap are unchanged.
+## What it is
 
-New in v1.5.0 (Sprint 6, #172): question-type routing and a hybrid-retrieval repair, all behind flags that default **off**. With `question_routing` on, `count`, `sum` and `date_diff` questions add the owner-scoped lexical arm, `latest` questions add the current claim and its previous interval ahead of the excerpts, and `lookup` questions keep today's bytes (436/436 router-lookup questions byte-identical to flag off, `phases.routing.router_lookup_identical_to_off`, [`2026-12-13-sprint6-routing-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-routing-exit.json)). The hybrid path showed only grounded facts and dropped the vector excerpts (gold_session_coverage 0.012); with `hybrid_excerpts` on it keeps the excerpts under the facts (0.718, `phases.hybrid_before`, `phases.hybrid_fixed`, same file). Router agreement with the v2 route label file is 362/500 = 0.724 ([`2026-12-13-sprint6-route-agreement-v2.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint6-route-agreement-v2.json), `agree`). Judged accuracy is not run, so both flags stay off and the Sprint 6 exit is not claimed. `quantity_aggregate`, `lexical_arm` and `recency_rrf` stay off.
+The Hermes Librarian gives Hermes Agent long-term memory that stays on your machine. It stores each conversation turn in one local Postgres database (pgvector for vectors, Apache AGE for the graph), embeds the text in-process, and before each reply injects the most relevant past turns into the prompt as a small `<memory>` block. Rules extract facts (claims) in a background worker, off the prompt path. Every service binds to loopback (`127.0.0.1`).
 
-New in v1.4.0 (Sprint 5, #167, plus #166 and #168): migration V27 adds an expression GIN index on `conversations.content` for Postgres full-text search, and prefetch can RRF-fuse an owner-scoped lexical list (`lexical_arm`) and a recency list (`recency_rrf`) with the vector seeds. `lexical_arm`, `lexical_match` and `recency_rrf` all default **off**. On the 35 questions `lexical_arm` changed, judged accuracy went from 29/35 flag off to 28/35 flag on, with knowledge-update 12/13 → 10/13 ([`2026-12-13-sprint5-lexical-judged.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint5-lexical-judged.json), `flag_off_correct`, `flag_on_correct`, `by_type`), so `lexical_arm` stays off under decision 30. The packer now budgets with the real token count, so 0/500 flag-off blocks are over the 1080-token cap (was 5/500) and the other 495 blocks are byte-identical ([`2026-12-13-packer-real-token-budget.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-packer-real-token-budget.json), `rerun_after_rebase.flag_off`). `quantity_aggregate` stays off. Also since v1.3.0: post-release doc hygiene (#166).
+You need Python 3.11+, Docker, and Hermes Agent. The installer starts the database container (Postgres + pgvector + AGE) for you. The short version:
+
+```bash
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.6.0"
+hermes-memory-install --yes
+hermes-memory-verify --require-embed
+hermes chat
+```
+
+The full steps, including what the installer changes and how to uninstall, are in [Quick start](#Quick-Start). What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
+
+## Quick start
+
+<a id="Quick-Start"></a>
+
+Today's install path is the wheel built from the `v1.6.0` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
+
+### Prerequisites
+
+- Python 3.11+ (`requires-python` in `pyproject.toml`)
+- Docker, with the daemon running
+- Hermes Agent on `PATH` (`hermes`), with a chat model already configured
+
+### Install
+
+```bash
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.6.0"
+hermes-memory-install --yes
+```
+
+`pip install git+…` builds a wheel. From that install, `hermes-memory-install` is the bundled path (`src/hermes_memory/bundled.py`): it does not need a clone, and it does not symlink the plugin at a checkout. With `--yes` it:
+
+1. Pins the commit recorded when the wheel was built.
+2. Writes `~/.hermes/.env`. The database is `127.0.0.1:5452` / `hermes_memory_installed`. If `HERMES_PG_PASSWORD` is unset, it generates a password and stores it there.
+3. Copies the provider into `~/.hermes/plugins/hybrid-age` and stamps `.hermes-memory-version`.
+4. Enables the `hybrid-age` plugin, disables the `pgvector` plugin, and runs `hermes memory setup hybrid-age` for the default profile and the `librarian` profile.
+5. Starts the installed Postgres container from `docker/Dockerfile` (`apache/age:release_PG17_1.6.0` plus pgvector) and applies `sql/migrations`.
+6. After that database is up, installs this package into `~/.hermes/hermes-memory/venv` with the dependencies the wheel declares. `fastembed` has no apt package, and this step does not pass `--break-system-packages`. It copies the setup skill and adds `~/.hermes/hermes-memory/skills` to `skills.external_dirs`. Running the command again does not add that entry twice.
+7. Starts the inspector on `127.0.0.1:7890`, warms the in-process embedder, runs `hermes-memory-verify`, and restarts the Hermes gateway when `hermes` is on `PATH`.
+
+The first warm of the embedder downloads the ONNX model (on the order of 100 MB). The installer prints a warning and continues if that download fails; the first recall retries it.
+
+A clone is a different path. `hermes-memory-install` from a checkout pins `origin/main` (never the implicit `v0.1.0` tag, never your uncommitted tree) and refuses the dev database on `:5450` / `hermes_memory` unless you pass `--reuse-dsn`. Plugin users should use the `pip install` line above.
+
+### Check, then chat
+
+```bash
+hermes-memory-verify --require-embed
+hermes chat
+```
+
+Exit code 0 from verify means the layers it checks passed. Say a few concrete facts in chat. Rules extraction stores claims in the background. The next answer still comes from vector search, not from the graph.
+
+### Uninstall
+
+These are alternatives. Run one of them. `--force` only skips the confirmation prompt. Without `--keep-db`, uninstall appends `--volumes` to the installed Compose shutdown (`src/hermes_memory/uninstall_cli.py`) and the database volume is deleted with the memories in it.
+
+Keep the database:
+
+```bash
+hermes-memory-uninstall --force --keep-db
+```
+
+Delete the database volume as well:
+
+```bash
+hermes-memory-uninstall --force
+```
 
 ## Read next
 
@@ -84,64 +151,6 @@ Recall works with the inspector closed.
 The direction is local-first. Do the deterministic step first, and call a model only where that step is not enough. Embeddings already run in-process. Facts are extracted by rules unless you opt into a model. A general LLM stays off the prompt path. Later sprints on the roadmap add small task-specific models (a router, a tagger, a reranker) beside the rules, still local, still off until a recorded comparison says otherwise. Answering stays vector retrieval until that comparison is in the repo.
 
 That split is [principle 2](PRINCIPLES.md) (computational proportionality). Accessibility and efficiency — calls, cost, memory, CPU-only, offline, latency, throughput, and bytes that leave the machine — are a release metric in [docs/evals/accessibility-and-efficiency.md](docs/evals/accessibility-and-efficiency.md). That table records each figure with its source file; a figure with no file stays not measured yet.
-
-## Quick start
-
-<a id="Quick-Start"></a>
-
-Today's install path is the wheel built from the `v1.6.0` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
-
-### Prerequisites
-
-- Python 3.11+ (`requires-python` in `pyproject.toml`)
-- Docker, with the daemon running
-- Hermes Agent on `PATH` (`hermes`), with a chat model already configured
-
-### Install
-
-```bash
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.6.0"
-hermes-memory-install --yes
-```
-
-`pip install git+…` builds a wheel. From that install, `hermes-memory-install` is the bundled path (`src/hermes_memory/bundled.py`): it does not need a clone, and it does not symlink the plugin at a checkout. With `--yes` it:
-
-1. Pins the commit recorded when the wheel was built.
-2. Writes `~/.hermes/.env`. The database is `127.0.0.1:5452` / `hermes_memory_installed`. If `HERMES_PG_PASSWORD` is unset, it generates a password and stores it there.
-3. Copies the provider into `~/.hermes/plugins/hybrid-age` and stamps `.hermes-memory-version`.
-4. Enables the `hybrid-age` plugin, disables the `pgvector` plugin, and runs `hermes memory setup hybrid-age` for the default profile and the `librarian` profile.
-5. Starts the installed Postgres container from `docker/Dockerfile` (`apache/age:release_PG17_1.6.0` plus pgvector) and applies `sql/migrations`.
-6. After that database is up, installs this package into `~/.hermes/hermes-memory/venv` with the dependencies the wheel declares. `fastembed` has no apt package, and this step does not pass `--break-system-packages`. It copies the setup skill and adds `~/.hermes/hermes-memory/skills` to `skills.external_dirs`. Running the command again does not add that entry twice.
-7. Starts the inspector on `127.0.0.1:7890`, warms the in-process embedder, runs `hermes-memory-verify`, and restarts the Hermes gateway when `hermes` is on `PATH`.
-
-The first warm of the embedder downloads the ONNX model (on the order of 100 MB). The installer prints a warning and continues if that download fails; the first recall retries it.
-
-A clone is a different path. `hermes-memory-install` from a checkout pins `origin/main` (never the implicit `v0.1.0` tag, never your uncommitted tree) and refuses the dev database on `:5450` / `hermes_memory` unless you pass `--reuse-dsn`. Plugin users should use the `pip install` line above.
-
-### Check, then chat
-
-```bash
-hermes-memory-verify --require-embed
-hermes chat
-```
-
-Exit code 0 from verify means the layers it checks passed. Say a few concrete facts in chat. Rules extraction stores claims in the background. The next answer still comes from vector search, not from the graph.
-
-### Uninstall
-
-These are alternatives. Run one of them. `--force` only skips the confirmation prompt. Without `--keep-db`, uninstall appends `--volumes` to the installed Compose shutdown (`src/hermes_memory/uninstall_cli.py`) and the database volume is deleted with the memories in it.
-
-Keep the database:
-
-```bash
-hermes-memory-uninstall --force --keep-db
-```
-
-Delete the database volume as well:
-
-```bash
-hermes-memory-uninstall --force
-```
 
 ## Configuration
 
