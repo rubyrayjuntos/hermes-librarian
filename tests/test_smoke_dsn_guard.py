@@ -44,3 +44,39 @@ def test_non_test_targets_are_never_returned():
     assert m._env_test_dsn({"HYBRID_AGE_DSN": EVAL}) is None
     assert m._env_test_dsn({"PG_DSN_HERMES_TEST": EVAL}) is None
     assert m._env_test_dsn({}) is None
+
+
+def test_no_dsn_skips_with_a_reason_and_never_starts_docker(monkeypatch):
+    """Item 2: with no hermes_test DSN the live tests skip; nothing starts a compose stack on 5450."""
+    import subprocess
+
+    import pytest
+
+    m = _mod()
+
+    def _boom(*a, **k):
+        raise AssertionError("smoke must not run subprocesses (docker compose) to find a database")
+
+    monkeypatch.setattr(subprocess, "run", _boom)
+    for env in ({}, {"HYBRID_AGE_DSN": EVAL}, {"PG_DSN_HERMES_TEST": EVAL}):
+        with pytest.raises(pytest.skip.Exception) as exc:
+            m._resolve_live_dsn(None, env, can_connect=lambda d: True)
+        assert "PG_DSN_HERMES_TEST" in str(exc.value)
+
+
+def test_unreachable_test_dsn_skips_with_a_reason():
+    import pytest
+
+    with pytest.raises(pytest.skip.Exception) as exc:
+        _mod()._resolve_live_dsn(None, {"PG_DSN_HERMES_TEST": TEST}, can_connect=lambda d: False)
+    assert "unreachable" in str(exc.value)
+
+
+def test_reachable_test_dsn_is_returned():
+    assert _mod()._resolve_live_dsn(None, {"PG_DSN_HERMES_TEST": TEST}, can_connect=lambda d: True) == TEST
+
+
+def test_smoke_source_has_no_compose_fallback_or_5450():
+    src = SMOKE.read_text()
+    for needle in ("docker compose", "_stack_up", "_compose", "5450", "shutil.which"):
+        assert needle not in src, needle
