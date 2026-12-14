@@ -906,12 +906,13 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
             return {}
         hop2 = int(radius) >= 2
         graph = self.graph_name
+        # One GIN probe per seed, OR-ed into a BitmapOr: a LATERAL ... LIMIT 1 probe built from
+        # the seed column plans as a sequential scan of every Turn vertex (1.3 s for 5 seeds).
+        probes = " OR ".join("properties @> $%d::text::agtype" % n for n in range(3, 3 + len(wanted)))
         sql = f"""
             WITH seeds AS (
-              SELECT x.seed, t.id AS vid
-                FROM unnest($1::bigint[]) AS x(seed)
-                JOIN LATERAL (SELECT id FROM {graph}."Turn"
-                               WHERE properties @> ('{{"turn_id": ' || x.seed || '}}')::agtype LIMIT 1) t ON true
+              SELECT ((properties::text)::jsonb ->> 'turn_id')::bigint AS seed, id AS vid
+                FROM {graph}."Turn" WHERE ({probes}) AND cardinality($1::bigint[]) > 0
             ), hop1 AS (
               SELECT s.seed, s.vid AS root, e.end_id AS nvid FROM seeds s JOIN {graph}."NEXT" e ON e.start_id = s.vid
               UNION ALL
@@ -932,7 +933,7 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
         async with self.pool.acquire() as conn:
             await self.load_age(conn)
             try:
-                hops = await conn.fetch(sql, wanted, hop2)
+                hops = await conn.fetch(sql, wanted, hop2, *[json.dumps({"turn_id": i}) for i in wanted])
             finally:
                 await conn.execute("SET search_path = public;")
             nids = sorted({int(h["turn_id"]) for h in hops if h["turn_id"] is not None})
