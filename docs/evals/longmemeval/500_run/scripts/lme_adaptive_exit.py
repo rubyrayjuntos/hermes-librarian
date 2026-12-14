@@ -112,8 +112,11 @@ def _vs_off(rows_by_q: dict, off: dict) -> dict:
     common = [q for q in rows_by_q if q in off]
     changed = [q for q in common if rows_by_q[q]["injected_sha256"] != off[q]["injected_sha256"]]
     span_changed = [q for q in common if rows_by_q[q].get("injected_turn_ids") != off[q].get("injected_turn_ids")]
+    span_set_changed = [q for q in common
+                        if set(rows_by_q[q].get("injected_turn_ids") or []) != set(off[q].get("injected_turn_ids") or [])]
     out = {"compared_with_off": len(common), "changed_injection": len(changed),
-           "changed_full_span_ids": len(span_changed)}
+           "changed_full_span_id_sets": len(span_set_changed),
+           "changed_full_span_id_order": len(span_changed)}
     for key, label in (("evidence_turn_recall", "spans"), ("evidence_turn_recall_with_pointers", "spans_or_pointers")):
         up = down = 0
         for q in common:
@@ -142,7 +145,7 @@ def _hist(values) -> dict:
     return dict(sorted(h.items(), key=lambda kv: int(kv[0])))
 
 
-def summarize_rows(phases: dict, reference: dict) -> dict:
+def summarize_rows(phases: dict, reference: dict, main_trace: dict | None = None) -> dict:
     """Counts only. phases maps phase -> {question_id: trace row}."""
     off = phases.get("off") or {}
     out: dict = {}
@@ -171,6 +174,11 @@ def summarize_rows(phases: dict, reference: dict) -> dict:
             entry["reference_compared"] = len(common)
             entry["reference_identical"] = sum(
                 1 for q in common if rows_by_q[q]["injected_sha256"] == reference[q].get("injected_sha256"))
+            if main_trace:
+                mc = [q for q in rows_by_q if q in main_trace]
+                entry["main_trace_compared"] = len(mc)
+                entry["main_trace_identical"] = sum(
+                    1 for q in mc if rows_by_q[q]["injected_sha256"] == main_trace[q].get("injected_sha256"))
         else:
             entry.update(_vs_off(rows_by_q, off))
             entry["vs_off_by_type"] = {t: _vs_off(g, off) for t, g in by_type.items()}
@@ -286,9 +294,10 @@ def run(phase: str, limit: int | None) -> None:
     print(f"{phase}: wrote {path.name}", flush=True)
 
 
-def summarize(out: Path, ref_trace, git_sha: str) -> None:
+def summarize(out: Path, ref_trace, git_sha: str, main_trace=None, main_label: str = "") -> None:
     phases = {p: _load_jsonl(_trace_path(p)) for p in PHASES}
     reference = _load_jsonl(ref_trace) if ref_trace and str(ref_trace) else {}
+    main_rows = _load_jsonl(main_trace) if main_trace and str(main_trace) else {}
     doc: dict = {
         "what": "Sprint 7 exit (ROADMAP item 8): adaptive k vs flag off, retrieval only",
         "git_sha": git_sha,
@@ -297,13 +306,16 @@ def summarize(out: Path, ref_trace, git_sha: str) -> None:
         "decisions": {"A1": "below-floor tail renders as one-line pointers only",
                       "A2": "gap and sessions rules reported side by side, no primary",
                       "A3": "free exit only; judged accuracy not run"},
-        "phases": summarize_rows(phases, reference),
+        "main_trace": main_label or "not compared",
+        "phases": summarize_rows(phases, reference, main_rows),
         "judged_accuracy": "not run (decision A3; needs a paid answer model and judge)",
         "latency_10k_cell": "not run (the 10k-turn corpus does not exist yet)",
         "spend_usd": 0,
         "notes": [
             "Traces hold question ids, turn ids, hashes and numbers only; no dataset text, no owner ids.",
             "k48_floor_off is a diagnostic (admits every candidate down to similarity 0), never a candidate.",
+            "changed_full_span_id_sets compares the set of span ids with off; changed_full_span_id_order also "
+            "counts a reordering (an exact similarity tie returned in another order by the larger ANN query).",
             "Turn recall compares the first 120 characters of a gold has_answer turn with the injected turns.",
         ],
     }
@@ -321,11 +333,14 @@ def main(argv=None) -> int:
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--reference-trace", type=Path, default=Path(os.environ.get("LME_REFERENCE_TRACE", "")))
     s.add_argument("--git-sha", default="not recorded")
+    s.add_argument("--main-trace", type=Path, default=None,
+                   help="flag-off trace from main (same row format: question_id, injected_sha256)")
+    s.add_argument("--main-label", default="")
     args = ap.parse_args(argv)
     if args.cmd == "run":
         run(args.phase, args.limit)
     else:
-        summarize(args.out, args.reference_trace, args.git_sha)
+        summarize(args.out, args.reference_trace, args.git_sha, args.main_trace, args.main_label)
     return 0
 
 

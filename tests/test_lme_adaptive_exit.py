@@ -54,7 +54,7 @@ def test_summary_counts_pointer_coverage_and_changes(monkeypatch, tmp_path):
     out = m.summarize_rows({"off": off, "adaptive_gap": gap}, {"a": {"injected_sha256": "x"}})
     assert out["off"]["reference_identical"] == 1
     g = out["adaptive_gap"]
-    assert g["changed_injection"] == 1 and g["changed_full_span_ids"] == 0
+    assert g["changed_injection"] == 1 and g["changed_full_span_id_sets"] == 0
     assert g["turn_recall_spans_or_pointers_up_vs_off"] == 1 and g["turn_recall_spans_up_vs_off"] == 0
     assert g["completeness"]["gold_session_coverage_spans_or_pointers"] == 1.0
     assert g["completeness"]["gold_session_coverage_spans"] == 0.5
@@ -62,3 +62,13 @@ def test_summary_counts_pointer_coverage_and_changes(monkeypatch, tmp_path):
     assert g["adaptive_depth_histogram"] == {"12": 1, "48": 1}
     assert g["adaptive_tail"]["questions_with_tail"] == 1
     assert out["k48_floor_off"] == "not run"
+
+
+def test_span_order_only_change_is_not_a_set_change(monkeypatch, tmp_path):
+    m = _load(monkeypatch, tmp_path)
+    off = {"a": _row("a", "x", 0.5, spans=(1, 2, 3))}
+    gap = {"a": _row("a", "x2", 0.5, spans=(1, 3, 2), depth=48, tail=3)}
+    out = m.summarize_rows({"off": off, "adaptive_gap": gap}, {}, {"a": {"injected_sha256": "x"}})
+    g = out["adaptive_gap"]
+    assert (g["changed_full_span_id_sets"], g["changed_full_span_id_order"]) == (0, 1)
+    assert out["off"]["main_trace_identical"] == 1

@@ -42,6 +42,11 @@ MEMORY_TARGET = "memory"
 MEMORY_CONTENT = "c5-verify-memory-row: Project Zephyr -> Atlas Vault Engine"
 
 DRAIN_WAIT_S = float(os.environ.get("C5_VERIFY_DRAIN_S", "20"))
+# provider.initialize gives up after its 8 s init timeout and leaves the provider
+# uninitialized (writes become no-ops). Under host memory pressure the first init can
+# outlast it, which used to surface as a misleading "conversations rows count=0".
+INIT_ATTEMPTS = 3
+INIT_RETRY_SLEEP_S = 2.0
 
 
 class VerifyResult:
@@ -126,9 +131,23 @@ async def run_verify(dsn: Optional[str] = None,
     try:
         # ---- Layer 1: provider sync_turn → conversations -------------------
         provider = HybridAgeMemoryProvider(config=cfg)
-        provider.initialize(f"verify-{marker}", agent_identity="c5-verify",
-                            agent_context="primary")
+        attempts = 0
+        while attempts < INIT_ATTEMPTS:
+            attempts += 1
+            provider.initialize(f"verify-{marker}", agent_identity="c5-verify",
+                                agent_context="primary")
+            if getattr(provider, "_initialized", False):
+                break
+            await asyncio.sleep(INIT_RETRY_SLEEP_S)
+        init_ok = bool(getattr(provider, "_initialized", False))
+        result.add(
+            "provider initialize",
+            init_ok,
+            f"attempts={attempts}" if init_ok else f"attempts={attempts} init incomplete (timeout; see log)",
+        )
         try:
+            if not init_ok:
+                return result
             provider.sync_turn(TURN_USER, TURN_ASSISTANT,
                                session_id=f"verify-{marker}")
 
