@@ -27,7 +27,8 @@ services:
   # Optional transaction pooling — enable with `docker compose --profile pooled up -d`.
   # Zero-config default is direct 5450 (CI + pytest use this). Pi / high-concurrency prod uses 6432.
   pgbouncer:
-    image: edoburu/pgbouncer:1.23.0
+    # Docker Hub has no plain 1.23.0 tag; v1.23.0-p1 is that release, pinned by index digest.
+    image: edoburu/pgbouncer:v1.23.0-p1@sha256:d5d4986bed01917813c138c95fbd0ecbc15db8383c5e19dbb75a4444a2f579a0
     container_name: hermes-pgbouncer
     restart: unless-stopped
     profiles: ["pooled"]

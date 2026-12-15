@@ -2,9 +2,9 @@
 #
 # Image pin decision (verified against Docker Hub API, 2026-08-24):
 #   apache/age:release_PG17_1.7.0 does NOT exist. Closest PG17 release tag is
-#   apache/age:release_PG17_1.6.0 — pinned below. Recorded in docs/plans/v0.1.md
+#   apache/age:release_PG17_1.6.0 — pinned below by multi-arch index digest. Recorded in docs/plans/v0.1.md
 #   appendix "Image pin"; bump to release_PG17_1.7.x if/when published.
-FROM apache/age:release_PG17_1.6.0
+FROM apache/age:release_PG17_1.6.0@sha256:fe8b33905a61549a067f8512808b88011bdcaa82ab65d8788f39fb07a04aa5be
 
 # pgvector via apt (PGDG package). Clean lists to keep the layer thin.
 # The base image ships the PGDG source as http:// and has no CA certificates.
