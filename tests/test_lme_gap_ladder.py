@@ -129,3 +129,29 @@ def test_summary_is_aggregate_only():
     assert_aggregate_only(out)
     text = json.dumps(out)
     assert "hypothesis" not in text and "red bike" not in text
+
+
+def test_span_rung_is_main_plus_width_and_spans_only():
+    r = gl.RUNGS
+    drop = ("span", "reference_trace")
+    assert {k: v for k, v in r["span_w400_f8"].items() if k not in drop} == \
+        {k: v for k, v in r["main"].items() if k not in drop}
+    assert r["span_w400_f8"]["span"] == {"width": 400, "full_span_cap": 8}
+    assert r["main"]["reference_trace"] == r["main_gpt4o"]["reference_trace"] == "span_width_base.jsonl"
+
+
+def test_block_guard_refuses_a_block_that_differs_from_the_free_trace(tmp_path, monkeypatch):
+    import hashlib
+    import json
+
+    monkeypatch.setattr(gl.lme_paths, "TRACE_DIR", tmp_path)
+    with pytest.raises(SystemExit):  # missing reference trace: refuse before any spend
+        gl.reference_hashes("span_w400_f8")
+    block = "<memory>x</memory>"
+    (tmp_path / "span_width_w400_f8.jsonl").write_text(
+        json.dumps({"question_id": "q1", "injected_sha256": hashlib.sha256(block.encode()).hexdigest()}) + "\n")
+    ref = gl.reference_hashes("span_w400_f8")
+    assert gl.block_matches(ref, "q1", block)
+    assert not gl.block_matches(ref, "q1", block + " ")
+    assert not gl.block_matches(ref, "q2", block)
+    assert gl.reference_hashes("oracle") is None and gl.block_matches(None, "q1", "anything")

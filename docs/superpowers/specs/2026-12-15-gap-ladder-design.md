@@ -25,6 +25,11 @@ Every rung answers all 500 questions and is judged by `openai/gpt-4o-2024-08-06`
 `main_gpt4o` is the row that is like for like with Zep (0.712) and Mastra (0.8005 / 0.8423).
 The summary checks that the twin rungs saw the same context (`context_sha256` per question).
 
+Experiment rung (not a ladder decision): `span_w400_f8` is `main` with 8 full spans at 400 characters (see
+[span width](2026-12-15-span-width-design.md)), reported as `span_w400_f8` − `main`. Hermes rungs `main`,
+`main_gpt4o` and `span_w400_f8` must reproduce their free span-width traces byte for byte before any question is
+sent, so the paid run answers exactly the blocks that were measured for free.
+
 ## Decomposition (paired deltas, 95% bootstrap interval, gained/lost counts)
 
 - memory value = `main` − `no_memory`

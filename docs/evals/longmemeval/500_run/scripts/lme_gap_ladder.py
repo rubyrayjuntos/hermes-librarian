@@ -11,6 +11,10 @@ DECOMPOSITION) before any run; see docs/superpowers/specs/2026-12-15-gap-ladder-
   oracle         the question's gold sessions, in full                     -> retrieval + block format headroom
   main_gpt4o     main's exact blocks, gpt-4o reader                       -> reader choice; comparable with
   oracle_gpt4o   oracle's exact context, gpt-4o reader                       published gpt-4o-reader systems
+  span_w400_f8   experiment, not a ladder rung: 8 full spans at 400 chars, same 1080 cap
+
+main, main_gpt4o and span_w400_f8 must reproduce their free retrieval traces (span_width_base.jsonl,
+span_width_w400_f8.jsonl) byte for byte: a differing block stops the run before that question is sent.
 
 LLM calls at ingest are not a rung: building an LLM extractor is out of scope, so that row is an
 external estimate, labelled as such (EXTERNAL).
@@ -61,7 +65,13 @@ RUNGS: dict[str, dict] = {
     "oracle": {"context": "oracle", "reader": SONNET},
     "main_gpt4o": {"context": "hermes", "arm": "baseline", "reader": GPT4O, "same_context_as": "main"},
     "oracle_gpt4o": {"context": "oracle", "reader": GPT4O, "same_context_as": "oracle"},
+    # Experiment, not a ladder decision (Ray, 2026-12-15): 8 full spans at 400 characters, which passed every
+    # retrieval check except the lost-answer proxy (6 lost, 36 gained; 2026-12-15-span-width-exit.json).
+    "span_w400_f8": {"context": "hermes", "arm": "baseline", "reader": SONNET,
+                     "span": {"width": 400, "full_span_cap": 8}, "reference_trace": "span_width_w400_f8.jsonl"},
 }
+for _r in ("main", "main_gpt4o"):  # their blocks must equal the measured span-width base, byte for byte
+    RUNGS[_r]["reference_trace"] = "span_width_base.jsonl"
 
 # (name, rung, minus rung, the decision it measures). Paired on the same questions.
 DECOMPOSITION: list[tuple[str, str, str, str]] = [
@@ -71,6 +81,8 @@ DECOMPOSITION: list[tuple[str, str, str, str]] = [
      "everything between the gold sessions and the shipped block: retrieval, packing, rendering, budget"),
     ("reader_on_hermes_blocks", "main_gpt4o", "main", "gpt-4o instead of Sonnet 5 on the same blocks"),
     ("reader_on_oracle", "oracle_gpt4o", "oracle", "gpt-4o instead of Sonnet 5 on the same gold sessions"),
+    ("span_w400_f8_vs_main", "span_w400_f8", "main",
+     "experiment: 8 full spans at 400 characters vs main's 4 at 600, same 1080 cap"),
 ]
 
 # Published figures, not measured here. Each one names its source; none is a hermes-memory number.
@@ -219,17 +231,18 @@ def same_context(a: dict, b: dict) -> dict:
 
 def summarize_rows(answers: dict, judged: dict) -> dict:
     """answers/judged map rung -> {question_id: row}."""
-    rungs = {}
+    rungs: dict[str, object] = {}
     labels = {}
     for rung in RUNGS:
         if not judged.get(rung):
             rungs[rung] = "not run"
             continue
-        rungs[rung] = {"spec": RUNGS[rung], **rung_summary(answers.get(rung) or {}, judged[rung])}
+        entry = {"spec": RUNGS[rung], **rung_summary(answers.get(rung) or {}, judged[rung])}
+        rungs[rung] = entry
         labels[rung] = {q: bool(r.get("label_correct")) for q, r in judged[rung].items()}
         twin = RUNGS[rung].get("same_context_as")
         if twin and answers.get(twin) and answers.get(rung):
-            rungs[rung]["same_context_as_twin"] = same_context(answers[rung], answers[twin])
+            entry["same_context_as_twin"] = same_context(answers[rung], answers[twin])
     decomposition = {}
     for name, hi, lo, decision in DECOMPOSITION:
         if hi in labels and lo in labels:
@@ -256,6 +269,24 @@ def _require_spend(confirm: bool, what: str) -> None:
         raise SystemExit(f"refusing: {what} spends money; rerun with --confirm-spend after 'plan'")
 
 
+def reference_hashes(rung: str) -> dict | None:
+    """question_id -> injected_sha256 from the free retrieval trace this rung's blocks must reproduce."""
+    name = RUNGS[rung].get("reference_trace")
+    if not name:
+        return None
+    path = lme_paths.TRACE_DIR / name
+    if not path.exists():
+        raise SystemExit(f"refusing: {rung} must reproduce {name}, which is not in {lme_paths.TRACE_DIR}; "
+                         "run the span-width exit first (free)")
+    return {qid: r.get("injected_sha256") for qid, r in _load_jsonl(path).items()}
+
+
+def block_matches(reference: dict | None, qid: str, block: str) -> bool:
+    if reference is None:
+        return True
+    return reference.get(qid) == hashlib.sha256(block.encode()).hexdigest()
+
+
 def answer(rung: str, max_usd: float, confirm: bool, limit: int | None) -> None:
     _require_spend(confirm, "answer")
     from lme_openrouter_client import Ledger, SpendCapHit, call_openrouter
@@ -268,7 +299,9 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None) -> None:
     dataset = json.load(open(lme_paths.dataset_path()))
     path = lme_paths.TRACE_DIR / f"{namespace(rung)}.jsonl"
     done = _load_jsonl(path)
-    provider = owner_map = None
+    provider = None
+    owner_map: dict = {}
+    reference = reference_hashes(rung)
     if spec["context"] == "hermes":
         provider, owner_map, ingested = _hermes_provider(spec["arm"])
         todo = [q for q in dataset if q["question_id"] in ingested and q["question_id"] not in done]
@@ -285,9 +318,16 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None) -> None:
         if provider is not None:
             owner = owner_map[qid]
             _init_owner(provider, owner)
+            span = spec.get("span")
+            if span:
+                provider.config.full_span_cap = int(span["full_span_cap"])
             t0 = time.monotonic()
-            block = provider.prefetch(q["question"], session_id=f"{owner}:gen:q") or ""
+            with _width(span):
+                block = provider.prefetch(q["question"], session_id=f"{owner}:gen:q") or ""
             latency = time.monotonic() - t0
+            if not block_matches(reference, qid, block):
+                raise SystemExit(f"refusing: {rung} block for {qid} differs from {spec['reference_trace']}; "
+                                 "nothing was sent to the model for it")
         prompt, ctx = build_prompt(rung, q, block)
         est = estimate_usd(spec["reader"], len(prompt), GEN_LENGTH)
         try:
@@ -309,6 +349,16 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None) -> None:
         print(f"  {qid}: ctx {row['context_tokens']} tok, cost={cost} (ledger ${ledger.total_usd:.4f})", flush=True)
     if provider is not None:
         provider.shutdown()
+
+
+def _width(span: dict | None):
+    from contextlib import nullcontext
+
+    if not span:
+        return nullcontext()
+    from lme_span_width_exit import span_width
+
+    return span_width(int(span["width"]))
 
 
 def _hermes_provider(arm_name: str):

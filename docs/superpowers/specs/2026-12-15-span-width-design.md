@@ -1,6 +1,6 @@
 # More, shorter full spans inside the 1080 cap (2026-12-15): eval-only arm
 
-Status: **round 1 run 2026-12-15: no arm passes.** Round 2 (wider windows, same rule) built, not run. Nothing ships from this. Runner:
+Status: **rounds 1 and 2 run 2026-12-15: no arm passes** (original or amended rule). A judged test of w400_f8 is built as an experiment rung of the gap ladder, not run; it needs Ray's OK because it spends money and overrides rule 3. Nothing ships from this. Runner:
 `docs/evals/longmemeval/500_run/scripts/lme_span_width_exit.py`.
 
 ## Why
@@ -70,3 +70,17 @@ Under the amendment, round 1's w300_f8 still fails (rule 3: 11 answers lost, lim
 
 Caveat: round 2 is chosen after seeing round 1 on the same 500 questions, so a pass is weaker evidence than a
 first-round pass; any default change still needs a judged run (Ray's OK first).
+
+## Round 2 result (Ray, 2026-12-15; same file)
+
+| arm | all gold turns in spans (net) | mean turn recall | answers lost / gained from window | fails |
+|---|---|---|---|---|
+| w400_f6 | 338 (+42) | 0.8034 | 6 / 21 | r3 only |
+| w450_f6 | 337 (+41) | 0.8024 | 4 / 21 | r3 only |
+| w400_f8 | 355 (+59) | 0.8362 | 6 / 36 | r3 only |
+
+Wider windows cut lost answers 11 → 6 → 4 but never to the limit of 2. w400_f8 keeps all of w300_f8's
+retrieval gain (multi-session 0.674 → 0.817, temporal 0.603 → 0.742). Rule 3 is a string-match proxy, so the
+only way to weigh 6 lost against 36 gained is a judged run: `lme_gap_ladder.py` rung `span_w400_f8`, paired
+with rung `main`. Its blocks must reproduce `span_width_w400_f8.jsonl` byte for byte (main's must reproduce
+`span_width_base.jsonl`), or it stops before sending that question.
