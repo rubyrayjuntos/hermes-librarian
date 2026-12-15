@@ -46,10 +46,12 @@ if len(providers) != 1 or type(providers[0]).__name__ != "HermesLibrarianMemoryP
 import importlib.metadata as md
 
 entry_points = {ep.name: ep.value for ep in md.entry_points(group="hermes_agent.memory_providers")}
-if entry_points.get("hybrid-age") != "hermes_librarian:register":
+if (entry_points.get("hermes-librarian") != "hermes_librarian:register"
+        or entry_points.get("hybrid-age") != "hermes_librarian:register"):
     raise SystemExit("provider entry point mismatch")
 scripts = {ep.name for ep in md.entry_points(group="console_scripts")}
-needed = {"hermes-memory-install", "hermes-memory-uninstall", "hermes-memory-verify", "hermes-memory-migrate"}
+needed = {f"{prefix}-{name}" for prefix in ("hermes-librarian", "hermes-memory")
+          for name in ("install", "uninstall", "verify", "migrate")}
 missing = needed - scripts
 if missing:
     raise SystemExit("missing console scripts: " + ",".join(sorted(missing)))

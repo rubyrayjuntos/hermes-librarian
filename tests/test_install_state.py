@@ -42,7 +42,7 @@ def test_atomic_private_roundtrip_contains_only_comparison_metadata(tmp_path, mo
     module = state_module()
     state = example_state(tmp_path)
     path = module.install_state_path(tmp_path)
-    assert path == tmp_path / "hermes-memory-install.json"
+    assert path == tmp_path / "hermes-librarian-install.json"
     assert module.load_install_state(path) is None
     module.write_install_state(path, state)
     original = path.read_bytes()

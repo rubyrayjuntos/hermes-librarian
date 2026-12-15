@@ -40,7 +40,7 @@ _DEFAULT_DSN = "postgres://hermes:{pg_password}@localhost:5450/hermes_memory"
 
 @dataclass
 class HermesLibrarianConfig:
-    """Resolved runtime configuration for the hybrid-age provider."""
+    """Resolved runtime configuration for the hermes-librarian provider."""
 
     dsn: str = _DEFAULT_DSN
     # Empty = in-process fastembed (default). Set HYBRID_AGE_EMBED_URL for HTTP override.
@@ -157,7 +157,7 @@ SHARED_AGENT_IDENTITY = "default"
 
 
 def _load_yaml_block(config_path: Optional[str] = None) -> Dict[str, Any]:
-    """Read the ``hybrid_age:`` block from ~/.hermes/config.yaml (best effort)."""
+    """Read the ``hermes_librarian:`` block (or a pre-1.8.0 ``hybrid_age:`` block) from ~/.hermes/config.yaml (best effort)."""
     path = config_path or os.path.join(
         os.environ.get("HERMES_HOME", os.path.expanduser("~/.hermes")),
         "config.yaml",
@@ -365,7 +365,7 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
             "Refusing silent fallback to :5450/hermes_memory."
         )
     cfg.dsn = explicit_dsn
-    logger.info("hybrid-age resolved Postgres target: %s", redacted_dsn(cfg.dsn))
+    logger.info("hermes-librarian resolved Postgres target: %s", redacted_dsn(cfg.dsn))
     cfg.embed_url = env_get(cfg.embed_url_env) or (
         raw.get("embed_url") if isinstance(raw.get("embed_url"), str) else None
     ) or cfg.embed_url

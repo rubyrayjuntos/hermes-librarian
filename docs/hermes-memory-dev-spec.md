@@ -1,4 +1,4 @@
-# Hermes Memory: proposed implementation spec for robust claim extraction
+# The Hermes Librarian: proposed implementation spec for robust claim extraction
 
 **Repo:** `hermes-memory`. **Baseline:** `main` at `1fd56c0`; `hybrid-fixes` at `c7c6e29` descends from it. That branch adds `f89fadd` (real shadow replay), `e9d5463` (V22 "is functional"), `c21de62` (V22 reverted, probe moved to `lives_in`) and `a504a65` (golden rules_only JSON).
 **Source documents:** Ray's draft spec (v0.4 author summary) and the research Page *Hybrid-age: making claim extraction robust*.

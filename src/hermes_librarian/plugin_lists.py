@@ -8,6 +8,7 @@ so uninstall can put them back.
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import tempfile
@@ -51,6 +52,36 @@ def _load(path: Path) -> dict | None:
 
 def _dump(path: Path, config: dict) -> None:
     path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+
+
+def _write_lists(path: Path, config: dict, plugins_after: dict) -> None:
+    """Write the plugins lists in ``plugins_after`` while keeping comments (F7).
+
+    ``config`` is the parsed document before the change. Falls back to
+    ``yaml.safe_dump`` when the file layout is not a plain block mapping.
+    """
+    from hermes_librarian import yaml_text
+
+    text = path.read_text(encoding="utf-8")
+    new = text
+    for key in LIST_KEYS:
+        before = (config.get("plugins") or {}).get(key) if isinstance(config.get("plugins"), dict) else None
+        after = plugins_after.get(key)
+        if before == after and (key in plugins_after) == (
+                isinstance(config.get("plugins"), dict) and key in config["plugins"]):
+            continue
+        edited = yaml_text.set_nested_key(new, "plugins", key, after if key in plugins_after else None)
+        if edited is None:
+            fallback = dict(config)
+            if plugins_after:
+                fallback["plugins"] = plugins_after
+            else:
+                fallback.pop("plugins", None)
+            _dump(path, fallback)
+            return
+        new = edited
+    if new != text:
+        path.write_text(new, encoding="utf-8")
 
 
 def _names(value: object) -> list[str] | None:
@@ -136,6 +167,7 @@ def record_preinstall_plugins(home: Path, config_paths, *, installed_before: boo
 
 def _restore_from_snapshot(config_path: Path, entry: dict) -> None:
     config = _load(config_path)
+    original = copy.deepcopy(config)
     if config is None:
         return
     plugins = config.get("plugins")
@@ -154,12 +186,13 @@ def _restore_from_snapshot(config_path: Path, entry: dict) -> None:
         config["plugins"] = plugins
     else:
         config.pop("plugins", None)
-    _dump(config_path, config)
+    _write_lists(config_path, original, plugins)
 
 
 def _fallback(config_path: Path) -> None:
     """No snapshot (installed before it existed): drop only our two entries."""
     config = _load(config_path)
+    original = copy.deepcopy(config)
     if config is None:
         return
     plugins = config.get("plugins")
@@ -201,7 +234,7 @@ def _fallback(config_path: Path) -> None:
             config["plugins"] = plugins
         else:
             config.pop("plugins", None)
-        _dump(config_path, config)
+        _write_lists(config_path, original, plugins)
 
 
 def restore_plugins(home: Path, config_paths) -> bool:

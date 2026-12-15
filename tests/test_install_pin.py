@@ -150,7 +150,8 @@ def test_install_records_owned_values_and_failure_status(tmp_path, monkeypatch):
     monkeypatch.setattr(install_cli, "HERMES_HOME", home)
     monkeypatch.setattr(install_cli, "PLUGIN_DIRS", (home / "plugins" / "hybrid-age",))
     monkeypatch.setattr(install_cli, "CONFIG_PATHS", (home / "config.yaml",))
-    for key in ("HYBRID_AGE_DSN", "HYBRID_AGE_EMBED_URL", "HYBRID_AGE_EMBED_MODEL", "HYBRID_AGE_GRAPH"):
+    for key in ("HYBRID_AGE_DSN", "HYBRID_AGE_EMBED_URL", "HYBRID_AGE_EMBED_MODEL", "HYBRID_AGE_GRAPH",
+                "HERMES_LIBRARIAN_DSN", "HERMES_LIBRARIAN_EMBED_URL", "HERMES_LIBRARIAN_EMBED_MODEL", "HERMES_LIBRARIAN_GRAPH"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("HERMES_PG_PASSWORD", "test-only-generated-value")
     # Fail the first external mutation (pip), after real local file writes/export.
@@ -194,7 +195,8 @@ def test_successful_reused_target_records_no_compose_ownership(tmp_path, monkeyp
     monkeypatch.setattr(install_cli, "HERMES_HOME", home)
     monkeypatch.setattr(install_cli, "PLUGIN_DIRS", (home / "plugins" / "hybrid-age",))
     monkeypatch.setattr(install_cli, "CONFIG_PATHS", (home / "config.yaml",))
-    for key in ("HYBRID_AGE_DSN", "HYBRID_AGE_EMBED_URL", "HYBRID_AGE_EMBED_MODEL", "HYBRID_AGE_GRAPH"):
+    for key in ("HYBRID_AGE_DSN", "HYBRID_AGE_EMBED_URL", "HYBRID_AGE_EMBED_MODEL", "HYBRID_AGE_GRAPH",
+                "HERMES_LIBRARIAN_DSN", "HERMES_LIBRARIAN_EMBED_URL", "HERMES_LIBRARIAN_EMBED_MODEL", "HERMES_LIBRARIAN_GRAPH"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setitem(sys.modules, "hermes_librarian.graph_api", SimpleNamespace(
         start_daemon=lambda: None, wait_ready=lambda **kwargs: True,
@@ -216,7 +218,7 @@ def test_successful_reused_target_records_no_compose_ownership(tmp_path, monkeyp
     assert state.database_name == "hermes_memory"
     assert (state.compose_project, state.compose_container, state.compose_file) == (None, None, None)
     assert "HERMES_PG_PASSWORD" not in state.owned_env_fingerprints
-    assert state.owned_env_fingerprints["HYBRID_AGE_DSN"] == hashlib.sha256(dsn.encode()).hexdigest()
+    assert state.owned_env_fingerprints["HERMES_LIBRARIAN_DSN"] == hashlib.sha256(dsn.encode()).hexdigest()
     assert "test-only-reused-value" not in install_state_path(home).read_text()
 
 
@@ -233,7 +235,8 @@ def isolated_install(tmp_path, monkeypatch):
     monkeypatch.setattr(install_cli, "HERMES_HOME", home)
     monkeypatch.setattr(install_cli, "PLUGIN_DIRS", (home / "plugins" / "hybrid-age",))
     monkeypatch.setattr(install_cli, "CONFIG_PATHS", (home / "config.yaml",))
-    for key in ("HYBRID_AGE_DSN", "HYBRID_AGE_EMBED_URL", "HYBRID_AGE_EMBED_MODEL", "HYBRID_AGE_GRAPH"):
+    for key in ("HYBRID_AGE_DSN", "HYBRID_AGE_EMBED_URL", "HYBRID_AGE_EMBED_MODEL", "HYBRID_AGE_GRAPH",
+                "HERMES_LIBRARIAN_DSN", "HERMES_LIBRARIAN_EMBED_URL", "HERMES_LIBRARIAN_EMBED_MODEL", "HERMES_LIBRARIAN_GRAPH"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("HERMES_PG_PASSWORD", "test-only-install-owned-password")
     monkeypatch.setitem(sys.modules, "hermes_librarian.graph_api", SimpleNamespace(
@@ -296,9 +299,11 @@ def test_skipped_skill_source_does_not_claim_existing_skill(isolated_install, mo
     from hermes_librarian.install_state import install_state_path, load_install_state
 
     cli, home = isolated_install
-    skill = home / "skills" / "librarian-setup"
-    skill.mkdir(parents=True)
-    (skill / "existing").write_text("user skill")
+    # A pre-1.8.0 setup skill is moved to the new name by the rename migration.
+    legacy_skill = home / "skills" / "librarian-setup"
+    legacy_skill.mkdir(parents=True)
+    (legacy_skill / "existing").write_text("user skill")
+    skill = home / "skills" / "hermes-librarian-setup"
 
     def export_without_skill(repo, sha, dest):
         package = dest / "src" / "hermes_librarian"
@@ -404,7 +409,7 @@ def test_reinstall_does_not_retain_missing_artifact_ownership(isolated_install, 
 
     cli, home = isolated_install
     assert cli.main(["--yes", "--ref", "HEAD"]) == 0
-    missing = home / "skills" / "librarian-setup"
+    missing = home / "skills" / "hermes-librarian-setup"
     shutil.rmtree(missing)
     def fail_export(repo, sha, dest):
         raise SystemExit("test export failure")

@@ -10,7 +10,8 @@ def test_load_config_raises_when_dsn_unset(monkeypatch) -> None:
     monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
     monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})
     monkeypatch.delenv("HYBRID_AGE_DSN", raising=False)
-    with pytest.raises(RuntimeError, match="missing HYBRID_AGE_DSN"):
+    monkeypatch.delenv("HERMES_LIBRARIAN_DSN", raising=False)
+    with pytest.raises(RuntimeError, match="missing HERMES_LIBRARIAN_DSN"):
         load_config("/nonexistent/config.yaml")
 
 
@@ -26,7 +27,7 @@ def test_load_config_uses_explicit_env(monkeypatch) -> None:
     assert cfg.dsn.endswith("/hermes_memory")
     assert cfg.extract_url == "http://127.0.0.1:11434/v1"
     assert cfg.extract_model == "llama3.2:3b"
-    assert cfg.extract_key_env == "HYBRID_AGE_EXTRACT_KEY"
+    assert cfg.extract_key_env == "HERMES_LIBRARIAN_EXTRACT_KEY"
     assert cfg.extract_mode == "rules_then_model"
 
 
@@ -172,3 +173,20 @@ def test_load_config_logs_resolved_dsn_without_password(monkeypatch, caplog) -> 
     assert "127.0.0.1:5452" in messages
     assert "hermes_memory_installed" in messages
     assert "s3cr3t" not in messages
+
+
+def test_load_config_still_reads_legacy_hybrid_age_dsn(monkeypatch) -> None:
+    """A pre-1.8.0 environment that only sets HYBRID_AGE_DSN keeps working."""
+    monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
+    monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})
+    monkeypatch.delenv("HERMES_LIBRARIAN_DSN", raising=False)
+    monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://hermes:x@127.0.0.1:5450/hermes_memory")
+    assert "5450" in load_config("/nonexistent/config.yaml").dsn
+
+
+def test_load_config_prefers_new_dsn_name_over_legacy(monkeypatch) -> None:
+    monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
+    monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})
+    monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://hermes:x@127.0.0.1:5450/hermes_memory")
+    monkeypatch.setenv("HERMES_LIBRARIAN_DSN", "postgres://hermes:x@127.0.0.1:5452/hermes_memory_installed")
+    assert "5452" in load_config("/nonexistent/config.yaml").dsn

@@ -44,6 +44,8 @@ The bootstrap 95% interval on 331/500 is 0.620 to 0.706, about ±4 points ([per-
 | Run | Per-question file | Rows | Recomputed |
 |---|---|---|---|
 | Sprint 3 baseline | [`results/2026-12-08-sprint3-baseline.json`](500_run/artifacts/committed/results/2026-12-08-sprint3-baseline.json) | 500 | 331/500, matches every total in the aggregate file |
+| Default rung `span_w400_f8_uncut` (`claude-sonnet-5` reader, PR #195) | [`results/2026-12-15-gap-ladder-span_w400_f8_uncut.json`](500_run/artifacts/committed/results/2026-12-15-gap-ladder-span_w400_f8_uncut.json) | 500 | 403/500 |
+| Default rung `span_w400_f8_gpt4o` (`gpt-4o` reader, PR #195) | [`results/2026-12-15-gap-ladder-span_w400_f8_gpt4o.json`](500_run/artifacts/committed/results/2026-12-15-gap-ladder-span_w400_f8_gpt4o.json) | 500 | 369/500 |
 
 To check it, with no database and no API key:
 

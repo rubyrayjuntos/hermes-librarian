@@ -1,4 +1,4 @@
-"""hermes_librarian.config_schema — drives `hermes memory setup hybrid-age`.
+"""hermes_librarian.config_schema — drives `hermes memory setup hermes-librarian`.
 
 Re-exports the declarative schema from config.py so both the packaged entry
 point and an installed plugin copy expose it.

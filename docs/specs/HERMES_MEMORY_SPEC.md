@@ -1,4 +1,4 @@
-# Hermes Memory — Governing Specification
+# The Hermes Librarian — Governing Specification
 
 **Status:** Narrative source of truth for *what this machine is and why*.
 Status of each release row lives only in [`RELEASE_CRITERIA.md`](../../RELEASE_CRITERIA.md)

@@ -325,6 +325,11 @@ class Run:
     def bin(self, name: str) -> str:
         return str(self.venv / "bin" / name)
 
+    def cli(self, name: str) -> str:
+        """hermes-librarian-<name> since v1.8.0; the pre-rename release only has hermes-memory-<name>."""
+        new = self.venv / "bin" / f"hermes-librarian-{name}"
+        return str(new if new.exists() else self.venv / "bin" / f"hermes-memory-{name}")
+
     def read_texts(self) -> dict[str, str]:
         texts = {}
         for rel in snapshot_home(self.home):
@@ -354,20 +359,29 @@ class Run:
                    not port_open(INSTALLED_PORT) and not port_open(GRAPH_API_PORT))
 
     def install(self, label: str, *, expect_verify: bool) -> None:
-        result = self.sh(label, [self.bin("hermes-memory-install"), "--yes"])
+        result = self.sh(label, [self.cli("install"), "--yes"])
         if expect_verify:
             self.check(f"{label}: exit 0 (verify PASS)", result.returncode == 0)
         else:
-            self.check(f"{label}: reached verify", "Running hermes-memory-verify" in result.stdout)
+            self.check(f"{label}: reached verify", "Running hermes-librarian-verify" in result.stdout
+                       or "Running hermes-memory-verify" in result.stdout)
         hermes = self.home / ".hermes"
-        self.check(f"{label}: plugin copied", (hermes / "plugins" / "hybrid-age").is_dir())
-        self.check(f"{label}: install record written", (hermes / "hermes-memory-install.json").is_file())
+        self.check(f"{label}: plugin copied", (hermes / "plugins" / "hermes-librarian").is_dir()
+                   or (hermes / "plugins" / "hybrid-age").is_dir())
+        self.check(f"{label}: install record written", (hermes / "hermes-librarian-install.json").is_file()
+                   or (hermes / "hermes-memory-install.json").is_file())
         self.check(f"{label}: database on 127.0.0.1:{INSTALLED_PORT}", port_open(INSTALLED_PORT))
         self.check(f"{label}: graph API on 127.0.0.1:{GRAPH_API_PORT}", port_open(GRAPH_API_PORT))
         status = self.sh(f"{label}: hermes memory status", [self.bin("hermes"), "memory", "status"], timeout=300)
-        self.check(f"{label}: Hermes reports hybrid-age as the provider",
-                   "Provider:  hybrid-age" in status.stdout or "hybrid-age" in status.stdout and "active" in status.stdout)
-        record = (hermes / "hermes-memory-install.json")
+        if (self.venv / "bin" / "hermes-librarian-install").exists():
+            self.check(f"{label}: Hermes reports hermes-librarian as the provider",
+                       "hermes-librarian" in status.stdout)
+        else:
+            self.check(f"{label}: Hermes reports hybrid-age as the provider",
+                       "Provider:  hybrid-age" in status.stdout or "hybrid-age" in status.stdout and "active" in status.stdout)
+        record = hermes / "hermes-librarian-install.json"
+        if not record.is_file():
+            record = hermes / "hermes-memory-install.json"
         if record.is_file():
             text = record.read_text(encoding="utf-8")
             pw = parse_env((hermes / ".env").read_text(encoding="utf-8")).get("HERMES_PG_PASSWORD", "")
@@ -378,7 +392,7 @@ class Run:
                                "-tAc", sql], capture_output=True, text=True)
 
     def uninstall(self, label: str, *, keep_db: bool) -> None:
-        argv = [self.bin("hermes-memory-uninstall"), "--force"] + (["--keep-db"] if keep_db else [])
+        argv = [self.cli("uninstall"), "--force"] + (["--keep-db"] if keep_db else [])
         result = self.sh(label, argv, timeout=600)
         self.check(f"{label}: exit 0", result.returncode == 0)
         self.check(f"{label}: container removed", not docker_exists("container", CONTAINER))
@@ -424,8 +438,9 @@ def cleanup(run: Run) -> None:
     if (run.home / ".hermes" / "gateway.pid").exists():
         run.sh("cleanup: stop the Hermes gateway the install started",
                [run.bin("hermes"), "gateway", "stop"], timeout=120)
-    if (run.home / ".hermes" / "hermes-memory-install.json").exists():
-        run.sh("cleanup: uninstall --force", [run.bin("hermes-memory-uninstall"), "--force"], timeout=600)
+    if any((run.home / ".hermes" / name).exists()
+           for name in ("hermes-librarian-install.json", "hermes-memory-install.json")):
+        run.sh("cleanup: uninstall --force", [run.cli("uninstall"), "--force"], timeout=600)
     for kind, name in (("container", CONTAINER), ("volume", VOLUME)):
         if docker_exists(kind, name):
             cmd = ["docker", "rm", "-f", name] if kind == "container" else ["docker", "volume", "rm", name]
@@ -446,8 +461,12 @@ def scenario_fresh(run: Run, args: argparse.Namespace) -> None:
 
 
 def read_stamp_sha(home: Path) -> str | None:
-    stamp = home / ".hermes" / "plugins" / "hybrid-age" / ".hermes-memory-version"
-    if not stamp.is_file():
+    for plugin, name in (("hermes-librarian", ".hermes-librarian-version"),
+                         ("hybrid-age", ".hermes-memory-version")):
+        stamp = home / ".hermes" / "plugins" / plugin / name
+        if stamp.is_file():
+            break
+    else:
         return None
     fields = dict(line.split("=", 1) for line in stamp.read_text(encoding="utf-8").splitlines() if "=" in line)
     return fields.get("sha")
@@ -465,7 +484,7 @@ def scenario_upgrade(run: Run, args: argparse.Namespace) -> None:
     run.install("hermes-memory-install --yes after upgrade", expect_verify=args.expect_verify)
     kept = run.psql("SELECT v FROM lifecycle_marker;")
     run.check("upgrade: marker row survived", kept.stdout.strip() == "kept")
-    record = run.home / ".hermes" / "hermes-memory-install.json"
+    record = run.home / ".hermes" / "hermes-librarian-install.json"
     new_sha = read_stamp_sha(run.home)
     recorded = json.loads(record.read_text(encoding="utf-8")).get("sha") if record.is_file() else None
     run.check("upgrade: plugin stamp moved to a new build", bool(new_sha) and new_sha != previous_sha)

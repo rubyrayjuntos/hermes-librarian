@@ -1,6 +1,6 @@
 ---
-name: librarian
-description: "Umbrella orchestrator for The Hermes Librarian (hybrid-age) — health, ingestion, verification, and git hygiene. Delegates to 4 leaves."
+name: hermes-librarian
+description: "Umbrella orchestrator for The Hermes Librarian (hermes-librarian) — health, ingestion, verification, and git hygiene. Delegates to 4 leaves."
 version: 1.8.0
 author: "hermes-memory maintainers"
 license: MIT
@@ -13,7 +13,7 @@ metadata:
 
 # Librarian — Umbrella Skill
 
-Thin orchestrator for **`rubyrayjuntos/hermes-memory`** (hybrid-age provider). It does not reimplement storage — it orders the 4 leaves that already exist.
+Thin orchestrator for **`rubyrayjuntos/hermes-memory`** (hermes-librarian provider). It does not reimplement storage — it orders the 4 leaves that already exist.
 
 > Principle: *The Hermes Librarian* is **The Book, not the pointer**. `MEMORY.md` is the router (≤4500 chars). Real truth lives in `memory_entries` (pgvector 768-dim) + `hermes_knowledge` (AGE) + `memory_chunk_nodes` (bridge). Every fact cites `file_path`.
 
@@ -35,7 +35,7 @@ Thin orchestrator for **`rubyrayjuntos/hermes-memory`** (hybrid-age provider). I
 4. patch            → provider.py (C: auto-enrich) / store.py (B: scoped health) / ingest.py — minimal diff
 5. verify           → python scripts/librarian_health.py --fail-on-drift
                      pytest -m "not integration" -q && pytest tests/property -q
-                     hermes-memory-verify (if stack up)
+                     hermes-librarian-verify (if stack up)
 6. push → PR        → gh pr create --label bug --title "fix: ..." --body "Closes #<n>"
                      gh pr checks --watch (property 36s, integration 47s)
 7. on merge         → git checkout main && git pull && git branch -d wip/<slug> && git push origin --delete wip/<slug> && git fetch --prune
@@ -70,7 +70,7 @@ Every chunk via `on_memory_write` must carry `doc_type` (`api_reference|architec
 ## Commands (via OpenCode)
 
 - `/librarian health` — delegates to `.opencode/agent/librarian.md` → runs `scripts/librarian_health.py`
-- `/librarian ingest <path>` — runs `hermes-memory-ingest`
-- `/librarian verify` — runs `hermes-memory-verify` + property suite
+- `/librarian ingest <path>` — runs `hermes-librarian-ingest`
+- `/librarian verify` — runs `hermes-librarian-verify` + property suite
 
 Nothing here adds a new Hermes model tool — it composes CLI + existing skills per `AGENTS.md` narrow waist.

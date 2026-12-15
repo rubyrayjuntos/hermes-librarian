@@ -48,7 +48,7 @@ release gate.
 |----------|--------|
 | Does a live-shaped / human-judged golden set block an MVP cut? | **No.** That is `RQ-PROD-1`. |
 | Does a second scoring formula or a dead formula in-tree block an MVP cut? | **Yes.** That is `D-MVP-4` / `RQ-MVP-1`. |
-| Does `hermes-memory-verify` / synthetic ANN path failing in CI block an MVP cut? | **Yes.** That is `RQ-MVP-2` (mechanism smoke, not a quality floor). |
+| Does `hermes-librarian-verify` / synthetic ANN path failing in CI block an MVP cut? | **Yes.** That is `RQ-MVP-2` (mechanism smoke, not a quality floor). |
 | Does Injection-Hit ≥ 0.85 (spec §) block an MVP cut? | **No.** Sprint already marked that advisory until a ≥50-item golden set. That floor is Production-RQ, and only after `RQ-PROD-1` exists. |
 | Does an unauthenticated control action on the pane block an MVP cut? | **Control is out of MVP.** A stale *view* that disagrees with `drain_status` / `LEDGER` / `beam_score` blocks `OC-MVP-1`. |
 | Does a live graph that is wired to real fields but unreadable as a session block MVP? | **Yes.** Honesty (`OC-MVP-1`/`OC-MVP-2`) is not meaning. That is `OC-MVP-3`. |
@@ -100,7 +100,7 @@ Narrative (why a row exists) is [`docs/specs/HERMES_MEMORY_SPEC.md`](docs/specs/
 | `D-PROD-3` | Delivery | Production | Auth on the ports that are not loopback-only; secrets handling remains file-local (no `.env` in git). | Alpha binds `127.0.0.1:5450` / `:7890`. Loopback is not an auth story. | **Open** as Production. Loopback bind is an Alpha control, not this row. |
 | `D-PROD-4` | Delivery | Production | Versioned release tags whose changelog matches `pyproject.toml`. | Tags `v0.1.0` (2026-08-24) and `v0.9.0`; `v0.9.0` matches `pyproject.toml` version `0.9.0` and its changelog section. `main` has commits after `v0.9.0` (CHANGELOG `[Unreleased]`). | **Open** — changelog exists; version/tag have not caught `main`. |
 | `RQ-MVP-1` | Retrieval Quality | MVP | One named, documented scoring function (`beam_score` in walk / architecture / manifold spec). | Same split-brain as `D-MVP-4`. | **Met.** [#72](https://github.com/rubyrayjuntos/hermes-memory/issues/72) (adjacent-only mention chains + `MAX_NOUNS=5`) is an RQ *construction* ceiling, **not** an MVP ship-blocker and **not** a second scoring formula. Do not promote #72 into Delivery/OC because it has an issue number. |
-| `RQ-MVP-2` | Retrieval Quality | MVP | Synthetic ANN / verify path passes in CI (`hermes-memory-verify`, walk/score tests). This proves the *pipe*, not that recall is good. | Needed so Delivery hardening cannot ship a broken retriever unnoticed. | **Met** as mechanism smoke on `207e635` CI [34187637800](https://github.com/rubyrayjuntos/hermes-memory/actions/runs/34187637800). **Not** a quality floor. Installed-path recall: `/api/librarian/search?q=Nightingale` on `:5452` returned conv 5–8. |
+| `RQ-MVP-2` | Retrieval Quality | MVP | Synthetic ANN / verify path passes in CI (`hermes-librarian-verify`, walk/score tests). This proves the *pipe*, not that recall is good. | Needed so Delivery hardening cannot ship a broken retriever unnoticed. | **Met** as mechanism smoke on `207e635` CI [34187637800](https://github.com/rubyrayjuntos/hermes-memory/actions/runs/34187637800). **Not** a quality floor. Installed-path recall: `/api/librarian/search?q=Nightingale` on `:5452` returned conv 5–8. |
 | `RQ-PROD-1` | Retrieval Quality | Production | Live-shaped golden set with human-judged expected memories, a defined bar, enforced in CI. | Spec Injection-Hit ≥ 0.85 is advisory until that set exists (≥50 was the sprint gate). `assert_live_shaped_eval_allowed` must keep refusing while the V9 gap remains. | **Open** — must not be locked yet. |
 | `RQ-PROD-2` | Retrieval Quality | Production | Documented, measured behavior for the V9-gap window (passport anti-join, not `drain_status`). | Historical unpassported turns vs this-drain C–F are two facts. | **Documented**; gap **not closed**. Closing the gap is backfill work, not a formula merge. |
 | `RQ-PROD-3` | Retrieval Quality | Production | Measured (not hedged) tokenizer accuracy for at least the dominant Hermes profile. | tiktoken `cl100k_base` is used for budget *counting*; that is not a measured match to Hermes’ tokenizer. | **Open** |
@@ -148,7 +148,7 @@ Opened `docs/graph/fountain.html`, `graph_http.py`, `graph_runtime.py`,
 | Prompt-debug sibling in Python | `format_injection` has no mixer. `format_debug_injection` prints `score={bs}` only. JoinedStr scan in `test_score_contract`. | Case **1** label deleted on `9428da0`. | **In tree; CI not yet for OC rows** |
 | VECTOR metric caption `composite × (magnitude / 8)` | Caption only; value is `stats.vector.chunks` = `count(memory_entries)` | Caption matches `beam_score` last step; count is not ANN quality | **Caption closer than tooltip** |
 | Status badge | Fountain `GET /api/health` | `LEDGER` + `drain_status` + `unpassported_count` | **Wired on `9428da0`** — not ingest `isolated_files` |
-| `verify_readonly` PASS/FAIL | Reuses `integrity.healthy` | Same file-hash fact. Does **not** run `hermes-memory-verify` | **Name collision leftover** |
+| `verify_readonly` PASS/FAIL | Reuses `integrity.healthy` | Same file-hash fact. Does **not** run `hermes-librarian-verify` | **Name collision leftover** |
 | Catalog / ghost / search | GET `/graph/3d`, `/graph/stats`, `/graph/ghost`, `/search` | Live graph + ANN path | **Mechanism view works**; scoring overlay does not |
 | Control (backfill, migrate, CRUD) | POST/PATCH/DELETE → `501 read-only viz API` | Intended Alpha | **Correct for MVP** — do not “complete” `visual-pane.md` Issues C–D as MVP |
 
@@ -185,7 +185,7 @@ A local pytest pass is not a repository claim. A green PR is not a green `main`.
 - Treating `docs/plans/board.md` “production-ready” as current.
 - Pane control actions, Cypher studio writes, or re-embed triggers (`visual-pane.md` Issues C–D).
 - Letting the pane (or `format_injection`) recompute a score instead of showing `beam_score` output.
-- Treating ingest `integrity.healthy` as write-path `graph_degraded` or as `hermes-memory-verify`.
+- Treating ingest `integrity.healthy` as write-path `graph_degraded` or as `hermes-librarian-verify`.
 - Treating `OC-MVP-1`/`OC-MVP-2` (pane does not lie) as `OC-MVP-3` (a human can read the session from the graph). A non-null `/graph/3d` body is not (d).
 - Treating `OC-MVP-1`/`OC-MVP-2` as `OC-MVP-4`. Honesty is not hover/click/funnel. The interaction spec is an MVP gate of its own.
 - Promoting [#72](https://github.com/rubyrayjuntos/hermes-memory/issues/72) into an MVP Delivery or OC ship-blocker. It is RQ construction, named on `RQ-MVP-1`.

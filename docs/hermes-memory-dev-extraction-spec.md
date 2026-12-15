@@ -1,4 +1,4 @@
-# Hermes Memory: dev-ready implementation spec for robust claim extraction
+# The Hermes Librarian: dev-ready implementation spec for robust claim extraction
 
 **Repo:** `hermes-memory`. **Observed baseline (2026-11-17):** local `main` contains merge commit `ec80c7a`; `origin/main` remains at `1acae35`. The Spec 0 feature branch is based directly on `hybrid-fixes@c7c6e29` so a PR can target `hybrid-fixes` without including main-only changes. No branch was pushed.
 **Source documents:** Ray's draft spec (v0.4 author summary) and the research Page *Hybrid-age: making claim extraction robust*.

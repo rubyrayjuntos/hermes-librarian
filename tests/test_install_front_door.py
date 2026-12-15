@@ -36,7 +36,8 @@ def test_plugin_skill_config_follows_database_setup_and_is_idempotent(tmp_path, 
     monkeypatch.setattr(install_cli, "HERMES_HOME", home)
     monkeypatch.setattr(install_cli, "PLUGIN_DIRS", (home / "plugins" / "hybrid-age",))
     monkeypatch.setattr(install_cli, "CONFIG_PATHS", (home / "config.yaml",))
-    for key in ("HYBRID_AGE_DSN", "HYBRID_AGE_EMBED_URL", "HYBRID_AGE_EMBED_MODEL", "HYBRID_AGE_GRAPH"):
+    for key in ("HYBRID_AGE_DSN", "HYBRID_AGE_EMBED_URL", "HYBRID_AGE_EMBED_MODEL", "HYBRID_AGE_GRAPH",
+                "HERMES_LIBRARIAN_DSN", "HERMES_LIBRARIAN_EMBED_URL", "HERMES_LIBRARIAN_EMBED_MODEL", "HERMES_LIBRARIAN_GRAPH"):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("HERMES_PG_PASSWORD", "test-only-install-owned-password")
     monkeypatch.setitem(sys.modules, "hermes_librarian.graph_api", SimpleNamespace(
@@ -79,7 +80,7 @@ def test_plugin_skill_config_wires_skill_without_dropping_hybrid_age(tmp_path, c
         encoding="utf-8",
     )
     dist = tmp_path / "dist"
-    skill = dist / "skills" / "librarian-setup"
+    skill = dist / "skills" / "hermes-librarian-setup"
     skill.mkdir(parents=True)
     (skill / "SKILL.md").write_text("---\nname: librarian-setup\n---\n\nGuide.\n", encoding="utf-8")
     (dist / "pyproject.toml").write_text("[project]\nname='x'\n", encoding="utf-8")
@@ -89,11 +90,11 @@ def test_plugin_skill_config_wires_skill_without_dropping_hybrid_age(tmp_path, c
     assert install_plugin_skill_config(home=home, distribution=dist, wheel=wheel, runner=runner) == 0
     assert install_plugin_skill_config(home=home, distribution=dist, wheel=wheel, runner=runner) == 0
     config = yaml.safe_load((home / "config.yaml").read_text(encoding="utf-8"))
-    entry = str(home / "hermes-memory" / "skills")
+    entry = str(home / "hermes-librarian" / "skills")
     assert config["skills"]["external_dirs"] == ["/already/skills", entry]
     assert config["hybrid_age"]["graph"] == "hermes_knowledge"
     assert config["memory"]["provider"] == "hybrid-age"
-    copied = home / "hermes-memory" / "skills" / "librarian-setup" / "SKILL.md"
+    copied = home / "hermes-librarian" / "skills" / "hermes-librarian-setup" / "SKILL.md"
     assert copied.read_text(encoding="utf-8") == (skill / "SKILL.md").read_text(encoding="utf-8")
     pip = [call for call in runner.calls if "pip" in call]
     assert len(pip) == 2
@@ -118,7 +119,7 @@ def test_real_venv_installs_declared_dependency(tmp_path, monkeypatch):
     home = tmp_path / "home"
     code = install_plugin_skill_config(home=home, wheel=wheel)
     assert code == 0
-    venv_python = home / "hermes-memory" / "venv" / "bin" / "python"
+    venv_python = home / "hermes-librarian" / "venv" / "bin" / "python"
     dep = subprocess.run(
         [str(venv_python), "-c", "import tiny_dep; print(tiny_dep.MARKER)"],
         capture_output=True,
@@ -181,10 +182,10 @@ def _state(tmp_path) -> InstallState:
 
 
 def _front_door_files(home):
-    venv = home / "hermes-memory" / "venv"
+    venv = home / "hermes-librarian" / "venv"
     venv.mkdir(parents=True)
     (venv / "marker.txt").write_text("owned", encoding="utf-8")
-    entry = str(home / "hermes-memory" / "skills")
+    entry = str(home / "hermes-librarian" / "skills")
     (home / "config.yaml").write_text(
         "skills:\n  external_dirs:\n    - /already/skills\n    - " + entry + "\n"
         "memory:\n  provider: hybrid-age\n",
@@ -277,7 +278,7 @@ def test_uninstall_does_not_follow_a_symlinked_venv(tmp_path):
     real = tmp_path / "real-venv"
     real.mkdir()
     (real / "marker").write_text("keep", encoding="utf-8")
-    link = home / "hermes-memory" / "venv"
+    link = home / "hermes-librarian" / "venv"
     link.parent.mkdir(parents=True)
     link.symlink_to(real)
     write_install_state(install_state_path(home), _state(home))

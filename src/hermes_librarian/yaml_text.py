@@ -160,3 +160,138 @@ def block_body_lines(text: str, key: str) -> Optional[list[str]]:
         return None
     start, end = span
     return lines[start:end]
+
+
+def _quote(value: str) -> str:
+    if re.fullmatch(r"[A-Za-z0-9_./:@+~-]+", value) and value.lower() not in {
+        "yes", "no", "true", "false", "on", "off", "null", "~",
+    }:
+        return value
+    return "'" + value.replace("'", "''") + "'"
+
+
+def set_nested_key(text: str, parent: str, child: str, value: object) -> Optional[str]:
+    """Set ``parent.child`` to a list of strings, a string, or remove it (``value=None``).
+
+    Line based, so comments elsewhere stay. Returns None when the layout is not
+    a plain block mapping the edit can handle; the caller then falls back.
+    """
+    if "&" in text or "*" in text and re.search(r":\s+\*\S", text):
+        return None
+    doc = _load(text)
+    if not isinstance(doc, dict):
+        return None
+    lines = _split(text)
+    span = top_level_block(lines, parent)
+    rendered: list[str]
+    if isinstance(value, list):
+        rendered = [f"    - {_quote(item)}" for item in value]
+    child_header = None
+    if span is None:
+        if re.search(rf"(?m)^{re.escape(parent)}:", text):
+            return None  # inline or unusual layout
+        if value is None:
+            return text
+        if lines and lines[-1].strip():
+            lines.append("")
+        lines.append(f"{parent}:")
+        if isinstance(value, list):
+            lines.append(f"  {child}:")
+            lines.extend(rendered)
+        else:
+            lines.append(f"  {child}: {_quote(str(value))}")
+        return _checked(_join(lines, text), doc, parent, child, value)
+    start, end = span
+    header_rest = _TOP_KEY.match(lines[start]).group("rest").strip()
+    if header_rest and not header_rest.startswith("#"):
+        return None
+    # Find the child key inside the block.
+    child_start = None
+    child_indent = "  "
+    for i in range(start + 1, end):
+        m = re.match(rf"^(?P<indent>\s+){re.escape(child)}:(?P<rest>.*)$", lines[i])
+        if m:
+            child_start = i
+            child_indent = m.group("indent")
+            child_header = m.group("rest").strip()
+            break
+    body_indent = "  "
+    for i in range(start + 1, end):
+        if lines[i].strip() and not lines[i].lstrip().startswith("#"):
+            body_indent = lines[i][: len(lines[i]) - len(lines[i].lstrip())]
+            break
+    if child_start is None:
+        if value is None:
+            return text
+        insert = end
+        if isinstance(value, list):
+            new_lines = [f"{body_indent}{child}:"] + [
+                f"{body_indent}  - {_quote(item)}" for item in value]
+        else:
+            new_lines = [f"{body_indent}{child}: {_quote(str(value))}"]
+        lines[insert:insert] = new_lines
+        return _checked(_join(lines, text), doc, parent, child, value)
+    if child_header and not child_header.startswith(("#", "[")):
+        return None
+    if child_header.startswith("["):
+        # Inline list on the key line.
+        child_end = child_start + 1
+    else:
+        child_end = child_start + 1
+        while child_end < end:
+            line = lines[child_end]
+            stripped = line.strip()
+            if not stripped:
+                break
+            indent = len(line) - len(line.lstrip())
+            if stripped.startswith("#"):
+                # A comment indented deeper than the key belongs to the list.
+                if indent > len(child_indent):
+                    child_end += 1
+                    continue
+                break
+            if stripped.startswith("-") and indent >= len(child_indent):
+                child_end += 1
+                continue
+            break
+    if value is None:
+        replacement: list[str] = []
+    elif isinstance(value, list):
+        if value:
+            replacement = [f"{child_indent}{child}:"] + [
+                f"{child_indent}  - {_quote(item)}" for item in value]
+        else:
+            replacement = [f"{child_indent}{child}: []"]
+    else:
+        replacement = [f"{child_indent}{child}: {_quote(str(value))}"]
+    lines[child_start:child_end] = replacement
+    # Drop an emptied parent block.
+    if value is None:
+        span2 = top_level_block(lines, parent)
+        if span2 is not None:
+            s2, e2 = span2
+            if all(not line.strip() or line.lstrip().startswith("#") for line in lines[s2 + 1:e2]):
+                del lines[s2:e2]
+                if not any(line.strip() for line in lines):
+                    # yaml.safe_dump wrote ``{}`` for an emptied document.
+                    lines[:] = ["{}"]
+    return _checked(_join(lines, text), doc, parent, child, value)
+
+
+def _checked(new: str, doc: dict, parent: str, child: str, value: object) -> Optional[str]:
+    parsed = _load(new)
+    if not isinstance(parsed, dict):
+        return None
+    expected = yaml.safe_load(yaml.safe_dump(doc)) or {}
+    block = dict(expected.get(parent) or {}) if isinstance(expected.get(parent) or {}, dict) else None
+    if block is None:
+        return None
+    if value is None:
+        block.pop(child, None)
+    else:
+        block[child] = value
+    if block:
+        expected[parent] = block
+    else:
+        expected.pop(parent, None)
+    return new if parsed == expected else None

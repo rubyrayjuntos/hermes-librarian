@@ -132,7 +132,7 @@ def start_daemon(host: str = DEFAULT_HOST, port: int = DEFAULT_PORT) -> None:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(prog="hermes-memory-api")
+    parser = argparse.ArgumentParser(prog="hermes-librarian-api")
     sub = parser.add_subparsers(dest="cmd")
     serve_p = sub.add_parser("serve", help="foreground listener (default)")
     serve_p.add_argument("--host", default=DEFAULT_HOST)

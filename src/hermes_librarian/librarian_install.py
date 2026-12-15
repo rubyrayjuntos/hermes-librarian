@@ -1,7 +1,7 @@
 """Plugin, skill, and config install for The Hermes Librarian.
 
-``hermes-memory-install`` is the front door. It brings the database up, then
-calls ``install_plugin_skill_config``. ``hermes-memory-uninstall`` removes
+``hermes-librarian-install`` is the front door. It brings the database up, then
+calls ``install_plugin_skill_config``. ``hermes-librarian-uninstall`` removes
 that wiring and, unless ``--keep-db`` is set, the database volume.
 
 ``hermes-librarian-install`` and ``hermes-librarian-uninstall`` are aliases.
@@ -46,7 +46,7 @@ _STATE_FIELDS = frozenset({
 
 BANNER = (
     "The Hermes Librarian\n"
-    "hybrid-age memory for Hermes Agent\n"
+    "memory for Hermes Agent\n"
     "\n"
     "This creates a dedicated virtual environment and installs the wheel there.\n"
     "fastembed is a Python package declared by the wheel. It has no apt package.\n"
@@ -129,7 +129,7 @@ INSTALL_OPTIONS: tuple[InstallOption, ...] = (
         title="Tell Hermes where this skill lives",
         explanation=(
             "Hermes setting skills.external_dirs lists extra folders of skills. "
-            "This adds the folder that holds the installed librarian-setup SKILL.md."
+            "This adds the folder that holds the installed hermes-librarian-setup SKILL.md."
         ),
         yes_pro=(
             "Hermes can load the skill from the Librarian install folder when it "
@@ -145,18 +145,18 @@ INSTALL_OPTIONS: tuple[InstallOption, ...] = (
     ),
     InstallOption(
         key="provider",
-        title="Turn on hybrid-age in Hermes config",
+        title="Turn on hermes-librarian in Hermes config",
         explanation=(
-            "This sets memory.provider to hybrid-age. It does not write a database "
+            "This sets memory.provider to hermes-librarian. It does not write a database "
             "address and it does not write a password."
         ),
-        yes_pro="The next Hermes session is pointed at the hybrid-age memory provider.",
+        yes_pro="The next Hermes session is pointed at The Hermes Librarian memory provider.",
         yes_con=(
             "Without a database you name yourself, the provider cannot recall anything, "
             "and this command will not fill one in."
         ),
         no_pro="Hermes keeps whatever memory provider it is using now.",
-        no_con="Chats do not use Librarian memory until you turn hybrid-age on yourself.",
+        no_con="Chats do not use Librarian memory until you turn hermes-librarian on yourself.",
         default=False,
     ),
     InstallOption(
@@ -396,6 +396,29 @@ def _write_config(path: Path, config: dict) -> None:
     path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
 
 
+def _write_external_dirs(path: Path, items: list[str]) -> None:
+    """Set skills.external_dirs while keeping the user's comments (F7)."""
+    from hermes_librarian import yaml_text
+
+    text = path.read_text(encoding="utf-8") if path.is_file() else ""
+    edited = yaml_text.set_nested_key(text, "skills", "external_dirs", list(items) if items else None)
+    if edited is None:
+        config = _load_config(path)
+        skills = dict(config.get("skills") or {})
+        if items:
+            skills["external_dirs"] = list(items)
+        else:
+            skills.pop("external_dirs", None)
+        if skills:
+            config["skills"] = skills
+        else:
+            config.pop("skills", None)
+        _write_config(path, config)
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(edited, encoding="utf-8")
+
+
 def _add_external_dir(path: Path, entry: str) -> None:
     config = _load_config(path)
     skills = config.get("skills")
@@ -414,9 +437,7 @@ def _add_external_dir(path: Path, entry: str) -> None:
         raise InstallError("skills.external_dirs is not a list")
     if entry not in items:
         items.append(entry)
-    skills["external_dirs"] = items
-    config["skills"] = skills
-    _write_config(path, config)
+    _write_external_dirs(path, items)
 
 
 def _set_provider(path: Path) -> str | None:
@@ -430,7 +451,7 @@ def _set_provider(path: Path) -> str | None:
     else:
         raw = memory.get("provider")
         previous = raw if isinstance(raw, str) else None
-    memory["provider"] = "hybrid-age"
+    memory["provider"] = "hermes-librarian"
     config["memory"] = memory
     _write_config(path, config)
     return previous
@@ -617,8 +638,7 @@ def remove_front_door(home: Path) -> None:
         config = _load_config(config_path)
         skills_cfg = config.get("skills")
         if isinstance(skills_cfg, dict) and isinstance(skills_cfg.get("external_dirs"), list):
-            skills_cfg["external_dirs"] = [item for item in skills_cfg["external_dirs"] if item not in entries]
-            _write_config(config_path, config)
+            _write_external_dirs(config_path, [item for item in skills_cfg["external_dirs"] if item not in entries])
 
 
 def _alias_help(argv: list[str] | None, note: str) -> None:

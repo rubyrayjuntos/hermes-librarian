@@ -108,13 +108,19 @@ def inspect_wheel(path: Path) -> None:
             raise ValueError("wheel requires one provider entry-point metadata file")
         config = configparser.ConfigParser()
         config.read_string(archive.read(metadata[0]).decode())
-        if dict(config.items("hermes_agent.memory_providers")) != {"hybrid-age": "hermes_librarian:register"}:
+        if dict(config.items("hermes_agent.memory_providers")) != {
+            "hermes-librarian": "hermes_librarian:register",
+            "hybrid-age": "hermes_librarian:register",
+        }:
             raise ValueError("wheel provider discovery contract is invalid")
-        expected = {f"hermes-memory-{name}" for name in ("install", "uninstall", "verify")}
+        expected = {f"{prefix}-{name}" for prefix in ("hermes-librarian", "hermes-memory")
+                    for name in ("install", "uninstall", "verify")}
         if not config.has_section("console_scripts") or not expected <= set(config["console_scripts"]):
             raise ValueError("wheel console lifecycle entry points are missing")
         if "hermes_librarian/__init__.py" not in archive.namelist():
             raise ValueError("wheel provider package is missing")
+        if "hermes_memory/__init__.py" not in archive.namelist():
+            raise ValueError("wheel compatibility package hermes_memory is missing")
         missing = [name for name in REQUIRED_WHEEL_MEMBERS if name not in archive.namelist()]
         if missing:
             # Without these the installer cannot run outside a Git checkout.

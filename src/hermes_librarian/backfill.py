@@ -114,7 +114,7 @@ async def run_backfill(dsn: Optional[str] = None, limit: int = 0) -> int:
 
 
 def main(argv: Optional[list[str]] = None) -> int:
-    ap = argparse.ArgumentParser(prog="hermes-memory-backfill-about")
+    ap = argparse.ArgumentParser(prog="hermes-librarian-backfill-about")
     ap.add_argument("--dsn", default=None)
     ap.add_argument("--limit", type=int, default=0, help="0 = all unlinked")
     args = ap.parse_args(argv)

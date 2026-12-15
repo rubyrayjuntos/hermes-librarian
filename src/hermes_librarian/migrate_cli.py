@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hermes-memory-migrate — Data migration CLI for Hermes Librarian."""
+"""hermes-librarian-migrate — Data migration CLI for Hermes Librarian."""
 
 import argparse
 import subprocess
@@ -37,7 +37,7 @@ def write_env_file(path, content):
 
 def main():
     parser = argparse.ArgumentParser(
-        prog="hermes-memory-migrate",
+        prog="hermes-librarian-migrate",
         description="Migrate data between Hermes Librarian DSNs.",
     )
     parser.add_argument("--source", default=None,
@@ -134,7 +134,7 @@ def main():
             print("    ingest complete.")
 
     # 5. Verify target explicitly
-    print("[5/5] Running hermes-memory-verify on target...")
+    print("[5/5] Running hermes-librarian-verify on target...")
     result = subprocess.run([sys.executable, "-m", "hermes_librarian.verify", "--dsn", target_dsn],
                             capture_output=True, text=True)
     print(result.stdout)

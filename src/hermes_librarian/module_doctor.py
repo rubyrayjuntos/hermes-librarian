@@ -269,7 +269,7 @@ def doctor_connection(manifest: LoadedManifest, connection) -> str:
 def main(argv: list[str] | None = None) -> int:
     """``hermes-memory-doctor``. Prints manifest text and drift. Exit 1 on drift, 2 on refusal."""
     parser = argparse.ArgumentParser(
-        prog="hermes-memory-doctor",
+        prog="hermes-librarian-doctor",
         description="Report module resources from the manifest, and drift when a module table is missing.",
     )
     parser.add_argument("--dsn", required=True, help="Throwaway *_eval database. Ports 5450 and 5452 are refused.")

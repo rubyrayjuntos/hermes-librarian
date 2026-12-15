@@ -761,7 +761,7 @@ def _print_summary(stats: IngestStats) -> None:
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(
-        prog="hermes-memory-ingest",
+        prog="hermes-librarian-ingest",
         description="Index a codebase into pgvector + AGE hybrid memory",
     )
     ap.add_argument("path", nargs="?", default=os.getcwd(),

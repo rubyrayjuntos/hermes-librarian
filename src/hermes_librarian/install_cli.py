@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hermes-memory-install — First-time installation CLI.
+"""hermes-librarian-install — First-time installation CLI.
 
 Installs a *pinned git tree*, not the working clone:
 
@@ -633,10 +633,7 @@ def main(argv: list[str] | None = None) -> int:
         run_migration,
     )
     legacy_dirs_before = legacy_plugin_dirs(HERMES_HOME)
-    if legacy_install_present(HERMES_HOME):
-        print("install: found a pre-1.8.0 (hybrid-age) install; moving it to the Hermes Librarian names.")
-        print("install: config.yaml is backed up beside itself before it changes.")
-        print(format_report(run_migration(HERMES_HOME)))
+    legacy_found = legacy_install_present(HERMES_HOME)
     state_path = install_state_path(HERMES_HOME)
     previous = load_install_state(state_path)
     password_updates: dict[str, str] = {}
@@ -762,7 +759,31 @@ def main(argv: list[str] | None = None) -> int:
             write_install_state(state_path, state)
 
     succeeded = False
+    export_tmp = tempfile.TemporaryDirectory(prefix="hermes-memory-pin-")
+    export = Path(export_tmp.name)
     try:
+        print(f"[1/7] Preparing install files for build {sha[:12]}…")
+        if bundled:
+            export_bundle(export, BUNDLE_DIR)
+            src_pkg = Path(__file__).resolve().parent
+        else:
+            export_pin(REPO_ROOT, sha, export)
+            # git archive has no .git, so the build cannot read the commit. Record the
+            # pinned commit for setup.py (hermes_build_info.PIN_FILE) to keep its provenance.
+            (export / PIN_FILE).write_text(json.dumps({"sha": sha, "ref": ref}), encoding="utf-8")
+            src_pkg = export / "src" / "hermes_librarian"
+        if not src_pkg.is_dir():
+            raise SystemExit(f"install: pinned tree missing {src_pkg}")
+        skill_src = export / "skills" / "hermes-librarian-setup"
+        # Migrate a pre-1.8.0 install only once the pinned tree is ready, so a
+        # failed export leaves it untouched.
+        if legacy_found:
+            print("install: found a pre-1.8.0 (hybrid-age) install; moving it to the Hermes Librarian names.")
+            print("install: config.yaml is backed up beside itself before it changes.")
+            print(format_report(run_migration(HERMES_HOME)))
+            # The record written above may have been renamed by the migration.
+            state_path = install_state_path(HERMES_HOME)
+            write_install_state(state_path, state)
         for env_path in get_env_files():
             merge_env_file(env_path, updates)
             state = replace(state, owned_env_fingerprints={
@@ -781,240 +802,228 @@ def main(argv: list[str] | None = None) -> int:
         os.environ.setdefault("HERMES_LIBRARIAN_EMBED_MODEL", embed_model)
         os.environ.setdefault("HERMES_LIBRARIAN_GRAPH", graph)
 
-        with tempfile.TemporaryDirectory(prefix="hermes-memory-pin-") as tmp:
-            export = Path(tmp)
-            print(f"[1/7] Preparing install files for build {sha[:12]}…")
-            if bundled:
-                export_bundle(export, BUNDLE_DIR)
-                src_pkg = Path(__file__).resolve().parent
-            else:
-                export_pin(REPO_ROOT, sha, export)
-                # git archive has no .git, so the build cannot read the commit. Record the
-                # pinned commit for setup.py (hermes_build_info.PIN_FILE) to keep its provenance.
-                (export / PIN_FILE).write_text(json.dumps({"sha": sha, "ref": ref}), encoding="utf-8")
-                src_pkg = export / "src" / "hermes_librarian"
-            skill_src = export / "skills" / "hermes-librarian-setup"
 
-            print("[1b/7] Installing hermes-librarian plugin from pin (copy, not symlink)…")
-            for plugin_dir in PLUGIN_DIRS:
-                copy_plugin_tree(src_pkg, plugin_dir)
-                record_owned_path("plugin_dirs", plugin_dir)
-                stamp = write_version_stamp(plugin_dir, sha=sha, ref=ref)
-                print(f"    {plugin_dir} sha={sha[:12]} stamp={stamp.name}")
+        print("[1b/7] Installing hermes-librarian plugin from pin (copy, not symlink)…")
+        for plugin_dir in PLUGIN_DIRS:
+            copy_plugin_tree(src_pkg, plugin_dir)
+            record_owned_path("plugin_dirs", plugin_dir)
+            stamp = write_version_stamp(plugin_dir, sha=sha, ref=ref)
+            print(f"    {plugin_dir} sha={sha[:12]} stamp={stamp.name}")
 
-            # Keep every pre-1.8.0 plugin directory as a real copy of this build
-            # (never a symlink), so a config that still names hybrid-age keeps loading.
-            shim_dirs = [d for d in legacy_dirs_before if d.exists() or d.is_symlink()]
-            for shim in shim_dirs:
-                if shim.is_symlink():
-                    shim.unlink()
-                copy_plugin_tree(src_pkg, shim)
-                write_version_stamp(shim, sha=sha, ref=ref)
-                print(f"    kept compatibility copy {shim} (hybrid-age shim) sha={sha[:12]}")
+        # Keep every pre-1.8.0 plugin directory as a real copy of this build
+        # (never a symlink), so a config that still names hybrid-age keeps loading.
+        shim_dirs = [d for d in legacy_dirs_before if d.exists() or d.is_symlink()]
+        for shim in shim_dirs:
+            if shim.is_symlink():
+                shim.unlink()
+            copy_plugin_tree(src_pkg, shim)
+            write_version_stamp(shim, sha=sha, ref=ref)
+            print(f"    kept compatibility copy {shim} (hybrid-age shim) sha={sha[:12]}")
 
-            print("[1c/7] Installing hermes-librarian-setup skill from pin…")
-            if skill_src.is_dir():
-                for skill_dir in skill_dirs:
-                    skill_dir.parent.mkdir(parents=True, exist_ok=True)
-                    if skill_dir.exists():
-                        shutil.rmtree(skill_dir)
-                    shutil.copytree(skill_src, skill_dir)
-                    record_owned_path("skill_dirs", skill_dir)
-                    print(f"    Skill dir: {skill_dir}")
-            else:
-                print(f"    WARNING: {skill_src} not in pin — skip skill copy.")
+        print("[1c/7] Installing hermes-librarian-setup skill from pin…")
+        if skill_src.is_dir():
+            for skill_dir in skill_dirs:
+                skill_dir.parent.mkdir(parents=True, exist_ok=True)
+                if skill_dir.exists():
+                    shutil.rmtree(skill_dir)
+                shutil.copytree(skill_src, skill_dir)
+                record_owned_path("skill_dirs", skill_dir)
+                print(f"    Skill dir: {skill_dir}")
+        else:
+            print(f"    WARNING: {skill_src} not in pin — skip skill copy.")
 
-            if bundled:
-                print("[2/7] pip install skipped: this package is already installed from its build.")
-            else:
-                print("[2/7] pip install (non-editable) from pinned tree…")
-                result = subprocess.run(
-                    [sys.executable, "-m", "pip", "install", str(export)],
-                    capture_output=True,
-                    text=True,
-                )
-                if result.returncode != 0:
-                    print(f"    pip install failed: {result.stderr}", file=sys.stderr)
-                    return 1
-                print("    Package installed from pin.")
-
-            print("[3/7] Configuring Hermes config.yaml…")
-            hermes_bin = shutil.which("hermes") or "hermes"
-            from hermes_librarian.plugin_lists import record_preinstall_plugins
-            record_preinstall_plugins(
-                HERMES_HOME, tuple(path for path in CONFIG_PATHS if path.exists()) or (CONFIG_PATHS[0],),
-                installed_before=previous is not None,
-            )
-            for cmd, ok in (
-                ([hermes_bin, "config", "set", "plugins.enabled", "['hermes-librarian']"], "plugins.enabled set."),
-                ([hermes_bin, "config", "set", "plugins.disabled", "['pgvector']"], "plugins.disabled set."),
-            ):
-                result = subprocess.run(cmd, capture_output=True, text=True)
-                if result.returncode != 0:
-                    print(f"    hermes config set failed: {result.stderr}")
-                else:
-                    if CONFIG_PATHS and CONFIG_PATHS[0].exists():
-                        record_owned_path("config_paths", CONFIG_PATHS[0])
-                    print(f"    {ok}")
-            for profile_args, label in (
-                ([], "default"),
-                (["--profile", "librarian"], "librarian"),
-            ):
-                # ``memory setup`` admits the plugin's declared pip_dependencies into
-                # Hermes's own runtime, then saves the selection. Setting the key directly
-                # skips that step, and the provider then cannot import in the gateway.
-                result = subprocess.run(
-                    [hermes_bin, *profile_args, "memory", "setup", "hermes-librarian"],
-                    capture_output=True,
-                    text=True,
-                    stdin=subprocess.DEVNULL,
-                )
-                if result.returncode != 0:
-                    print(f"    memory setup hermes-librarian ({label}) failed: {result.stderr.strip()[:300]}", file=sys.stderr)
-                    return 1
-                index = 1 if profile_args else 0
-                if index < len(CONFIG_PATHS) and CONFIG_PATHS[index].exists():
-                    record_owned_path("config_paths", CONFIG_PATHS[index])
-                print(f"    memory provider hermes-librarian activated ({label}), dependencies admitted")
-
-            print("[4/7] Writing hermes_librarian block to config.yaml…")
-            for config_path in CONFIG_PATHS:
-                write_hybrid_age_block(config_path, embed_model, graph)
-                record_owned_path("config_paths", config_path)
-                print(f"    updated {config_path}")
-
-            print(f"[5/7] Starting installed Postgres ({_redact_dsn(dsn)})…")
-            compose_path = export / "docker-compose.installed.yml"
-            record_path = HERMES_HOME / "compose" / f"{target.project}.yml"
-            if is_dev_clone_dsn(dsn):
-                print("    --reuse-dsn: not creating a new compose project.")
-            elif not (export / "docker" / "Dockerfile").is_file():
-                print("    WARNING: pin is missing docker/Dockerfile.")
-                return 1
-            else:
-                docker_ok, docker_err = check_docker_daemon()
-                if not docker_ok:
-                    print(
-                        f"    ERROR: Docker daemon is not running or accessible ({docker_err}).\n"
-                        "    Please start Docker (e.g. Docker Desktop or systemctl start docker) and re-run.",
-                        file=sys.stderr,
-                    )
-                    return 1
-                write_installed_compose(compose_path, target)
-                write_installed_compose(record_path, target)
-                state = replace(
-                    state, compose_project=target.project,
-                    compose_container=target.container, compose_file=str(record_path),
-                )
-                write_install_state(state_path, state)
-                env = os.environ.copy()
-                parsed = urlparse(dsn)
-                if parsed.password:
-                    env["HERMES_PG_PASSWORD"] = parsed.password
-                env["HERMES_PG_DB"] = target.db
-                env["HERMES_PG_HOST_PORT"] = target.port
-                result = subprocess.run(
-                    [
-                        "docker",
-                        "compose",
-                        "-p",
-                        target.project,
-                        "-f",
-                        str(compose_path),
-                        "up",
-                        "-d",
-                        "postgres",
-                    ],
-                    capture_output=True,
-                    text=True,
-                    env=env,
-                )
-                if result.returncode != 0:
-                    print(f"    docker compose failed: {result.stderr}", file=sys.stderr)
-                    return 1
-                print(f"    {target.container} on {target.port}/{target.db}")
-
-                print("[5b/7] Waiting for installed PostgreSQL…")
-                max_wait = 60
-                waited = 0
-                while waited < max_wait:
-                    health = subprocess.run(
-                        ["docker", "inspect", "-f", "{{.State.Health.Status}}", target.container],
-                        capture_output=True,
-                        text=True,
-                    )
-                    if health.stdout.strip() == "healthy":
-                        print("    PostgreSQL is healthy.")
-                        break
-                    time.sleep(1)
-                    waited += 1
-                else:
-                    print(f"    WARNING: {target.container} not healthy after {max_wait}s.")
-
-                migrate = export / "scripts" / "migrate.py"
-                if migrate.is_file():
-                    print("[5c/7] Applying pinned migrations…")
-                    mig = subprocess.run(
-                        [sys.executable, str(migrate), "--dsn", dsn],
-                        capture_output=True,
-                        text=True,
-                    )
-                    print(mig.stdout)
-                    if mig.returncode != 0:
-                        print(f"    migrate failed: {mig.stderr}", file=sys.stderr)
-                        return 1
-
-            # Database setup is done. Plugin, skill, and config come second and
-            # are safe to repeat: external_dirs is not appended twice.
-            from hermes_librarian.librarian_install import install_plugin_skill_config
-            front_door = install_plugin_skill_config(
-                home=HERMES_HOME,
-                distribution=export,
-                runner=subprocess.run,
-            )
-            if front_door != 0:
-                return front_door
-
-            if args.release_gate_target:
-                print("[6/7] Graph API not started (release-gate target).")
-            else:
-                print("[6/7] Restarting graph API (7890)…")
-                try:
-                    from hermes_librarian.graph_api import start_daemon, wait_ready
-
-                    start_daemon()
-                    if wait_ready(timeout=8.0):
-                        print("    graph API is up and serving.")
-                    else:
-                        print("    graph API may not be up yet. Log: /tmp/librarian_api.log")
-                except Exception as exc:
-                    print(f"    API start failed: {exc}")
-
-                if embed_url:
-                    print(f"[6b/7] Using HTTP embedder at {embed_url} (skipped in-process warm).")
-                else:
-                    print("[6b/7] Warming in-process embedder…")
-                    ensure_local_embed_model(embed_model)
-
-            print("[7/7] Running hermes-librarian-verify…")
+        if bundled:
+            print("[2/7] pip install skipped: this package is already installed from its build.")
+        else:
+            print("[2/7] pip install (non-editable) from pinned tree…")
             result = subprocess.run(
-                [sys.executable, "-m", "hermes_librarian.verify"],
+                [sys.executable, "-m", "pip", "install", str(export)],
                 capture_output=True,
                 text=True,
             )
-            print(result.stdout)
-            if result.returncode == 0:
-                print(f"Installation complete! pin={sha[:12]} dsn={_redact_dsn(dsn)} verify=PASS")
-                if not args.release_gate_target:
-                    print("[7b/7] Restarting Hermes gateway…")
-                    restart_hermes_gateway(hermes_bin)
-                    print_install_summary(target, embed_model)
+            if result.returncode != 0:
+                print(f"    pip install failed: {result.stderr}", file=sys.stderr)
+                return 1
+            print("    Package installed from pin.")
+
+        print("[3/7] Configuring Hermes config.yaml…")
+        hermes_bin = shutil.which("hermes") or "hermes"
+        from hermes_librarian.plugin_lists import record_preinstall_plugins
+        record_preinstall_plugins(
+            HERMES_HOME, tuple(path for path in CONFIG_PATHS if path.exists()) or (CONFIG_PATHS[0],),
+            installed_before=previous is not None,
+        )
+        for cmd, ok in (
+            ([hermes_bin, "config", "set", "plugins.enabled", "['hermes-librarian']"], "plugins.enabled set."),
+            ([hermes_bin, "config", "set", "plugins.disabled", "['pgvector']"], "plugins.disabled set."),
+        ):
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            if result.returncode != 0:
+                print(f"    hermes config set failed: {result.stderr}")
             else:
-                print("Installation finished with verify: FAIL")
-            print("    skipped hermes-librarian-backfill-about (ABOUT/Concept only; not C–F).")
-            succeeded = result.returncode == 0
-            return 0 if succeeded else 1
+                if CONFIG_PATHS and CONFIG_PATHS[0].exists():
+                    record_owned_path("config_paths", CONFIG_PATHS[0])
+                print(f"    {ok}")
+        for profile_args, label in (
+            ([], "default"),
+            (["--profile", "librarian"], "librarian"),
+        ):
+            # ``memory setup`` admits the plugin's declared pip_dependencies into
+            # Hermes's own runtime, then saves the selection. Setting the key directly
+            # skips that step, and the provider then cannot import in the gateway.
+            result = subprocess.run(
+                [hermes_bin, *profile_args, "memory", "setup", "hermes-librarian"],
+                capture_output=True,
+                text=True,
+                stdin=subprocess.DEVNULL,
+            )
+            if result.returncode != 0:
+                print(f"    memory setup hermes-librarian ({label}) failed: {result.stderr.strip()[:300]}", file=sys.stderr)
+                return 1
+            index = 1 if profile_args else 0
+            if index < len(CONFIG_PATHS) and CONFIG_PATHS[index].exists():
+                record_owned_path("config_paths", CONFIG_PATHS[index])
+            print(f"    memory provider hermes-librarian activated ({label}), dependencies admitted")
+
+        print("[4/7] Writing hermes_librarian block to config.yaml…")
+        for config_path in CONFIG_PATHS:
+            write_hybrid_age_block(config_path, embed_model, graph)
+            record_owned_path("config_paths", config_path)
+            print(f"    updated {config_path}")
+
+        print(f"[5/7] Starting installed Postgres ({_redact_dsn(dsn)})…")
+        compose_path = export / "docker-compose.installed.yml"
+        record_path = HERMES_HOME / "compose" / f"{target.project}.yml"
+        if is_dev_clone_dsn(dsn):
+            print("    --reuse-dsn: not creating a new compose project.")
+        elif not (export / "docker" / "Dockerfile").is_file():
+            print("    WARNING: pin is missing docker/Dockerfile.")
+            return 1
+        else:
+            docker_ok, docker_err = check_docker_daemon()
+            if not docker_ok:
+                print(
+                    f"    ERROR: Docker daemon is not running or accessible ({docker_err}).\n"
+                    "    Please start Docker (e.g. Docker Desktop or systemctl start docker) and re-run.",
+                    file=sys.stderr,
+                )
+                return 1
+            write_installed_compose(compose_path, target)
+            write_installed_compose(record_path, target)
+            state = replace(
+                state, compose_project=target.project,
+                compose_container=target.container, compose_file=str(record_path),
+            )
+            write_install_state(state_path, state)
+            env = os.environ.copy()
+            parsed = urlparse(dsn)
+            if parsed.password:
+                env["HERMES_PG_PASSWORD"] = parsed.password
+            env["HERMES_PG_DB"] = target.db
+            env["HERMES_PG_HOST_PORT"] = target.port
+            result = subprocess.run(
+                [
+                    "docker",
+                    "compose",
+                    "-p",
+                    target.project,
+                    "-f",
+                    str(compose_path),
+                    "up",
+                    "-d",
+                    "postgres",
+                ],
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            if result.returncode != 0:
+                print(f"    docker compose failed: {result.stderr}", file=sys.stderr)
+                return 1
+            print(f"    {target.container} on {target.port}/{target.db}")
+
+            print("[5b/7] Waiting for installed PostgreSQL…")
+            max_wait = 60
+            waited = 0
+            while waited < max_wait:
+                health = subprocess.run(
+                    ["docker", "inspect", "-f", "{{.State.Health.Status}}", target.container],
+                    capture_output=True,
+                    text=True,
+                )
+                if health.stdout.strip() == "healthy":
+                    print("    PostgreSQL is healthy.")
+                    break
+                time.sleep(1)
+                waited += 1
+            else:
+                print(f"    WARNING: {target.container} not healthy after {max_wait}s.")
+
+            migrate = export / "scripts" / "migrate.py"
+            if migrate.is_file():
+                print("[5c/7] Applying pinned migrations…")
+                mig = subprocess.run(
+                    [sys.executable, str(migrate), "--dsn", dsn],
+                    capture_output=True,
+                    text=True,
+                )
+                print(mig.stdout)
+                if mig.returncode != 0:
+                    print(f"    migrate failed: {mig.stderr}", file=sys.stderr)
+                    return 1
+
+        # Database setup is done. Plugin, skill, and config come second and
+        # are safe to repeat: external_dirs is not appended twice.
+        from hermes_librarian.librarian_install import install_plugin_skill_config
+        front_door = install_plugin_skill_config(
+            home=HERMES_HOME,
+            distribution=export,
+            runner=subprocess.run,
+        )
+        if front_door != 0:
+            return front_door
+
+        if args.release_gate_target:
+            print("[6/7] Graph API not started (release-gate target).")
+        else:
+            print("[6/7] Restarting graph API (7890)…")
+            try:
+                from hermes_librarian.graph_api import start_daemon, wait_ready
+
+                start_daemon()
+                if wait_ready(timeout=8.0):
+                    print("    graph API is up and serving.")
+                else:
+                    print("    graph API may not be up yet. Log: /tmp/librarian_api.log")
+            except Exception as exc:
+                print(f"    API start failed: {exc}")
+
+            if embed_url:
+                print(f"[6b/7] Using HTTP embedder at {embed_url} (skipped in-process warm).")
+            else:
+                print("[6b/7] Warming in-process embedder…")
+                ensure_local_embed_model(embed_model)
+
+        print("[7/7] Running hermes-librarian-verify…")
+        result = subprocess.run(
+            [sys.executable, "-m", "hermes_librarian.verify"],
+            capture_output=True,
+            text=True,
+        )
+        print(result.stdout)
+        if result.returncode == 0:
+            print(f"Installation complete! pin={sha[:12]} dsn={_redact_dsn(dsn)} verify=PASS")
+            if not args.release_gate_target:
+                print("[7b/7] Restarting Hermes gateway…")
+                restart_hermes_gateway(hermes_bin)
+                print_install_summary(target, embed_model)
+        else:
+            print("Installation finished with verify: FAIL")
+        print("    skipped hermes-librarian-backfill-about (ABOUT/Concept only; not C–F).")
+        succeeded = result.returncode == 0
+        return 0 if succeeded else 1
     finally:
+        export_tmp.cleanup()
         write_install_state(
             state_path, replace(state, status="complete" if succeeded else "incomplete")
         )

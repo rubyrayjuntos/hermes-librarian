@@ -279,7 +279,7 @@ async def run_verify(dsn: Optional[str] = None,
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(
-        prog="hermes-memory-verify",
+        prog="hermes-librarian-verify",
         description="End-to-end pipeline smoke check against a running "
                     "pgvector + AGE stack (synthetic turn → per-layer "
                     "row-count assertions). Exit 0 = PASS, 1 = FAIL.",

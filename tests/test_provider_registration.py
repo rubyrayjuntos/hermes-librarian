@@ -56,7 +56,7 @@ def test_built_wheel_entry_point_registers_one_provider(tmp_path: Path, monkeypa
         ep for ep in PathDistribution(metadata[0]).entry_points
         if ep.group == "hermes_agent.memory_providers"
     ]
-    assert [(ep.name, ep.value) for ep in entry_points] == [("hybrid-age", "hermes_librarian:register")]
+    assert [(ep.name, ep.value) for ep in entry_points] == [("hermes-librarian", "hermes_librarian:register"), ("hybrid-age", "hermes_librarian:register")]
 
     class Context:
         def __init__(self):

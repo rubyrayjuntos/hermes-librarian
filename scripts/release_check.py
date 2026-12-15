@@ -280,11 +280,11 @@ def check_readme_front_door(root: Path, version: str) -> list[str]:
     text = path.read_text(encoding="utf-8")
     failures: list[str] = []
     named = any(
-        "hermes-memory-install" in paragraph and re.search(r"front door", paragraph, re.IGNORECASE)
+        "hermes-librarian-install" in paragraph and re.search(r"front door", paragraph, re.IGNORECASE)
         for paragraph in re.split(r"\n\s*\n", text)
     )
     if not named:
-        failures.append("README does not name hermes-memory-install as the front door")
+        failures.append("README does not name hermes-librarian-install as the front door")
     pin = f"git+https://github.com/rubyrayjuntos/hermes-memory@v{version}"
     if pin not in text:
         failures.append(f"README pip pin is not {pin}")

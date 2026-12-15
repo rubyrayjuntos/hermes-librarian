@@ -41,13 +41,13 @@ The plugin install and the test server are different databases.
 
 ### Plugin install, the front door
 
-`hermes-memory-install` is the install command. From a clone it pins `origin/main` (not the uncommitted tree, and not the old `v0.1.0` tag). It refuses the database on `:5450` / `hermes_memory` unless `--reuse-dsn` is passed. Do not pass that flag. With `--yes` it brings up `127.0.0.1:5452` / `hermes_memory_installed` and writes the Hermes home (`~/.hermes`). Do not hand-edit those files, and do not print the password it stores.
+`hermes-librarian-install` is the install command. From a clone it pins `origin/main` (not the uncommitted tree, and not the old `v0.1.0` tag). It refuses the database on `:5450` / `hermes_memory` unless `--reuse-dsn` is passed. Do not pass that flag. With `--yes` it brings up `127.0.0.1:5452` / `hermes_memory_installed` and writes the Hermes home (`~/.hermes`). Do not hand-edit those files, and do not print the password it stores.
 
 ```bash
 git clone https://github.com/rubyrayjuntos/hermes-memory.git
 cd hermes-memory
 python3 -m pip install -e '.[dev]'
-hermes-memory-install --yes
+hermes-librarian-install --yes
 ```
 
 That install runs the pinned `origin/main`, so it does not load the branch you are editing. The branch under test is the editable install plus pytest, against `hermes_test` below. `--ref HEAD` installs a local commit, and it is still the database on port 5452. Tests do not use that database.
