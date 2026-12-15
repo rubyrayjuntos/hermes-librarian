@@ -112,7 +112,7 @@ def _tree(repo: Path, *, defect: str | None) -> None:
                 "",
                 f"Today's install path is the wheel built from the `v{version}` tag, then `hermes-librarian-install`. That command is the single front door.",
                 "",
-                f'pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v{version}"',
+                f'pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v{version}"',
                 "",
             ]
         ),
@@ -476,7 +476,7 @@ def test_sprint_release_checklist_template():
         "RELEASE_CRITERIA.md",
         "pytest tests/test_release_wording.py",
         "hermes-librarian-install",
-        "git+https://github.com/rubyrayjuntos/hermes-memory@v",
+        "git+https://github.com/rubyrayjuntos/hermes-librarian@v",
         "Settings > Rules > Rulesets",
         "changelog",
     ):

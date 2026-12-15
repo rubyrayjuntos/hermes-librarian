@@ -134,7 +134,7 @@ def test_noncheckout_preflight_precedes_all_hermes_mutation(tmp_path, monkeypatc
     with pytest.raises(SystemExit) as exc:
         install_cli.main(["--yes"])
     assert "no bundled build information" in str(exc.value)
-    assert "pip install git+https://github.com/rubyrayjuntos/hermes-memory@" in str(exc.value)
+    assert "pip install git+https://github.com/rubyrayjuntos/hermes-librarian@" in str(exc.value)
     assert not home.exists()
     assert "HERMES_PG_PASSWORD=" not in capsys.readouterr().out
 

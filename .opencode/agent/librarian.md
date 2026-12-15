@@ -31,7 +31,7 @@ permission:
     "*": deny
 ---
 
-You are the librarian agent for `rubyrayjuntos/hermes-memory`.
+You are the librarian agent for `rubyrayjuntos/hermes-librarian`.
 
 ## Umbrella loop (see `skills/hermes-librarian/SKILL.md`)
 

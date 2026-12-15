@@ -57,7 +57,7 @@ The container sets `HOME=/opt/data` and `HERMES_HOME=/opt/data/.hermes`, so both
 ```bash
 docker compose -f sandbox/hermes-beta/compose.yaml exec --user hermes hermes \
   uv tool run --from \
-  "git+https://github.com/rubyrayjuntos/hermes-memory@c4f200587136521a8cdd666f9056af4c50cc3bc5" \
+  "git+https://github.com/rubyrayjuntos/hermes-librarian@c4f200587136521a8cdd666f9056af4c50cc3bc5" \
   hermes-memory-install --yes
 ```
 
