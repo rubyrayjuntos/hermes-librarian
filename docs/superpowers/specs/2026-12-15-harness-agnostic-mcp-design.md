@@ -15,7 +15,7 @@ scoped only after Phase 1 is Production-complete in `RELEASE_CRITERIA.md`. §10 
 `OC-MVP-3` and `OC-MVP-4` are still Open on the last snapshot.
 
 Writing this spec does not break that rule. **Building it does**, unless Ray amends §10.
-The MVP in §6 is designed so that amending is low-risk (an optional extra, no change to
+The MVP in §7 is designed so that amending is low-risk (an optional extra, no change to
 `provider.py`, no change to the Hermes plugin), but the decision is Ray's, recorded in
 §10 of the governing spec, not here.
 
@@ -72,7 +72,7 @@ method set; adapters translate a harness's events into these calls and nothing e
 5. may add only transport framing (MCP result envelope, hook JSON envelope) around the
    provider's output, byte-for-byte otherwise.
 
-Rule 5 is what lets the Hermes LongMemEval measurements carry over to push mode (§7).
+Rule 5 is what lets the Hermes LongMemEval measurements carry over to push mode (§8).
 
 ## 4. The three integration modes
 
@@ -96,7 +96,7 @@ Hook processes are short-lived; the provider is not (`initialize` can take up to
 init plus up to 15 s embedder warm-up). So hooks must reach a **long-lived** process.
 Claude Code's `mcp_tool` hook type calls a tool on an already-running MCP server, which
 gives that for free: the hooks call the same server the model uses. MVP uses that.
-Harnesses without `mcp_tool` hooks need a loopback daemon instead (Phase C, §6).
+Harnesses without `mcp_tool` hooks need a loopback daemon instead (Phase C, §7).
 
 For `mcp_tool` hooks the tool must return one text item containing only the hook JSON
 object, so hook calls go to small dedicated tools (`hook_user_prompt_submit`,
@@ -119,7 +119,7 @@ No tool takes an owner argument. `remember` is exposed so harnesses without hook
 still write, but the model choosing to write is weaker than push or drain; §4.3 is the
 recommended write path when hooks are absent.
 
-**This mode is unmeasured.** See §7.
+**This mode is unmeasured.** See §8.
 
 ### 4.3 Timed batch drain — "ingest conversations later"
 
@@ -201,23 +201,110 @@ escaping and redaction in `format_injection` stay the only formatter (rule 1).
 - New console scripts: `hermes-memory-mcp` (server), `hermes-memory-drain` (Phase B).
 - New module `src/hermes_memory/mcp_server.py`; no edits to `provider.py` in the MVP.
 
-## 6. Phases (MVP first)
+## 6. Installer changes (`hermes-memory-install`, `-uninstall`, `-upgrade`)
+
+### 6.1 What the installer does today (read from `install_cli.py`, `main` at c267022)
+
+Prompts (all skipped by `--yes`): database password (or generated), `HYBRID_AGE_EMBED_URL`,
+`HYBRID_AGE_EMBED_MODEL`, `HYBRID_AGE_GRAPH`. Then steps 1–7:
+
+| Step | What it does | Hermes-only? |
+|---|---|---|
+| 1 | Resolve the pin (git ref or bundled build) | No |
+| 1b | Copy the plugin into `~/.hermes/plugins/hybrid-age` and the librarian profile | **Yes** |
+| 1c | Copy the `librarian-setup` skill | **Yes** |
+| 2 | `pip install` the pinned tree | No |
+| 3 | `hermes config set plugins.*` and `hermes memory setup hybrid-age` (returns 1 if it fails) | **Yes**, and it hard-fails with no `hermes` binary |
+| 4 | Write the `hybrid_age:` block into `~/.hermes/config.yaml` | Hermes path, but `load_config` reads it for every caller |
+| 5 / 5b / 5c | Docker Postgres on `:5452/hermes_memory_installed`, wait, migrate | No |
+| front door | `install_plugin_skill_config` (librarian profile) | **Yes** |
+| 6 / 6b | Start the graph API on 7890; warm the embedder | No |
+| 7 | `hermes_memory.verify` (drives the provider directly, no Hermes) | No |
+| 7b | Restart the Hermes gateway | **Yes** |
+
+State goes to `~/.hermes/hermes-memory-install.json` (`InstallState`, `schema_version` 1,
+validator fails closed on unknown fields). Uninstall removes only paths that record says
+it owns. `upgrade_cli.py` re-runs the `hermes config set` calls unconditionally.
+
+### 6.2 The new first question
+
+```
+Where will hermes-memory run?
+  1) Hermes plugin            (today's install, default)
+  2) MCP server               (Claude Code or any MCP client)
+  3) Both, sharing one memory
+```
+
+Flag form: `--target hermes|mcp|both`. **`--yes` with no `--target` means `hermes`**, so
+every existing script, CI job and test that calls the installer behaves exactly as today.
+
+Then, by target:
+
+- **hermes**: steps exactly as today. Nothing else asked.
+- **mcp**: skips 1b, 1c, 3, front door and 7b. It never calls the `hermes` binary.
+  Step 2 installs with the `[mcp]` extra. New questions after the embed questions:
+  1. *Memory owner name* (§5.1; default depends on Q2).
+  2. *Which client?* Claude Code (register it) or Other (print the JSON config to
+     paste). Registering runs `claude mcp add --scope user hermes-memory -- hermes-memory-mcp --owner <name>`
+     only after a yes; with `--yes` it registers only when `--register claude-code`
+     is also passed.
+  3. *Auto-inject memory every turn?* (push, §4.1). Yes adds the three hook entries to
+     `~/.claude/settings.json`; No leaves pull-only. Again, writing that file needs a
+     yes, or `--hooks` with `--yes`.
+  4. Phase B only: *Also ingest past transcripts on a timer?* (drain, §4.3) installs a
+     user timer (systemd user unit or launchd agent), never a root service.
+- **both**: the union. One database, and by default the MCP owner is set to the owner
+  Hermes's shared scope uses (`profile_owner` → `default`), so the two share memory. The
+  installer says that out loud and offers a separate owner instead.
+
+Verify (step 7) gains an MCP check for `mcp` and `both`: start `hermes-memory-mcp` over
+stdio, list tools, call `remember` then `recall` with a marker, and assert the marker
+comes back, using a throwaway owner like the existing `c5-verify` layer.
+
+### 6.3 Where config lives
+
+Everything (env file, `hybrid_age:` block, install record, compose record) lives under
+`~/.hermes/` today, and `load_config` reads from there. An MCP-only user would get a
+`~/.hermes/` directory without having Hermes.
+
+- **MVP:** keep `~/.hermes/` for both targets (no change to `load_config`, no migration;
+  the folder name is the only cost). The installer tells MCP-only users it creates it.
+- **Later, if wanted:** a neutral home (`~/.hermes-memory/`) that `load_config` checks
+  first, with `~/.hermes/` as fallback. That changes where every existing install reads
+  config, so it gets its own spec and a migration test. Not part of this work. (Q5)
+
+### 6.4 Install record, uninstall, upgrade
+
+- `InstallState` goes to `schema_version` 2 with `targets` (tuple of `hermes`/`mcp`) and
+  `mcp_registrations` (what was added to which client file, with a fingerprint of each
+  entry written). A v1 record reads as `targets=("hermes",)`. The fail-closed validator
+  stays; it learns v2, it does not loosen for v1.
+- **Uninstall** removes per recorded target: for `mcp`, it runs `claude mcp remove` (or
+  says what to remove by hand) and deletes only the hook entries whose fingerprint still
+  matches what it wrote. An entry the user edited is reported, not deleted. The
+  "restart the gateway" line prints only when `hermes` was a target.
+- **Upgrade** runs the `hermes config set` calls only when `hermes` is a recorded target.
+- Adding a target later (`--target mcp` on a Hermes install) extends the record. It does
+  not reinstall the database or regenerate the password.
+
+## 7. Phases (MVP first)
 
 | Phase | Ships | Touches `provider.py`? | Exit (evidence) |
 |---|---|---|---|
-| **A — MVP** | stdio MCP server: `recall`, `remember`, `memory_search`, `memory_get`, `memory_status`, plus `hook_*` tools; a documented Claude Code `settings.json` hooks example | No | CI green with the §8 property tests; a level-6 artifact (DEFINITION_OF_DONE) of one real Claude Code session where the hook injects a block and a later session recalls it; push-parity test (§7.1) green |
+| **A — MVP** | stdio MCP server: `recall`, `remember`, `memory_search`, `memory_get`, `memory_status`, plus `hook_*` tools; a documented Claude Code `settings.json` hooks example | No | CI green with the §9 property tests; a level-6 artifact (DEFINITION_OF_DONE) of one real Claude Code session where the hook injects a block and a later session recalls it; push-parity test (§8.1) green |
+| **A2 — Installer** | `--target hermes\|mcp\|both` and the §6 questions; install record v2; uninstall and upgrade per target | No | Existing install tests pass unchanged; §9 installer properties green; one level-6 run of `--target mcp` on a machine without the `hermes` binary, transcript attached |
 | **B — Batch drain** | `hermes-memory-drain` with Claude Code JSONL reader, cursor, deterministic `op_id` | Yes, one additive kwarg (`op_id`) on `sync_turn` | Drain-twice test: same row count; kill-mid-run test; one real transcript drained, artifact attached |
 | **C — Shared daemon** | Streamable-HTTP transport on loopback, one process for many sessions, plus an HTTP hook endpoint for harnesses without `mcp_tool` hooks | No | Auth on loopback decided; owner-per-request design reviewed (this reopens §5.1) |
-| **D — Pull benchmark** | §7.2 run | No | Committed JSON under `docs/evals/` |
+| **D — Pull benchmark** | §8.2 run | No | Committed JSON under `docs/evals/` |
 | Later (not planned) | Extract a harness-neutral `MemoryEngine` from `provider.py` | Large refactor | Only if A–C show the provider class is the bottleneck. Not needed for A–C. |
 
 The Hermes plugin keeps working unchanged in every phase: same entry point, same
 `plugin.yaml`, same defaults. Phase B's kwarg is keyword-only with the old default.
 
-Effort, rough: A about 2–4 days including tests; B about 2 days; C about 3 days; D is
+Effort, rough: A about 2–4 days including tests; A2 about 2 days; B about 2 days; C about 3 days; D is
 mostly run time and API cost.
 
-## 7. Measuring push vs pull
+## 8. Measuring push vs pull
 
 What the existing numbers are: every LongMemEval score so far (0.662 Sprint 3 baseline;
 the 2026-12-15 ladder, e.g. span_w400_f8 ≈ 0.78) was produced by
@@ -225,7 +312,7 @@ the 2026-12-15 ladder, e.g. span_w400_f8 ≈ 0.78) was produced by
 verbatim**, injects the result, and gives the reader **no tools**. So the numbers measure
 "push with the user's own words as the query". They say nothing about pull.
 
-### 7.1 Push mode: parity test, no paid run
+### 8.1 Push mode: parity test, no paid run
 If the hook calls recall with the user's prompt verbatim and rule 5 holds, push via MCP
 is the same code path as the measured one. Prove it deterministically instead of
 re-running the benchmark: on a fixture DB, for a fixed question set, assert
@@ -237,7 +324,7 @@ Caveat to state wherever this is claimed: a real harness prompt is often not a c
 question (it can be "do it", "yes", a pasted log). LongMemEval questions are clean. The
 parity test covers the code path, not that distribution shift.
 
-### 7.2 Pull mode: new arm, needs a paid run
+### 8.2 Pull mode: new arm, needs a paid run
 New generation arm `pull_tools` in the LongMemEval harness: same eval DB (answer-only, no
 re-ingest), the reader is given `recall`/`memory_search`/`memory_get` and nothing is
 pre-injected. Report, next to accuracy:
@@ -258,7 +345,7 @@ Decision rule, written now so the result cannot move it: if `pull_tools` is more
 wherever the harness allows it, and pull is documented as the fallback with its measured
 number, not the push number.
 
-## 8. Property tests (hypothesis, `tests/property/`)
+## 9. Property tests (hypothesis, `tests/property/`)
 
 All run against fakes or the existing test DB fixtures; none need a model.
 
@@ -272,7 +359,7 @@ All run against fakes or the existing test DB fixtures; none need a model.
    `hook_user_prompt_submit` return a valid MCP result, never an MCP error.
 4. **Cap holds.** For any stored corpus, the `recall` text is ≤ the injection token cap
    and the hook JSON is ≤ 10,000 chars.
-5. **Push parity.** `hook_user_prompt_submit(q)` context == `prefetch(q)` for any `q` (§7.1).
+5. **Push parity.** `hook_user_prompt_submit(q)` context == `prefetch(q)` for any `q` (§8.1).
 6. **Arg bounds.** For any `k` and id list, out-of-range values are rejected with the
    same errors `handle_tool_call` gives today.
 7. **Drain idempotence (B).** For any transcript and any interleaving of drain runs and
@@ -281,18 +368,28 @@ All run against fakes or the existing test DB fixtures; none need a model.
    stores it once for each owner.
 9. **Drain cursor monotonic (B).** The cursor never moves backwards; a rewritten
    transcript is reported, not re-ingested.
-10. **stdout silence.** Importing and warming the server writes nothing to stdout.
-11. **SessionEnd is a signal.** `hook_session_end` returns within 1 s whatever the queue depth.
+10. **Installer default unchanged.** `--yes` with no `--target` produces the same
+    steps, files and record as today (v1 fields), for any combination of the old flags.
+11. **MCP target never touches Hermes.** For `--target mcp`, no `hermes` subprocess is
+    run and nothing is written under the plugin or skill dirs.
+12. **Uninstall removes exactly what it owns.** For any set of targets installed in any
+    order, uninstall leaves none of the recorded artifacts and changes nothing else,
+    including hook entries the user edited afterwards.
+13. **Record migration.** Any valid v1 record reads as a v2 record with
+    `targets=("hermes",)`; any invalid record is still rejected without echoing values.
+14. **stdout silence.** Importing and warming the server writes nothing to stdout.
+15. **SessionEnd is a signal.** `hook_session_end` returns within 1 s whatever the queue depth.
 
-## 9. Non-goals
+## 10. Non-goals
 
 - Any change to Hermes plugin behaviour or defaults.
 - Changing the injection cap, `vector_k`, or retrieval because the caller changed.
 - Multi-tenant hosting, remote network exposure, or auth beyond loopback.
-- Claiming pull-mode accuracy before §7.2 has committed files.
+- Claiming pull-mode accuracy before §8.2 has committed files.
 - Writing per-harness readers beyond Claude Code in Phase B.
+- Registering with clients other than Claude Code in the installer (others get printed config).
 
-## 10. Open questions for Ray
+## 11. Open questions for Ray
 
 - **Q1 — the gate (§0).** Amend `HERMES_MEMORY_SPEC.md` §10 to allow Phase A as an
   experimental optional extra before Phase 1 is Production, or keep waiting?
@@ -302,3 +399,5 @@ All run against fakes or the existing test DB fixtures; none need a model.
   no budget in pull mode?
 - **Q4 — drain sources.** Claude Code JSONL only for Phase B, or a generic
   "one JSON object per turn" spool format first, which any harness can write?
+- **Q5 — config home.** Keep `~/.hermes/` for MCP-only installs in the MVP (proposed), or
+  build the neutral `~/.hermes-memory/` home first?
