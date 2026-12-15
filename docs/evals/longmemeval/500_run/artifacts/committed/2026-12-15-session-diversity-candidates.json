@@ -1,0 +1,1334 @@
+{
+  "what": "Session-diverse candidates: candidate recall replayed offline from one probe pass (free, no model calls)",
+  "git_sha": "0598e58",
+  "inputs": {
+    "probe": "session_diversity_probe.jsonl",
+    "probe_pools": [
+      100
+    ],
+    "probe_source": "served vector_search (HNSW, owner-scoped) on the reused *_eval database"
+  },
+  "definitions": {
+    "candidates": "the seeds prefetch hands to the packer: pool query -> session_diverse_order head of k -> secret filter -> score order -> the prefetch seed budget (400-char estimates, cap 1080)",
+    "all_gold_turns_in_candidates": "every gold has_answer turn of the question is a candidate",
+    "caveat": "necessary, not sufficient: the packer can still drop a candidate; 'run' + 'summarize' measure the injected block and only a judged run measures accuracy"
+  },
+  "policies": {
+    "plain_k12": {
+      "policy": {
+        "k": 12,
+        "pool": 12,
+        "per_session": 0
+      },
+      "overall": {
+        "questions": 500,
+        "all_gold_sessions_in_candidates": 448,
+        "all_gold_turns_in_candidates": 361,
+        "mean_turn_recall": 0.8469,
+        "mean_distinct_sessions": 3.892,
+        "mean_candidates": 11.682
+      },
+      "by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "all_gold_sessions_in_candidates": 75,
+          "all_gold_turns_in_candidates": 63,
+          "mean_turn_recall": 0.9352,
+          "mean_distinct_sessions": 3.256,
+          "mean_candidates": 11.679
+        },
+        "multi-session": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 118,
+          "all_gold_turns_in_candidates": 83,
+          "mean_turn_recall": 0.8259,
+          "mean_distinct_sessions": 4.06,
+          "mean_candidates": 11.737
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "all_gold_sessions_in_candidates": 54,
+          "all_gold_turns_in_candidates": 52,
+          "mean_turn_recall": 0.9286,
+          "mean_distinct_sessions": 3.839,
+          "mean_candidates": 11.554
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "all_gold_sessions_in_candidates": 27,
+          "all_gold_turns_in_candidates": 18,
+          "mean_turn_recall": 0.7222,
+          "mean_distinct_sessions": 3.833,
+          "mean_candidates": 11.833
+        },
+        "single-session-user": {
+          "questions": 70,
+          "all_gold_sessions_in_candidates": 69,
+          "all_gold_turns_in_candidates": 62,
+          "mean_turn_recall": 0.9766,
+          "mean_distinct_sessions": 4.043,
+          "mean_candidates": 11.686
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 105,
+          "all_gold_turns_in_candidates": 83,
+          "mean_turn_recall": 0.7495,
+          "mean_distinct_sessions": 4.053,
+          "mean_candidates": 11.647
+        }
+      }
+    },
+    "diverse_p1": {
+      "policy": {
+        "k": 12,
+        "pool": 48,
+        "per_session": 1
+      },
+      "overall": {
+        "questions": 500,
+        "all_gold_sessions_in_candidates": 473,
+        "all_gold_turns_in_candidates": 184,
+        "mean_turn_recall": 0.536,
+        "mean_distinct_sessions": 11.234,
+        "mean_candidates": 11.666
+      },
+      "by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "all_gold_sessions_in_candidates": 77,
+          "all_gold_turns_in_candidates": 27,
+          "mean_turn_recall": 0.5741,
+          "mean_distinct_sessions": 11.128,
+          "mean_candidates": 11.577
+        },
+        "multi-session": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 127,
+          "all_gold_turns_in_candidates": 38,
+          "mean_turn_recall": 0.5647,
+          "mean_distinct_sessions": 11.083,
+          "mean_candidates": 11.692
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "all_gold_sessions_in_candidates": 53,
+          "all_gold_turns_in_candidates": 37,
+          "mean_turn_recall": 0.6607,
+          "mean_distinct_sessions": 11.375,
+          "mean_candidates": 11.643
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "all_gold_sessions_in_candidates": 29,
+          "all_gold_turns_in_candidates": 7,
+          "mean_turn_recall": 0.2833,
+          "mean_distinct_sessions": 11.333,
+          "mean_candidates": 11.767
+        },
+        "single-session-user": {
+          "questions": 70,
+          "all_gold_sessions_in_candidates": 70,
+          "all_gold_turns_in_candidates": 45,
+          "mean_turn_recall": 0.7188,
+          "mean_distinct_sessions": 11.443,
+          "mean_candidates": 11.743
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 117,
+          "all_gold_turns_in_candidates": 30,
+          "mean_turn_recall": 0.404,
+          "mean_distinct_sessions": 11.256,
+          "mean_candidates": 11.639
+        }
+      },
+      "vs_plain_k12": {
+        "all_gold_turns_gained": 1,
+        "all_gold_turns_lost": 178,
+        "all_gold_sessions_gained": 28,
+        "all_gold_sessions_lost": 3,
+        "turn_recall_up": 6,
+        "turn_recall_down": 228
+      },
+      "vs_plain_k12_by_type": {
+        "knowledge-update": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 36,
+          "all_gold_sessions_gained": 3,
+          "all_gold_sessions_lost": 1,
+          "turn_recall_up": 0,
+          "turn_recall_down": 42
+        },
+        "multi-session": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 46,
+          "all_gold_sessions_gained": 10,
+          "all_gold_sessions_lost": 1,
+          "turn_recall_up": 4,
+          "turn_recall_down": 66
+        },
+        "single-session-assistant": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 15,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 1,
+          "turn_recall_up": 0,
+          "turn_recall_down": 15
+        },
+        "single-session-preference": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 11,
+          "all_gold_sessions_gained": 2,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 1,
+          "turn_recall_down": 16
+        },
+        "single-session-user": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 17,
+          "all_gold_sessions_gained": 1,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 17
+        },
+        "temporal-reasoning": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 53,
+          "all_gold_sessions_gained": 12,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 1,
+          "turn_recall_down": 72
+        }
+      },
+      "all_gold_turns_gained_ids": [
+        "gpt4_d12ceb0e"
+      ],
+      "all_gold_turns_lost_ids": [
+        "00ca467f",
+        "0100672e",
+        "078150f1",
+        "08f4fc43",
+        "099778bb",
+        "09d032c9",
+        "0db4c65d",
+        "0ddfec37",
+        "0e4e4c46",
+        "0edc2aef",
+        "0f05491a",
+        "10e09553",
+        "1903aded",
+        "1a1907b4",
+        "1da05512",
+        "1f2b8d4f",
+        "22d2cb42",
+        "2311e44b",
+        "2318644b",
+        "2698e78f",
+        "27016adc",
+        "2a1811e2",
+        "3249768e",
+        "352ab8bd",
+        "36b9f61e",
+        "3b6f954b",
+        "3fdac837",
+        "4100d0a0",
+        "42ec0761",
+        "4baee567",
+        "4bc144e2",
+        "4d6b87c8",
+        "505af2f5",
+        "50635ada",
+        "51c32626",
+        "54026fce",
+        "55241a1f",
+        "561fabcd",
+        "5809eb10",
+        "5831f84d",
+        "58bf7951",
+        "58ef2f1c",
+        "5a7937c8",
+        "5c40ec5b",
+        "60159905",
+        "6071bd76",
+        "618f13b2",
+        "61f8c8f8",
+        "6222b6eb",
+        "65240037",
+        "6613b389",
+        "681a1674",
+        "6a27ffc2",
+        "6ade9755",
+        "6aeb4375",
+        "6b168ec8",
+        "6cb6f249",
+        "6e984301",
+        "6f9b354f",
+        "71017276",
+        "720133ac",
+        "72e3ee87",
+        "7401057b",
+        "7405e8b1",
+        "75499fd8",
+        "75f70248",
+        "77eafa52",
+        "7a87bd0c",
+        "7e974930",
+        "8077ef71",
+        "853b0a1d",
+        "85fa3a3f",
+        "86f00804",
+        "8752c811",
+        "8979f9ec",
+        "89941a93",
+        "8a137a7f",
+        "8a2466db",
+        "8c18457d",
+        "8cf51dda",
+        "8e9d538c",
+        "91b15a6e",
+        "92a0aa75",
+        "945e3d21",
+        "94f70d80",
+        "95228167",
+        "982b5123_abs",
+        "993da5e2",
+        "9aaed6a3",
+        "9bbe84a2",
+        "9ea5eabc",
+        "9ee3ecd6",
+        "a08a253f",
+        "a11281a2",
+        "a2f3aa27",
+        "a3045048",
+        "a3332713",
+        "a346bb18",
+        "a4996e51",
+        "a89d7624",
+        "aae3761f",
+        "affe2881",
+        "b01defab",
+        "b29f3365",
+        "b3c15d39",
+        "b46e15ee",
+        "b6025781",
+        "b86304ba",
+        "ba61f0b9",
+        "bcbe585f",
+        "c2ac3c61",
+        "c4f10528",
+        "c7dc5443",
+        "c960da58",
+        "cc06de0d",
+        "cc539528",
+        "cc5ded98",
+        "d01c6aa8",
+        "d52b4f67",
+        "d6062bb9",
+        "d682f1a2",
+        "dad224aa",
+        "db467c8c",
+        "dc439ea3",
+        "dcfa8644",
+        "e01b8e2f",
+        "e493bb7c",
+        "e4e14d04",
+        "e6041065",
+        "e66b632c",
+        "e831120c",
+        "eac54adc",
+        "eaca4986",
+        "ed4ddc30",
+        "edced276_abs",
+        "eeda8a6d",
+        "ef66a6e5",
+        "ef9cf60a",
+        "f0853d11",
+        "f685340e",
+        "f9e8c073",
+        "fea54f57",
+        "gpt4_0b2f1d21",
+        "gpt4_18c2b244",
+        "gpt4_1d4ab0c9",
+        "gpt4_1d80365e",
+        "gpt4_213fd887",
+        "gpt4_2487a7cb",
+        "gpt4_2655b836",
+        "gpt4_2d58bcd6",
+        "gpt4_2f91af09",
+        "gpt4_45189cb4",
+        "gpt4_483dd43c",
+        "gpt4_4929293a",
+        "gpt4_4edbafa2",
+        "gpt4_4fc4f797",
+        "gpt4_61e13b3c",
+        "gpt4_65aabe59",
+        "gpt4_6dc9b45b",
+        "gpt4_6ed717ea",
+        "gpt4_70e84552",
+        "gpt4_74aed68e",
+        "gpt4_7a0daae1",
+        "gpt4_88806d6e",
+        "gpt4_8e165409",
+        "gpt4_93f6379c",
+        "gpt4_a2d1d1f6",
+        "gpt4_af6db32f",
+        "gpt4_c27434e8",
+        "gpt4_c27434e8_abs",
+        "gpt4_d31cdae3",
+        "gpt4_d84a3211",
+        "gpt4_e061b84g",
+        "gpt4_e072b769",
+        "gpt4_e414231f",
+        "gpt4_f49edff3",
+        "gpt4_fa19884c",
+        "gpt4_fe651585_abs"
+      ]
+    },
+    "diverse_p2": {
+      "policy": {
+        "k": 12,
+        "pool": 48,
+        "per_session": 2
+      },
+      "overall": {
+        "questions": 500,
+        "all_gold_sessions_in_candidates": 468,
+        "all_gold_turns_in_candidates": 258,
+        "mean_turn_recall": 0.6705,
+        "mean_distinct_sessions": 7.394,
+        "mean_candidates": 11.658
+      },
+      "by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "all_gold_sessions_in_candidates": 77,
+          "all_gold_turns_in_candidates": 41,
+          "mean_turn_recall": 0.7153,
+          "mean_distinct_sessions": 7.244,
+          "mean_candidates": 11.641
+        },
+        "multi-session": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 127,
+          "all_gold_turns_in_candidates": 55,
+          "mean_turn_recall": 0.6783,
+          "mean_distinct_sessions": 7.376,
+          "mean_candidates": 11.684
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "all_gold_sessions_in_candidates": 53,
+          "all_gold_turns_in_candidates": 45,
+          "mean_turn_recall": 0.8036,
+          "mean_distinct_sessions": 7.268,
+          "mean_candidates": 11.446
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "all_gold_sessions_in_candidates": 29,
+          "all_gold_turns_in_candidates": 12,
+          "mean_turn_recall": 0.4944,
+          "mean_distinct_sessions": 7.533,
+          "mean_candidates": 11.733
+        },
+        "single-session-user": {
+          "questions": 70,
+          "all_gold_sessions_in_candidates": 69,
+          "all_gold_turns_in_candidates": 51,
+          "mean_turn_recall": 0.8047,
+          "mean_distinct_sessions": 7.671,
+          "mean_candidates": 11.714
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 113,
+          "all_gold_turns_in_candidates": 54,
+          "mean_turn_recall": 0.5571,
+          "mean_distinct_sessions": 7.376,
+          "mean_candidates": 11.684
+        }
+      },
+      "vs_plain_k12": {
+        "all_gold_turns_gained": 4,
+        "all_gold_turns_lost": 107,
+        "all_gold_sessions_gained": 21,
+        "all_gold_sessions_lost": 1,
+        "turn_recall_up": 13,
+        "turn_recall_down": 140
+      },
+      "vs_plain_k12_by_type": {
+        "knowledge-update": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 22,
+          "all_gold_sessions_gained": 2,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 27
+        },
+        "multi-session": {
+          "all_gold_turns_gained": 2,
+          "all_gold_turns_lost": 30,
+          "all_gold_sessions_gained": 9,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 8,
+          "turn_recall_down": 42
+        },
+        "single-session-assistant": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 7,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 1,
+          "turn_recall_up": 0,
+          "turn_recall_down": 7
+        },
+        "single-session-preference": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 7,
+          "all_gold_sessions_gained": 2,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 2,
+          "turn_recall_down": 11
+        },
+        "single-session-user": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 11,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 11
+        },
+        "temporal-reasoning": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 30,
+          "all_gold_sessions_gained": 8,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 3,
+          "turn_recall_down": 42
+        }
+      },
+      "all_gold_turns_gained_ids": [
+        "06f04340",
+        "2e6d26dc",
+        "gpt4_76048e76",
+        "gpt4_d12ceb0e"
+      ],
+      "all_gold_turns_lost_ids": [
+        "00ca467f",
+        "0100672e",
+        "099778bb",
+        "09d032c9",
+        "0edc2aef",
+        "0f05491a",
+        "18bc8abd",
+        "1a1907b4",
+        "1da05512",
+        "1f2b8d4f",
+        "22d2cb42",
+        "2318644b",
+        "352ab8bd",
+        "3fdac837",
+        "4bc144e2",
+        "4d6b87c8",
+        "50635ada",
+        "51c32626",
+        "55241a1f",
+        "561fabcd",
+        "58bf7951",
+        "58ef2f1c",
+        "5a7937c8",
+        "60036106",
+        "60159905",
+        "618f13b2",
+        "6222b6eb",
+        "65240037",
+        "6613b389",
+        "681a1674",
+        "6ade9755",
+        "6cb6f249",
+        "6e984301",
+        "6f9b354f",
+        "71017276",
+        "720133ac",
+        "7401057b",
+        "7405e8b1",
+        "75499fd8",
+        "77eafa52",
+        "7a87bd0c",
+        "853b0a1d",
+        "85fa3a3f",
+        "86f00804",
+        "89941a93",
+        "89941a94",
+        "8a137a7f",
+        "91b15a6e",
+        "92a0aa75",
+        "945e3d21",
+        "95228167",
+        "9bbe84a2",
+        "9ea5eabc",
+        "a3332713",
+        "a4996e51",
+        "a89d7624",
+        "aae3761f",
+        "b01defab",
+        "b29f3365",
+        "b3c15d39",
+        "b46e15ee",
+        "b6025781",
+        "b86304ba",
+        "c4f10528",
+        "c7dc5443",
+        "c960da58",
+        "cc06de0d",
+        "cc539528",
+        "cc5ded98",
+        "dad224aa",
+        "db467c8c",
+        "dc439ea3",
+        "dcfa8644",
+        "e01b8e2f",
+        "e4e14d04",
+        "e6041065",
+        "e66b632c",
+        "e831120c",
+        "eace081b",
+        "eeda8a6d",
+        "ef66a6e5",
+        "f0853d11",
+        "f685340e",
+        "f9e8c073",
+        "gpt4_18c2b244",
+        "gpt4_1d4ab0c9",
+        "gpt4_1d80365e",
+        "gpt4_213fd887",
+        "gpt4_2487a7cb",
+        "gpt4_2655b836",
+        "gpt4_4929293a",
+        "gpt4_4edbafa2",
+        "gpt4_4fc4f797",
+        "gpt4_61e13b3c",
+        "gpt4_65aabe59",
+        "gpt4_6ed717ea",
+        "gpt4_93f6379c",
+        "gpt4_af6db32f",
+        "gpt4_c27434e8",
+        "gpt4_c27434e8_abs",
+        "gpt4_d31cdae3",
+        "gpt4_d84a3211",
+        "gpt4_e061b84g",
+        "gpt4_e414231f",
+        "gpt4_f49edff3",
+        "gpt4_fa19884c",
+        "gpt4_fe651585_abs"
+      ]
+    },
+    "diverse_p3": {
+      "policy": {
+        "k": 12,
+        "pool": 48,
+        "per_session": 3
+      },
+      "overall": {
+        "questions": 500,
+        "all_gold_sessions_in_candidates": 459,
+        "all_gold_turns_in_candidates": 310,
+        "mean_turn_recall": 0.7569,
+        "mean_distinct_sessions": 5.896,
+        "mean_candidates": 11.644
+      },
+      "by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "all_gold_sessions_in_candidates": 76,
+          "all_gold_turns_in_candidates": 55,
+          "mean_turn_recall": 0.8472,
+          "mean_distinct_sessions": 5.641,
+          "mean_candidates": 11.692
+        },
+        "multi-session": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 123,
+          "all_gold_turns_in_candidates": 72,
+          "mean_turn_recall": 0.7705,
+          "mean_distinct_sessions": 5.835,
+          "mean_candidates": 11.669
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "all_gold_sessions_in_candidates": 54,
+          "all_gold_turns_in_candidates": 47,
+          "mean_turn_recall": 0.8393,
+          "mean_distinct_sessions": 5.982,
+          "mean_candidates": 11.571
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "all_gold_sessions_in_candidates": 29,
+          "all_gold_turns_in_candidates": 15,
+          "mean_turn_recall": 0.5778,
+          "mean_distinct_sessions": 6.067,
+          "mean_candidates": 11.733
+        },
+        "single-session-user": {
+          "questions": 70,
+          "all_gold_sessions_in_candidates": 69,
+          "all_gold_turns_in_candidates": 58,
+          "mean_turn_recall": 0.9141,
+          "mean_distinct_sessions": 6.329,
+          "mean_candidates": 11.686
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 108,
+          "all_gold_turns_in_candidates": 63,
+          "mean_turn_recall": 0.6242,
+          "mean_distinct_sessions": 5.805,
+          "mean_candidates": 11.579
+        }
+      },
+      "vs_plain_k12": {
+        "all_gold_turns_gained": 7,
+        "all_gold_turns_lost": 58,
+        "all_gold_sessions_gained": 11,
+        "all_gold_sessions_lost": 0,
+        "turn_recall_up": 15,
+        "turn_recall_down": 81
+      },
+      "vs_plain_k12_by_type": {
+        "knowledge-update": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 9,
+          "all_gold_sessions_gained": 1,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 1,
+          "turn_recall_down": 13
+        },
+        "multi-session": {
+          "all_gold_turns_gained": 5,
+          "all_gold_turns_lost": 16,
+          "all_gold_sessions_gained": 5,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 10,
+          "turn_recall_down": 21
+        },
+        "single-session-assistant": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 5,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 5
+        },
+        "single-session-preference": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 3,
+          "all_gold_sessions_gained": 2,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 1,
+          "turn_recall_down": 7
+        },
+        "single-session-user": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 4,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 4
+        },
+        "temporal-reasoning": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 21,
+          "all_gold_sessions_gained": 3,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 3,
+          "turn_recall_down": 31
+        }
+      },
+      "all_gold_turns_gained_ids": [
+        "184da446",
+        "2788b940",
+        "2e6d26dc",
+        "a9f6b44c",
+        "edced276",
+        "gpt4_76048e76",
+        "gpt4_d12ceb0e"
+      ],
+      "all_gold_turns_lost_ids": [
+        "00ca467f",
+        "099778bb",
+        "0edc2aef",
+        "1a1907b4",
+        "1da05512",
+        "1f2b8d4f",
+        "3fdac837",
+        "51c32626",
+        "561fabcd",
+        "60159905",
+        "65240037",
+        "6613b389",
+        "681a1674",
+        "6ade9755",
+        "6cb6f249",
+        "6e984301",
+        "7401057b",
+        "75499fd8",
+        "853b0a1d",
+        "85fa3a3f",
+        "91b15a6e",
+        "9bbe84a2",
+        "9ea5eabc",
+        "a3332713",
+        "a4996e51",
+        "b29f3365",
+        "c4f10528",
+        "c7dc5443",
+        "c960da58",
+        "cc539528",
+        "db467c8c",
+        "dc439ea3",
+        "dcfa8644",
+        "e4e14d04",
+        "e6041065",
+        "e66b632c",
+        "e831120c",
+        "eace081b",
+        "eeda8a6d",
+        "f0853d11",
+        "f685340e",
+        "f9e8c073",
+        "gpt4_1d80365e",
+        "gpt4_213fd887",
+        "gpt4_2487a7cb",
+        "gpt4_4929293a",
+        "gpt4_4edbafa2",
+        "gpt4_65aabe59",
+        "gpt4_6ed717ea",
+        "gpt4_af6db32f",
+        "gpt4_c27434e8",
+        "gpt4_c27434e8_abs",
+        "gpt4_d31cdae3",
+        "gpt4_d84a3211",
+        "gpt4_e061b84g",
+        "gpt4_e414231f",
+        "gpt4_fa19884c",
+        "gpt4_fe651585_abs"
+      ]
+    },
+    "diverse_p2_pool24": {
+      "policy": {
+        "k": 12,
+        "pool": 24,
+        "per_session": 2
+      },
+      "overall": {
+        "questions": 500,
+        "all_gold_sessions_in_candidates": 467,
+        "all_gold_turns_in_candidates": 308,
+        "mean_turn_recall": 0.7486,
+        "mean_distinct_sessions": 6.356,
+        "mean_candidates": 11.652
+      },
+      "by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "all_gold_sessions_in_candidates": 77,
+          "all_gold_turns_in_candidates": 51,
+          "mean_turn_recall": 0.8056,
+          "mean_distinct_sessions": 5.821,
+          "mean_candidates": 11.654
+        },
+        "multi-session": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 127,
+          "all_gold_turns_in_candidates": 76,
+          "mean_turn_recall": 0.7829,
+          "mean_distinct_sessions": 6.03,
+          "mean_candidates": 11.654
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "all_gold_sessions_in_candidates": 54,
+          "all_gold_turns_in_candidates": 47,
+          "mean_turn_recall": 0.8393,
+          "mean_distinct_sessions": 6.5,
+          "mean_candidates": 11.482
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "all_gold_sessions_in_candidates": 29,
+          "all_gold_turns_in_candidates": 14,
+          "mean_turn_recall": 0.5444,
+          "mean_distinct_sessions": 6.7,
+          "mean_candidates": 11.8
+        },
+        "single-session-user": {
+          "questions": 70,
+          "all_gold_sessions_in_candidates": 69,
+          "all_gold_turns_in_candidates": 56,
+          "mean_turn_recall": 0.8828,
+          "mean_distinct_sessions": 7.086,
+          "mean_candidates": 11.671
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 111,
+          "all_gold_turns_in_candidates": 64,
+          "mean_turn_recall": 0.6278,
+          "mean_distinct_sessions": 6.474,
+          "mean_candidates": 11.677
+        }
+      },
+      "vs_plain_k12": {
+        "all_gold_turns_gained": 3,
+        "all_gold_turns_lost": 56,
+        "all_gold_sessions_gained": 19,
+        "all_gold_sessions_lost": 0,
+        "turn_recall_up": 12,
+        "turn_recall_down": 79
+      },
+      "vs_plain_k12_by_type": {
+        "knowledge-update": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 12,
+          "all_gold_sessions_gained": 2,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 16
+        },
+        "multi-session": {
+          "all_gold_turns_gained": 2,
+          "all_gold_turns_lost": 9,
+          "all_gold_sessions_gained": 9,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 8,
+          "turn_recall_down": 16
+        },
+        "single-session-assistant": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 5,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 5
+        },
+        "single-session-preference": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 4,
+          "all_gold_sessions_gained": 2,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 1,
+          "turn_recall_down": 8
+        },
+        "single-session-user": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 6,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 6
+        },
+        "temporal-reasoning": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 20,
+          "all_gold_sessions_gained": 6,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 3,
+          "turn_recall_down": 28
+        }
+      },
+      "all_gold_turns_gained_ids": [
+        "2e6d26dc",
+        "gpt4_76048e76",
+        "gpt4_d12ceb0e"
+      ],
+      "all_gold_turns_lost_ids": [
+        "00ca467f",
+        "09d032c9",
+        "1a1907b4",
+        "1da05512",
+        "1f2b8d4f",
+        "22d2cb42",
+        "352ab8bd",
+        "50635ada",
+        "51c32626",
+        "58bf7951",
+        "5a7937c8",
+        "60159905",
+        "618f13b2",
+        "6222b6eb",
+        "6613b389",
+        "6ade9755",
+        "6e984301",
+        "6f9b354f",
+        "71017276",
+        "75499fd8",
+        "92a0aa75",
+        "945e3d21",
+        "95228167",
+        "9bbe84a2",
+        "9ea5eabc",
+        "a4996e51",
+        "b29f3365",
+        "b86304ba",
+        "c4f10528",
+        "c7dc5443",
+        "c960da58",
+        "cc539528",
+        "dad224aa",
+        "db467c8c",
+        "dc439ea3",
+        "e4e14d04",
+        "e66b632c",
+        "eace081b",
+        "eeda8a6d",
+        "ef66a6e5",
+        "f0853d11",
+        "f9e8c073",
+        "gpt4_213fd887",
+        "gpt4_2487a7cb",
+        "gpt4_4929293a",
+        "gpt4_61e13b3c",
+        "gpt4_65aabe59",
+        "gpt4_93f6379c",
+        "gpt4_af6db32f",
+        "gpt4_c27434e8",
+        "gpt4_c27434e8_abs",
+        "gpt4_e061b84g",
+        "gpt4_e414231f",
+        "gpt4_f49edff3",
+        "gpt4_fa19884c",
+        "gpt4_fe651585_abs"
+      ]
+    },
+    "plain_k24": {
+      "policy": {
+        "k": 24,
+        "pool": 24,
+        "per_session": 0,
+        "diagnostic": true
+      },
+      "overall": {
+        "questions": 500,
+        "all_gold_sessions_in_candidates": 451,
+        "all_gold_turns_in_candidates": 367,
+        "mean_turn_recall": 0.8586,
+        "mean_distinct_sessions": 4.264,
+        "mean_candidates": 12.914
+      },
+      "by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "all_gold_sessions_in_candidates": 75,
+          "all_gold_turns_in_candidates": 64,
+          "mean_turn_recall": 0.9421,
+          "mean_distinct_sessions": 3.628,
+          "mean_candidates": 12.782
+        },
+        "multi-session": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 119,
+          "all_gold_turns_in_candidates": 85,
+          "mean_turn_recall": 0.8401,
+          "mean_distinct_sessions": 4.278,
+          "mean_candidates": 12.707
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "all_gold_sessions_in_candidates": 54,
+          "all_gold_turns_in_candidates": 52,
+          "mean_turn_recall": 0.9286,
+          "mean_distinct_sessions": 4.518,
+          "mean_candidates": 13.732
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "all_gold_sessions_in_candidates": 27,
+          "all_gold_turns_in_candidates": 19,
+          "mean_turn_recall": 0.7444,
+          "mean_distinct_sessions": 4.267,
+          "mean_candidates": 13.433
+        },
+        "single-session-user": {
+          "questions": 70,
+          "all_gold_sessions_in_candidates": 69,
+          "all_gold_turns_in_candidates": 62,
+          "mean_turn_recall": 0.9766,
+          "mean_distinct_sessions": 4.671,
+          "mean_candidates": 13.171
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 107,
+          "all_gold_turns_in_candidates": 85,
+          "mean_turn_recall": 0.7697,
+          "mean_distinct_sessions": 4.301,
+          "mean_candidates": 12.602
+        }
+      },
+      "vs_plain_k12": {
+        "all_gold_turns_gained": 6,
+        "all_gold_turns_lost": 0,
+        "all_gold_sessions_gained": 3,
+        "all_gold_sessions_lost": 0,
+        "turn_recall_up": 15,
+        "turn_recall_down": 0
+      },
+      "vs_plain_k12_by_type": {
+        "knowledge-update": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 1,
+          "turn_recall_down": 0
+        },
+        "multi-session": {
+          "all_gold_turns_gained": 2,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 1,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 5,
+          "turn_recall_down": 0
+        },
+        "single-session-assistant": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 0
+        },
+        "single-session-preference": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 2,
+          "turn_recall_down": 0
+        },
+        "single-session-user": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 0
+        },
+        "temporal-reasoning": {
+          "all_gold_turns_gained": 2,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 2,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 7,
+          "turn_recall_down": 0
+        }
+      },
+      "all_gold_turns_gained_ids": [
+        "157a136e",
+        "3ba21379",
+        "afdc33df",
+        "d3ab962e",
+        "gpt4_98f46fc6",
+        "gpt4_fe651585"
+      ],
+      "all_gold_turns_lost_ids": []
+    },
+    "plain_k48": {
+      "policy": {
+        "k": 48,
+        "pool": 48,
+        "per_session": 0,
+        "diagnostic": true
+      },
+      "overall": {
+        "questions": 500,
+        "all_gold_sessions_in_candidates": 452,
+        "all_gold_turns_in_candidates": 368,
+        "mean_turn_recall": 0.8597,
+        "mean_distinct_sessions": 4.344,
+        "mean_candidates": 13.06
+      },
+      "by_type": {
+        "knowledge-update": {
+          "questions": 78,
+          "all_gold_sessions_in_candidates": 75,
+          "all_gold_turns_in_candidates": 64,
+          "mean_turn_recall": 0.9421,
+          "mean_distinct_sessions": 3.667,
+          "mean_candidates": 12.872
+        },
+        "multi-session": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 119,
+          "all_gold_turns_in_candidates": 85,
+          "mean_turn_recall": 0.8401,
+          "mean_distinct_sessions": 4.398,
+          "mean_candidates": 12.872
+        },
+        "single-session-assistant": {
+          "questions": 56,
+          "all_gold_sessions_in_candidates": 54,
+          "all_gold_turns_in_candidates": 52,
+          "mean_turn_recall": 0.9286,
+          "mean_distinct_sessions": 4.571,
+          "mean_candidates": 13.857
+        },
+        "single-session-preference": {
+          "questions": 30,
+          "all_gold_sessions_in_candidates": 27,
+          "all_gold_turns_in_candidates": 19,
+          "mean_turn_recall": 0.7444,
+          "mean_distinct_sessions": 4.267,
+          "mean_candidates": 13.567
+        },
+        "single-session-user": {
+          "questions": 70,
+          "all_gold_sessions_in_candidates": 69,
+          "all_gold_turns_in_candidates": 62,
+          "mean_turn_recall": 0.9766,
+          "mean_distinct_sessions": 4.743,
+          "mean_candidates": 13.314
+        },
+        "temporal-reasoning": {
+          "questions": 133,
+          "all_gold_sessions_in_candidates": 108,
+          "all_gold_turns_in_candidates": 86,
+          "mean_turn_recall": 0.7735,
+          "mean_distinct_sessions": 4.398,
+          "mean_candidates": 12.774
+        }
+      },
+      "vs_plain_k12": {
+        "all_gold_turns_gained": 7,
+        "all_gold_turns_lost": 0,
+        "all_gold_sessions_gained": 4,
+        "all_gold_sessions_lost": 0,
+        "turn_recall_up": 16,
+        "turn_recall_down": 0
+      },
+      "vs_plain_k12_by_type": {
+        "knowledge-update": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 1,
+          "turn_recall_down": 0
+        },
+        "multi-session": {
+          "all_gold_turns_gained": 2,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 1,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 5,
+          "turn_recall_down": 0
+        },
+        "single-session-assistant": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 0
+        },
+        "single-session-preference": {
+          "all_gold_turns_gained": 1,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 2,
+          "turn_recall_down": 0
+        },
+        "single-session-user": {
+          "all_gold_turns_gained": 0,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 0,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 0,
+          "turn_recall_down": 0
+        },
+        "temporal-reasoning": {
+          "all_gold_turns_gained": 3,
+          "all_gold_turns_lost": 0,
+          "all_gold_sessions_gained": 3,
+          "all_gold_sessions_lost": 0,
+          "turn_recall_up": 8,
+          "turn_recall_down": 0
+        }
+      },
+      "all_gold_turns_gained_ids": [
+        "157a136e",
+        "3ba21379",
+        "afdc33df",
+        "d3ab962e",
+        "gpt4_5438fa52",
+        "gpt4_98f46fc6",
+        "gpt4_fe651585"
+      ],
+      "all_gold_turns_lost_ids": []
+    }
+  },
+  "policies_no_seed_budget": {
+    "plain_k12": {
+      "questions": 500,
+      "all_gold_sessions_in_candidates": 449,
+      "all_gold_turns_in_candidates": 362,
+      "mean_turn_recall": 0.85,
+      "mean_distinct_sessions": 3.944,
+      "mean_candidates": 11.872
+    },
+    "diverse_p1": {
+      "questions": 500,
+      "all_gold_sessions_in_candidates": 475,
+      "all_gold_turns_in_candidates": 185,
+      "mean_turn_recall": 0.5381,
+      "mean_distinct_sessions": 11.454,
+      "mean_candidates": 11.886
+    },
+    "diverse_p2": {
+      "questions": 500,
+      "all_gold_sessions_in_candidates": 468,
+      "all_gold_turns_in_candidates": 258,
+      "mean_turn_recall": 0.6705,
+      "mean_distinct_sessions": 7.526,
+      "mean_candidates": 11.872
+    },
+    "diverse_p3": {
+      "questions": 500,
+      "all_gold_sessions_in_candidates": 460,
+      "all_gold_turns_in_candidates": 310,
+      "mean_turn_recall": 0.7586,
+      "mean_distinct_sessions": 6.024,
+      "mean_candidates": 11.87
+    },
+    "diverse_p2_pool24": {
+      "questions": 500,
+      "all_gold_sessions_in_candidates": 467,
+      "all_gold_turns_in_candidates": 308,
+      "mean_turn_recall": 0.7486,
+      "mean_distinct_sessions": 6.488,
+      "mean_candidates": 11.878
+    },
+    "plain_k24": {
+      "questions": 500,
+      "all_gold_sessions_in_candidates": 474,
+      "all_gold_turns_in_candidates": 409,
+      "mean_turn_recall": 0.9169,
+      "mean_distinct_sessions": 7.312,
+      "mean_candidates": 23.77
+    },
+    "plain_k48": {
+      "questions": 500,
+      "all_gold_sessions_in_candidates": 488,
+      "all_gold_turns_in_candidates": 443,
+      "mean_turn_recall": 0.9547,
+      "mean_distinct_sessions": 14.296,
+      "mean_candidates": 47.538
+    }
+  },
+  "spend_usd": 0,
+  "notes": [
+    "Ids, session keys, similarities and counts only; no dataset, answer or turn text."
+  ]
+}
