@@ -39,7 +39,8 @@ jobs:
     # Also restrict to trusted initiators to avoid arming secrets on attacker reviews.
     if: >-
       ${{
-        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+        (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository) ||
         (
           (github.event.pull_request != null || github.event.issue.pull_request != null) &&
           (
