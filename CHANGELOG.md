@@ -23,6 +23,7 @@ Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Rese
 
 ### Security
 - **Supply-chain hardening:** every GitHub Action in `.github/workflows` is pinned to a full commit SHA with a version comment, and the Docker images are pinned by multi-arch index digest (`apache/age:release_PG17_1.6.0`, and `edoburu/pgbouncer:v1.23.0-p1`, which replaces the `1.23.0` tag that Docker Hub does not have). The tag release check now installs only pytest from the hash-pinned `.github/requirements/release.txt` (`--require-hashes`) with a read-only token; only the publish job gets `contents: write`. `pr-review-autofix.yml` passes the workflow_run branch name through `env:`. `tests/test_workflow_fork_gates.py` checks all of this. Private vulnerability reporting is enabled.
+- **opencode action pinned to github-v1.2.28** (`17b79f4`): v1.2.25 nested `actions/cache@v4` by tag, so the `review` and autofix jobs failed once SHA pinning was required. v1.2.28 nests `actions/cache@0057852` (v4.3.0) and is otherwise identical. `tests/test_workflow_fork_gates.py` allows only composites whose nested actions were checked.
 
 ## [1.7.2] - 2026-12-15
 
