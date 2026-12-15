@@ -131,9 +131,13 @@ harness writing transcripts somewhere readable (Claude Code writes JSONL under
 
 Required properties:
 - **Exactly-once across runs.** Each turn gets a deterministic `op_id`
-  (`sha256(source, harness_session_id, turn_ordinal, role)`), so re-running the drain, or
-  a crash mid-run, never duplicates rows. The DB already enforces one row per `op_id`
-  (`V17__outbox_idempotency.sql`, `uq_conversations_op_id`). This needs one **additive**
+  (`sha256(owner, source, harness_session_id, turn_ordinal, role)`), so re-running the
+  drain, or a crash mid-run, never duplicates rows. The DB already enforces one row per
+  `op_id` (`V17__outbox_idempotency.sql`, `uq_conversations_op_id`). Those indexes are
+  **global, not per owner**, and `Store.insert_conversation` answers a conflict with the
+  existing row's id without checking its owner, so the owner must be in the hash:
+  without it, draining one transcript for two owners would silently store it for only
+  the first. This needs one **additive**
   change: `sync_turn` accepts an optional keyword `op_id` (today `_enqueue_write` sets a
   random one with `setdefault`). Default behaviour unchanged.
 - **Cursor.** Per transcript, the last drained turn ordinal is stored (a small table or a
@@ -273,10 +277,12 @@ All run against fakes or the existing test DB fixtures; none need a model.
    same errors `handle_tool_call` gives today.
 7. **Drain idempotence (B).** For any transcript and any interleaving of drain runs and
    crashes, the stored rows equal one clean drain.
-8. **Drain cursor monotonic (B).** The cursor never moves backwards; a rewritten
+8. **Drain op_ids are owner-scoped (B).** Draining the same transcript for two owners
+   stores it once for each owner.
+9. **Drain cursor monotonic (B).** The cursor never moves backwards; a rewritten
    transcript is reported, not re-ingested.
-9. **stdout silence.** Importing and warming the server writes nothing to stdout.
-10. **SessionEnd is a signal.** `hook_session_end` returns within 1 s whatever the queue depth.
+10. **stdout silence.** Importing and warming the server writes nothing to stdout.
+11. **SessionEnd is a signal.** `hook_session_end` returns within 1 s whatever the queue depth.
 
 ## 9. Non-goals
 
