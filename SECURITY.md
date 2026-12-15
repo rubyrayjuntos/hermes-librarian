@@ -23,3 +23,15 @@ Include: affected version or commit, what you did, and what you observed. We wil
 Postgres and the viz API bind **loopback only** (`127.0.0.1`). They are not a public multi-tenant service. Treat the machine as the trust boundary: anyone who can open `http://127.0.0.1:7890` or connect to `127.0.0.1:5450` can read memory data.
 
 Do not put real secrets in issues, PRs, or `config.yaml`. DSNs and embed keys belong in environment variables (see `.env.example`).
+
+## Git history
+
+Some old commits contain data that was later removed from the current tree:
+a persona email address, job-search notes and home network details. Git
+history is not being rewritten, by choice. Nothing in that history is a live
+credential.
+
+If someone asks about it, this is the reply:
+
+> Early eval files held some of my own data. They're removed from the current
+> tree; history is unchanged by choice; nothing in them is a live credential.

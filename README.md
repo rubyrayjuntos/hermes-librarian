@@ -57,7 +57,7 @@ hermes-memory-install --yes
 6. After that database is up, installs this package into `~/.hermes/hermes-memory/venv` with the dependencies the wheel declares. `fastembed` has no apt package, and this step does not pass `--break-system-packages`. It copies the setup skill and adds `~/.hermes/hermes-memory/skills` to `skills.external_dirs`. Running the command again does not add that entry twice.
 7. Starts the inspector on `127.0.0.1:7890`, warms the in-process embedder, runs `hermes-memory-verify`, and restarts the Hermes gateway when `hermes` is on `PATH`.
 
-The first warm of the embedder downloads the ONNX model (on the order of 100 MB). The installer prints a warning and continues if that download fails; the first recall retries it.
+hermes-memory runs locally after a one-time model download: the first warm of the embedder downloads the ONNX model (on the order of 100 MB), and tiktoken downloads its `cl100k_base` encoding (about 1.7 MB) the first time it is imported. The installer prints a warning and continues if that download fails; the first recall retries it.
 
 A clone is a different path. `hermes-memory-install` from a checkout pins `origin/main` (never the implicit `v0.1.0` tag, never your uncommitted tree) and refuses the dev database on `:5450` / `hermes_memory` unless you pass `--reuse-dsn`. Plugin users should use the `pip install` line above.
 
