@@ -6,6 +6,11 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.1] - 2026-12-15
+
+### Fixed
+- **`memory_search` follows `span_chars` and `span_window`:** the tool rendered each full span as the first 600 characters of the turn, ignoring the v1.7.0 defaults (`span_chars: 400`, `span_window: match`). It now passes the same `span_chars` and match-window settings to `format_span_injection` as the prefetch block, so its spans are the `span_chars`-long window around the best query match (`span_window: head` gives the first `span_chars` characters). No new flag. The published LongMemEval-S scores are unchanged: they measured the injected prefetch block, not the tool. Regression tests: `tests/test_memory_search_span_window.py`.
+
 ## [1.7.0] - 2026-12-15
 
 Release scope: #176, #177, #178, #179, #180, #181, #182, #183, #184 and #185, merged after v1.6.0 (`bd8d101`).
