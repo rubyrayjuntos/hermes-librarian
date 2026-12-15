@@ -48,6 +48,22 @@ python3 lme_publish_results.py check ../artifacts/committed/results/2026-12-08-s
 
 `check` exits 1 unless the rows reproduce the stored summary and the published aggregate (accuracy, every category's n and correct, gold-session coverage, recall, tokens, latency percentiles and answer cost). Anyone can run `check` and `summarize` on a committed file with no database and no API key. `tests/test_lme_publish_results.py` holds the property tests for the allow-list and the recomputation.
 
-## Other systems
+## Accuracy and efficiency next to other systems
 
-Published LongMemEval-S figures from other memory systems are mostly self-reported, with different answer models and sometimes different judges. They are not measured in this repository and are not placed in the table above. Examples, each with its own setup: Zep 71.2% with a `gpt-4o` reader and full context 60.2% on the same reader ([Zep paper](https://arxiv.org/abs/2501.13956)); Mastra's no-LLM-at-ingest RAG baseline (top-k 20) 80.05% with a `gpt-4o` reader ([Mastra](https://mastra.ai/research/observational-memory)). A fair comparison needs the `gpt-4o`-reader run above.
+hermes-memory is built to be the local, auditable and cheap option, not the accuracy leader. This table puts accuracy next to what each answer costs to produce. Every competitor figure is taken from the linked page; a cell the source does not give is `not published`. "Self-reported" means the vendor ran its own system and no run files are public.
+
+| System | LongMemEval-S accuracy | Answer model | Judge | LLM calls at ingest | Tokens given to the reader per question | Latency per question | Answer cost per question | Where it runs | Result status |
+|---|---|---|---|---|---|---|---|---|---|
+| **hermes-memory, Sprint 3 baseline** ([file](500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)) | 0.662 | `claude-sonnet-5` | `gpt-4o-2024-08-06` | 0 | 828 (mean, estimate) | 0.071 s p50, 0.101 s p95 (retrieval only) | $0.0046 (answer model; $2.31 / 500) | Local: Postgres + in-process embeddings, CPU-only works | Measured here; per-question file: see above |
+| Zep ([paper](https://arxiv.org/abs/2501.13956)) | 71.2% | `gpt-4o` | `gpt-4o` | Yes (graph extraction) | 1.6k (mean) | 2.58 s (end to end, incl. answer) | not published | Hosted service | Self-reported |
+| Full context, same paper ([paper](https://arxiv.org/abs/2501.13956)) | 60.2% | `gpt-4o` | `gpt-4o` | 0 | ~115k | 28.9 s (end to end) | not published | n/a | Self-reported |
+| Mastra RAG, top-k 20 ([Mastra](https://mastra.ai/research/observational-memory)) | 80.05% | `gpt-4o` | `gpt-4o` | 0 | 20 retrieved chunks (tokens not published) | not published | not published | Open-source framework | Self-reported |
+| Mastra observational memory ([Mastra](https://mastra.ai/research/observational-memory)) | 84.23% | `gpt-4o` | `gpt-4o` | Yes (`gemini-2.5-flash` observer) | not published | not published | not published | Open-source framework, hosted LLM observer | Self-reported |
+| Mem0, April 2026 algorithm ([Mem0](https://mem0.ai/blog/mem0-the-token-efficient-memory-algorithm)) | 94.4% | not published | not published | Yes | 6,787 (mean) | not published | not published | Managed platform (score uses features not in the open-source SDK) | Self-reported |
+| Supermemory, Nov 2026 ([Supermemory](https://supermemory.ai/research/runs/longmemeval.md)) | 94.0% | `claude-sonnet-5.5` | `gpt-4o-2024-08-06` | Yes | not published | not published | not published | Hosted service | Self-reported |
+
+How to read it:
+
+- Only the `gpt-4o`-reader rows are like for like with each other. hermes-memory's row uses a different reader, so its gap to Zep and Mastra is not yet measured on equal terms. A `gpt-4o`-reader run of hermes-memory is `not measured yet`.
+- Latency columns measure different things: hermes-memory reports the retrieval call alone; Zep and full context report the whole question including the answer.
+- hermes-memory's misses are mostly retrieval, not the reader: 139 of 169 wrong answers have a gold session or gold turn missing from the block ([failure analysis](500_run/artifacts/committed/2026-12-14-sprint8-failure-analysis.json)).
