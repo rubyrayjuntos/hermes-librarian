@@ -221,3 +221,38 @@ def test_schedule_order_and_refusal():
             assert order.index(twin) < order.index(rung)
     with pytest.raises(SystemExit, match="refusing"):
         gl.run_schedule(False)
+
+
+def test_uncut_rungs_change_only_the_output_limit():
+    for base in ("main", "span_w400_f8"):
+        u = gl.RUNGS[f"{base}_uncut"]
+        assert u["uncut_of"] == base and u["max_tokens"] == gl.UNCUT_MAX_TOKENS > gl.GEN_LENGTH
+        drop = ("reference_trace", "reuse_from", "same_context_as", "max_tokens", "uncut_of")
+        assert {k: v for k, v in u.items() if k not in drop} == {k: v for k, v in gl.RUNGS[base].items() if k not in drop}
+    for _n, hi, lo, _d in gl.DECOMPOSITION:
+        assert hi in gl.RUNGS and lo in gl.RUNGS
+
+
+@given(st.integers(0, 600), st.text(max_size=20), st.booleans())
+def test_output_capped_flags_limit_empty_and_failed(tokens, text, failed):
+    row = {"completion_tokens": tokens, "hypothesis": text, "answer_failed": failed, "max_tokens": 500}
+    assert gl.output_capped(row) == (failed or not text.strip() or tokens >= 500)
+
+
+def test_output_limit_report_splits_accuracy():
+    rows = {"a": {"completion_tokens": 500, "hypothesis": "x", "max_tokens": 500},
+            "b": {"completion_tokens": 20, "hypothesis": "yes", "max_tokens": 500},
+            "c": {"completion_tokens": 500, "hypothesis": "", "answer_failed": True, "max_tokens": 500}}
+    judged = {"a": {"label_correct": False}, "b": {"label_correct": True}, "c": {"label_correct": False}}
+    r = gl.output_limit_report(rows, judged)
+    assert r["capped_or_empty"] == 2 and r["empty_or_failed"] == 1
+    assert r["accuracy_capped"] == 0.0 and r["accuracy_not_capped"] == 1.0
+    assert r["capped_median_tokens_not_in_reply"] >= 490  # 500 tokens billed, 1-token reply
+
+
+def test_budget_override_moves_the_stop(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setattr(gl.lme_paths, "LEDGER_DIR", tmp_path)
+    (tmp_path / "ladder_main.json").write_text(json.dumps({"total_usd": 14.4}))
+    assert not gl.budget_room(0.1) and gl.budget_room(0.1, 19.43)

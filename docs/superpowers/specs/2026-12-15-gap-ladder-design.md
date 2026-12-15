@@ -72,6 +72,15 @@ The 200-question steps use a fixed, type-stratified, nested subset (`subset_ids`
 the questions both rungs judged, so their intervals are wider (about ±5 points). The reranker is not in the
 schedule: it has no served prefetch path yet, and its free check runs first.
 
+## Output limit (found during the run, 2026-12-15)
+
+About 1 in 10 Sonnet answers used all 500 output tokens (50 of 500 in `main`), a few with an empty reply; `gpt-4o`
+peaked at 332. Sonnet 5 on OpenRouter reasons by default and the harness never sets `reasoning`, so thinking may
+be spending the 500-token budget (unverified; `diagnose-output` reports billed tokens not in the reply). The same
+limit applied to the Sprint 3 baseline (0.662). `main_uncut` and `span_w400_f8_uncut` keep every answer that
+finished under the limit and re-answer only capped or empty ones at 4000 tokens on the identical block, so
+`main_uncut` − `main` measures what the limit cost. Pass `--budget-usd` for steps run past the $14.92 schedule.
+
 ## Cost and safety
 
 - `plan` is free and prints the estimated cost per rung. Earlier estimate: about $15 to $20 for all six rungs

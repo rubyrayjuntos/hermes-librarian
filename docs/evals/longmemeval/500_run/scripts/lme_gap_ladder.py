@@ -92,6 +92,28 @@ DECOMPOSITION: list[tuple[str, str, str, str]] = [
      "experiment: the SQL quantity aggregate (roadmap item 5) switched on, on top of 8 spans at 400"),
 ]
 
+# Output-limit check (2026-12-15). On OpenRouter, Sonnet 5 thinks by default (adaptive reasoning) and about 1 in
+# 10 Sonnet answers used all GEN_LENGTH=500 output tokens, some with an empty reply; gpt-4o never came close.
+# An *_uncut rung keeps every answer of its base rung that finished under the limit (derived, no call) and
+# re-answers only the capped or empty ones with UNCUT_MAX_TOKENS, on the same block (checked by SHA-256).
+UNCUT_MAX_TOKENS = 4000
+for _base in ("main", "span_w400_f8"):
+    RUNGS[f"{_base}_uncut"] = {**{k: v for k, v in RUNGS[_base].items()
+                                  if k not in ("reference_trace", "reuse_from", "same_context_as")},
+                               "max_tokens": UNCUT_MAX_TOKENS, "uncut_of": _base}
+DECOMPOSITION += [
+    ("output_limit_on_main", "main_uncut", "main", "Sonnet answers capped at 500 output tokens vs re-answered at 4000"),
+    ("span_w400_f8_vs_main_uncut", "span_w400_f8_uncut", "main_uncut",
+     "the span-width experiment with neither side capped at 500 output tokens"),
+]
+
+
+def output_capped(row: dict) -> bool:
+    """An answer that may have been cut by the output limit: failed, empty, or at the limit."""
+    return bool(row.get("answer_failed")) or not str(row.get("hypothesis") or "").strip() or \
+        int(row.get("completion_tokens") or 0) >= int(row.get("max_tokens") or GEN_LENGTH)
+
+
 # Ray's OpenRouter credit for this testing (2026-12-15). The runner stops before the ladder's ledgers
 # (answers and judging, all rungs) would pass BUDGET_USD - MARGIN_USD, so the credit never runs dry
 # mid-call (an exhausted key would record failed answers as wrong).
@@ -158,6 +180,7 @@ def ladder_spend() -> float:
 
 
 def budget_room(estimate: float, budget: float = BUDGET_USD, margin: float = MARGIN_USD) -> bool:
+    """budget is the whole ladder's credit (all ledgers), not one step's."""
     return round(ladder_spend() + estimate, 6) <= round(budget - margin, 6)
 
 
@@ -296,7 +319,8 @@ def summarize_rows(answers: dict, judged: dict) -> dict:
         if not judged.get(rung):
             rungs[rung] = "not run"
             continue
-        entry = {"spec": RUNGS[rung], **rung_summary(answers.get(rung) or {}, judged[rung])}
+        entry = {"spec": RUNGS[rung], **rung_summary(answers.get(rung) or {}, judged[rung]),
+                 "output_limit": output_limit_report(answers.get(rung) or {}, judged[rung])}
         rungs[rung] = entry
         labels[rung] = {q: bool(r.get("label_correct")) for q, r in judged[rung].items()}
         twin = RUNGS[rung].get("same_context_as")
@@ -346,7 +370,8 @@ def block_matches(reference: dict | None, qid: str, block: str) -> bool:
     return reference.get(qid) == hashlib.sha256(block.encode()).hexdigest()
 
 
-def answer(rung: str, max_usd: float, confirm: bool, limit: int | None, questions: int | None = None) -> None:
+def answer(rung: str, max_usd: float, confirm: bool, limit: int | None, questions: int | None = None,
+           budget: float = BUDGET_USD) -> None:
     _require_spend(confirm, "answer")
     from lme_openrouter_client import Ledger, SpendCapHit, call_openrouter
     from scripts.eval_answer_only import NOT_MEASURED, reported_cost
@@ -369,6 +394,10 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None, question
     keep = subset_ids(dataset, questions)
     todo = [q for q in todo if q["question_id"] in keep]
     reuse = _load_jsonl(lme_paths.TRACE_DIR / f"{namespace(spec['reuse_from'])}.jsonl") if spec.get("reuse_from") else {}
+    base_rows = _load_jsonl(lme_paths.TRACE_DIR / f"{namespace(spec['uncut_of'])}.jsonl") if spec.get("uncut_of") else {}
+    if spec.get("uncut_of"):
+        todo = [q for q in todo if q["question_id"] in base_rows]  # only questions the base rung answered
+    max_tokens = int(spec.get("max_tokens") or GEN_LENGTH)
     if limit is not None:
         todo = todo[:limit]
     ledger = Ledger(namespace(rung), cap_usd=float(max_usd))
@@ -377,6 +406,12 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None, question
     for q in todo:
         qid = q["question_id"]
         block, latency = None, None
+        base_row = base_rows.get(qid)
+        if base_row is not None and not output_capped(base_row):
+            with open(path, "a") as fh:  # finished under the limit: a larger limit changes nothing
+                fh.write(json.dumps({**base_row, "condition": namespace(rung), "rung": rung, "cost_usd": 0.0,
+                                     "derived_from": spec["uncut_of"]}) + "\n")
+            continue
         if provider is not None:
             owner = owner_map[qid]
             _init_owner(provider, owner)
@@ -393,6 +428,9 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None, question
                 raise SystemExit(f"refusing: {rung} block for {qid} differs from {spec['reference_trace']}; "
                                  "nothing was sent to the model for it")
         prompt, ctx = build_prompt(rung, q, block)
+        if base_row is not None and base_row.get("context_sha256") != hashlib.sha256(ctx.encode()).hexdigest():
+            raise SystemExit(f"refusing: {rung} context for {qid} differs from {spec['uncut_of']}'s; "
+                             "nothing was sent to the model for it")
         twin = reuse.get(qid)
         if twin and twin.get("context_sha256") == hashlib.sha256(ctx.encode()).hexdigest():
             row = {**twin, "condition": namespace(rung), "rung": rung, "cost_usd": 0.0,
@@ -400,10 +438,10 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None, question
             with open(path, "a") as fh:
                 fh.write(json.dumps(row) + "\n")
             continue
-        est = estimate_usd(spec["reader"], len(prompt), GEN_LENGTH)
-        if not budget_room(est):
+        est = estimate_usd(spec["reader"], len(prompt), max_tokens)
+        if not budget_room(est, budget):
             print(f"BUDGET STOP: ladder spend ${ladder_spend():.4f} + est ${est:.4f} would pass "
-                  f"${BUDGET_USD - MARGIN_USD:.2f} (credit ${BUDGET_USD}, margin ${MARGIN_USD}); stopping cleanly",
+                  f"${budget - MARGIN_USD:.2f} (credit ${budget}, margin ${MARGIN_USD}); stopping cleanly",
                   flush=True)
             break
         try:
@@ -411,11 +449,11 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None, question
         except SpendCapHit as e:
             print(f"SPEND CAP HIT, stopping cleanly: {e}", flush=True)
             break
-        result = call_openrouter(spec["reader"], prompt, GEN_LENGTH)
+        result = call_openrouter(spec["reader"], prompt, max_tokens)
         cost = reported_cost(result)
         ledger.record(est if cost == NOT_MEASURED else cost, {"question_id": qid, "condition": namespace(rung)})
         row = {"question_id": qid, "condition": namespace(rung), "rung": rung, "model": spec["reader"],
-               "temperature": 0.0, "max_tokens": GEN_LENGTH, "hypothesis": result["content"],
+               "temperature": 0.0, "max_tokens": max_tokens, "hypothesis": result["content"],
                "prompt_tokens": result["prompt_tokens"], "completion_tokens": result["completion_tokens"],
                "cost_usd": cost, "context_tokens": count_tokens(ctx) if ctx else 0,
                "context_sha256": hashlib.sha256(ctx.encode()).hexdigest(), "lookup_latency_s": latency}
@@ -464,7 +502,7 @@ def _init_owner(provider, owner: str) -> None:
     raise SystemExit("provider init incomplete after retries; no row written")
 
 
-def judge(rung: str, max_usd: float, confirm: bool) -> None:
+def judge(rung: str, max_usd: float, confirm: bool, budget: float = BUDGET_USD) -> None:
     _require_spend(confirm, "judge")
     from types import SimpleNamespace
 
@@ -474,7 +512,7 @@ def judge(rung: str, max_usd: float, confirm: bool) -> None:
     copied = copy_derived_verdicts(rung)
     if copied:
         print(f"{rung}: {copied} verdicts copied from {RUNGS[rung]['reuse_from']} (identical blocks, no API call)")
-    room = round(BUDGET_USD - MARGIN_USD - ladder_spend(), 4)
+    room = round(budget - MARGIN_USD - ladder_spend(), 4)
     cap = min(float(max_usd), max(0.0, room))
     print(f"{rung}: judge cap ${cap:.4f} (asked ${max_usd}, budget room ${room:.4f})", flush=True)
     lme_judge._judge(SimpleNamespace(arm=ns, condition=None, judge_cap_usd=cap, cpu_only=False),
@@ -484,7 +522,7 @@ def judge(rung: str, max_usd: float, confirm: bool) -> None:
 def copy_derived_verdicts(rung: str) -> int:
     """Write this rung's verdict for every derived answer from the reused rung's judged row (same
     question, byte-identical block and answer), so the judge skips them. Returns how many were copied."""
-    src = RUNGS[rung].get("reuse_from")
+    src = RUNGS[rung].get("reuse_from") or RUNGS[rung].get("uncut_of")
     if not src:
         return 0
     answers = _load_jsonl(lme_paths.TRACE_DIR / f"{namespace(rung)}.jsonl")
@@ -499,6 +537,34 @@ def copy_derived_verdicts(rung: str) -> int:
                                      "derived_from": src}) + "\n")
                 n += 1
     return n
+
+
+def output_limit_report(rows: dict, judged: dict | None = None) -> dict:
+    """Counts only: answers at the output limit or empty, and judged accuracy split by that."""
+    from hermes_memory.tokens import count_tokens
+
+    capped = {q for q, r in rows.items() if output_capped(r)}
+    hidden = [int(r.get("completion_tokens") or 0) - count_tokens(str(r.get("hypothesis") or ""))
+              for q, r in rows.items() if q in capped and not r.get("answer_failed")]
+    out = {"answers": len(rows), "capped_or_empty": len(capped),
+           "empty_or_failed": sum(1 for r in rows.values() if r.get("answer_failed")
+                                  or not str(r.get("hypothesis") or "").strip()),
+           "max_completion_tokens": max((int(r.get("completion_tokens") or 0) for r in rows.values()), default=0),
+           "median_completion_tokens": _pct([r.get("completion_tokens") for r in rows.values()], 0.5),
+           "capped_median_tokens_not_in_reply": _pct(hidden, 0.5)}
+    if judged:
+        lab = {q: bool(r.get("label_correct")) for q, r in judged.items()}
+        out["accuracy_capped"] = accuracy({q: v for q, v in lab.items() if q in capped})
+        out["accuracy_not_capped"] = accuracy({q: v for q, v in lab.items() if q not in capped})
+    return out
+
+
+def diagnose_output() -> None:
+    for rung in RUNGS:
+        rows = _load_jsonl(lme_paths.TRACE_DIR / f"{namespace(rung)}.jsonl")
+        if rows:
+            judged = _load_jsonl(lme_paths.JUDGE_DIR / f"{namespace(rung)}.jsonl")
+            print(rung, json.dumps(output_limit_report(rows, judged)))
 
 
 def run_schedule(confirm: bool) -> None:
@@ -563,10 +629,14 @@ def main(argv=None) -> int:
     a.add_argument("--confirm-spend", action="store_true")
     a.add_argument("--limit", type=int, default=None)
     a.add_argument("--questions", type=int, default=None, help="stratified subset size (default all)")
+    a.add_argument("--budget-usd", type=float, default=BUDGET_USD,
+                   help="the whole ladder's credit across all ledgers (stops $0.50 under it)")
     j = sub.add_parser("judge")
     j.add_argument("--rung", choices=tuple(RUNGS), required=True)
     j.add_argument("--max-usd", type=float, required=True)
     j.add_argument("--confirm-spend", action="store_true")
+    j.add_argument("--budget-usd", type=float, default=BUDGET_USD)
+    sub.add_parser("diagnose-output")
     rs = sub.add_parser("run-schedule")
     rs.add_argument("--confirm-spend", action="store_true")
     s = sub.add_parser("summarize")
@@ -576,11 +646,13 @@ def main(argv=None) -> int:
     if args.cmd == "plan":
         plan()
     elif args.cmd == "answer":
-        answer(args.rung, args.max_usd, args.confirm_spend, args.limit, args.questions)
+        answer(args.rung, args.max_usd, args.confirm_spend, args.limit, args.questions, args.budget_usd)
+    elif args.cmd == "diagnose-output":
+        diagnose_output()
     elif args.cmd == "run-schedule":
         run_schedule(args.confirm_spend)
     elif args.cmd == "judge":
-        judge(args.rung, args.max_usd, args.confirm_spend)
+        judge(args.rung, args.max_usd, args.confirm_spend, args.budget_usd)
     else:
         summarize(args.out, args.git_sha)
     return 0
