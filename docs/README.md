@@ -41,6 +41,7 @@ Missing `HYBRID_AGE_DSN` after dotenv **raises** (`load_config`).
 ### 1. Living Specifications & Governance (Authoritative)
 - [HERMES_MEMORY_SPEC.md](specs/HERMES_MEMORY_SPEC.md) — Governing specification & NOW contracts.
 - [RELEASE_CRITERIA.md](../RELEASE_CRITERIA.md) — The destination criteria and MVP/PROD track gates.
+- [ops/install-lifecycle.md](ops/install-lifecycle.md) — How install, upgrade and uninstall are tested, the CI lifecycle job, known leftovers, and the checklist for a real machine.
 - [DEFINITION_OF_DONE.md](../DEFINITION_OF_DONE.md) — Evidence levels required for any "done" claim.
 - [CORRECTIONS.md](CORRECTIONS.md) — Verified negative constraints.
 - [PANE_INTERACTION_SPEC.md](PANE_INTERACTION_SPEC.md) — Live inspector interface contract.
