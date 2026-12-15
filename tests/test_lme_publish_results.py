@@ -132,8 +132,63 @@ def test_check_round_trip(tmp_path):
                "cost_usd": 0.01, "judge_model": "openai/gpt-4o-2024-08-06"}]
     path = tmp_path / "r.json"
     path.write_text(json.dumps(pub.build_document(pub.join_rows(judged, traces), {"run_id": "r"})))
-    assert pub.main(["check", str(path)]) == 0
+    assert pub.main(["check", str(path), "--expect-questions", "1"]) == 0
+    assert pub.main(["check", str(path)]) == 1  # partial: 1 row, not 500
     doc = json.loads(path.read_text())
     doc["questions"][0]["correct"] = False
     path.write_text(json.dumps(doc))
-    assert pub.main(["check", str(path)]) == 1
+    assert pub.main(["check", str(path), "--expect-questions", "1"]) == 1
+
+
+def _doc_file(tmp_path, rows, run):
+    path = tmp_path / "d.json"
+    path.write_text(json.dumps(pub.build_document(rows, run)))
+    return path
+
+
+@settings(max_examples=100, suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture])
+@given(runs(), st.data())
+def test_duplicate_question_ids_are_refused(tmp_path, run, data):
+    traces, judged = run
+    import pytest
+
+    dup = data.draw(st.sampled_from(traces))
+    with pytest.raises(ValueError, match="duplicate"):
+        pub.join_rows(judged, traces + [dict(dup)])
+    if judged:
+        with pytest.raises(ValueError, match="duplicate"):
+            pub.join_rows(judged + [dict(judged[0])], traces)
+    rows = pub.join_rows(judged, traces)
+    rows = rows + [dict(rows[0])]
+    path = _doc_file(tmp_path, rows, {"run_id": "r"})
+    assert pub.main(["check", str(path), "--expect-questions", "0"]) == 1
+
+
+@settings(max_examples=100, suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture])
+@given(runs(), st.integers(1, 499))
+def test_partial_files_are_refused(tmp_path, run, expect):
+    traces, judged = run
+    rows = pub.join_rows(judged, traces)
+    path = _doc_file(tmp_path, rows, {"run_id": "r"})
+    want = len(rows) if expect == len(rows) else len(rows) + expect
+    assert pub.main(["check", str(path), "--expect-questions", str(want)]) == (0 if want == len(rows) else 1)
+
+
+manifest_text = st.text(min_size=pub.MANIFEST_STR_MAX + 1, max_size=400) | st.text(min_size=1).map(lambda t: t + "\nmore")
+
+
+@settings(max_examples=150)
+@given(st.sampled_from(sorted(pub.MANIFEST_KEYS - {"retrieval_config"})), manifest_text)
+def test_manifest_free_text_is_refused(key, text):
+    assert pub.validate_manifest({key: text})
+    assert pub.validate_manifest({"retrieval_config": {"label": text}})
+    assert pub.validate_manifest({"retrieval_config": {"nested": {"a": 1}}})
+    assert pub.validate_manifest({"injected_text": "x"})
+    assert pub.validate_manifest({"run_id": "r", "machine": "Quadro T1000 4 GB",
+                                  "retrieval_config": {"vector_k": 12, "neighbors": "+-1 (unchanged)"}}) == []
+
+
+def test_committed_baseline_file_checks_out():
+    path = ROOT / "docs/evals/longmemeval/500_run/artifacts/committed/results/2026-12-08-sprint3-baseline.json"
+    agg = ROOT / "docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json"
+    assert pub.main(["check", str(path), "--against", str(agg), "--arm", "baseline"]) == 0
