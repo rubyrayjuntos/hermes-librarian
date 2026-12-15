@@ -87,15 +87,17 @@ class HybridAgeConfig:
     # profile's config to opt back into the old unlimited-full-span behavior.
     tiered_injection: bool = True
     full_span_cap: int = 4
-    # Sprint 9 (spec 2026-12-14 packer-flower), all off by default: neighbor_radius > 1 or
+    # Sprint 9 (spec 2026-12-14 packer-flower). neighbor_radius > 1 or
     # neighbor_source "flower" replaces the ±1 prev/next neighbours with an owner-scoped session
     # window (SQL over conversations, or the Session/Turn NEXT flower edges) packed by query
     # similarity; pointer_promote gives a pointer-only session a full span; span_window "match"
     # renders a full span as the window around the query terms instead of the first 600 chars.
+    # neighbor_radius, neighbor_source and pointer_promote default off. span_window defaults to
+    # "match" (Ray, 2026-12-14: choose the best defaults); set span_window: head to opt out.
     neighbor_radius: int = 1
     neighbor_source: str = "sql"
     pointer_promote: bool = False
-    span_window: str = "head"
+    span_window: str = "match"
     pointer_cap: int = 15
     pointer_token_budget: int = 300
     memory_get_max_ids: int = 10
