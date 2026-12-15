@@ -3,7 +3,7 @@
 # The Hermes Librarian
 
 **Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
-Provider name `hermes-librarian`. Package `hermes-librarian` (the GitHub repository is still `hermes-memory`). License MIT.
+Provider name `hermes-librarian`. Package `hermes-librarian`. License MIT.
 
 Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Research.
 
