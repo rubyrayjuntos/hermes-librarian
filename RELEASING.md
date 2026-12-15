@@ -20,6 +20,7 @@ The same command is safe locally. It reads check runs from GitHub (the `gh` logi
 - The `## [<version>]` changelog section names every pull request merged since the previous semver tag, except the pull request whose merge or squash commit is exactly the commit being released. The script prints that exemption. `--exclude-pr` is the explicit list for any other omission, repeatable or comma-separated.
 - These check runs are green on that commit: `ruff + mypy`, `property tests (py3.11)`, `property tests (py3.12)`, `integration (pgvector service)`, `wheel (clean venv)`, `schema (fresh AGE)`, `release gate (static)`. The GitHub Release job and the nightly ollama e2e are not gates.
 - `pytest tests/test_release_wording.py` passes.
+- The `install lifecycle (fresh)` and `install lifecycle (upgrade)` jobs are green; the `release` job needs them. After the release, set `PREVIOUS_RELEASE` in `.github/workflows/ci.yml` to the new tag, and bump `HERMES_AGENT_SPEC` when a new Hermes Agent ships. Plan and known findings: [`docs/ops/install-lifecycle.md`](docs/ops/install-lifecycle.md).
 - The README names `hermes-memory-install` as the front door, and the pip pin is `git+https://github.com/rubyrayjuntos/hermes-memory@v<version>`.
 - Defaults in `DEFAULTS` still match `src/hermes_memory/config.py`, `desktop-plugins/graph-explorer/plugin.js`, and `src/hermes_memory/graph_explorer_page.py`. Changing a default means editing that table in the same change.
 

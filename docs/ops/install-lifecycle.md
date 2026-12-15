@@ -1,0 +1,198 @@
+# Install and uninstall: test plan, automation and findings
+
+This is the one place for how hermes-memory's install, upgrade and uninstall
+are tested before launch, what is automated, what still needs a person at a
+real machine, and what the tests found. Update it when a finding is fixed or a
+new one appears.
+
+Last full run: 2026-12-15, against tag `v1.7.0` (`8061475`), Hermes Agent
+`0.19.0`, Linux, Python 3.12/3.13, Docker 29.
+
+## What a user runs
+
+The supported path (README "Quick start", `skills/librarian-setup/SKILL.md`):
+
+```bash
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0"
+hermes-memory-install --yes
+# ...
+hermes-memory-uninstall --force --keep-db   # keep memories
+hermes-memory-uninstall --force             # delete the database volume too
+```
+
+The installer (`src/hermes_memory/install_cli.py`) writes `~/.hermes/.env`
+and the librarian profile's `.env`, copies the plugin and setup skill into
+both profiles, runs `hermes config set` and `hermes memory setup hybrid-age`,
+writes a `hybrid_age:` block, starts Postgres on `127.0.0.1:5452` with Docker
+Compose, applies migrations, creates `~/.hermes/hermes-memory/venv`, adds the
+skill folder to `skills.external_dirs`, starts the graph API on
+`127.0.0.1:7890`, warms the fastembed model, runs `hermes-memory-verify` and
+restarts the Hermes gateway. It records what it owns in
+`~/.hermes/hermes-memory-install.json`; the uninstaller removes only what that
+record names.
+
+## Test matrix
+
+| # | Scenario | What must hold | How it is tested |
+|---|---|---|---|
+| S1 | Fresh install on a home that already has Hermes and the user's own settings | Exit 0, verify PASS, Hermes reports `hybrid-age`, ports 5452 and 7890 listen, the install record holds no password | CI `install lifecycle (fresh)` |
+| S2 | `uninstall --force --keep-db` | Container gone, volume kept, both ports closed, the user's config, `.env` and native memory files as they were (only `HERMES_PG_PASSWORD` stays, by design) | CI `install lifecycle (fresh)` |
+| S3 | Reinstall over the kept volume | Same as S1, and a row written before S2 is still there | CI `install lifecycle (fresh)` |
+| S4 | Full `uninstall --force` | Same as S2, and the volume is gone. Nothing under `HOME` differs from before the install | CI `install lifecycle (fresh)` |
+| S5 | Upgrade: install the previous release, `pip install` the new pin, `hermes-memory-install --yes` | Data kept, migrations idempotent, new build stamped, then S4 | CI `install lifecycle (upgrade)` |
+| S6 | Config and `.env` ownership for any user content | Install then uninstall leaves every user key and line as it was | `tests/property/test_install_lifecycle.py` (Hypothesis) |
+| S7 | First-run failure paths: offline tiktoken, install from the Release wheel | The provider still loads; the wheel installs | `tests/test_install_failure_paths.py` |
+| S8 | Install fails part-way (Docker image build or front door fails), then re-run | Re-run completes and reuses what is there | Manual, done once here (see "Runs") |
+| S9 | Clean machine: no Python venv, no Hermes, no Docker images cached | README steps work as written, timings recorded | **Ray's machine**, checklist below |
+| S10 | Through Hermes itself: a fact said in chat is recalled after a gateway restart, and gone after full uninstall | Recall works, then stops | **Ray's machine**, checklist below (needs a chat model and API key) |
+| S11 | macOS with Docker Desktop | S1 to S4 | **Ray's machine** or a helper's Mac. GitHub's macOS runners have no Docker |
+| S12 | Windows / WSL2 | Not supported (`platforms: [linux, macos]` in the skill). Say so at launch | Not tested |
+
+### Leftover checks
+
+After both uninstall variants the harness checks, against a snapshot taken
+before the install:
+
+- every file and directory under `HOME` (caches of pip and Docker, Hermes logs
+  and sessions excluded): new, removed or changed;
+- `config.yaml` and `.env` files compared by key, not by bytes, so a change is
+  named (`config:.hermes/config.yaml:memory.provider`), plus comment loss;
+- the plugin directory, the setup skill, `skills.external_dirs`;
+- Docker container `hermes-memory-postgres-installed`, volume
+  `hermes-memory-installed_pgdata`, image `hermes-memory-postgres:local`;
+- TCP ports 5452 and 7890 on loopback.
+
+Any difference fails the run unless it is listed in `KNOWN_FINDINGS` in
+`scripts/ci_install_lifecycle.py`. The list is strict: an entry that no longer
+happens also fails the run, so fixing a finding means deleting its entry, and
+the list always matches the code. The two `xfail(strict=True)` tests work the
+same way.
+
+## Automation (MVP)
+
+| Piece | Where | Runs |
+|---|---|---|
+| Lifecycle harness | `scripts/ci_install_lifecycle.py` | CI job `install lifecycle (fresh)` and `(upgrade)` on pull requests, pushes to `main` and `v*` tags. The `release` job needs it |
+| Ownership properties | `tests/property/test_install_lifecycle.py` | CI `property tests` |
+| Failure paths | `tests/test_install_failure_paths.py` | CI unit run |
+
+The CI job installs the commit under test with
+`git+file://<checkout>@<sha>`, which gives the same `vcs_info` as the
+documented `git+https://...@v1.7.0` pin. The upgrade leg starts from
+`PREVIOUS_RELEASE` in `.github/workflows/ci.yml`; bump it, and
+`HERMES_AGENT_SPEC`, at each release (`RELEASING.md`).
+
+Run it yourself on a **disposable** Linux machine or VM (it uses the real
+installer names and port 5452, and refuses to start if they exist):
+
+```bash
+python scripts/ci_install_lifecycle.py \
+  --spec "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0" \
+  --log-dir /tmp/lifecycle-logs --i-understand-this-uses-the-installed-ports
+python scripts/ci_install_lifecycle.py --scenario upgrade \
+  --previous-spec "git+https://github.com/rubyrayjuntos/hermes-memory@v1.6.0" \
+  --spec "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0" \
+  --i-understand-this-uses-the-installed-ports
+```
+
+`--no-expect-verify` accepts a verify FAIL, for a network that cannot reach
+Hugging Face. `--log-dir` keeps each step's output; it can hold the
+disposable run's generated password.
+
+Not automated, on purpose: the gateway restart and recall through Hermes
+(needs a chat model and key), macOS, and anything that touches a real
+`~/.hermes`.
+
+## Findings on v1.7.0
+
+Severity is for a public launch: **High** loses or silently changes a user's
+own setup, **Medium** breaks a path some users will take, **Low** is clutter.
+
+| ID | Severity | Finding | Evidence | Suggested fix |
+|---|---|---|---|---|
+| F1 | High | Uninstall sets `memory.provider` to `built-in`, not to the provider the user had before (for example `honcho` or `holographic`) | Lifecycle run; `test_uninstall_restores_the_users_memory_provider` (xfail) | Record the previous `memory.provider` per config path in the install record and restore it if the value is still `hybrid-age` |
+| F2 | Medium | Installing from the wheel attached to the GitHub Release (`pip install ./hermes_memory-1.7.0-py3-none-any.whl`) fails at the front-door step with "no installable package for the dedicated environment", after Postgres is up and Hermes config was already changed | Lifecycle run with a local wheel; `test_front_door_accepts_a_local_wheel` (xfail). `_spec_from_direct_url` accepts a `file:` URL only for a source tree | Accept a `file:` URL that points at an existing `.whl` |
+| F3 | Medium | `hermes_memory.tokens` calls `tiktoken.get_encoding("cl100k_base")` at import. On first use that downloads from `openaipublic.blob.core.windows.net`; offline or firewalled it raises `ConnectionError` (not `ImportError`), so anything importing `tokens` fails | Reproduced here (host blocked); `test_tokens_import_survives_an_offline_tiktoken` (xfail) | Catch `Exception` and fall back to the character estimate, with one warning. Optionally warm the encoding during install |
+| F4 | High | `hermes config set plugins.enabled "['hybrid-age']"` (Hermes 0.19.0) stores the **string** `"['hybrid-age']"`, replacing the user's list, so the user's other plugins are no longer enabled. Same for `plugins.disabled`. Uninstall restores neither. `hermes-memory-upgrade` does the same | Lifecycle run: `plugins.enabled: [my-plugin]` became `'[''hybrid-age'']'` and stayed after uninstall | Check whether these two calls are still needed now that `hermes memory setup hybrid-age` selects the provider. If they are, merge into the existing list by editing YAML, record what was added, and remove only that |
+| F5 | Low | Left after a full uninstall: `~/.hermes/compose/hermes-memory-installed.yml`, the whole `~/.hermes/profiles/librarian/` profile the installer created, empty `~/.hermes/hermes-memory/`, `~/.hermes/run/`, `~/.hermes/plugins/`, an empty `skills.external_dirs: []`, and the Docker image `hermes-memory-postgres:local` (about 690 MB here, plus the `apache/age` base image) | Lifecycle run, both variants | Record these in the install record and remove them; remove the image only on full uninstall, and say so |
+| F6 | Low | A value the user had already set for an installer-owned key (for example `HYBRID_AGE_GRAPH=mine`) is overwritten by install and then deleted by uninstall | `test_env_users_own_value_for_an_owned_key_survives` (xfail) | Record pre-existing values of owned keys and restore them |
+| F7 | Low | `config.yaml` is rewritten with `yaml.safe_dump`, so the user's comments are lost (Hermes's own `config set` does this too) | Lifecycle run | Use a round-trip YAML writer (`ruamel.yaml`, which Hermes already depends on), or accept and document |
+| F8 | Medium | `hermes-memory-upgrade` is a console script in every install, but it looks for `scripts/migrate.py` beside the package and fails ("can't open file .../scripts/migrate.py"); it also targets the old `:5440` to `:5450` dev databases. The README has no upgrade section. The path that works (S5, verified 1.6.0 to 1.7.0) is `pip install` the new pin, then `hermes-memory-install --yes` | Ran it from a pip install | Make `hermes-memory-upgrade` print the working two-line upgrade, or drop it; add an "Upgrade" section to the README |
+| F9 | Low | First-run downloads are not shown as such: fastembed's model (about 100 MB) goes to `$TMPDIR/fastembed_cache` by default, which many systems clear on reboot, so it can download again; tiktoken's encoding downloads on first import | fastembed `define_cache_dir`; run logs | Set `FASTEMBED_CACHE_PATH` under `~/.hermes/hermes-memory/` in the installed env, and list both downloads in the README |
+
+What held, everywhere it was tested: container removed and ports 5452 and
+7890 closed after both uninstall variants; volume kept by `--keep-db` and
+removed otherwise; data survived `--keep-db` and reinstall; data survived the
+1.6.0 to 1.7.0 upgrade (migrations idempotent, 0 applied); the user's other
+`.env` keys, `model:` settings and native `memories/` files untouched; the
+install record never held the password; a re-run after a failed install
+completed; the `--keep-db` reinstall found the kept password without it being
+in the environment.
+
+Not install related: issue #125 is a DB-backed property test
+(`test_passport_isolation.py`, marked `xfail`) about noun isolation between
+sessions. It is not on the install path and is not covered here.
+
+## Runs
+
+2026-12-15, in a cloud sandbox (Linux, Docker 29, Python 3.13, Hermes Agent
+0.19.0). The sandbox cannot reach Hugging Face, tiktoken's host or the PGDG
+apt mirror, so verify failed on `embed_null` and the Postgres image was built
+from `pgvector/pgvector:pg17` plus `apache/age:release_PG17_1.6.0` instead of
+`docker/Dockerfile`. Everything else ran for real.
+
+- `pip install ./hermes_memory-1.7.0-py3-none-any.whl` then
+  `hermes-memory-install --yes`: failed at the Docker image build (sandbox
+  network), then, re-run with the image present, failed at the front door (F2).
+- `pip install git+https://...@v1.7.0` then `hermes-memory-install --yes` over
+  that half-finished home: completed up to verify (S8).
+- `uninstall --keep-db`, reinstall, full uninstall, by hand and then with the
+  harness: S2 to S4 as above, findings F1, F4, F5, F7.
+- `v1.6.0` install, `pip install ...@v1.7.0`, `hermes-memory-install --yes`,
+  full uninstall: S5 held.
+- `hermes-memory-upgrade`: F8.
+- The harness itself, both scenarios, installing this branch with
+  `git+file://...@<sha>` as CI does and `--no-expect-verify`: `PASS lifecycle`
+  (11 known findings, none unexpected; 0 stale).
+- A `git+file://` spec pointing at a **shallow** clone made pip's filtered
+  clone spawn thousands of `git fetch` processes until the machine ran out of
+  memory. The harness now refuses a shallow repository, and the CI job checks
+  out with `fetch-depth: 0`.
+
+Still to do before launch: a green `install lifecycle` CI run on GitHub (with
+Hugging Face reachable, so verify must PASS), and the checklist below.
+
+## Checklist for Ray's machine (S9 to S11)
+
+Use a machine or a new OS user account that has **never** had hermes-memory,
+so `~/.hermes/hermes-memory-install.json`, port 5452 and the
+`hermes-memory-installed_pgdata` volume do not exist. Your daily install stays
+untouched if you use a separate account; Docker is shared between accounts, so
+stop your own `hermes-memory-postgres-installed` container first, or use a VM.
+
+1. Install Hermes Agent the way its docs say, set a chat model, and say
+   something in a session. Note the time.
+2. Copy `~/.hermes/config.yaml` and `~/.hermes/.env` somewhere safe (the
+   "before").
+3. Run the two README lines. Record: total time, whether verify printed PASS,
+   and any warning. Expect a first-run download of about 100 MB.
+4. `hermes memory status` shows `hybrid-age` as the provider.
+   `curl -s 127.0.0.1:7890/api/health` answers.
+5. In a new Hermes session, say a specific fact ("my test word is
+   periwinkle"). Run `hermes gateway restart`. In another new session ask for
+   it. It should come back (S10).
+6. `hermes-memory-uninstall --force --keep-db`. Then check: `docker ps -a`
+   has no `hermes-memory-postgres-installed`; `docker volume ls` still has
+   `hermes-memory-installed_pgdata`; nothing listens on 5452 or 7890
+   (`lsof -i :5452 -i :7890`); `diff` your saved config and `.env` against
+   the current ones (expect F1, F4, F7 and `HERMES_PG_PASSWORD` until fixed).
+7. Run `hermes-memory-install --yes` again and ask for the fact again: it
+   should still be there.
+8. `hermes-memory-uninstall --force`. Check as in step 6, but the volume must
+   be gone too. `ls -a ~/.hermes` and compare with step 2 (expect F5 until
+   fixed). `pip uninstall hermes-memory` removes the package itself; the
+   uninstaller does not.
+9. On a Mac, repeat 3 to 8 with Docker Desktop (S11).
+
+Paste the outputs (with the password and keys removed) into a new "Runs"
+entry above.
