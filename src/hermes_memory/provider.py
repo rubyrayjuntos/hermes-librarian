@@ -2450,6 +2450,9 @@ class HybridAgeMemoryProvider(MemoryProvider):
             full_span_cap=int(getattr(self.config, "full_span_cap", 4)),
             pointer_cap=int(getattr(self.config, "pointer_cap", 15)),
             pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
+            # v1.7.1: same span window as the prefetch block (span_chars, span_window).
+            match_query=(query if getattr(self.config, "span_window", "head") == "match" else None),
+            span_chars=int(getattr(self.config, "span_chars", 600)),
         ) if items else ""
         return json.dumps({"result": block or "no matches"})
 
