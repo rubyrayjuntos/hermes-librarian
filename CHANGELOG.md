@@ -7,6 +7,7 @@ versioning follows [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **Offline tiktoken no longer breaks the import (#196, #197, F3):** when `tiktoken.get_encoding("cl100k_base")` cannot download the encoding (offline or firewalled), `hermes_memory.tokens` logs one warning and uses the character estimate (`len // 4`) instead of raising. `tests/test_install_failure_paths.py::test_tokens_import_survives_an_offline_tiktoken` is no longer `xfail`.
 - **Uninstall restores the Hermes plugin lists:** install saved nothing about `plugins.enabled` and `plugins.disabled`, which `hermes config set` replaces, so after uninstall `plugins.enabled` still listed `hybrid-age` and `plugins.disabled` still listed `pgvector`. Install now saves both lists (plugin names only) to `~/.hermes/hermes-memory-plugins-before.json` before changing them, and both uninstall variants restore them. Without that file, uninstall removes only those two entries. A full uninstall also removes `~/.hermes/compose/hermes-memory-installed.yml`, and both variants remove `~/.hermes/hermes-memory/` when empty.
 - **Postgres image build over HTTPS:** `docker/Dockerfile` installs `ca-certificates` and switches the PGDG apt source to HTTPS, so the build does not need plain HTTP.
 

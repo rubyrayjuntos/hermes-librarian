@@ -61,8 +61,8 @@ def make_state(home, **kw):
     return replace(base, **kw)
 
 
-def plugins(path):
-    return yaml.safe_load(path.read_text())["plugins"]
+def plugins_of(path):
+    return yaml.safe_load(path.read_text()).get("plugins") or {}
 
 
 def test_snapshot_round_trip_restores_preinstall_lists(tmp_path):
@@ -71,8 +71,8 @@ def test_snapshot_round_trip_restores_preinstall_lists(tmp_path):
     plugin_lists.record_preinstall_plugins(tmp_path, (cfg,))
     cfg.write_text(INSTALLED)
     assert plugin_lists.restore_plugins(tmp_path, (cfg,)) is True
-    assert plugins(cfg)["enabled"] == ["google", "qqbot"]
-    assert plugins(cfg)["disabled"] == []
+    assert plugins_of(cfg)["enabled"] == ["google", "qqbot"]
+    assert plugins_of(cfg)["disabled"] == []
     assert not plugin_lists.snapshot_path(tmp_path).exists()
 
 
@@ -83,7 +83,7 @@ def test_snapshot_is_kept_from_first_install_on_reinstall(tmp_path):
     cfg.write_text(INSTALLED)
     plugin_lists.record_preinstall_plugins(tmp_path, (cfg,))  # reinstall while installed
     plugin_lists.restore_plugins(tmp_path, (cfg,))
-    assert plugins(cfg)["enabled"] == ["google", "qqbot"]
+    assert plugins_of(cfg)["enabled"] == ["google", "qqbot"]
 
 
 def test_snapshot_records_absent_keys_and_restores_absence(tmp_path):
@@ -110,23 +110,23 @@ def test_fallback_without_snapshot_removes_only_our_entries(tmp_path):
     cfg = tmp_path / "config.yaml"
     cfg.write_text("plugins:\n  enabled:\n  - google\n  - hybrid-age\n  disabled:\n  - pgvector\n  - other\n")
     assert plugin_lists.restore_plugins(tmp_path, (cfg,)) is False
-    assert plugins(cfg)["enabled"] == ["google"]
-    assert plugins(cfg)["disabled"] == ["other"]
+    assert plugins_of(cfg)["enabled"] == ["google"]
+    assert plugins_of(cfg)["disabled"] == ["other"]
 
 
 def test_fallback_restores_recorded_hermes_defaults_when_list_would_be_empty(tmp_path):
     cfg = tmp_path / "config.yaml"
     cfg.write_text("plugins:\n  enabled:\n  - hybrid-age\n  disabled:\n  - pgvector\n_default_plugins_installed:\n- google\n- weixin\n")
     plugin_lists.restore_plugins(tmp_path, (cfg,))
-    assert plugins(cfg)["enabled"] == ["google", "weixin"]
-    assert "disabled" not in plugins(cfg)
+    assert plugins_of(cfg)["enabled"] == ["google", "weixin"]
+    assert "disabled" not in plugins_of(cfg)
 
 
 def test_fallback_drops_enabled_key_when_nothing_known(tmp_path):
     cfg = tmp_path / "config.yaml"
     cfg.write_text("plugins:\n  enabled:\n  - hybrid-age\n  disabled:\n  - pgvector\n")
     plugin_lists.restore_plugins(tmp_path, (cfg,))
-    assert "enabled" not in plugins(cfg)
+    assert "enabled" not in plugins_of(cfg)
 
 
 def test_uninstall_keep_db_restores_plugins(tmp_path, calls):
@@ -136,8 +136,8 @@ def test_uninstall_keep_db_restores_plugins(tmp_path, calls):
     cfg.write_text(INSTALLED)
     write_install_state(install_state_path(tmp_path), make_state(tmp_path))
     assert main(["--force", "--keep-db"], home=tmp_path, runner=calls) == 0
-    assert plugins(cfg)["enabled"] == ["google", "qqbot"]
-    assert plugins(cfg)["disabled"] == []
+    assert plugins_of(cfg)["enabled"] == ["google", "qqbot"]
+    assert plugins_of(cfg)["disabled"] == []
     assert "hybrid_age" not in yaml.safe_load(cfg.read_text())
 
 
@@ -192,13 +192,20 @@ def test_upgrade_from_install_without_snapshot_uses_fallback(tmp_path, calls):
     plugin_lists.record_preinstall_plugins(tmp_path, (cfg,), installed_before=True)
     assert not plugin_lists.snapshot_path(tmp_path).exists()
     assert main(["--force"], home=tmp_path, runner=calls) == 0
-    assert "hybrid-age" not in plugins(cfg).get("enabled", [])
-    assert "pgvector" not in plugins(cfg).get("disabled", [])
+    assert "hybrid-age" not in plugins_of(cfg).get("enabled", [])
+    assert "pgvector" not in plugins_of(cfg).get("disabled", [])
 
 
 def test_fallback_handles_lists_stored_as_strings_by_older_hermes(tmp_path):
     cfg = tmp_path / "config.yaml"
     cfg.write_text("plugins:\n  enabled: \"['hybrid-age']\"\n  disabled: \"['pgvector']\"\n")
     plugin_lists.restore_plugins(tmp_path, (cfg,))
-    assert "enabled" not in plugins(cfg)
-    assert "disabled" not in plugins(cfg)
+    assert "enabled" not in plugins_of(cfg)
+    assert "disabled" not in plugins_of(cfg)
+
+
+def test_fallback_drops_an_emptied_plugins_mapping(tmp_path):
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("plugins:\n  enabled:\n  - hybrid-age\n  disabled:\n  - pgvector\nmemory:\n  provider: built-in\n")
+    plugin_lists.restore_plugins(tmp_path, (cfg,))
+    assert "plugins" not in yaml.safe_load(cfg.read_text())

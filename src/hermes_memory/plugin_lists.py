@@ -168,7 +168,10 @@ def _fallback(config_path: Path) -> None:
             plugins.pop("disabled", None)
         changed = True
     if changed:
-        config["plugins"] = plugins
+        if plugins:
+            config["plugins"] = plugins
+        else:
+            config.pop("plugins", None)
         _dump(config_path, config)
 
 
