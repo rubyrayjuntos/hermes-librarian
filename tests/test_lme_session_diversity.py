@@ -105,3 +105,45 @@ def test_phase_flags_are_main_defaults_plus_the_flag():
     assert base["vector_k"] == 12 and base["max_tokens"] == 1200 and base["adaptive_k"] is False
     on = sd.phase_flags("diverse_p2")
     assert {k: v for k, v in on.items() if base.get(k) != v} == {"session_diversity": True}
+
+
+def test_policies_deeper_than_the_probe_are_refused_not_truncated():
+    row = _probe_row("q", "multi-session", ["a"] * 30, ["a"], [1])
+    row["pool"] = 24
+    ok, skipped = sd.supported_policies({"q": row})
+    assert "plain_k12" in ok and "diverse_p2_pool24" in ok and "plain_k24" in ok
+    assert set(skipped) == {"diverse_p1", "diverse_p2", "diverse_p3", "plain_k48"}
+    assert set(sd.score_rows({"q": row})) == set(ok)
+
+
+def test_probe_shallower_than_vector_k_is_an_error():
+    import pytest
+
+    row = _probe_row("q", "multi-session", ["a"] * 5, ["a"], [1])
+    row["pool"] = 5
+    with pytest.raises(ValueError):
+        sd.score_rows({"q": row})
+
+
+def _non_eval_config(monkeypatch):
+    import hermes_memory.config as hc
+
+    cfg = HybridAgeConfig()
+    cfg.dsn = "postgresql://u@127.0.0.1:5432/hermes_memory"
+    monkeypatch.setattr(hc, "load_config", lambda *a, **k: cfg)
+
+
+def test_probe_refuses_a_non_eval_dsn_before_connecting(monkeypatch):
+    import pytest
+
+    _non_eval_config(monkeypatch)
+    with pytest.raises(SystemExit, match="refusing"):
+        sd.probe(100, 1)
+
+
+def test_run_refuses_a_non_eval_dsn_before_connecting(monkeypatch):
+    import pytest
+
+    _non_eval_config(monkeypatch)
+    with pytest.raises(SystemExit, match="refusing"):
+        sd.run("base", 1)

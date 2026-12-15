@@ -162,9 +162,24 @@ def _paired(per_q: dict, base: dict) -> dict:
     return {k: int(v) for k, v in out.items()}
 
 
-def score_rows(probes: dict, policies: dict | None = None, *, budget: bool = True) -> dict:
-    """Counts only. probes maps question_id -> probe row."""
+def supported_policies(probes: dict, policies: dict | None = None) -> tuple[dict, dict]:
+    """(policies every probe row is deep enough for, {skipped policy: reason}).
+
+    A policy that reads a pool deeper than a row was probed would silently score a truncated pool,
+    so it is refused rather than reported."""
     policies = policies or POLICIES
+    depth = min((int(r.get("pool") or 0) for r in probes.values()), default=0)
+    ok = {n: p for n, p in policies.items() if int(p["pool"]) <= depth}
+    skipped = {n: f"needs pool {int(p['pool'])}, shallowest probe row has {depth}"
+               for n, p in policies.items() if n not in ok}
+    return ok, skipped
+
+
+def score_rows(probes: dict, policies: dict | None = None, *, budget: bool = True) -> dict:
+    """Counts only. probes maps question_id -> probe row. Policies deeper than the probe are refused."""
+    policies, _skipped = supported_policies(probes, policies)
+    if "plain_k12" not in policies:
+        raise ValueError("probe rows are shallower than vector_k; rerun 'probe'")
     qtype = {q: r.get("question_type") or "unknown" for q, r in probes.items()}
     types = sorted(set(qtype.values()))
     per_policy = {name: {q: question_metrics(r, select(r.get("candidates") or [], pol, budget=budget))
@@ -207,22 +222,25 @@ def _skey(sid) -> str | None:
 # ---- database passes (Ray's machine) ---------------------------------------------------------
 
 def probe(pool: int, limit: int | None) -> None:
-    from scripts.eval_answer_only import apply_baseline
+    from scripts.eval_answer_only import apply_baseline, validate_harness_dsn
 
     from hermes_memory.config import load_config
     from hermes_memory.embed import vec_to_literal
     from hermes_memory.provider import SECRET_RE, HybridAgeMemoryProvider
     from hermes_memory.tokens import QUERY_TOKEN_CAP, count_tokens, truncate_tokens
 
+    cfg = load_config()
+    # Provider init applies migrations: refuse anything but an *_eval database before connecting.
+    validate_harness_dsn(cfg.dsn)
     dataset = json.load(open(lme_paths.dataset_path()))
     ckpt = json.load(open(lme_paths.CHECKPOINT_PATH))
     owner_map, done_ingest = ckpt["owner_map"], set(ckpt["done"])
     path = lme_paths.TRACE_DIR / PROBE_NAME
-    done = _load_jsonl(path)
+    # A row probed shallower than this pool is collected again (the newest row per question wins).
+    done = {q: r for q, r in _load_jsonl(path).items() if int(r.get("pool") or 0) >= pool}
     todo = [q for q in dataset if q["question_id"] in done_ingest and q["question_id"] not in done]
     if limit is not None:
         todo = todo[:limit]
-    cfg = load_config()
     apply_baseline(cfg)
     provider = HybridAgeMemoryProvider(config=cfg)
     print(f"probe: {len(done)} done, {len(todo)} to run (pool {pool})", flush=True)
@@ -292,6 +310,7 @@ def score(out: Path, probe_path: Path, git_sha: str) -> None:
                       "measure the injected block and only a judged run measures accuracy",
         },
         "policies": score_rows(probes),
+        "policies_not_scored": supported_policies(probes)[1],
         "policies_no_seed_budget": {n: e["overall"] for n, e in score_rows(probes, budget=False).items()},
         "spend_usd": 0,
         "notes": ["Ids, session keys, similarities and counts only; no dataset, answer or turn text."],
@@ -302,7 +321,11 @@ def score(out: Path, probe_path: Path, git_sha: str) -> None:
 
 def run(phase: str, limit: int | None) -> None:
     import lme_sprint9_exit as s9
+    from scripts.eval_answer_only import validate_harness_dsn
 
+    from hermes_memory.config import load_config
+
+    validate_harness_dsn(load_config().dsn)  # before provider init, which applies migrations
     s9.run(phase, limit, flags=phase_flags(phase), path=trace_path(phase))
 
 
