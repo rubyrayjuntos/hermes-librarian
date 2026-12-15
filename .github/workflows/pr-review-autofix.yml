@@ -64,7 +64,7 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_run" ]; then
             # workflow_run has no PR number directly — derive from head_branch
-            BR="${{ github.event.workflow_run.head_branch }}"
+            BR="$HEAD_BRANCH"
             NUM=$(gh pr list --state open --json number,headRefName --jq ".[] | select(.headRefName==\"$BR\") | .number")
             echo "number=$NUM" >> "$GITHUB_OUTPUT"
           elif [ -n "${{ github.event.pull_request.number }}" ]; then
@@ -73,6 +73,8 @@ jobs:
             echo "number=${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
           fi
         env:
+          # Event values reach the script as env vars, not as expression text.
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # No checkout has run yet, so there is no .git for gh to infer the
           # repo from; without this gh exits 1 ("not a git repository").
@@ -80,7 +82,7 @@ jobs:
 
       - name: Checkout repository
         if: ${{ steps.pr.outputs.number != '' }}
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Validate PR and checkout branch
         id: validate

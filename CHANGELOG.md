@@ -6,6 +6,9 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- **Supply-chain hardening:** every GitHub Action in `.github/workflows` is pinned to a full commit SHA with a version comment, and the Docker images are pinned by multi-arch index digest (`apache/age:release_PG17_1.6.0`, and `edoburu/pgbouncer:v1.23.0-p1`, which replaces the `1.23.0` tag that Docker Hub does not have). The tag release check now installs only pytest from the hash-pinned `.github/requirements/release.txt` (`--require-hashes`) with a read-only token; only the publish job gets `contents: write`. `pr-review-autofix.yml` passes the workflow_run branch name through `env:`. `tests/test_workflow_fork_gates.py` checks all of this. Private vulnerability reporting is enabled.
+
 ## [1.7.2] - 2026-12-15
 
 Patch release. v1.7.1 was tagged, but its GitHub Release was not published: the release check found pull requests merged after v1.7.0 missing from the v1.7.1 changelog section (#186, #187, #189, #190). The v1.7.1 tag is not moved; v1.7.2 ships the same code plus the changes below.

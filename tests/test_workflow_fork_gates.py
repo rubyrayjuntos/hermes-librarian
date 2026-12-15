@@ -4,6 +4,7 @@ Static checks on .github/workflows. They read the workflow files only.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import yaml
@@ -70,3 +71,90 @@ def test_bugfix_bot_requires_a_maintainer_applied_label():
 
 def test_pr_review_runs_on_pull_request_without_secrets_for_forks():
     assert set(_triggers(_load("opencode-pr-review.yml"))) == {"pull_request"}
+
+
+# --- Supply-chain pinning (security hardening) ---------------------------------
+
+_USES = re.compile(r"^\s*(?:-\s*)?uses:\s*(?P<ref>\S+)(?P<rest>.*)$")
+
+
+def _uses_lines():
+    for path in sorted(_WF.glob("*.yml")):
+        for n, line in enumerate(path.read_text().splitlines(), 1):
+            m = _USES.match(line)
+            if m:
+                yield path.name, n, m.group("ref"), m.group("rest")
+
+
+def test_workflows_use_actions():
+    assert list(_uses_lines())
+
+
+def test_every_action_is_pinned_to_a_full_commit_sha_with_a_version_comment():
+    for name, n, ref, rest in _uses_lines():
+        if ref.startswith("./"):
+            continue
+        if ref.startswith("docker://"):
+            assert re.search(r"@sha256:[0-9a-f]{64}$", ref), f"{name}:{n} {ref}"
+            continue
+        assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", ref), f"{name}:{n} {ref}"
+        assert re.match(r"\s+#\s*(?:[\w-]+-)?v\d", rest), f"{name}:{n} needs a '# vX.Y.Z' comment"
+
+
+def test_autofix_reads_the_workflow_run_branch_through_env():
+    steps = _load("pr-review-autofix.yml")["jobs"]["autofix"]["steps"]
+    step = next(s for s in steps if s.get("id") == "pr")
+    assert "github.event.workflow_run.head_branch" not in step["run"]
+    assert step["env"]["HEAD_BRANCH"] == "${{ github.event.workflow_run.head_branch }}"
+    assert 'BR="$HEAD_BRANCH"' in step["run"]
+
+
+def test_no_run_step_interpolates_a_branch_or_title_from_the_event():
+    risky = ("head_branch", "head_ref", ".title", ".body", "head_commit.message")
+    for path in sorted(_WF.glob("*.yml")):
+        for job in (_load(path.name).get("jobs") or {}).values():
+            for step in job.get("steps", []):
+                for expr in re.findall(r"\$\{\{(.*?)\}\}", step.get("run", "")):
+                    assert not any(r in expr for r in risky), f"{path.name}: {expr.strip()}"
+
+
+def test_release_check_installs_only_hash_pinned_requirements():
+    req = (_WF.parent / "requirements" / "release.txt").read_text()
+    assert "--hash=sha256:" in req
+    for name in ("ci.yml", "release.yml"):
+        for job_id, job in _load(name)["jobs"].items():
+            if job_id not in {"release_check", "release", "pre_tag"}:
+                continue
+            runs = " ".join(s.get("run", "") for s in job.get("steps", []))
+            assert "pip install -e" not in runs, f"{name}:{job_id}"
+            assert '".[dev]"' not in runs, f"{name}:{job_id}"
+            if "release_check.py" in runs:
+                assert "--require-hashes -r .github/requirements/release.txt" in runs, f"{name}:{job_id}"
+
+
+def test_only_the_publish_job_gets_contents_write():
+    jobs = _load("ci.yml")["jobs"]
+    writers = {j for j, job in jobs.items() if (job.get("permissions") or {}).get("contents") == "write"}
+    assert writers == {"release"}
+    publish = jobs["release"]
+    assert "release_check" in publish["needs"]
+    runs = " ".join(s.get("run", "") for s in publish["steps"])
+    assert "pip install" not in runs
+    assert not any("setup-python" in str(s.get("uses", "")) for s in publish["steps"])
+    assert jobs["release_check"]["permissions"] == {"contents": "read", "checks": "read"}
+
+
+def test_container_images_are_pinned_by_digest():
+    root = _WF.parents[1]
+    froms = [l for l in (root / "docker" / "Dockerfile").read_text().splitlines() if l.startswith("FROM ")]
+    assert froms and all(re.search(r"@sha256:[0-9a-f]{64}\b", l) for l in froms), froms
+    compose_file = root / "docker-compose.yml"
+    if not compose_file.exists():
+        # scripts/release_gate.py stages a copy without it; the CI unit jobs check it.
+        return
+    compose = yaml.safe_load(compose_file.read_text())
+    for svc, spec in compose["services"].items():
+        image = spec.get("image", "")
+        if image.endswith(":local"):
+            continue  # built locally from docker/Dockerfile
+        assert re.search(r"@sha256:[0-9a-f]{64}$", image), f"{svc}: {image}"

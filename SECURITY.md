@@ -13,7 +13,7 @@ supported release.
 
 Do **not** open a public GitHub issue for security reports.
 
-- Prefer [GitHub private vulnerability reporting](https://github.com/rubyrayjuntos/hermes-memory/security/advisories/new)
+- Prefer [GitHub private vulnerability reporting](https://github.com/rubyrayjuntos/hermes-memory/security/advisories/new) (enabled for this repository)
 - Or email **rswan@rswan.org** (same contact as the Code of Conduct)
 
 Include: affected version or commit, what you did, and what you observed. We will acknowledge reports and coordinate a fix before any public disclosure.
@@ -27,11 +27,15 @@ Do not put real secrets in issues, PRs, or `config.yaml`. DSNs and embed keys be
 ## Git history
 
 Some old commits contain data that was later removed from the current tree:
-a persona email address, job-search notes and home network details. Git
-history is not being rewritten, by choice. Nothing in that history is a live
-credential.
+a persona email address, job-search notes and home network details. They also
+contain an old Telegram bot token in `docs/evals/t84_raw_model_transcripts.json`
+and `docs/evals/t84b_raw_model_transcripts.json`. That token belonged to a
+decommissioned bot and no longer works; GitHub secret scanning flagged it, and
+the alert is closed as revoked. Git history is not being rewritten, by choice.
+No credential in that history is known to work.
 
 If someone asks about it, this is the reply:
 
-> Early eval files held some of my own data. They're removed from the current
-> tree; history is unchanged by choice; nothing in them is a live credential.
+> Early eval files held some of my own data, including a token for a bot that
+> has since been decommissioned. They're removed from the current tree;
+> history is unchanged by choice; no credential in them is known to work.
