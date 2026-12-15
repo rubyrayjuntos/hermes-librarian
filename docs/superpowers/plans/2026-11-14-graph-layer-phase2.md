@@ -26,7 +26,7 @@
 - Embeddings are nomic-embed-text, 768-d. `fact_vec` is written only by this phase's embed step, with `embed_model` stamped.
 - Distinct timeline locks are taken in sorted `(owner, subject_id, verb)` order before evidence writes.
 - SQL values are bind parameters. Never interpolate user text into SQL.
-- Integration tests run only against `hermes_test` via `.superpowers/sdd/pytest-hermes-test.sh`. Unit tests: `/home/rswan/miniconda3/bin/pytest -q`.
+- Integration tests run only against `hermes_test` via `.superpowers/sdd/pytest-hermes-test.sh`. Unit tests: `pytest -q`.
 - Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
 ## Review Focus
@@ -72,7 +72,7 @@ def test_a_new_span_enqueues_rules_then_model_with_ids_only():
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `/home/rswan/miniconda3/bin/pytest tests/test_extraction_jobs.py -q`
+Run: `pytest tests/test_extraction_jobs.py -q`
 Expected: FAIL with `ModuleNotFoundError`
 
 - [ ] **Step 3: Write the implementation and call it from the drain**
@@ -100,7 +100,7 @@ In `provider.py`, after reception and only when `inserted_new` is true, call `jo
 
 - [ ] **Step 4: Run the test to verify it passes**
 
-Run: `/home/rswan/miniconda3/bin/pytest tests/test_extraction_jobs.py tests/test_reception_stage.py -q`
+Run: `pytest tests/test_extraction_jobs.py tests/test_reception_stage.py -q`
 Expected: PASS
 
 - [ ] **Step 5: Commit**

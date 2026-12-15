@@ -488,7 +488,7 @@ they are absolute under Ray's home:
 - **W:** `artifacts/full-c3-v25/nvidia_smi_watch.csv` and `nvidia_smi_during.txt`
 - **T:** `artifacts/full-c3-v25/time_full_c3_v25.txt`, `ingest_started.txt`,
   `ingest_finished.txt`, and `shards_exit.txt`
-- **D:** `/home/rswan/hermes-memory-backups/hermes_memory_eval_lme500_v25-empty.dump`
+- **D:** `~/hermes-memory-backups/hermes_memory_eval_lme500_v25-empty.dump`
 - **DB:** `pg_database_size('hermes_memory_eval_lme500_v25')` on the 5453
   container, read on 2026-12-07 at 11:11 CST.
 
@@ -578,7 +578,7 @@ the recipe, not only in a post-mortem.
   directories on `LD_LIBRARY_PATH`.** The first server start refused CUDA
   because `libcublasLt.so.12` was not found (`artifacts/full-c3-v25/failed_attempt1/embed_server.log`).
   On this host the libraries are under
-  `/home/rswan/miniconda3/lib/python3.13/site-packages/nvidia/*/lib`.
+  `<conda-prefix>/lib/python3.13/site-packages/nvidia/*/lib`.
   Shard processes must not get a CUDA library path: they keep
   `CUDA_VISIBLE_DEVICES` empty.
 - **Launch long jobs with `nohup setsid`.** After a spawn error, check

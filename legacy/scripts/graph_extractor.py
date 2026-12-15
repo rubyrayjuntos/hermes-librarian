@@ -24,14 +24,12 @@ import json
 import os
 import re
 import sys
-from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
 # graph_taxonomy.py lives in the same directory as this script
 sys.path.insert(0, str(Path(__file__).parent))
 import graph_taxonomy as gt  # noqa: E402
-
 import psycopg
 from psycopg.rows import dict_row
 
@@ -249,7 +247,6 @@ class GraphExtractor:
 
     def ensure_label(self, label: str, is_vertex: bool = True):
         """Ensure a label exists in the graph."""
-        kind = "v" if is_vertex else "e"
         graph = _ident(self.graph_name, "graph")
         label = _ident(label, "label")
         try:
@@ -293,7 +290,7 @@ class GraphExtractor:
                     except json.JSONDecodeError:
                         continue
                 return names
-        except Exception as e:
+        except Exception:
             self.conn.rollback()
             return set()
 
@@ -424,7 +421,7 @@ class GraphExtractor:
                     if row:
                         # Parse agtype: "12345" -> int
                         return int(row[0].strip('"'))
-            except Exception as e:
+            except Exception:
                 self.conn.rollback()
                 continue
         return None

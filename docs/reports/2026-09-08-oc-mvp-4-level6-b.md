@@ -56,7 +56,7 @@ This is the **first Level-6 artifact on HEAD after #78 merge** (`58e2662`). Prio
 - **Click (§2):** `selectNode` fetches `/api/librarian/nouns/{id}/hop`, renders 4 HTML sections as above (not raw `lines.join`). Second click re-centers same 1-hop on neighbor (multi-hop via re-center, never 2-hop render — MVP-out). Empty states render sourced literal (`graph_view.py:504 EMBED_UNSTAMPED` etc.), never blank `#hook`.
 - **Funnel (§3):** `#funnel` always visible after search, `retrieval.funnel.line` from `pack_retrieval_funnel` audit, not recomputed. `tests/test_hop_spec.py` locks String-ID in CI.
 
-**Screenshot:** `MEDIA:/home/rswan/Documents/hermes-memory/docs/reports/fountain-2026-09-08-b.png` — placeholder until browser capture; curl JSON above is the L6-evidenced part. Replace with actual `capture_screenshot()` of `docs/graph/fountain.html` showing hover tooltip + clicked 4-section panel + funnel line, then re-run this report’s verification.
+**Screenshot:** `MEDIA:<repo>/docs/reports/fountain-2026-09-08-b.png` — placeholder until browser capture; curl JSON above is the L6-evidenced part. Replace with actual `capture_screenshot()` of `docs/graph/fountain.html` showing hover tooltip + clicked 4-section panel + funnel line, then re-run this report’s verification.
 
 ---
 

@@ -424,7 +424,8 @@ def test_tag_push_runs_release_check_before_publish():
     assert "--mode tag-push" in ci
     assert "github.event.before" in ci
     assert "checks: read" in ci
-    assert "scripts/release_check.py" in ci.split("ruff check", 1)[1].split("\n", 1)[0]
+    ruff_targets = ci.split("ruff check", 1)[1].split("\n", 1)[0].split()
+    assert "." in ruff_targets or "scripts/release_check.py" in ruff_targets
     release = ci.split("\n  release:\n", 1)[1]
     assert "startsWith(github.ref, 'refs/tags/v')" in release
     assert "workflow_dispatch" not in ci

@@ -14,7 +14,7 @@
 |---|------|
 | C1 | **Never push to `main`.** Work goes on feature branches. **Ray opens every PR.** The implementing agent pushes its branch and stops there. |
 | C2 | **`retrieval_mode` stays `vector` by default** (`config.py`; validated in `load_config`). New assistant extraction, work capture and prior-work serving stay behind off-by-default flags. The approved short-user-turn capture fix and user-authored rules additions are default-on correctness changes once their gates pass; they must not silently change assistant-turn filtering. |
-| C3 | **Installed DB `127.0.0.1:5452`:** before **any** write (migration, backfill, re-extract, delete), take a `pg_dump -Fc` backup into `/home/rswan/hermes-memory-backups/`, **ask Ray, and wait for an explicit yes.** Reads are allowed. The rules-v2 backfill is scheduled for after Specs 0–2 merge (Decision 6), and C3 still applies to it. |
+| C3 | **Installed DB `127.0.0.1:5452`:** before **any** write (migration, backfill, re-extract, delete), take a `pg_dump -Fc` backup into `~/hermes-memory-backups/`, **ask Ray, and wait for an explicit yes.** Reads are allowed. The rules-v2 backfill is scheduled for after Specs 0–2 merge (Decision 6), and C3 still applies to it. |
 | C4 | **Do not touch `127.0.0.1:5450`.** No connections, no migrations, no containers. |
 | C5 | **Never use `--reuse-dsn`.** Evals run against throwaway `*_eval` or `hermes_release_gate_*` databases. The scripts already refuse other DSNs (`eval_memory.py`, `eval_golden_conversation.py:31-32`). |
 | C6 | **No raw text in shadow tables.** Shadow and eval tables hold only HMAC keys (`shadow.py:21-23`, 16 bytes), ids, counts and latencies. Raw text includes queries, rendered blocks, ask strings and pasted content. |

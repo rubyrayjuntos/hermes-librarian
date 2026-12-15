@@ -55,7 +55,7 @@ def test_mmr_keeps_the_first_and_skips_a_near_duplicate():
 
 - [ ] **Step 2: Run the tests to verify they fail**
 
-Run: `/home/rswan/miniconda3/bin/pytest tests/test_fusion.py -q`
+Run: `pytest tests/test_fusion.py -q`
 Expected: FAIL (`fusion` missing)
 
 - [ ] **Step 3: Implement RRF and cosine MMR**
@@ -88,7 +88,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - `query_key` is 16 bytes. No query text column.
 
 - [ ] **Step 1: Write the failing assertion** `assert "V20" in CONSUMER_HEAD_VERSIONS`
-- [ ] **Step 2: Run** `/home/rswan/miniconda3/bin/pytest tests/test_schema_guard.py -q` and confirm that assertion fails.
+- [ ] **Step 2: Run** `pytest tests/test_schema_guard.py -q` and confirm that assertion fails.
 - [ ] **Step 3: Add the idempotent migration and the head pin.**
 - [ ] **Step 4: Re-run the schema-guard test.** Expected: PASS
 - [ ] **Step 5: Commit**
@@ -117,7 +117,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - [ ] **Step 2: Run it and confirm failure.**
 - [ ] **Step 3: Implement `query_key` and `record_shadow`.** Insert with bind parameters. Reject a key whose length is not 16.
 - [ ] **Step 4: Add a provider test** that a fake prefetch path returns the vector string unchanged when a shadow hook is attached and raises. The hook must not be awaited before the return.
-- [ ] **Step 5: Run** `/home/rswan/miniconda3/bin/pytest tests/test_shadow_prefetch.py -q`
+- [ ] **Step 5: Run** `pytest tests/test_shadow_prefetch.py -q`
 - [ ] **Step 6: Commit**
 
 ```bash
@@ -144,7 +144,7 @@ Spec §6 step 3, pure so it can be tested without a database.
 - [ ] **Step 1: Write a failing test** with a chain a→b→c and a cycle back to a. Two hops from `a` include the claims on a and b, and do not loop.
 - [ ] **Step 2: Confirm failure.**
 - [ ] **Step 3: Implement `walk`.**
-- [ ] **Step 4: Confirm pass** with `/home/rswan/miniconda3/bin/pytest tests/test_claim_walk.py -q`
+- [ ] **Step 4: Confirm pass** with `pytest tests/test_claim_walk.py -q`
 - [ ] **Step 5: Commit**
 
 ```bash

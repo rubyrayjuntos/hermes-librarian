@@ -1,8 +1,8 @@
 # The Hermes Librarian — design system
 
 **Source of truth for every surface's look:** the CLI, the Hermes skin, repo
-documents, and the Graph Explorer pane. The PDF at the repo root
-(`The Hermes Librarian — Brand Style Guide.pdf`) is the brief; this folder is
+documents, and the Graph Explorer pane. The PDF in this folder
+([`The Hermes Librarian — Brand Style Guide.pdf`](The%20Hermes%20Librarian%20%E2%80%94%20Brand%20Style%20Guide.pdf)) is the brief; this folder is
 the decision. A browsable mirror is published as a Claude design-system
 artifact, but this folder wins if the two ever differ.
 
