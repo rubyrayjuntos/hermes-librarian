@@ -302,7 +302,7 @@ def score(out: Path, probe_path: Path, git_sha: str) -> None:
         "inputs": {"probe": probe_path.name, "probe_pools": pools,
                    "probe_source": "served vector_search (HNSW, owner-scoped) on the reused *_eval database"},
         "definitions": {
-            "candidates": "the seeds prefetch hands to the packer: pool query -> policy head of k -> "
+            "candidate_set": "the seeds prefetch hands to the packer: pool query -> policy head of k -> "
                           "secret filter -> score order -> the prefetch seed budget (400-char estimates, cap 1080)",
             "all_gold_turns_in_candidates": "every gold has_answer turn of the question is a candidate",
             "caveat": "necessary, not sufficient: the packer can still drop a candidate, "
@@ -314,7 +314,11 @@ def score(out: Path, probe_path: Path, git_sha: str) -> None:
         "spend_usd": 0,
         "notes": ["Ids, session keys, similarities and counts only; no dataset, answer or turn text."],
     }
-    Path(out).write_text(json.dumps(doc, indent=2) + "\n")
+    from lme_span_width_exit import assert_aggregate_only
+    from scripts.eval_answer_only import write_harness_json
+
+    assert_aggregate_only(doc)  # the default --out is under artifacts/committed/
+    write_harness_json(doc, out)
     print(f"wrote {out}")
 
 
