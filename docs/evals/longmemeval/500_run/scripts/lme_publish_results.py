@@ -132,10 +132,61 @@ def validate_row(row: dict) -> list[str]:
     return out
 
 
+MANIFEST_KEYS = frozenset({
+    "run_id", "benchmark", "answer_model", "git_sha", "machine", "namespace", "retrieval_config",
+    "note", "longmemeval_repo_commit", "dataset_file", "dataset_sha256", "judge_script_source",
+    "judge_script_sha256", "judge_prompt_verified_byte_identical_to_official",
+})
+MANIFEST_STR_MAX = 120
+LME_S_QUESTIONS = 500
+
+
+def _short_scalar(value) -> bool:
+    if isinstance(value, str):
+        return len(value) <= MANIFEST_STR_MAX and "\n" not in value and "\r" not in value
+    return value is None or isinstance(value, (bool, int, float))
+
+
+def validate_manifest(run: dict) -> list[str]:
+    """Problems with a run manifest: unknown keys, long or multi-line strings, nested values.
+
+    The manifest is the one part of the file with free-form strings (machine, note, config
+    labels), so it is held to known keys and short one-line scalars; retrieval_config may be
+    one flat dict of the same.
+    """
+    out = []
+    if not isinstance(run, dict):
+        return ["manifest is not an object"]
+    unknown = sorted(set(run) - MANIFEST_KEYS)
+    if unknown:
+        out.append(f"manifest keys outside the allow-list: {unknown}")
+    for key, value in run.items():
+        if key == "retrieval_config" and isinstance(value, dict):
+            for k, v in value.items():
+                if not (isinstance(k, str) and len(k) <= 40 and _short_scalar(v)):
+                    out.append(f"manifest retrieval_config.{str(k)[:40]}: not a short scalar")
+        elif not _short_scalar(value):
+            out.append(f"manifest {key}: not a short one-line scalar")
+    return out
+
+
+def _unique_ids(rows: list[dict], what: str) -> dict:
+    by_id: dict = {}
+    for r in rows:
+        qid = r.get("question_id")
+        if qid in by_id:
+            raise ValueError(f"duplicate question_id {qid!r} in {what}")
+        by_id[qid] = r
+    return by_id
+
+
 def join_rows(judged_rows: list[dict], trace_rows: list[dict]) -> list[dict]:
-    """Scored rows: every judged question, plus failed answers that were never judged."""
-    traces = {r.get("question_id"): r for r in trace_rows}
-    judged = {r.get("question_id"): r for r in judged_rows}
+    """Scored rows: every judged question, plus failed answers that were never judged.
+
+    A question id that appears twice in either input is an error, never silently collapsed.
+    """
+    traces = _unique_ids(trace_rows, "the trace")
+    judged = _unique_ids(judged_rows, "the judged file")
     ids = set(judged) | {q for q, t in traces.items() if t.get("answer_failed")}
     return [build_row(judged.get(q), traces.get(q)) for q in sorted(ids, key=str)]
 
@@ -279,6 +330,8 @@ def main(argv=None) -> int:
     ck.add_argument("file", type=Path)
     ck.add_argument("--against", type=Path, help="sweep JSON holding an arm summary")
     ck.add_argument("--arm", default="baseline")
+    ck.add_argument("--expect-questions", type=int, default=LME_S_QUESTIONS,
+                    help="rows the file must hold (default 500, all of LongMemEval-S); 0 skips")
     sm = sub.add_parser("summarize")
     sm.add_argument("file", type=Path)
     args = ap.parse_args(argv)
@@ -304,6 +357,9 @@ def main(argv=None) -> int:
         for key in ("longmemeval_repo_commit", "dataset_file", "dataset_sha256", "judge_script_source",
                     "judge_script_sha256", "judge_prompt_verified_byte_identical_to_official"):
             manifest[key] = config.get(key, NOT_MEASURED)
+        bad = validate_manifest(manifest)
+        if bad:
+            raise SystemExit("refusing manifest: " + "; ".join(bad))
         out_dir = args.out_dir or lme_paths.ARTIFACT_DIR / "committed" / "results"
         out_dir.mkdir(parents=True, exist_ok=True)
         dest = out_dir / f"{args.run_id}.json"
@@ -317,7 +373,10 @@ def main(argv=None) -> int:
         print(f"unknown schema {doc.get('schema')!r}")
         return 1
     rows = doc["questions"]
-    bad = [p for r in rows for p in validate_row(r)]
+    bad = [p for r in rows for p in validate_row(r)] + validate_manifest(doc.get("run"))
+    ids = [r.get("question_id") for r in rows]
+    if len(set(ids)) != len(ids):
+        bad.append(f"duplicate question ids: {len(ids) - len(set(ids))}")
     if bad:
         print("\n".join(bad[:20]))
         return 1
@@ -326,6 +385,8 @@ def main(argv=None) -> int:
         print(json.dumps(recomputed, indent=1))
         return 0
     problems = []
+    if args.expect_questions and len(rows) != args.expect_questions:
+        problems.append(f"partial file: {len(rows)} rows, expected {args.expect_questions}")
     if json.loads(json.dumps(recomputed)) != doc["summary"]:
         problems.append("stored summary differs from the summary recomputed from the rows")
     if args.against:
