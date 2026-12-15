@@ -60,15 +60,21 @@ NO_RETRIEVAL_TEMPLATE = "{}"  # lme_generate.py's no_memory template
 
 RUNGS: dict[str, dict] = {
     "no_memory": {"context": "none", "reader": SONNET},
-    "main": {"context": "hermes", "arm": "baseline", "reader": SONNET},
-    "cap_4000": {"context": "hermes", "arm": "cap_4000", "reader": SONNET},
+    # main, cap_4000 and main_gpt4o are pinned to the rendering main had when the ladder ran (4 spans of 600),
+    # so a later default change cannot alter their blocks (the reference-trace guard checks it).
+    "main": {"context": "hermes", "arm": "baseline", "reader": SONNET, "span": {"width": 600, "full_span_cap": 4}},
+    "cap_4000": {"context": "hermes", "arm": "cap_4000", "reader": SONNET, "span": {"width": 600, "full_span_cap": 4}},
     "oracle": {"context": "oracle", "reader": SONNET},
-    "main_gpt4o": {"context": "hermes", "arm": "baseline", "reader": GPT4O, "same_context_as": "main"},
+    "main_gpt4o": {"context": "hermes", "arm": "baseline", "reader": GPT4O, "same_context_as": "main",
+                   "span": {"width": 600, "full_span_cap": 4}},
     "oracle_gpt4o": {"context": "oracle", "reader": GPT4O, "same_context_as": "oracle"},
     # Experiment, not a ladder decision (Ray, 2026-12-15): 8 full spans at 400 characters, which passed every
     # retrieval check except the lost-answer proxy (6 lost, 36 gained; 2026-12-15-span-width-exit.json).
     "span_w400_f8": {"context": "hermes", "arm": "baseline", "reader": SONNET,
                      "span": {"width": 400, "full_span_cap": 8}, "reference_trace": "span_width_w400_f8.jsonl"},
+    # The span experiment's exact blocks with a gpt-4o reader: the like-for-like number next to Zep and Mastra.
+    "span_w400_f8_gpt4o": {"context": "hermes", "arm": "baseline", "reader": GPT4O, "same_context_as": "span_w400_f8",
+                           "span": {"width": 400, "full_span_cap": 8}, "reference_trace": "span_width_w400_f8.jsonl"},
     # Experiment: span_w400_f8 plus the built-but-off quantity aggregate (roadmap item 5). A question whose
     # block is byte-identical to span_w400_f8's reuses that answer and verdict (derived, no API call).
     "stack_w400_f8_qa": {"context": "hermes", "arm": "baseline", "reader": SONNET,
@@ -88,6 +94,7 @@ DECOMPOSITION: list[tuple[str, str, str, str]] = [
     ("reader_on_oracle", "oracle_gpt4o", "oracle", "gpt-4o instead of Sonnet 5 on the same gold sessions"),
     ("span_w400_f8_vs_main", "span_w400_f8", "main",
      "experiment: 8 full spans at 400 characters vs main's 4 at 600, same 1080 cap"),
+    ("reader_on_w400_f8_blocks", "span_w400_f8_gpt4o", "span_w400_f8", "gpt-4o instead of Sonnet 5 on 8 spans of 400"),
     ("quantity_aggregate_on_w400_f8", "stack_w400_f8_qa", "span_w400_f8",
      "experiment: the SQL quantity aggregate (roadmap item 5) switched on, on top of 8 spans at 400"),
 ]

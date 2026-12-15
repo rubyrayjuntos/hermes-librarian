@@ -108,7 +108,7 @@ These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `herm
 | Behavior | Default |
 |---|---|
 | Retrieval that answers | `retrieval_mode: vector` |
-| Tiered injection | `tiered_injection: true` — up to 4 full spans (`full_span_cap`), 15 pointers (`pointer_cap`), pointer budget 300, inside the injection cap |
+| Tiered injection | `tiered_injection: true` — up to 8 full spans (`full_span_cap`) of 400 characters each (`span_chars`, the window around the query match), 15 pointers (`pointer_cap`), pointer budget 300, inside the injection cap. `full_span_cap: 4` with `span_chars: 600` restores the earlier rendering |
 | Agent tools | `memory_get` and `memory_search`, registered only while tiered injection is on. Per-turn cap `memory_tool_calls_per_turn` 5 |
 | Embeddings | In-process fastembed / ONNX, stamp `nomic-embed-text`, 768-d (`src/hermes_memory/embed.py`). Ollama is not required |
 | Claim extraction | `extract_mode: rules_only`. Rules run on a background worker, off the prompt path |

@@ -115,7 +115,7 @@ def span_width(width: int):
     original, old_window = ph._span_tag, s9.WINDOW
 
     def tag(item, *, neighbor=False, body_chars=600, match_query=None):
-        if not neighbor and body_chars == 600:
+        if not neighbor:  # every full span, whatever span_chars the config passes
             body_chars = int(width)
         return original(item, neighbor=neighbor, body_chars=body_chars, match_query=match_query)
 
@@ -137,6 +137,52 @@ def run(phase: str, limit: int | None) -> None:
     validate_harness_dsn(load_config().dsn)  # before provider init, which applies migrations
     with span_width(ARMS[phase]["width"]):
         s9.run(phase, limit, flags=phase_flags(phase), path=trace_path(phase))
+
+
+def default_flags() -> dict:
+    """main's flags with full_span_cap and span_chars left to the config defaults (no width wrapper)."""
+    cfg = phase_flags("base")
+    del cfg["full_span_cap"]
+    return cfg
+
+
+def default_check(limit: int | None) -> dict:
+    """Free: trace prefetch with the shipped defaults (no wrapper) and count blocks byte-identical to the
+    judged w400_f8 arm (span_width_w400_f8.jsonl). All identical means the default ships what was judged."""
+    import lme_sprint9_exit as s9
+    from scripts.eval_answer_only import validate_harness_dsn
+
+    from hermes_memory.config import HybridAgeConfig, load_config
+
+    cfg = load_config()
+    validate_harness_dsn(cfg.dsn)  # before provider init, which applies migrations
+    print(f"default_check: config full_span_cap {cfg.full_span_cap}, span_chars {cfg.span_chars} "
+          f"(code defaults {HybridAgeConfig().full_span_cap}, {HybridAgeConfig().span_chars})", flush=True)
+    old_window = s9.WINDOW
+    s9.WINDOW = int(cfg.span_chars)
+    try:
+        s9.run("default", limit, flags=default_flags(), path=trace_path("default"))
+    finally:
+        s9.WINDOW = old_window
+    result = compare_sha(_load(trace_path("default")), _load(trace_path("w400_f8")))
+    print(f"default_check: {json.dumps(result)}", flush=True)
+    return result
+
+
+def compare_sha(a: dict, b: dict) -> dict:
+    common = [q for q in a if q in b]
+    same = sum(1 for q in common if a[q].get("injected_sha256") == b[q].get("injected_sha256"))
+    return {"compared": len(common), "identical_injected_sha256": same, "differ": len(common) - same}
+
+
+def _load(path: Path) -> dict:
+    out = {}
+    if path.is_file():
+        for line in path.read_text().splitlines():
+            if line.strip():
+                row = json.loads(line)
+                out[row["question_id"]] = row
+    return out
 
 
 # ---- summary and rule (no database) ----------------------------------------------------------
@@ -279,6 +325,8 @@ def main(argv=None) -> int:
     r = sub.add_parser("run")
     r.add_argument("--phase", choices=tuple(ARMS), required=True)
     r.add_argument("--limit", type=int, default=None)
+    dc = sub.add_parser("default-check")
+    dc.add_argument("--limit", type=int, default=None)
     s = sub.add_parser("summarize")
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--reader-triage", type=Path, required=True)
@@ -287,6 +335,9 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     if args.cmd == "run":
         run(args.phase, args.limit)
+    elif args.cmd == "default-check":
+        result = default_check(args.limit)
+        return 0 if result["compared"] and not result["differ"] else 1
     else:
         summarize(args.out, args.reader_triage, args.reference_trace, args.git_sha)
     return 0

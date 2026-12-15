@@ -84,3 +84,14 @@ retrieval gain (multi-session 0.674 → 0.817, temporal 0.603 → 0.742). Rule 3
 only way to weigh 6 lost against 36 gained is a judged run: `lme_gap_ladder.py` rung `span_w400_f8`, paired
 with rung `main`. Its blocks must reproduce `span_width_w400_f8.jsonl` byte for byte (main's must reproduce
 `span_width_base.jsonl`), or it stops before sending that question.
+
+## Judged result and decision (2026-12-15)
+
+Gap ladder (Ray's run; Sonnet 5 reader, gpt-4o judge, all 500): `main` (4 × 600) 358/500 = 0.716,
+`span_w400_f8` 391/500 = 0.782. By type, main → w400_f8: knowledge-update 64 → 74, multi-session 81 → 91,
+single-session-assistant 45 → 45, single-session-preference 20 → 22, single-session-user 66 → 68,
+temporal-reasoning 82 → 91. Rule 3 (a string-match proxy) had rejected the arm; the judged run overrides it,
+as Ray's budget approval allowed. **Ray chose to make it the default.** Code: `span_chars` (default 400) and
+`full_span_cap` (default 8); `lme_span_width_exit.py default-check` (free) confirms the shipped defaults render
+the judged blocks byte for byte. Merge waits for the committed ladder JSON, its paired interval, and the
+`*_uncut` reruns (Sonnet answers cut at 500 output tokens).

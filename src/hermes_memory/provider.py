@@ -1705,6 +1705,7 @@ class HybridAgeMemoryProvider(MemoryProvider):
                     pointer_token_budget=int(getattr(self.config, "pointer_token_budget", 300)),
                     pointer_promote=bool(getattr(self.config, "pointer_promote", False)),
                     match_query=(query if getattr(self.config, "span_window", "head") == "match" else None),
+                    span_chars=int(getattr(self.config, "span_chars", 600)),
                 )
             # Off (default): explicit "no cap" values reproduce the
             # exact pre-Spec-8 behavior -- format_span_injection's own

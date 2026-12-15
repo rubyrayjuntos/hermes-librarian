@@ -459,6 +459,7 @@ def _pack_span_injection(
     pointer_token_budget: int = 300,
     pointer_promote: bool = False,
     match_query: str | None = None,
+    span_chars: int = 600,
 ) -> str:
     """Provenance-first renderer: quoted spans in grounded/unconfirmed bins.
 
@@ -562,7 +563,7 @@ def _pack_span_injection(
     unconfirmed: list[str] = []
     ranked_all: list[tuple[str, dict, str]] = []  # (bbin, item, tag), global rank order
     for bbin, item in sorted(hits, key=_rank):
-        tag = _span_tag(item, match_query=match_query)
+        tag = _span_tag(item, match_query=match_query, body_chars=int(span_chars))
         if _is_paste(str(item.get("content") or "")):
             tag = tag.replace("<span ", "<span paste=\"true\" ", 1)
         ranked_all.append((bbin, item, tag))
@@ -751,6 +752,7 @@ def format_span_injection(
     pointer_token_budget: int = 300,
     pointer_promote: bool = False,
     match_query: str | None = None,
+    span_chars: int = 600,
 ) -> str:
     """Render spans (see `_pack_span_injection`) so the block fits `token_budget`.
 
@@ -775,6 +777,8 @@ def format_span_injection(
         kwargs["pointer_promote"] = True
     if match_query:
         kwargs["match_query"] = match_query
+    if int(span_chars) != 600:
+        kwargs["span_chars"] = int(span_chars)
     limit = int(token_budget)
     tail = [it for it in spans if it.get("pointer_only")]
     if not tail:

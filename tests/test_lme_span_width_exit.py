@@ -71,7 +71,10 @@ def test_phase_flags_are_main_plus_full_span_cap():
     for arm, spec in sw.ARMS.items():  # every arm is main plus width and full_span_cap, nothing else
         assert set(spec) == {"width", "full_span_cap"} and 300 <= spec["width"] <= 600
         assert sw.phase_flags(arm) == {**base, "full_span_cap": spec["full_span_cap"]}
-    assert HybridAgeConfig().full_span_cap == 4 and HybridAgeConfig().span_window == "match"
+    # Defaults since 2026-12-15 (Ray): 8 spans of 400. The exit pins every arm's width and full_span_cap,
+    # so its arms do not depend on the defaults.
+    assert HybridAgeConfig().full_span_cap == 8 and HybridAgeConfig().span_chars == 400
+    assert HybridAgeConfig().span_window == "match"
 
 
 def _row(qid, qtype, recall, win=1, tokens=900, lat=0.1, ptr_recall=None):
@@ -179,3 +182,33 @@ def test_preference_exemption_is_narrow():
             **base["mean_turn_recall_spans_by_type"], typ: base["mean_turn_recall_spans_by_type"][typ] - drop}}
         assert sw.verdict(arm, base)["checks"]["r2_type_drop"]["pass"] is ok, (typ, drop)
     assert set(sw.RULE["r2_type_drop_exempt"]) == {"single-session-preference"}
+
+
+def test_default_flags_leave_width_and_span_count_to_the_config():
+    f = sw.default_flags()
+    assert "full_span_cap" not in f and "span_chars" not in f
+    assert {k: v for k, v in sw.phase_flags("base").items() if k != "full_span_cap"} == f
+
+
+def test_compare_sha_counts_identical_and_differing_blocks():
+    a = {"q1": {"injected_sha256": "x"}, "q2": {"injected_sha256": "y"}, "q3": {"injected_sha256": "z"}}
+    b = {"q1": {"injected_sha256": "x"}, "q2": {"injected_sha256": "n"}}
+    assert sw.compare_sha(a, b) == {"compared": 2, "identical_injected_sha256": 1, "differ": 1}
+
+
+def test_default_check_refuses_a_non_eval_dsn(monkeypatch):
+    import hermes_memory.config as hc
+
+    cfg = HybridAgeConfig()
+    cfg.dsn = "postgresql://u@127.0.0.1:5432/hermes_memory"
+    monkeypatch.setattr(hc, "load_config", lambda *a, **k: cfg)
+    with pytest.raises(SystemExit, match="refusing"):
+        sw.default_check(1)
+
+
+def test_wrapper_overrides_any_configured_width():
+    q = "Which bike shop did I visit after the lake trip?"
+    with sw.span_width(600):
+        a = ph.format_span_injection(_spans(), token_budget=1080, full_span_cap=4, match_query=q, span_chars=400)
+    b = ph.format_span_injection(_spans(), token_budget=1080, full_span_cap=4, match_query=q)
+    assert a == b  # the arm's width wins over span_chars, so exit arms do not move with the defaults

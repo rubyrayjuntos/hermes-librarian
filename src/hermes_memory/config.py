@@ -86,7 +86,12 @@ class HybridAgeConfig:
     # regression. Default is now True. Set tiered_injection: false in a
     # profile's config to opt back into the old unlimited-full-span behavior.
     tiered_injection: bool = True
-    full_span_cap: int = 4
+    # Span width (2026-12-15, Ray; spec 2026-12-15-span-width-design.md): 8 full spans of a 400-character
+    # window inside the same 1080-token cap. Judged on LongMemEval-S (500, Sonnet reader, gpt-4o judge):
+    # 391/500 vs 358/500 for 4 spans of 600, no question type down. span_chars 600 with full_span_cap 4
+    # restores the earlier rendering.
+    full_span_cap: int = 8
+    span_chars: int = 400
     # Sprint 9 (spec 2026-12-14 packer-flower). neighbor_radius > 1 or
     # neighbor_source "flower" replaces the ±1 prev/next neighbours with an owner-scoped session
     # window (SQL over conversations, or the Session/Turn NEXT flower edges) packed by query
@@ -395,7 +400,7 @@ def load_config(config_path: Optional[str] = None) -> HybridAgeConfig:
     for key in ("vector_k", "min_similarity", "max_tokens", "embed_dim",
                 "queue_maxsize", "prefetch_timeout_s", "decay_half_life_days",
                 "hnsw_ef_search", "extract_timeout_s",
-                "tiered_injection", "full_span_cap", "pointer_cap",
+                "tiered_injection", "full_span_cap", "span_chars", "pointer_cap",
                 "pointer_token_budget", "memory_get_max_ids",
                 "memory_search_max_k", "memory_tool_calls_per_turn", "quantity_aggregate",
                 "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts", "adaptive_k", "adaptive_k_max",
@@ -725,10 +730,20 @@ CONFIG_SCHEMA_FIELDS = [
         "description": "Max full <span> elements rendered before overflow goes to pointers (Spec 8)",
         "secret": False,
         "required": False,
-        "default": 4,
+        "default": 8,
         "type": "integer",
         "minimum": 0,
         "maximum": 50,
+    },
+    {
+        "key": "span_chars",
+        "description": "Characters shown per full <span> (the window around the query match). 400 with full_span_cap 8 is the default; 600 with 4 is the earlier rendering.",
+        "secret": False,
+        "required": False,
+        "default": 400,
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 4000,
     },
     {
         "key": "pointer_cap",
