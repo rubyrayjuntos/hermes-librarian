@@ -271,6 +271,45 @@ def paired_delta(a: dict, b: dict, *, iters: int = 2000, seed: int = 0) -> dict:
             "gained": sum(1 for d in diffs if d > 0), "lost": sum(1 for d in diffs if d < 0)}
 
 
+def paired_by_type(a: dict, b: dict, qtype: dict) -> dict:
+    """Per question type, on the questions both rungs judged: n, correct on each side, flips."""
+    out: dict = {}
+    for q in sorted(set(a) & set(b)):
+        t = out.setdefault(qtype.get(q, "unknown"), {"questions": 0, "correct": 0, "correct_minus": 0,
+                                                    "gained": 0, "lost": 0})
+        t["questions"] += 1
+        t["correct"] += int(bool(a[q]))
+        t["correct_minus"] += int(bool(b[q]))
+        t["gained"] += int(bool(a[q]) and not b[q])
+        t["lost"] += int(bool(b[q]) and not a[q])
+    return dict(sorted(out.items()))
+
+
+def reference_matches(answers: dict) -> dict:
+    """Per hermes rung with a reference trace: answered blocks whose SHA-256 equals the free trace's."""
+    out = {}
+    for rung, spec in RUNGS.items():
+        name = spec.get("reference_trace")
+        rows = answers.get(rung) or {}
+        if not name or not rows:
+            continue
+        ref = _load_jsonl(lme_paths.TRACE_DIR / name)
+        common = [q for q in rows if q in ref]
+        out[rung] = {"reference_trace": name, "compared": len(common), "identical": sum(
+            1 for q in common if rows[q].get("context_sha256") == ref[q].get("injected_sha256"))}
+    return out
+
+
+def ledger_totals() -> dict:
+    out = {}
+    if lme_paths.LEDGER_DIR.is_dir():
+        for path in sorted(lme_paths.LEDGER_DIR.glob("*.json")):
+            if path.stem.startswith(("ladder_", "judge_ladder_")):
+                data = json.loads(path.read_text())
+                out[path.stem] = {"usd": round(float(data.get("total_usd") or 0.0), 6), "calls": int(data.get("calls") or 0)}
+    return out
+
+
 def _mean(values, nd=4):
     vals = [v for v in values if v is not None]
     return round(sum(vals) / len(vals), nd) if vals else None
@@ -303,6 +342,7 @@ def rung_summary(answers: dict, judged: dict) -> dict:
         "mean_context_tokens": _mean([r.get("context_tokens") for r in rows], 1),
         "mean_prompt_tokens": _mean([r.get("prompt_tokens") for r in rows], 1),
         "answer_usd_total": round(sum(costs), 4) if costs else None,
+        "judge_usd_total": round(sum(float(r.get("cost_usd") or 0.0) for r in judged.values()), 4),
         "answer_usd_per_question": round(sum(costs) / len(costs), 6) if costs else None,
         "answer_usd_reported_for": len(costs),
         "retrieval_latency_s": {"p50": _pct([r.get("lookup_latency_s") for r in rows], 0.5),
@@ -333,10 +373,12 @@ def summarize_rows(answers: dict, judged: dict) -> dict:
         twin = RUNGS[rung].get("same_context_as")
         if twin and answers.get(twin) and answers.get(rung):
             entry["same_context_as_twin"] = same_context(answers[rung], answers[twin])
+    qtype = {q: r.get("question_type") or "unknown" for rows in judged.values() for q, r in (rows or {}).items()}
     decomposition = {}
     for name, hi, lo, decision in DECOMPOSITION:
         if hi in labels and lo in labels:
-            decomposition[name] = {"rung": hi, "minus": lo, "decision": decision, **paired_delta(labels[hi], labels[lo])}
+            decomposition[name] = {"rung": hi, "minus": lo, "decision": decision, **paired_delta(labels[hi], labels[lo]),
+                                   "by_type": paired_by_type(labels[hi], labels[lo], qtype)}
         else:
             decomposition[name] = {"rung": hi, "minus": lo, "decision": decision, "delta": "not measured yet"}
     return {"rungs": rungs, "decomposition": decomposition, "external": EXTERNAL}
@@ -593,14 +635,88 @@ def summarize(out: Path, git_sha: str) -> None:
 
     answers = {r: _load_jsonl(lme_paths.TRACE_DIR / f"{namespace(r)}.jsonl") for r in RUNGS}
     judged = {r: _load_jsonl(lme_paths.JUDGE_DIR / f"{namespace(r)}.jsonl") for r in RUNGS}
+    from lme_span_width_exit import _load as _load_sw
+    from lme_span_width_exit import compare_sha, trace_path
+
+    default_vs_judged = compare_sha(_load_sw(trace_path("default")), _load_sw(trace_path("w400_f8")))
     doc = {"what": "Gap ladder: LongMemEval-S accuracy by rung, one architecture decision per step",
            "git_sha": git_sha, "judge": JUDGE, "result": summarize_rows(answers, judged),
+           "verification": {"blocks_vs_free_traces": reference_matches(answers),
+                            "shipped_default_vs_judged_w400_f8": default_vs_judged},
+           "spend": {"ledgers": ledger_totals(), "total_usd": ladder_spend()},
            "notes": ["Accuracy, counts, costs and latencies only; no question, answer, model reply or turn text.",
                      "Deltas are paired on the questions both rungs judged, with a 95% bootstrap interval.",
                      "EXTERNAL figures are self-reported by their vendors and are not hermes-memory measurements."]}
     assert_aggregate_only(doc)
     write_harness_json(doc, out)
     print(f"wrote {out}")
+
+
+TYPE_ABBR = {"knowledge-update": "KU", "multi-session": "MS", "single-session-assistant": "SSA",
+             "single-session-preference": "SSP", "single-session-user": "SSU", "temporal-reasoning": "TR"}
+
+
+def _usd(x) -> str:
+    return "n/a" if x is None else f"${x:.2f}"
+
+
+def render_report(doc: dict, source: str) -> str:
+    """Markdown for RESULTS.md from a committed summary JSON. Every number comes from `doc`; nothing typed."""
+    res = doc["result"]
+    rungs = res["rungs"]
+    types = list(TYPE_ABBR)
+    lines = [f"Source: [`{Path(source).name}`]({source}) (commit `{doc.get('git_sha')}`, judge `{doc.get('judge')}`). "
+             "Columns are correct/total per question type: " + ", ".join(f"{v} {k}" for k, v in TYPE_ABBR.items()) + ".",
+             "",
+             "| Rung | Reader | Questions | Overall | " + " | ".join(TYPE_ABBR.values()) +
+             " | Context tokens (mean) | Answer cost | Judge cost | Capped or empty answers | Reused verdicts |",
+             "|---|---|---|---|" + "---|" * len(types) + "---|---|---|---|---|"]
+    for name, r in rungs.items():
+        if not isinstance(r, dict):
+            lines.append(f"| `{name}` | {RUNGS.get(name, {}).get('reader', '')} | not run |" + " |" * (len(types) + 6))
+            continue
+        bt = r.get("by_type") or {}
+        cells = [f"{bt[t]['correct']}/{bt[t]['questions']}" if t in bt else "-" for t in types]
+        ol = r.get("output_limit") or {}
+        lines.append(f"| `{name}` | `{r['spec']['reader']}` | {r['judged']} | {r['correct']}/{r['judged']} = "
+                     f"{r['accuracy']:.3f} | " + " | ".join(cells) + f" | {r.get('mean_context_tokens')} | "
+                     f"{_usd(r.get('answer_usd_total'))} | {_usd(r.get('judge_usd_total'))} | "
+                     f"{ol.get('capped_or_empty', 'n/a')} | {r.get('derived_from_reused_rung', 0)} |")
+    lines += ["", "Paired differences (rung minus the other, on the questions both judged; 95% bootstrap interval):", "",
+              "| Decision | Rung − other | Questions | Delta | 95% CI | Gained | Lost | Per type (gained/lost) |",
+              "|---|---|---|---|---|---|---|---|"]
+    for name, d in res["decomposition"].items():
+        if d.get("delta") == "not measured yet" or d.get("delta") is None:
+            lines.append(f"| {name} | `{d['rung']}` − `{d['minus']}` | | not measured yet | | | | |")
+            continue
+        per = ", ".join(f"{TYPE_ABBR.get(t, t)} +{v['gained']}/−{v['lost']}" for t, v in (d.get("by_type") or {}).items())
+        lo, hi = d["ci95"]
+        lines.append(f"| {name} | `{d['rung']}` − `{d['minus']}` | {d['questions']} | {d['delta']:+.3f} | "
+                     f"[{lo:+.3f}, {hi:+.3f}] | {d['gained']} | {d['lost']} | {per} |")
+    ver = doc.get("verification") or {}
+    lines += ["", "Verification:"]
+    for rung, v in (ver.get("blocks_vs_free_traces") or {}).items():
+        lines.append(f"- `{rung}`: {v['identical']} of {v['compared']} injected blocks byte-identical to `{v['reference_trace']}`.")
+    dv = ver.get("shipped_default_vs_judged_w400_f8") or {}
+    if dv.get("compared"):
+        lines.append(f"- Shipped defaults (`default-check`): {dv['identical_injected_sha256']} of {dv['compared']} blocks "
+                     "byte-identical to the judged 8 × 400 arm.")
+    sp = doc.get("spend") or {}
+    if sp:
+        lines.append(f"- Spend recorded by the ladder ledgers: {_usd(sp.get('total_usd'))} "
+                     f"({sum(v['calls'] for v in (sp.get('ledgers') or {}).values())} billed calls).")
+    return "\n".join(lines) + "\n"
+
+
+def report(summary: Path, out: Path | None) -> None:
+    doc = json.loads(Path(summary).read_text())
+    rel = f"500_run/artifacts/committed/{Path(summary).name}"
+    text = render_report(doc, rel)
+    if out:
+        Path(out).write_text(text)
+        print(f"wrote {out}")
+    else:
+        print(text)
 
 
 def plan() -> None:
@@ -644,6 +760,9 @@ def main(argv=None) -> int:
     j.add_argument("--confirm-spend", action="store_true")
     j.add_argument("--budget-usd", type=float, default=BUDGET_USD)
     sub.add_parser("diagnose-output")
+    rp = sub.add_parser("report")
+    rp.add_argument("--summary", type=Path, required=True)
+    rp.add_argument("--out", type=Path, default=None)
     rs = sub.add_parser("run-schedule")
     rs.add_argument("--confirm-spend", action="store_true")
     s = sub.add_parser("summarize")
@@ -656,6 +775,8 @@ def main(argv=None) -> int:
         answer(args.rung, args.max_usd, args.confirm_spend, args.limit, args.questions, args.budget_usd)
     elif args.cmd == "diagnose-output":
         diagnose_output()
+    elif args.cmd == "report":
+        report(args.summary, args.out)
     elif args.cmd == "run-schedule":
         run_schedule(args.confirm_spend)
     elif args.cmd == "judge":

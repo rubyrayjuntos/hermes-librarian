@@ -256,3 +256,73 @@ def test_budget_override_moves_the_stop(tmp_path, monkeypatch):
     monkeypatch.setattr(gl.lme_paths, "LEDGER_DIR", tmp_path)
     (tmp_path / "ladder_main.json").write_text(json.dumps({"total_usd": 14.4}))
     assert not gl.budget_room(0.1) and gl.budget_room(0.1, 19.43)
+
+
+def _fake_run():
+    import random as _r
+
+    rng = _r.Random(1)
+    types = list(gl.TYPE_ABBR)
+    answers, judged = {}, {}
+    for rung in ("main", "span_w400_f8", "no_memory"):
+        answers[rung], judged[rung] = {}, {}
+        for i in range(60):
+            q = f"q{i}"
+            answers[rung][q] = {"question_id": q, "cost_usd": 0.005, "context_tokens": 900, "completion_tokens": 100,
+                                "hypothesis": "x", "max_tokens": 500}
+            judged[rung][q] = {"label_correct": rng.random() < {"main": 0.7, "span_w400_f8": 0.78, "no_memory": 0.1}[rung],
+                               "question_type": types[i % len(types)], "cost_usd": 0.0004}
+    return answers, judged
+
+
+def test_by_type_flips_add_up_to_the_paired_totals():
+    answers, judged = _fake_run()
+    d = gl.summarize_rows(answers, judged)["decomposition"]["span_w400_f8_vs_main"]
+    bt = d["by_type"]
+    assert sum(v["gained"] for v in bt.values()) == d["gained"]
+    assert sum(v["lost"] for v in bt.values()) == d["lost"]
+    assert sum(v["questions"] for v in bt.values()) == d["questions"] == 60
+    assert sum(v["correct"] - v["correct_minus"] for v in bt.values()) == d["gained"] - d["lost"]
+
+
+def test_report_renders_every_rung_and_every_decision_from_the_json():
+    answers, judged = _fake_run()
+    doc = {"git_sha": "abc", "judge": gl.JUDGE, "result": gl.summarize_rows(answers, judged),
+           "verification": {"blocks_vs_free_traces": {"main": {"reference_trace": "span_width_base.jsonl",
+                                                              "compared": 60, "identical": 60}},
+                            "shipped_default_vs_judged_w400_f8": {"compared": 60, "identical_injected_sha256": 60, "differ": 0}},
+           "spend": {"ledgers": {"ladder_main": {"usd": 0.3, "calls": 60}}, "total_usd": 0.3}}
+    md = gl.render_report(doc, "500_run/artifacts/committed/x.json")
+    for rung in gl.RUNGS:
+        assert f"`{rung}`" in md
+    for name in doc["result"]["decomposition"]:
+        assert name in md
+    main = doc["result"]["rungs"]["main"]
+    assert f"{main['correct']}/60" in md and "60 of 60 injected blocks" in md and "not measured yet" in md
+
+
+def test_summarize_writes_verification_and_spend_and_passes_the_guard(tmp_path, monkeypatch):
+    import json
+
+    answers, judged = _fake_run()
+    for d in ("t", "j", "l"):
+        (tmp_path / d).mkdir()
+    monkeypatch.setattr(gl.lme_paths, "TRACE_DIR", tmp_path / "t")
+    monkeypatch.setattr(gl.lme_paths, "JUDGE_DIR", tmp_path / "j")
+    monkeypatch.setattr(gl.lme_paths, "LEDGER_DIR", tmp_path / "l")
+    for rung in answers:
+        (tmp_path / "t" / f"ladder_{rung}.jsonl").write_text(
+            "".join(json.dumps({**r, "context_sha256": "h" + q}) + "\n" for q, r in answers[rung].items()))
+        (tmp_path / "j" / f"ladder_{rung}.jsonl").write_text(
+            "".join(json.dumps({"question_id": q, **r}) + "\n" for q, r in judged[rung].items()))
+    (tmp_path / "t" / "span_width_base.jsonl").write_text(
+        "".join(json.dumps({"question_id": q, "injected_sha256": "h" + q}) + "\n" for q in answers["main"]))
+    (tmp_path / "l" / "ladder_main.json").write_text(json.dumps({"total_usd": 0.3, "calls": 60}))
+    out = tmp_path / "s.json"
+    gl.summarize(out, "abc")
+    doc = json.loads(out.read_text())
+    assert doc["verification"]["blocks_vs_free_traces"]["main"] == {
+        "reference_trace": "span_width_base.jsonl", "compared": 60, "identical": 60}
+    assert doc["spend"]["total_usd"] == 0.3
+    gl.report(out, tmp_path / "r.md")
+    assert "60 of 60 injected blocks" in (tmp_path / "r.md").read_text()
