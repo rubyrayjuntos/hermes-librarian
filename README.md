@@ -83,6 +83,14 @@ Exit code 0 from verify means the layers it checks passed. Say a few concrete fa
 
 ### Upgrade
 
+**Back up your memories first. The upgrade does not do this for you.** It backs up `config.yaml`, but not the database. One command copies the database to a file in your home folder:
+
+```bash
+docker exec hermes-memory-postgres-installed pg_dump -U hermes -Fc hermes_memory_installed > ~/hermes-librarian-backup-$(date +%Y%m%d-%H%M%S).dump
+```
+
+Restoring that file is manual, and no automated test covers a restore of the installed database yet. A plain `pg_restore` leaves the Apache AGE graph pointing at the wrong schema id. [`docs/ops/restore_eval_dump_fixups.psql`](docs/ops/restore_eval_dump_fixups.psql) repairs that. It was written for eval databases, so check its usage notes before you run it.
+
 Upgrade with one command, whether you installed v1.8.0 or an earlier release that used the `hybrid-age` name:
 
 ```bash
