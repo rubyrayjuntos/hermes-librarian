@@ -189,6 +189,8 @@ def test_manifest_free_text_is_refused(key, text):
     assert pub.validate_manifest({key: text})
     assert pub.validate_manifest({"retrieval_config": {"label": text}})
     assert pub.validate_manifest({"retrieval_config": {"nested": {"a": 1}}})
+    assert pub.validate_manifest({"retrieval_config": {"routes": [text]}})
+    assert pub.validate_manifest({"retrieval_config": {"routes": ["a"] * (pub.MANIFEST_LIST_MAX + 1)}})
     assert pub.validate_manifest({"injected_text": "x"})
     assert pub.validate_manifest({"run_id": "r", "machine": "Quadro T1000 4 GB",
                                   "retrieval_config": {"vector_k": 12, "neighbors": "+-1 (unchanged)"}}) == []
@@ -198,3 +200,17 @@ def test_committed_baseline_file_checks_out():
     path = ROOT / "docs/evals/longmemeval/500_run/artifacts/committed/results/2026-12-08-sprint3-baseline.json"
     agg = ROOT / "docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json"
     assert pub.main(["check", str(path), "--against", str(agg), "--arm", "baseline"]) == 0
+
+
+def test_manifest_accepts_the_harness_config_record():
+    """export must accept what eval_sweep_arms.config_record_from_cfg writes into arm_config."""
+    from types import SimpleNamespace
+
+    from scripts.eval_sweep_arms import config_record_from_cfg
+
+    cfg = SimpleNamespace(vector_k=12, max_tokens=1200, retrieval_mode="vector", tiered_injection=True,
+                          min_similarity=0.58, full_span_cap=4, pointer_cap=15)
+    tok = SimpleNamespace(injection_token_cap=lambda m: 1080)
+    record = config_record_from_cfg(cfg, tokens_module=tok)
+    assert isinstance(record["quantity_aggregate_routes"], list)
+    assert pub.validate_manifest({"run_id": "r", "retrieval_config": record}) == []

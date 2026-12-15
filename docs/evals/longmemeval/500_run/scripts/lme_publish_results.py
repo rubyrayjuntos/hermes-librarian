@@ -138,6 +138,7 @@ MANIFEST_KEYS = frozenset({
     "judge_script_sha256", "judge_prompt_verified_byte_identical_to_official",
 })
 MANIFEST_STR_MAX = 120
+MANIFEST_LIST_MAX = 16  # e.g. quantity_aggregate_routes in eval_sweep_arms.config_record_from_cfg
 LME_S_QUESTIONS = 500
 
 
@@ -152,7 +153,7 @@ def validate_manifest(run: dict) -> list[str]:
 
     The manifest is the one part of the file with free-form strings (machine, note, config
     labels), so it is held to known keys and short one-line scalars; retrieval_config may be
-    one flat dict of the same.
+    one flat dict of the same, or of short lists of them (route names).
     """
     out = []
     if not isinstance(run, dict):
@@ -163,7 +164,10 @@ def validate_manifest(run: dict) -> list[str]:
     for key, value in run.items():
         if key == "retrieval_config" and isinstance(value, dict):
             for k, v in value.items():
-                if not (isinstance(k, str) and len(k) <= 40 and _short_scalar(v)):
+                ok_value = _short_scalar(v) or (
+                    isinstance(v, list) and len(v) <= MANIFEST_LIST_MAX and all(_short_scalar(x) for x in v)
+                )
+                if not (isinstance(k, str) and len(k) <= 40 and ok_value):
                     out.append(f"manifest retrieval_config.{str(k)[:40]}: not a short scalar")
         elif not _short_scalar(value):
             out.append(f"manifest {key}: not a short one-line scalar")
