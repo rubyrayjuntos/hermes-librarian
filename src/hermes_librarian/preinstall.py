@@ -19,6 +19,7 @@ later full uninstall still know the original state.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -30,8 +31,10 @@ SNAPSHOT_NAME = "hermes-librarian-preinstall.json"
 IMAGE = "hermes-memory-postgres:local"
 # Folders the installer (or Hermes, at its request) creates when missing.
 TRACKED_DIRS = ("plugins", "run", "profiles", "profiles/librarian")
-# Files in a profile that do not mean the user worked in it.
+# Files in a profile that do not by themselves mean the user worked in it.
 _PROFILE_SCAFFOLD = frozenset({"SOUL.md", "config.yaml", ".env"})
+# Scaffold files whose contents are checked against what the installer wrote.
+_PROFILE_FINGERPRINTED = ("SOUL.md", "config.yaml")
 _PROFILE_SCAFFOLD_DIRS = frozenset({"logs"})
 
 
@@ -79,6 +82,10 @@ def record(home: Path, env_paths, owned_keys, *, installed_before: bool,
         "dirs": {rel: (home / rel).exists() for rel in TRACKED_DIRS},
         "image_present": image_present(runner),
     }
+    _write(home, payload)
+
+
+def _write(home: Path, payload: dict) -> None:
     home.mkdir(parents=True, exist_ok=True)
     fd, temporary = tempfile.mkstemp(prefix="." + SNAPSHOT_NAME + ".", dir=home)
     try:
@@ -86,9 +93,55 @@ def record(home: Path, env_paths, owned_keys, *, installed_before: bool,
             json.dump(payload, stream, sort_keys=True, indent=2)
             stream.write("\n")
         os.chmod(temporary, 0o600)
-        os.replace(temporary, path)
+        os.replace(temporary, snapshot_path(home))
     finally:
         Path(temporary).unlink(missing_ok=True)
+
+
+def profile_file_hashes(home: Path) -> dict[str, str | None]:
+    """SHA-256 of each fingerprinted scaffold file in the librarian profile (None if absent)."""
+    profile = Path(home) / "profiles" / "librarian"
+    hashes: dict[str, str | None] = {}
+    for name in _PROFILE_FINGERPRINTED:
+        target = profile / name
+        if target.is_symlink() or not target.is_file():
+            hashes[name] = None
+        else:
+            hashes[name] = hashlib.sha256(target.read_bytes()).hexdigest()
+    return hashes
+
+
+def remember_profile_files(home: Path, before: dict[str, str | None] | None) -> None:
+    """Record the scaffold contents this install run wrote into a profile it created.
+
+    ``before`` is :func:`profile_file_hashes` taken before the run changed
+    anything. A file's new contents count as the installer's only when the
+    file was absent before the run or still held contents the installer had
+    written; a file the user edited in between is never adopted, so a full
+    uninstall keeps the profile instead of deleting the user's edits.
+    """
+    if before is None:
+        return
+    home = Path(home)
+    snapshot = load(home)
+    if snapshot is None or (snapshot.get("dirs") or {}).get("profiles/librarian") is not False:
+        return
+    known = snapshot.get("profile_files")
+    if not isinstance(known, dict):
+        known = {}
+    changed = False
+    for name, after in profile_file_hashes(home).items():
+        if after is None:
+            continue
+        seen = [h for h in known.get(name, []) if isinstance(h, str)]
+        if before.get(name) is None or before.get(name) in seen:
+            if after not in seen:
+                seen.append(after)
+                changed = True
+        known[name] = seen
+    if changed:
+        snapshot["profile_files"] = known
+        _write(home, snapshot)
 
 
 def load(home: Path) -> dict | None:
@@ -130,13 +183,16 @@ def restore_env(path: Path, snapshot: dict | None) -> None:
     path.write_text(text, encoding="utf-8")
 
 
-def profile_holds_user_data(profile: Path) -> bool:
+def profile_holds_user_data(profile: Path, known: dict | None = None) -> bool:
     """True when anything in the profile looks like the user's own work.
 
     Hermes writes SOUL.md, config.yaml, an empty .env, empty folders and logs
     when a profile is created. Anything else (sessions, memories, a non-empty
-    .env, a state database) means the profile was used, so it stays.
+    .env, a state database) means the profile was used, so it stays. SOUL.md
+    and config.yaml count as the user's unless their contents match one the
+    installer recorded in ``known`` (name -> list of SHA-256).
     """
+    known = known if isinstance(known, dict) else {}
     for root, dirs, files in os.walk(profile):
         rel_root = Path(root).relative_to(profile)
         if rel_root.parts and rel_root.parts[0] in _PROFILE_SCAFFOLD_DIRS:
@@ -144,6 +200,13 @@ def profile_holds_user_data(profile: Path) -> bool:
         for name in files:
             if rel_root.parts or name not in _PROFILE_SCAFFOLD:
                 return True
+            if name in _PROFILE_FINGERPRINTED:
+                target = Path(root) / name
+                if target.is_symlink():
+                    return True
+                digest = hashlib.sha256(target.read_bytes()).hexdigest()
+                if digest not in (known.get(name) or []):
+                    return True
             if name == ".env":
                 # Keys the installer owns do not count: --keep-db leaves the
                 # database password here on purpose.
@@ -170,7 +233,7 @@ def remove_created(home: Path, snapshot: dict | None, *, full: bool,
     # --keep-db keeps the profile: its .env holds the password of the kept database.
     if (full and existed.get("profiles/librarian") is False and profile.is_dir()
             and not profile.is_symlink()):
-        if profile_holds_user_data(profile):
+        if profile_holds_user_data(profile, snapshot.get("profile_files")):
             notes.append(f"Kept {profile}: it holds sessions or files of your own.")
         else:
             shutil.rmtree(profile)

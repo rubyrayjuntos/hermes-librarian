@@ -3,6 +3,10 @@ from __future__ import annotations
 
 import subprocess
 
+import pytest
+from hypothesis import HealthCheck, given, settings
+from hypothesis import strategies as st
+
 from hermes_librarian import preinstall
 
 
@@ -19,6 +23,7 @@ class Docker:
 
 def fresh_install(home, docker):
     preinstall.record(home, [home / ".env"], {"HYBRID_AGE_GRAPH"}, installed_before=False, runner=docker)
+    before = preinstall.profile_file_hashes(home)
     profile = home / "profiles" / "librarian"
     for sub in ("sessions", "memories", "logs"):
         (profile / sub).mkdir(parents=True)
@@ -28,7 +33,15 @@ def fresh_install(home, docker):
     (profile / "logs" / "agent.log").write_text("log\n")
     (home / "plugins").mkdir()
     (home / "run").mkdir()
+    preinstall.remember_profile_files(home, before)
     return profile
+
+
+def reinstall(home, config_text):
+    """A later install run that rewrites the profile's config.yaml."""
+    before = preinstall.profile_file_hashes(home)
+    (home / "profiles" / "librarian" / "config.yaml").write_text(config_text)
+    preinstall.remember_profile_files(home, before)
 
 
 def test_full_uninstall_removes_what_the_install_created(tmp_path, monkeypatch):
@@ -90,7 +103,54 @@ def test_snapshot_is_private(tmp_path):
 
 def test_the_kept_database_password_does_not_make_a_profile_the_users(tmp_path):
     profile = fresh_install(tmp_path, None)
+    known = preinstall.load(tmp_path)["profile_files"]
     (profile / ".env").write_text("HERMES_PG_PASSWORD=abc\n")
-    assert not preinstall.profile_holds_user_data(profile)
+    assert not preinstall.profile_holds_user_data(profile, known)
     (profile / ".env").write_text("HERMES_PG_PASSWORD=abc\nMY_KEY=1\n")
-    assert preinstall.profile_holds_user_data(profile)
+    assert preinstall.profile_holds_user_data(profile, known)
+
+
+@pytest.mark.parametrize("name", ["SOUL.md", "config.yaml"])
+def test_a_profile_whose_scaffold_the_user_edited_is_kept(tmp_path, name):
+    profile = fresh_install(tmp_path, None)
+    (profile / name).write_text("my own instructions\n")
+    notes = preinstall.remove_created(tmp_path, preinstall.load(tmp_path), full=True, runner=None)
+    assert (profile / name).read_text() == "my own instructions\n"
+    assert notes and "Kept" in notes[0]
+
+
+def test_a_reinstall_does_not_adopt_the_users_edits(tmp_path):
+    profile = fresh_install(tmp_path, None)
+    (profile / "config.yaml").write_text("# mine\nmemory: {}\n")
+    reinstall(tmp_path, "# mine\nmemory: {provider: hermes-librarian}\n")
+    preinstall.remove_created(tmp_path, preinstall.load(tmp_path), full=True, runner=None)
+    assert profile.is_dir()
+
+
+def test_a_reinstall_that_rewrites_untouched_scaffold_still_cleans_up(tmp_path):
+    profile = fresh_install(tmp_path, None)
+    reinstall(tmp_path, "memory: {provider: hermes-librarian}\n")
+    preinstall.remove_created(tmp_path, preinstall.load(tmp_path), full=True, runner=None)
+    assert not profile.exists()
+
+
+def test_a_snapshot_without_fingerprints_keeps_the_profile(tmp_path):
+    preinstall.record(tmp_path, [], set(), installed_before=False, runner=None)
+    profile = tmp_path / "profiles" / "librarian"
+    profile.mkdir(parents=True)
+    (profile / "SOUL.md").write_text("soul\n")
+    preinstall.remove_created(tmp_path, preinstall.load(tmp_path), full=True, runner=None)
+    assert profile.is_dir()
+
+
+@settings(max_examples=50, deadline=None,
+          suppress_health_check=[HealthCheck.function_scoped_fixture])
+@given(edit=st.binary(min_size=1, max_size=200), name=st.sampled_from(["SOUL.md", "config.yaml"]))
+def test_property_full_uninstall_never_deletes_edited_scaffold(tmp_path_factory, edit, name):
+    home = tmp_path_factory.mktemp("home")
+    profile = fresh_install(home, None)
+    if edit == (profile / name).read_bytes():
+        return
+    (profile / name).write_bytes(edit)
+    preinstall.remove_created(home, preinstall.load(home), full=True, runner=None)
+    assert (profile / name).read_bytes() == edit

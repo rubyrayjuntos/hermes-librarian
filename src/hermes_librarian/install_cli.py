@@ -811,6 +811,7 @@ def main(argv: list[str] | None = None) -> int:
 
     succeeded = False
     export_tmp = tempfile.TemporaryDirectory(prefix="hermes-memory-pin-")
+    profile_before = None
     export = Path(export_tmp.name)
     try:
         print(f"[1/7] Preparing install files for build {sha[:12]}…")
@@ -845,9 +846,11 @@ def main(argv: list[str] | None = None) -> int:
         # Before the first change: the user's own values for keys we own, which
         # folders already existed, and whether the DB image was here (F5, F6).
         from hermes_librarian.install_state import OWNED_ENV_KEYS
+        from hermes_librarian.preinstall import profile_file_hashes
         from hermes_librarian.preinstall import record as record_preinstall
         record_preinstall(HERMES_HOME, get_env_files(), OWNED_ENV_KEYS,
                           installed_before=previous is not None or legacy_found)
+        profile_before = profile_file_hashes(HERMES_HOME)
         for env_path in get_env_files():
             merge_env_file(env_path, updates)
             state = replace(state, owned_env_fingerprints={
@@ -941,7 +944,7 @@ def main(argv: list[str] | None = None) -> int:
                 text=True,
                 stdin=subprocess.DEVNULL,
             )
-            if result.returncode == 0 and before_text is not None:
+            if result.returncode == 0 and before_text is not None and setup_config is not None:
                 # Hermes saves config.yaml from its template and drops the user's
                 # comments (F7). Keep the user's text and apply only what changed.
                 from hermes_librarian.yaml_text import reapply_onto
@@ -1097,6 +1100,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if succeeded else 1
     finally:
         export_tmp.cleanup()
+        from hermes_librarian.preinstall import remember_profile_files
+        remember_profile_files(HERMES_HOME, profile_before)
         write_install_state(
             state_path, replace(state, status="complete" if succeeded else "incomplete")
         )
