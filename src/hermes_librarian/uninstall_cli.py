@@ -230,8 +230,22 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         for raw in paths:
             try:
                 action(safe_path(raw, allowed))
+
             except (OSError, ValueError, yaml.YAMLError) as exc:
                 print(f"Cleanup failed for {raw}: {type(exc).__name__}")
+                failed = True
+
+    # Config backups written by the v1.8.0 rename migration belong to this plugin.
+    from hermes_librarian.rename_migration import BACKUP_MARK
+    for root in roots:
+        if root.is_symlink():
+            continue
+        for backup in sorted(root.glob("config.yaml" + BACKUP_MARK + "*")):
+            try:
+                if backup.is_file() or backup.is_symlink():
+                    backup.unlink()
+            except OSError as exc:
+                print(f"Cleanup failed for {backup}: {type(exc).__name__}")
                 failed = True
 
     try:

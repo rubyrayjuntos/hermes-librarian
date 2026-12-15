@@ -389,3 +389,7 @@ def test_uninstall_after_upgrade_removes_new_and_old_names(isolated_install, mon
     assert "hermes-librarian" not in text and "hybrid-age" not in text
     assert "# my own Hermes settings: keep this comment" in text
     assert not list(home.glob("*plugins-before*.json"))
+    # The config backups the rename migration wrote are ours; uninstall removes them.
+    for root in (home, home / "profiles"):
+        assert not list(root.glob("*/config.yaml.hermes-librarian-backup-*"))
+    assert not list(home.glob("config.yaml.hermes-librarian-backup-*"))
