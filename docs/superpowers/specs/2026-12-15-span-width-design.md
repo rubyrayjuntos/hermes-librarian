@@ -62,5 +62,11 @@ Aimed at the failing check: wider windows should keep more answers visible while
 | w450_f6 | 450 | 6 |
 | w400_f8 | 400 | 8 |
 
+**Rule amendment (Ray, 2026-12-15, made after round 1 and before round 2 was summarized):** rule 2's type
+check exempts single-session-preference only, which may drop by up to 0.05 instead of 0.01. Reason: Hermes'
+own per-profile memory is where personalization is meant to live, so users are directed there. That is a
+design reason, not a measured one. Every other type keeps the 0.01 limit, and rules 1, 3 and 4 are unchanged.
+Under the amendment, round 1's w300_f8 still fails (rule 3: 11 answers lost, limit 2).
+
 Caveat: round 2 is chosen after seeing round 1 on the same 500 questions, so a pass is weaker evidence than a
 first-round pass; any default change still needs a judged run (Ray's OK first).

@@ -57,6 +57,10 @@ RULE = {
     "r1_all_gold_turns_in_spans_net_min": 10,
     "r2_mean_turn_recall_spans": "goes up overall; no question type's mean drops by more than 0.01",
     "r2_type_drop_max": 0.01,
+    # Amendment (Ray, 2026-12-15, after round 1 and before round 2 was summarized): only
+    # single-session-preference may drop more than 0.01, up to 0.05, because Hermes' own per-profile memory
+    # is where personalization is meant to live (a design reason, not measured). Every other type keeps 0.01.
+    "r2_type_drop_exempt": {"single-session-preference": 0.05},
     "r3_past_window": "of the 12 answer_past_600_char_span_window questions, at least as many have the answer in a "
                       "rendered window as base; across all 500, at most 2 questions lose an answer from the window",
     "r3_all_lost_max": 2,
@@ -201,7 +205,9 @@ def verdict(arm: dict, base: dict) -> dict:
         "r1_all_gold_turns_net": {"value": net, "pass": net >= RULE["r1_all_gold_turns_in_spans_net_min"]},
         "r2_mean_turn_recall_up": {"value": [base["mean_turn_recall_spans"], arm["mean_turn_recall_spans"]],
                                    "pass": (arm["mean_turn_recall_spans"] or 0) > (base["mean_turn_recall_spans"] or 0)},
-        "r2_type_drop": {"value": drops, "pass": all(d <= RULE["r2_type_drop_max"] for d in drops.values())},
+        "r2_type_drop": {"value": drops,
+                         "pass": all(d <= RULE["r2_type_drop_exempt"].get(t, RULE["r2_type_drop_max"])
+                                     for t, d in drops.items())},
         "r3_past_window": {"value": [base["past_window_answer_in_rendered_window"],
                                      arm["past_window_answer_in_rendered_window"]],
                            "pass": arm["past_window_answer_in_rendered_window"]

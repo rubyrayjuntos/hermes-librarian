@@ -156,3 +156,26 @@ def test_run_refuses_a_non_eval_dsn_before_connecting(monkeypatch):
     monkeypatch.setattr(hc, "load_config", lambda *a, **k: cfg)
     with pytest.raises(SystemExit, match="refusing"):
         sw.run("base", 1)
+
+
+def _round1():
+    import json
+
+    path = Path(__file__).resolve().parents[1] / (
+        "docs/evals/longmemeval/500_run/artifacts/committed/2026-12-15-span-width-exit.json")
+    phases = json.loads(path.read_text())["result"]["phases"]
+    return {k: v["summary"] for k, v in phases.items()}
+
+
+def test_preference_exemption_is_narrow():
+    s = _round1()
+    base = s["base"]
+    # Round 1's w300_f8 dropped preference by 0.0222: allowed by the amendment, r3 still fails it.
+    v = sw.verdict(s["w300_f8"], base)
+    assert v["checks"]["r2_type_drop"]["pass"] and not v["checks"]["r3_all_lost"]["pass"] and not v["passes"]
+    for typ, drop, ok in [("single-session-preference", 0.049, True), ("single-session-preference", 0.051, False),
+                          ("multi-session", 0.011, False), ("temporal-reasoning", 0.011, False)]:
+        arm = {**s["w300_f8"], "mean_turn_recall_spans_by_type": {
+            **base["mean_turn_recall_spans_by_type"], typ: base["mean_turn_recall_spans_by_type"][typ] - drop}}
+        assert sw.verdict(arm, base)["checks"]["r2_type_drop"]["pass"] is ok, (typ, drop)
+    assert set(sw.RULE["r2_type_drop_exempt"]) == {"single-session-preference"}
