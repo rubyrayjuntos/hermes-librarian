@@ -40,7 +40,9 @@ def top_level_block(lines: list[str], key: str) -> Optional[tuple[int, int]]:
     end = len(lines)
     for j in range(start + 1, len(lines)):
         line = lines[j]
-        if line.strip() and not line.startswith((" ", "\t")) and not line.lstrip().startswith("#"):
+        # "- item" at column 0 is a block sequence under this key (PyYAML's default).
+        if (line.strip() and not line.startswith((" ", "\t", "- ")) and line.strip() != "-"
+                and not line.lstrip().startswith("#")):
             end = j
             break
         if line.startswith("#"):
@@ -328,3 +330,39 @@ def _checked(new: str, doc: dict, parent: str, child: str, value: object) -> Opt
     else:
         expected.pop(parent, None)
     return new if parsed == expected else None
+
+
+def reapply_onto(original: str, rewritten: str) -> Optional[str]:
+    """Carry what a full rewrite changed back onto the original text (F7).
+
+    Hermes's own ``memory setup`` saves ``config.yaml`` with its template, which
+    drops the user's comments. This keeps the original text and replaces only
+    the top-level blocks whose parsed value changed (``memory.provider`` alone
+    is changed in place). Returns None when the result would not parse to
+    exactly ``rewritten``; the caller then keeps the rewritten file.
+    """
+    before, after = _load(original), _load(rewritten)
+    if before is None and all(not line.strip() or line.lstrip().startswith("#")
+                              for line in original.splitlines()):
+        before = {}  # comments only
+    if not isinstance(before, dict) or not isinstance(after, dict):
+        return None
+    if before == after:
+        return original
+    text = original
+    for key in before:
+        if key not in after:
+            text = remove_top_level_block(text, key)
+    for key, value in after.items():
+        if key in before and before[key] == value:
+            continue
+        old = before.get(key)
+        if (key == "memory" and isinstance(old, dict) and isinstance(value, dict)
+                and {k: v for k, v in old.items() if k != "provider"}
+                == {k: v for k, v in value.items() if k != "provider"}
+                and isinstance(value.get("provider"), str)):
+            text = set_memory_provider(text, value["provider"])
+            continue
+        block = yaml.safe_dump({key: value}, sort_keys=False).rstrip("\n").splitlines()
+        text = replace_top_level_block(text, key, block)
+    return text if _load(text) == after else None

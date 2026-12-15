@@ -38,8 +38,6 @@ def test_tokens_import_survives_an_offline_tiktoken(monkeypatch, caplog):
         importlib.reload(tokens)
 
 
-@pytest.mark.xfail(strict=True, reason="v1.7.0: installing from the wheel attached to the GitHub "
-                   "Release (a file: URL) cannot seed ~/.hermes/hermes-memory/venv (F2)")
 def test_front_door_accepts_a_local_wheel(tmp_path):
     from hermes_librarian.librarian_install import _spec_from_direct_url
 
@@ -49,12 +47,19 @@ def test_front_door_accepts_a_local_wheel(tmp_path):
     assert _spec_from_direct_url(direct_url) == str(wheel)
 
 
+def test_front_door_refuses_a_wheel_that_is_gone(tmp_path):
+    from hermes_librarian.librarian_install import _spec_from_direct_url
+
+    gone = tmp_path / "hermes_librarian-1.8.0-py3-none-any.whl"
+    assert _spec_from_direct_url(json.dumps({"url": gone.as_uri(), "archive_info": {}})) is None
+
+
 def test_front_door_accepts_the_documented_git_pin():
     from hermes_librarian.librarian_install import _spec_from_direct_url
 
     direct_url = json.dumps({
-        "url": "https://github.com/rubyrayjuntos/hermes-memory",
+        "url": "https://github.com/rubyrayjuntos/hermes-librarian",
         "vcs_info": {"vcs": "git", "commit_id": "8" * 40, "requested_revision": "v1.7.0"},
     })
     assert _spec_from_direct_url(direct_url) == (
-        "git+https://github.com/rubyrayjuntos/hermes-memory@" + "8" * 40)
+        "git+https://github.com/rubyrayjuntos/hermes-librarian@" + "8" * 40)

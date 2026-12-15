@@ -13,7 +13,7 @@ metadata:
 
 # Librarian — Umbrella Skill
 
-Thin orchestrator for **`rubyrayjuntos/hermes-memory`** (hermes-librarian provider). It does not reimplement storage — it orders the 4 leaves that already exist.
+Thin orchestrator for **`rubyrayjuntos/hermes-librarian`** (hermes-librarian provider). It does not reimplement storage — it orders the 4 leaves that already exist.
 
 > Principle: *The Hermes Librarian* is **The Book, not the pointer**. `MEMORY.md` is the router (≤4500 chars). Real truth lives in `memory_entries` (pgvector 768-dim) + `hermes_knowledge` (AGE) + `memory_chunk_nodes` (bridge). Every fact cites `file_path`.
 

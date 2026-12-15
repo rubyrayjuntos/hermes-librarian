@@ -314,7 +314,7 @@ def test_concurrent_first_embeds_share_one_model_load(monkeypatch) -> None:
     release = threading.Event()
 
     class FakeTextEmbedding:
-        def __init__(self, model_name: str) -> None:
+        def __init__(self, model_name: str, cache_dir: str | None = None) -> None:
             calls.append(model_name)
             assert release.wait(timeout=2)
 

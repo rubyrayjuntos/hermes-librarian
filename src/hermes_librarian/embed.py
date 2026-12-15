@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import threading
+from pathlib import Path
 from typing import List, Optional, Sequence
 
 from .legacy_names import env_get
@@ -30,6 +32,22 @@ _LOCAL_ALIASES = {
     "nomic-embed-text-v1.5",
     LOCAL_MODEL_ID,
 }
+
+
+def model_cache_dir() -> str:
+    """Where the in-process model is kept (F9).
+
+    ``FASTEMBED_CACHE_PATH`` wins. Otherwise ``<Hermes home>/hermes-librarian/models``,
+    shared by every profile, removed by uninstall, and not in ``$TMPDIR``, which
+    many systems clear on reboot (fastembed's own default).
+    """
+    override = os.environ.get("FASTEMBED_CACHE_PATH")
+    if override:
+        return override
+    home = Path(os.environ.get("HERMES_HOME") or Path.home() / ".hermes").expanduser()
+    if home.parent.name == "profiles":
+        home = home.parent.parent
+    return str(home / "hermes-librarian" / "models")
 
 
 def is_local_embed_url(url: Optional[str]) -> bool:
@@ -90,7 +108,7 @@ class Embedder:
                 ) from exc
             model_id = resolve_local_model_id(self.model)
             logger.info("loading in-process embedder model=%s", model_id)
-            self._fe = TextEmbedding(model_name=model_id)
+            self._fe = TextEmbedding(model_name=model_id, cache_dir=model_cache_dir())
             return self._fe
 
     def _embed_local_sync(self, texts: Sequence[str]) -> List[Optional[List[float]]]:

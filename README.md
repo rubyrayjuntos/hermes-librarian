@@ -18,7 +18,7 @@ You need Python 3.11+, Docker, and Hermes Agent. The installer starts the databa
 ```bash
 python3 -m venv ~/hermes-librarian-cli
 . ~/hermes-librarian-cli/bin/activate
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.8.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.8.0"
 hermes-librarian-install --yes
 hermes-librarian-verify --require-embed
 hermes chat
@@ -50,7 +50,7 @@ Today's install path is the wheel built from the `v1.8.0` tag, then `hermes-libr
 ```bash
 python3 -m venv ~/hermes-librarian-cli
 . ~/hermes-librarian-cli/bin/activate
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.8.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.8.0"
 hermes-librarian-install --yes
 ```
 
@@ -83,11 +83,19 @@ Exit code 0 from verify means the layers it checks passed. Say a few concrete fa
 
 ### Upgrade
 
+**Back up your memories first. The upgrade does not do this for you.** It backs up `config.yaml`, but not the database. One command copies the database to a file in your home folder:
+
+```bash
+docker exec hermes-memory-postgres-installed pg_dump -U hermes -Fc hermes_memory_installed > ~/hermes-librarian-backup-$(date +%Y%m%d-%H%M%S).dump
+```
+
+Restoring that file is manual, and no automated test covers a restore of the installed database yet. A plain `pg_restore` leaves the Apache AGE graph pointing at the wrong schema id. [`docs/ops/restore_eval_dump_fixups.psql`](docs/ops/restore_eval_dump_fixups.psql) repairs that. It was written for eval databases, so check its usage notes before you run it.
+
 Upgrade with one command, whether you installed v1.8.0 or an earlier release that used the `hybrid-age` name:
 
 ```bash
 . ~/hermes-librarian-cli/bin/activate
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.8.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.8.0"
 hermes-librarian-upgrade
 ```
 
@@ -236,7 +244,7 @@ That split is [principle 2](PRINCIPLES.md) (computational proportionality). Acce
 ## Developers
 
 ```bash
-git clone https://github.com/rubyrayjuntos/hermes-memory.git
+git clone https://github.com/rubyrayjuntos/hermes-librarian.git
 cd hermes-memory
 cp .env.example .env   # set HERMES_PG_PASSWORD
 docker compose up -d   # 127.0.0.1:5450 / hermes_memory
@@ -261,10 +269,10 @@ python scripts/release_gate.py
 
 Checked against the issue tracker on 2026-12-03:
 
-- [#118](https://github.com/rubyrayjuntos/hermes-memory/issues/118) is fixed in #133. Graph string values are bound as an agtype map. The issue is closed.
-- [#119](https://github.com/rubyrayjuntos/hermes-memory/issues/119) (open): under a heavy write burst, a memory write can be dropped with a WARNING when the queue and the durable outbox fallback are both saturated.
-- [#125](https://github.com/rubyrayjuntos/hermes-memory/issues/125) (open): a passport-isolation property test fails on a clean `main` checkout. The changelog records no known user-facing impact.
-- [#123](https://github.com/rubyrayjuntos/hermes-memory/issues/123) is fixed in v1.0.1. The per-turn noun lookup is scoped to the current turn's slugs (`candidate_label_slugs` in `src/hermes_librarian/extract_nouns.py`, `Store.fetch_noun_labels_for_slugs`).
+- [#118](https://github.com/rubyrayjuntos/hermes-librarian/issues/118) is fixed in #133. Graph string values are bound as an agtype map. The issue is closed.
+- [#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119) (open): under a heavy write burst, a memory write can be dropped with a WARNING when the queue and the durable outbox fallback are both saturated.
+- [#125](https://github.com/rubyrayjuntos/hermes-librarian/issues/125) (open): a passport-isolation property test fails on a clean `main` checkout. The changelog records no known user-facing impact.
+- [#123](https://github.com/rubyrayjuntos/hermes-librarian/issues/123) is fixed in v1.0.1. The per-turn noun lookup is scoped to the current turn's slugs (`candidate_label_slugs` in `src/hermes_librarian/extract_nouns.py`, `Store.fetch_noun_labels_for_slugs`).
 
 ## Measured so far
 

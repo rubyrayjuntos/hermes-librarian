@@ -202,18 +202,44 @@ def test_env_keep_db_keeps_only_the_password(tmp_path, user_env, updates):
     assert left == {**user_env, "HERMES_PG_PASSWORD": updates["HERMES_PG_PASSWORD"]}
 
 
-@pytest.mark.xfail(strict=True, reason="v1.7.0: a value the user set for an installer-owned key "
-                   "(e.g. HYBRID_AGE_GRAPH) is overwritten, then deleted on uninstall "
-                   "(docs/ops/install-lifecycle.md, F6)")
+owned_user_values = st.dictionaries(
+    st.sampled_from(["HYBRID_AGE_GRAPH", "HYBRID_AGE_EMBED_MODEL", "HYBRID_AGE_EMBED_URL",
+                     "HERMES_LIBRARIAN_GRAPH", "HYBRID_AGE_DSN"]),
+    env_value, max_size=3)
+
+
 @TMP
-@given(env_value, install_updates)
-def test_env_users_own_value_for_an_owned_key_survives(tmp_path, value, updates):
-    assume(value != updates["HYBRID_AGE_GRAPH"])
-    path = tmp_path / ".env"
-    path.write_text(f"HYBRID_AGE_GRAPH={value}\n", encoding="utf-8")
+@given(st.dictionaries(env_key, env_value, max_size=4), owned_user_values, install_updates,
+       st.booleans())
+def test_env_users_own_values_for_owned_keys_come_back(tmp_path, user_env, owned, updates, keep_db):
+    """F6: install overwrites the user's value for a key it owns; uninstall puts it back."""
+    from hermes_librarian import preinstall
+
+    home = tmp_path / f"home-{len(list(tmp_path.iterdir()))}"
+    home.mkdir()
+    path = home / ".env"
+    original = {**user_env, **owned}
+    path.write_text("# mine\n" + "".join(f"{k}={v}\n" for k, v in original.items()), encoding="utf-8")
+    preinstall.record(home, [path], OWNED_ENV_KEYS, installed_before=False, runner=None)
     merge_env_file(path, updates)
-    remove_owned_env_values(path, fingerprints(updates))
-    assert lifecycle.parse_env(path.read_text(encoding="utf-8")) == {"HYBRID_AGE_GRAPH": value}
+    kept = {k: v for k, v in fingerprints(updates).items()
+            if not (keep_db and k == "HERMES_PG_PASSWORD")}
+    remove_owned_env_values(path, kept)
+    preinstall.restore_env(path, preinstall.load(home))
+    text = path.read_text(encoding="utf-8")
+    expected = dict(original)
+    if keep_db:
+        expected.setdefault("HERMES_PG_PASSWORD", updates["HERMES_PG_PASSWORD"])
+    assert lifecycle.parse_env(text) == expected
+    assert "# mine" in text
+
+
+def test_preinstall_is_not_recorded_over_an_earlier_install(tmp_path):
+    from hermes_librarian import preinstall
+
+    (tmp_path / ".env").write_text("HYBRID_AGE_GRAPH=ours\n", encoding="utf-8")
+    preinstall.record(tmp_path, [tmp_path / ".env"], OWNED_ENV_KEYS, installed_before=True, runner=None)
+    assert preinstall.load(tmp_path) is None
 
 
 @given(st.lists(st.sampled_from(["a*", "b?", "c", "path:x*"]), min_size=1, max_size=4),
@@ -228,3 +254,25 @@ def test_alternatives_match_like_any_single_pattern(alternatives, finding):
 def test_entries_that_need_verify_are_never_stale_without_it(known):
     skip = frozenset(known)
     assert lifecycle.stale_known(known, set(), skip=skip) == set()
+
+
+@given(user_config, st.dictionaries(user_key, user_value, max_size=3), st.sets(user_key, max_size=2),
+       st.one_of(st.none(), other_provider), other_provider)
+def test_reapply_keeps_comments_and_reaches_the_rewritten_config(cfg, changes, dropped, old_provider, provider):
+    """F7: after a full rewrite (Hermes ``memory setup``), the user's comment survives
+    and the file still parses to exactly what the rewrite wrote."""
+    from hermes_librarian.yaml_text import reapply_onto
+
+    original_doc = dict(cfg)
+    if old_provider is not None:
+        original_doc["memory"] = {"provider": old_provider}
+    original = "# the user's own comment\n" + (
+        yaml.safe_dump(original_doc, sort_keys=False) if original_doc else "")
+    new_doc = {k: v for k, v in {**original_doc, **changes}.items() if k not in dropped}
+    new_doc["memory"] = {"provider": provider}
+    new_doc["_config_version"] = 33
+    rewritten = "# template\n" + yaml.safe_dump(new_doc, sort_keys=False)
+    kept = reapply_onto(original, rewritten)
+    assert kept is not None
+    assert yaml.safe_load(kept) == new_doc
+    assert kept.startswith("# the user's own comment\n")

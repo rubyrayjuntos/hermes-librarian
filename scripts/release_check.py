@@ -217,7 +217,7 @@ def _version_site(root: Path, relative: str, kind: str, version: str) -> list[st
         return [f"{relative} current-tag sentence names v{item}, expected v{version}" for item in found if item != version]
     if kind == "readme_pin":
         found = re.findall(
-            r"git\+https://github\.com/rubyrayjuntos/hermes-memory@v(\d+\.\d+\.\d+)",
+            r"git\+https://github\.com/rubyrayjuntos/hermes-librarian@v(\d+\.\d+\.\d+)",
             text,
         )
         if not found:
@@ -285,7 +285,7 @@ def check_readme_front_door(root: Path, version: str) -> list[str]:
     )
     if not named:
         failures.append("README does not name hermes-librarian-install as the front door")
-    pin = f"git+https://github.com/rubyrayjuntos/hermes-memory@v{version}"
+    pin = f"git+https://github.com/rubyrayjuntos/hermes-librarian@v{version}"
     if pin not in text:
         failures.append(f"README pip pin is not {pin}")
     return failures

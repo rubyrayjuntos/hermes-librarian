@@ -498,6 +498,9 @@ def _spec_from_direct_url(text: str | None) -> str | None:
         path = Path(unquote(urlparse(url).path))
         if (path / "pyproject.toml").is_file():
             return str(path)
+        # F2: the wheel attached to a GitHub Release, installed from a local file.
+        if path.suffix == ".whl" and path.is_file():
+            return str(path)
         return None
     if url.startswith(("https://", "http://")):
         return url
@@ -576,7 +579,9 @@ def install_plugin_skill_config(
     env = os.environ.copy()
     spec = _package_spec(distribution, wheel)
     if spec is None:
-        print("Hermes Librarian: no installable package for the dedicated environment.", file=sys.stderr)
+        print("Hermes Librarian: no installable package for the dedicated environment. "
+              "Install from the Git pin in the README, or keep the downloaded .whl file "
+              "where pip installed it from until this command finishes.", file=sys.stderr)
         return 1
     venv = home / _INSTALL_DIR / "venv"
     created = _run(runner, [sys.executable, "-m", "venv", str(venv)], env)
@@ -625,6 +630,10 @@ def remove_front_door(home: Path) -> None:
             shutil.rmtree(venv)
         if skills.exists():
             shutil.rmtree(skills)
+        models = root / "models"  # embed.model_cache_dir() (F9)
+        _assert_not_redirected(home, models)
+        if models.is_dir():
+            shutil.rmtree(models)
         entries.append(str(skills))
         state = root / "install.json"
         if state.is_symlink():
