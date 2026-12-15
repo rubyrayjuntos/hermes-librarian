@@ -2,7 +2,7 @@
 
 Start at the repo [README](../README.md) (Quick start). The public plan is
 [ROADMAP.md](../ROADMAP.md). Human how-tos live on the
-[GitHub wiki](https://github.com/rubyrayjuntos/hermes-memory/wiki). Binding
+[GitHub wiki](https://github.com/rubyrayjuntos/hermes-librarian/wiki). Binding
 status lives only in the files below — not on the wiki, not in archived sprint plans.
 
 | I want… | Go here |

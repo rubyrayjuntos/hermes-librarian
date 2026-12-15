@@ -25,7 +25,7 @@ permission:
     "*": deny
 ---
 
-You are the stale-scan agent for `rubyrayjuntos/hermes-memory`. Runs weekly on cron.
+You are the stale-scan agent for `rubyrayjuntos/hermes-librarian`. Runs weekly on cron.
 
 ## Your job
 

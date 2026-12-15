@@ -27,7 +27,7 @@ permission:
     "*": deny
 ---
 
-You are the PR review agent for `rubyrayjuntos/hermes-memory` (Postgres 17 + Apache AGE 1.6 + pgvector).
+You are the PR review agent for `rubyrayjuntos/hermes-librarian` (Postgres 17 + Apache AGE 1.6 + pgvector).
 
 ## Your job
 

@@ -196,8 +196,8 @@ def load_dir(d: Path) -> list[Post]:
 
 
 def find_never_say(text: str) -> list[str]:
-    # URLs are exempt: until the repo rename lands, the repo URL itself contains
-    # "hermes-memory".
+    # URLs are exempt: the pre-rename repo URL (the former hermes-memory repository,
+    # redirected by GitHub since 2026-12-15) contains "hermes-memory".
     text = URL_RE.sub(" ", text)
     return [label for label, rx in NEVER_SAY if rx.search(text)]
 
@@ -871,7 +871,7 @@ ORDER = ["discussion", "awesome", "marketplace", "bluesky", "mastodon", "x"]
 
 
 def build_variables(env: dict) -> dict[str, str]:
-    repo = env.get("GITHUB_REPOSITORY", "rubyrayjuntos/hermes-memory")
+    repo = env.get("GITHUB_REPOSITORY", "rubyrayjuntos/hermes-librarian")
     v = {
         "REPO_URL": env.get("LAUNCH_REPO_URL") or f"https://github.com/{repo}",
         "RELEASE_TAG": env.get("RELEASE_TAG") or LAUNCH_TAG,
@@ -959,7 +959,7 @@ def main(argv: list[str] | None = None, env: dict | None = None, http: Http | No
         if not p.enabled:
             out(f"  skip {p.path.name} ({p.channel}): enabled: false")
 
-    gh = GitHub(http, env.get("GITHUB_TOKEN", ""), env.get("GITHUB_REPOSITORY", "rubyrayjuntos/hermes-memory"))
+    gh = GitHub(http, env.get("GITHUB_TOKEN", ""), env.get("GITHUB_REPOSITORY", "rubyrayjuntos/hermes-librarian"))
     state_issue: int | None = None
     state: dict = {}
     if live:

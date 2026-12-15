@@ -64,7 +64,7 @@ machine. Ollama is not required. The first warm downloads the model (about
 550 MB, measured on a clean Debian 13 install). Completion: `hermes-librarian-verify --require-embed` passes.
 
 ④ **Install the package.** Plugin users, in **their** terminal:
-`python3 -m venv ~/hermes-librarian-cli && . ~/hermes-librarian-cli/bin/activate && pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.8.0"` (the venv avoids the PEP 668 "externally managed" error on Debian and Ubuntu).
+`python3 -m venv ~/hermes-librarian-cli && . ~/hermes-librarian-cli/bin/activate && pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.8.0"` (the venv avoids the PEP 668 "externally managed" error on Debian and Ubuntu).
 No clone is needed. The installer writes `~/.hermes/.env` and generates
 `HERMES_PG_PASSWORD` if it is unset. Never ask for or echo the password.
 Completion: `hermes-librarian-install --help` runs.

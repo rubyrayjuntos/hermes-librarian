@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # install-github-agent.sh — reusable installer for Muse Spark + OpenCode GitHub agent
 # Source cookbook: https://dev.meta.ai/docs/cookbook/github-agent
-# Template repo: rubyrayjuntos/hermes-memory (branch main, path /)
+# Template repo: rubyrayjuntos/hermes-librarian (branch main, path /)
 # Usage:
 #   ./install-github-agent.sh owner/repo          # clones via gh, installs Phase 1, pushes branch
 #   ./install-github-agent.sh /path/to/local/repo # local path install (no push)
