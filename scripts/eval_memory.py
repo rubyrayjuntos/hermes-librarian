@@ -144,7 +144,7 @@ async def seed_lives_in_probe(dsn: str, owner: str) -> dict:
     """Write NYC->Reykjavik->NYC as functional lives_in claims; assert current object."""
     import asyncpg
 
-    from hermes_memory.store import Store
+    from hermes_librarian.store import Store
 
     pool = await asyncpg.create_pool(dsn, min_size=1, max_size=2)
     store = Store(pool, graph_name="hermes_knowledge")
@@ -190,20 +190,20 @@ async def seed_lives_in_probe(dsn: str, owner: str) -> dict:
 async def run(args) -> dict:
     import asyncpg
 
-    from hermes_memory.config import HybridAgeConfig, apply_pg_password
-    from hermes_memory.embed import vec_to_literal
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.tokens import count_tokens
+    from hermes_librarian.config import HermesLibrarianConfig, apply_pg_password
+    from hermes_librarian.embed import vec_to_literal
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.tokens import count_tokens
 
     args.dsn = apply_pg_password(args.dsn)
     _validate_eval_dsn(args.dsn)
 
-    cfg = HybridAgeConfig(
+    cfg = HermesLibrarianConfig(
         dsn=args.dsn,
         prefetch_timeout_s=args.prefetch_timeout,
         retrieval_mode=args.retrieval_mode,
     )
-    prov = HybridAgeMemoryProvider(config=cfg)
+    prov = HermesLibrarianMemoryProvider(config=cfg)
     identity = "eval"
     facts, chatter = build_corpus(args.facts, args.chatter, args.seed)
     queries = build_queries(facts, args.queries, args.seed)
@@ -242,7 +242,7 @@ async def run(args) -> dict:
     # Names both corpora happen to share belong to both owners; they cannot signal a leak.
     other_names -= {f.project for f in facts} | {f.owner for f in facts}
     if args.other_facts:
-        other = HybridAgeMemoryProvider(config=cfg)
+        other = HermesLibrarianMemoryProvider(config=cfg)
         other.initialize(f"eval-other-{args.seed}", agent_identity="eval-other", agent_context="primary")
         other_turns = [t for f in other_facts for t in f.turns]
         for user, assistant in other_turns:
@@ -271,7 +271,7 @@ async def run(args) -> dict:
         "cities": coverage({f.city for f in facts}),
     }
 
-    prov = HybridAgeMemoryProvider(config=cfg)
+    prov = HermesLibrarianMemoryProvider(config=cfg)
     prov.initialize(f"eval-query-{args.seed}", agent_identity=identity, agent_context="primary")
 
     results = {
@@ -341,16 +341,16 @@ async def run_durability(args) -> dict:
     """Burst N turns, shut down immediately, then let a fresh provider replay the outbox."""
     import asyncpg
 
-    from hermes_memory.config import HybridAgeConfig, apply_pg_password
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.config import HermesLibrarianConfig, apply_pg_password
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
     args.dsn = apply_pg_password(args.dsn)
     _validate_eval_dsn(args.dsn)
-    cfg = HybridAgeConfig(dsn=args.dsn, prefetch_timeout_s=args.prefetch_timeout)
+    cfg = HermesLibrarianConfig(dsn=args.dsn, prefetch_timeout_s=args.prefetch_timeout)
     identity = f"eval-durable-{args.seed}"
     session = f"eval-durable-{args.seed}"
     n = args.durability
-    first = HybridAgeMemoryProvider(config=cfg)
+    first = HermesLibrarianMemoryProvider(config=cfg)
     first.initialize(session, agent_identity=identity, agent_context="primary")
     t0 = time.perf_counter()
     for i in range(n):
@@ -360,7 +360,7 @@ async def run_durability(args) -> dict:
     first.shutdown()
     conn = await asyncpg.connect(args.dsn)
     after_shutdown = await conn.fetchval("select count(*) from conversations where agent_identity=$1", identity)
-    second = HybridAgeMemoryProvider(config=cfg)
+    second = HermesLibrarianMemoryProvider(config=cfg)
     second.initialize(session + "-replay", agent_identity=identity, agent_context="primary")
     expected = 2 * n
     deadline = time.monotonic() + args.drain_timeout

@@ -1,6 +1,6 @@
 """Build hook: bundle install assets into the wheel and record the build's commit.
 
-Metadata lives in pyproject.toml. This file only adds ``hermes_memory/_bundle``
+Metadata lives in pyproject.toml. This file only adds ``hermes_librarian/_bundle``
 (generated, gitignored) before setuptools collects package data.
 """
 
@@ -23,8 +23,8 @@ _build_info_module = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_build_info_module)
 build_info = _build_info_module.build_info
 PIN_FILE = _build_info_module.PIN_FILE
-BUNDLE = ROOT / "src" / "hermes_memory" / "_bundle"
-SOURCES = ("docker", "sql/migrations", "scripts/migrate.py", "skills/librarian-setup", "modules")
+BUNDLE = ROOT / "src" / "hermes_librarian" / "_bundle"
+SOURCES = ("docker", "sql/migrations", "scripts/migrate.py", "skills/hermes-librarian-setup", "modules")
 
 
 class build_py(_build_py):

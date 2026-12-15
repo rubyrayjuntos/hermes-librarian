@@ -1,7 +1,7 @@
 """Unit tests for name resolution: transitive walk, survivor election, no forging."""
 from datetime import datetime, timedelta, timezone
 
-from hermes_memory.store import Store
+from hermes_librarian.store import Store
 
 R = Store._resolve
 

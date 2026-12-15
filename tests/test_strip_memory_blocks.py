@@ -1,6 +1,6 @@
 """Spec 4 T4.3: turn_filter.strip_memory_blocks removes injected context
 blocks from extractor input before anything else touches the text."""
-from hermes_memory.turn_filter import strip_memory_blocks
+from hermes_librarian.turn_filter import strip_memory_blocks
 
 
 def test_strips_memory_block_entirely():

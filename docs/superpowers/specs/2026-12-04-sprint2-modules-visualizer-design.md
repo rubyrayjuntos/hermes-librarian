@@ -59,7 +59,7 @@ That is the payload for the repository's one module today (`modules/reference/ma
 
 Rules:
 
-- `resources`, `external_inference`, and `data_exposure` are copied from the manifest dataclasses (`hermes_memory.module_manifest`). The page **quotes** them and does not invent RAM/VRAM copy in UI code.
+- `resources`, `external_inference`, and `data_exposure` are copied from the manifest dataclasses (`hermes_librarian.module_manifest`). The page **quotes** them and does not invent RAM/VRAM copy in UI code.
 - `row_count` is set only for an enabled module: `count(*)` on the manifest `table`, read-only, through the runtime pool. It counts every owner's rows (`row_count_scope: "all owners"`). Notes: `module is off`, `not measured yet` (no database, e.g. before the runtime is up), `drift: table <t> is missing` (on, table absent), `count failed` (query error; the error text is logged, not returned).
 - `enabled: false` → no panel. Disabling does not delete conversations. The page is read-only and has no disable route.
 - A manifest that fails validation returns `errors` (the loader's messages) and `modules: []`. It does not fall back to fixture numbers.
@@ -90,7 +90,7 @@ Modules tab in Graph Explorer:
 
 ## 8. Files
 
-- `src/hermes_memory/module_view.py` — manifest snapshot, row-count helpers, fixture
+- `src/hermes_librarian/module_view.py` — manifest snapshot, row-count helpers, fixture
 - `graph_view.match_route` / `graph_http` / `graph_runtime` — `GET /api/librarian/modules`
 - `ui/graph-explorer` Modules tab + rebuilt `docs/graph/explorer`
 - `tests/test_module_view.py`, `tests/test_module_view_rows.py`

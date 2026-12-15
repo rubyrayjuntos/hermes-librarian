@@ -77,12 +77,12 @@ def _tree(repo: Path, *, defect: str | None) -> None:
         repo / "pyproject.toml",
         '[project]\nname = "hermes-memory"\nversion = "%s"\n' % version,
     )
-    _write(repo / "src" / "hermes_memory" / "__init__.py", f'__version__ = "{version}"\n')
+    _write(repo / "src" / "hermes_librarian" / "__init__.py", f'__version__ = "{version}"\n')
     _write(
-        repo / "src" / "hermes_memory" / "plugin.yaml",
+        repo / "src" / "hermes_librarian" / "plugin.yaml",
         f"name: hybrid-age\nversion: {version}\n",
     )
-    for skill in ("librarian", "librarian-setup"):
+    for skill in ("hermes-librarian", "hermes-librarian-setup"):
         _write(
             repo / "skills" / skill / "SKILL.md",
             f"---\nname: {skill}\nversion: {version}\n---\n\n# {skill}\n",
@@ -106,11 +106,11 @@ def _tree(repo: Path, *, defect: str | None) -> None:
         repo / "README.md",
         "\n".join(
             [
-                f"**v{version}** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag.",
+                f"**v{version}** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag.",
                 "",
                 "What v1.0.1 actually does is an older heading and is not the current tag.",
                 "",
-                f"Today's install path is the wheel built from the `v{version}` tag, then `hermes-memory-install`. That command is the single front door.",
+                f"Today's install path is the wheel built from the `v{version}` tag, then `hermes-librarian-install`. That command is the single front door.",
                 "",
                 f'pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v{version}"',
                 "",
@@ -141,10 +141,10 @@ def _tree(repo: Path, *, defect: str | None) -> None:
         )
     _write(repo / "CHANGELOG.md", changelog)
     _write(
-        repo / "src" / "hermes_memory" / "config.py",
+        repo / "src" / "hermes_librarian" / "config.py",
         "\n".join(
             [
-                "class HybridAgeConfig:",
+                "class HermesLibrarianConfig:",
                 '    extract_mode: str = "rules_only"',
                 '    retrieval_mode: str = "vector"',
                 "    tiered_injection: bool = True",
@@ -163,7 +163,7 @@ def _tree(repo: Path, *, defect: str | None) -> None:
         "const GRAPH_EXPLORER_EXPERIMENTAL = false\n",
     )
     _write(
-        repo / "src" / "hermes_memory" / "graph_explorer_page.py",
+        repo / "src" / "hermes_librarian" / "graph_explorer_page.py",
         "GRAPH_EXPLORER_EXPERIMENTAL = False\n",
     )
     wording = "def test_release_wording():\n    assert False\n" if defect == "failing_wording" else "def test_release_wording():\n    assert True\n"
@@ -466,16 +466,16 @@ def test_sprint_release_checklist_template():
         "schema (fresh AGE)",
         "release gate (static)",
         "pyproject.toml",
-        "src/hermes_memory/__init__.py",
-        "src/hermes_memory/plugin.yaml",
-        "skills/librarian/SKILL.md",
-        "skills/librarian-setup/SKILL.md",
+        "src/hermes_librarian/__init__.py",
+        "src/hermes_librarian/plugin.yaml",
+        "skills/hermes-librarian/SKILL.md",
+        "skills/hermes-librarian-setup/SKILL.md",
         "ui/graph-explorer/package.json",
         "ui/graph-explorer/package-lock.json",
         "README.md",
         "RELEASE_CRITERIA.md",
         "pytest tests/test_release_wording.py",
-        "hermes-memory-install",
+        "hermes-librarian-install",
         "git+https://github.com/rubyrayjuntos/hermes-memory@v",
         "Settings > Rules > Rulesets",
         "changelog",
@@ -496,9 +496,9 @@ def test_releasing_doc_describes_the_two_paths():
 def test_adaptive_k_is_pinned_off(checker, tmp_path):
     """Sprint 7: release_check fails a tree whose adaptive_k default is on."""
     assert any(label == "adaptive_k false" for _path, _pattern, label in checker.DEFAULTS)
-    cfg = tmp_path / "src" / "hermes_memory" / "config.py"
+    cfg = tmp_path / "src" / "hermes_librarian" / "config.py"
     cfg.parent.mkdir(parents=True)
-    src = (ROOT / "src" / "hermes_memory" / "config.py").read_text()
+    src = (ROOT / "src" / "hermes_librarian" / "config.py").read_text()
     assert "    adaptive_k: bool = False\n" in src
     cfg.write_text(src.replace("    adaptive_k: bool = False\n", "    adaptive_k: bool = True\n"))
     problems = checker.check_defaults(tmp_path)

@@ -39,7 +39,7 @@ from scripts.lme_embed_cache import (  # noqa: E402
     iter_landable_texts,
 )
 
-from hermes_memory.embed import Embedder  # noqa: E402
+from hermes_librarian.embed import Embedder  # noqa: E402
 
 
 def _pct(sorted_vals: np.ndarray, q: float) -> float:

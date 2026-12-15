@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import inspect
 
-from hermes_memory.store import Store
+from hermes_librarian.store import Store
 
 
 def test_upsert_mentions_chain_raises_on_dim_mismatch() -> None:

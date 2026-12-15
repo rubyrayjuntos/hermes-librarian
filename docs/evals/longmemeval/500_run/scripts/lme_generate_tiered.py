@@ -29,7 +29,7 @@ import re
 import sys
 import time
 
-# Before hermes_memory imports the embedder. An empty string hides every GPU.
+# Before hermes_librarian imports the embedder. An empty string hides every GPU.
 if "--cpu-only" in sys.argv:
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     os.environ["LME_MACHINE"] = "CPU-only on T1000 host"
@@ -79,9 +79,9 @@ from scripts.eval_sweep_arms import (  # noqa: E402
     skip_filename,
 )
 
-from hermes_memory.config import load_config  # noqa: E402
-from hermes_memory.provider import HybridAgeMemoryProvider  # noqa: E402
-from hermes_memory.schema_guard import list_expected_versions  # noqa: E402
+from hermes_librarian.config import load_config  # noqa: E402
+from hermes_librarian.provider import HermesLibrarianMemoryProvider  # noqa: E402
+from hermes_librarian.schema_guard import list_expected_versions  # noqa: E402
 
 DATASET_PATH = lme_paths.dataset_path()
 INGEST_CHECKPOINT = lme_paths.CHECKPOINT_PATH
@@ -232,7 +232,7 @@ def _generate(args, namespace: str) -> None:
     memory_calls = count_memory_llm_calls(cfg, lambda: None)
     cfg.tiered_injection = tiered_on
     run_config = config_record_from_cfg(cfg)  # what prefetch will actually use
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     provider.config.queue_maxsize = 4096
     provider.config.tiered_injection = tiered_on
     published = []

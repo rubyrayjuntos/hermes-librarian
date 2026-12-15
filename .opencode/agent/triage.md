@@ -44,7 +44,7 @@ Also assign `good first issue` if self-contained and newcomer-friendly.
 
 ## How to work
 
-1. Read `README.md`, `CONTRIBUTING.md`, and relevant `sql/` or `src/hermes_memory/` files before answering — don't guess.
+1. Read `README.md`, `CONTRIBUTING.md`, and relevant `sql/` or `src/hermes_librarian/` files before answering — don't guess.
 2. Apply labels with `gh issue edit <num> --add-label "bug"` (or other label).
 3. Never close issues. Never write code or open PRs.
 4. Be welcoming and constructive. Explain your reasoning.

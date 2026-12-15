@@ -1,5 +1,5 @@
 """Test implicit first-person cues don't create false-positive claims (T3.6)."""
-from hermes_memory.reception import extract_self_assertions
+from hermes_librarian.reception import extract_self_assertions
 
 
 def test_implicit_verbs_no_self_context():

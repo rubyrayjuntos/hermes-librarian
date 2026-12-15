@@ -1,6 +1,6 @@
 # Principles
 
-Hermes Memory is a local-first, modular memory platform. The core stays small. These seven principles are the philosophy a module is expected to keep.
+The Hermes Librarian is a local-first, modular memory platform. The core stays small. These seven principles are the philosophy a module is expected to keep.
 
 ## 1. Intelligence should be accessible
 

@@ -5,7 +5,7 @@ from `docs/design-system` (`tokens.css`, `components.css`); the build in
 `docs/graph/explorer/` is regenerated from that source.
 
 **Evidence level reached: 5, not 6.** The built pane was served by the real
-`hermes_memory.graph_http.Handler` (`ThreadingHTTPServer` on `127.0.0.1:7899`)
+`hermes_librarian.graph_http.Handler` (`ThreadingHTTPServer` on `127.0.0.1:7899`)
 and loaded in headless Chromium in both colour schemes: `index.html` got the
 injected `<base>`, the JS, CSS and PNG assets returned 200 with correct types,
 there were no page errors and no 4xx responses. The `/explorer/owners` and

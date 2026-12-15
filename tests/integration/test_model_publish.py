@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.extract_publish import publish_model
-from hermes_memory.versions import MODEL_VERSION
+from hermes_librarian.extract_publish import publish_model
+from hermes_librarian.versions import MODEL_VERSION
 
 from .claims_helpers import current, span
 

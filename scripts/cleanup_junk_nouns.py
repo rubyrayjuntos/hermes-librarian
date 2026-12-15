@@ -4,7 +4,7 @@
 Default is a review listing (no DELETE). --apply deletes matching noun rows;
 V9 FKs CASCADE semantic_edge (src/tgt) and memory_chunk_nodes.noun_id.
 
-The match is hermes_memory.extract_nouns.is_junk_fragment_label — the same
+The match is hermes_librarian.extract_nouns.is_junk_fragment_label — the same
 predicate as new extraction — not a one-shot id list. Re-run until the
 candidate count is 0.
 """
@@ -22,10 +22,10 @@ import asyncpg
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from hermes_memory.config import dotenv_key_from_file, load_config  # noqa: E402
-from hermes_memory.extract_nouns import is_junk_fragment_label  # noqa: E402
-from hermes_memory.graph_api import _load_dotenv_files  # noqa: E402
-from hermes_memory.schema_guard import UNPASSPORTED_TURNS_SQL  # noqa: E402
+from hermes_librarian.config import dotenv_key_from_file, load_config  # noqa: E402
+from hermes_librarian.extract_nouns import is_junk_fragment_label  # noqa: E402
+from hermes_librarian.graph_api import _load_dotenv_files  # noqa: E402
+from hermes_librarian.schema_guard import UNPASSPORTED_TURNS_SQL  # noqa: E402
 
 LIVE_DBS = frozenset({"hermes_memory", "hermes_memory_installed"})
 

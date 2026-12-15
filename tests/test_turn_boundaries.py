@@ -6,7 +6,7 @@ Each test number below matches docs/hermes-memory-dev-spec.md section 7.2.
 """
 from __future__ import annotations
 
-from hermes_memory.turn_boundaries import (
+from hermes_librarian.turn_boundaries import (
     SpanRange,
     find_segment_boundaries,
     find_status_lookahead_spans,

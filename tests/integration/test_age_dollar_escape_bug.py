@@ -10,11 +10,11 @@ import json
 
 import pytest
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.ingest import Ingestor
-from hermes_memory.loadgen import LoadGen
-from hermes_memory.store import Store
-from hermes_memory.write_outcome import LEDGER
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.ingest import Ingestor
+from hermes_librarian.loadgen import LoadGen
+from hermes_librarian.store import Store
+from hermes_librarian.write_outcome import LEDGER
 
 
 def _assert_hermes_test_dsn(dsn: str) -> None:
@@ -233,7 +233,7 @@ async def test_ingest_merge_roundtrips_file_path_with_special_characters(
     _assert_hermes_test_dsn(hermes_test_dsn)
     path = "src/$HOME/price is $40.py"
     note = "import os\nprint('$$')\n# café"
-    ing = Ingestor(config=HybridAgeConfig(), embedder=object())
+    ing = Ingestor(config=HermesLibrarianConfig(), embedder=object())
     async with db_pool.acquire() as conn:
         await store.load_age(conn)
         ids = await ing._merge_batched(conn, [

@@ -3,9 +3,11 @@
 # The Hermes Librarian
 
 **Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
-Unofficial community plugin, provider name `hybrid-age`. Package `hermes-memory`. License MIT.
+Provider name `hermes-librarian`. Package `hermes-librarian` (the GitHub repository is still `hermes-memory`). License MIT.
 
-**v1.7.2** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Research.
+
+**v1.8.0** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
 ## What it is
 
@@ -14,11 +16,11 @@ The Hermes Librarian gives Hermes Agent long-term memory that stays on your mach
 You need Python 3.11+, Docker, and Hermes Agent. The installer starts the database container (Postgres + pgvector + AGE) for you. The short version:
 
 ```bash
-python3 -m venv ~/hermes-memory-cli
-. ~/hermes-memory-cli/bin/activate
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.2"
-hermes-memory-install --yes
-hermes-memory-verify --require-embed
+python3 -m venv ~/hermes-librarian-cli
+. ~/hermes-librarian-cli/bin/activate
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.8.0"
+hermes-librarian-install --yes
+hermes-librarian-verify --require-embed
 hermes chat
 ```
 
@@ -26,15 +28,15 @@ The full steps, including what the installer changes and how to uninstall, are i
 
 ## When to choose it
 
-Choose hermes-memory when cost and privacy matter. Your memory stays in one Postgres database on your own machine, and nothing is sent to an LLM to build it: storing a turn, embedding it, and extracting facts all run locally with no model calls. The only thing that leaves your machine is what any memory does: the few recalled turns go into the prompt for whatever model you already use.
+Choose The Hermes Librarian when cost and privacy matter. Your memory stays in one Postgres database on your own machine, and nothing is sent to an LLM to build it: storing a turn, embedding it, and extracting facts all run locally with no model calls. The only thing that leaves your machine is what any memory does: the few recalled turns go into the prompt for whatever model you already use.
 
-The accuracy cost of that choice is small. On LongMemEval-S (500 questions, `gpt-4o` judge) the current default scores 0.738 with a `gpt-4o` reader and 0.806 with `claude-sonnet-5` ([`2026-12-15-gap-ladder.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-15-gap-ladder.json), rungs `span_w400_f8_gpt4o` and `span_w400_f8_uncut`). With `gpt-4o`, Zep reports 71.2%, Mastra RAG 80.05%, and Mastra observational memory (which calls an LLM on every conversation) 84.23%; those are their own runs, and one 500-question run carries about ±4 points, so read that as close to them, not ahead. Every number, its cost and how it was measured are in [`docs/evals/longmemeval/RESULTS.md`](docs/evals/longmemeval/RESULTS.md). The cost we report is measured on our side only; we have not measured other systems' costs, so we make no "cheaper than X" claim.
+The accuracy cost of that choice is small. On LongMemEval-S (500 questions, `gpt-4o` judge) the current default scores 0.738 with a `gpt-4o` reader and 0.806 with `claude-sonnet-5` ([`2026-12-15-gap-ladder.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-15-gap-ladder.json), rungs `span_w400_f8_gpt4o` and `span_w400_f8_uncut`). With `gpt-4o`, Zep reports 71.2%, Mastra RAG 80.05%, and Mastra observational memory (which calls an LLM on every conversation) 84.23%; those are their own runs, and one 500-question run carries about ±4 points, so read 0.738 as close to Zep's self-reported 71.2%, not ahead. Every number, its cost and how it was measured are in [`docs/evals/longmemeval/RESULTS.md`](docs/evals/longmemeval/RESULTS.md). The cost we report is measured on our side only; we have not measured other systems' costs, so we make no "cheaper than X" claim.
 
 ## Quick start
 
 <a id="Quick-Start"></a>
 
-Today's install path is the wheel built from the `v1.7.2` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
+Today's install path is the wheel built from the `v1.8.0` tag, then `hermes-librarian-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-librarian/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
 
 ### Prerequisites
 
@@ -46,60 +48,87 @@ Today's install path is the wheel built from the `v1.7.2` tag, then `hermes-memo
 ### Install
 
 ```bash
-python3 -m venv ~/hermes-memory-cli
-. ~/hermes-memory-cli/bin/activate
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.2"
-hermes-memory-install --yes
+python3 -m venv ~/hermes-librarian-cli
+. ~/hermes-librarian-cli/bin/activate
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.8.0"
+hermes-librarian-install --yes
 ```
 
-The virtual environment keeps the install clear of the "externally managed" error (PEP 668) that Debian, Ubuntu and other distributions raise for `pip install` into the system Python. Keep it active (`~/hermes-memory-cli/bin` on `PATH`) for every later `hermes-memory-*` command, including uninstall; in a new shell, run `. ~/hermes-memory-cli/bin/activate` again.
+The virtual environment keeps the install clear of the "externally managed" error (PEP 668) that Debian, Ubuntu and other distributions raise for `pip install` into the system Python. Keep it active (`~/hermes-librarian-cli/bin` on `PATH`) for every later `hermes-librarian-*` command, including uninstall; in a new shell, run `. ~/hermes-librarian-cli/bin/activate` again.
 
-`pip install git+…` builds a wheel. From that install, `hermes-memory-install` is the bundled path (`src/hermes_memory/bundled.py`): it does not need a clone, and it does not symlink the plugin at a checkout. With `--yes` it:
+`pip install git+…` builds a wheel. From that install, `hermes-librarian-install` is the bundled path (`src/hermes_librarian/bundled.py`): it does not need a clone, and it does not symlink the plugin at a checkout. With `--yes` it:
 
 1. Pins the commit recorded when the wheel was built.
 2. Writes `~/.hermes/.env`. The database is `127.0.0.1:5452` / `hermes_memory_installed`. If `HERMES_PG_PASSWORD` is unset, it generates a password and stores it there.
-3. Copies the provider into `~/.hermes/plugins/hybrid-age` and stamps `.hermes-memory-version`.
-4. Saves the current `plugins.enabled` and `plugins.disabled` lists to `~/.hermes/hermes-memory-plugins-before.json` (plugin names only), enables the `hybrid-age` plugin, disables the `pgvector` plugin, and runs `hermes memory setup hybrid-age` for the default profile and the `librarian` profile.
+3. Copies the provider into `~/.hermes/plugins/hermes-librarian` and stamps `.hermes-librarian-version`.
+4. Saves the current `plugins.enabled` and `plugins.disabled` lists to `~/.hermes/hermes-librarian-plugins-before.json` (plugin names only), enables the `hermes-librarian` plugin, disables the `pgvector` plugin, and runs `hermes memory setup hermes-librarian` for the default profile and the `librarian` profile.
 5. Starts the installed Postgres container from `docker/Dockerfile` (`apache/age:release_PG17_1.6.0` plus pgvector) and applies `sql/migrations`.
-6. After that database is up, installs this package into `~/.hermes/hermes-memory/venv` with the dependencies the wheel declares. `fastembed` has no apt package, and this step does not pass `--break-system-packages`. It copies the setup skill and adds `~/.hermes/hermes-memory/skills` to `skills.external_dirs`. Running the command again does not add that entry twice.
-7. Starts the inspector on `127.0.0.1:7890`, warms the in-process embedder, runs `hermes-memory-verify`, and restarts the Hermes gateway when `hermes` is on `PATH`.
+6. After that database is up, installs this package into `~/.hermes/hermes-librarian/venv` with the dependencies the wheel declares. `fastembed` has no apt package, and this step does not pass `--break-system-packages`. It copies the setup skill and adds `~/.hermes/hermes-librarian/skills` to `skills.external_dirs`. Running the command again does not add that entry twice.
+7. Starts the inspector on `127.0.0.1:7890`, warms the in-process embedder, runs `hermes-librarian-verify`, and restarts the Hermes gateway when `hermes` is on `PATH`.
 
-hermes-memory runs locally after a one-time model download: the first warm of the embedder downloads the ONNX model (about 550 MB, measured on a clean Debian 13 install; stored in `$TMPDIR/fastembed_cache`, usually `/tmp/fastembed_cache`), and tiktoken downloads its `cl100k_base` encoding (about 1.7 MB) the first time it is imported. The installer prints a warning and continues if that download fails; the first recall retries it.
+The Hermes Librarian runs locally after a one-time model download: the first warm of the embedder downloads the ONNX model (about 550 MB, measured on a clean Debian 13 install; stored in `$TMPDIR/fastembed_cache`, usually `/tmp/fastembed_cache`), and tiktoken downloads its `cl100k_base` encoding (about 1.7 MB) the first time it is imported. The installer prints a warning and continues if that download fails; the first recall retries it.
 
-A clone is a different path. `hermes-memory-install` from a checkout pins `origin/main` (never the implicit `v0.1.0` tag, never your uncommitted tree) and refuses the dev database on `:5450` / `hermes_memory` unless you pass `--reuse-dsn`. Plugin users should use the `pip install` line above.
+A clone is a different path. `hermes-librarian-install` from a checkout pins `origin/main` (never the implicit `v0.1.0` tag, never your uncommitted tree) and refuses the dev database on `:5450` / `hermes_memory` unless you pass `--reuse-dsn`. Plugin users should use the `pip install` line above.
+
+The old command names `hermes-memory-install`, `hermes-memory-uninstall` and the other `hermes-memory-*` commands still work as aliases and print a rename warning.
 
 ### Check, then chat
 
 ```bash
-hermes-memory-verify --require-embed
+hermes-librarian-verify --require-embed
 hermes chat
 ```
 
 Exit code 0 from verify means the layers it checks passed. Say a few concrete facts in chat. Rules extraction stores claims in the background. The next answer still comes from vector search, not from the graph.
 
+### Upgrade
+
+Upgrade with one command, whether you installed v1.8.0 or an earlier release that used the `hybrid-age` name:
+
+```bash
+. ~/hermes-librarian-cli/bin/activate
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.8.0"
+hermes-librarian-upgrade
+```
+
+`hermes-librarian-upgrade` runs the installer for this build. When it finds an install made before v1.8.0, it first moves that install to The Hermes Librarian names:
+
+- It backs up each `config.yaml` beside itself (`config.yaml.hermes-librarian-backup-<time>`, mode 0600) before changing it, and keeps your comments.
+- It installs the plugin at `~/.hermes/plugins/hermes-librarian` and switches `memory.provider` from `hybrid-age` to `hermes-librarian`.
+- It renames the `hybrid_age:` config block to `hermes_librarian:`.
+- It adds `HERMES_LIBRARIAN_*` variables next to your existing `HYBRID_AGE_*` variables, with the same values. The old variables stay, and no value is printed.
+- It keeps `~/.hermes/plugins/hybrid-age` as a real copy of the new build (not a symlink), so a profile that still names `hybrid-age` keeps loading.
+- It moves the setup skill, the install folder and the install record to their new names.
+
+Running the upgrade again changes nothing more. To see what the name migration would change without changing anything, run `hermes-librarian-upgrade --dry-run`.
+
+Your stored memories stay in the same database (`hermes_memory_installed` on `127.0.0.1:5452`). Restart the Hermes gateway afterwards (`hermes gateway restart`) so running sessions load the new build.
+
+If you do not upgrade, nothing breaks: `hybrid-age`, the `HYBRID_AGE_*` variables and the `hybrid_age:` block are still read, with a one-time deprecation warning, and the old `hermes-memory-*` commands still work and print a rename warning. This replaces the old `hermes-memory-upgrade`, which failed from a `pip install` (finding F8, #194).
+
 ### Uninstall
 
-These are alternatives. Run one of them. `--force` only skips the confirmation prompt. Without `--keep-db`, uninstall appends `--volumes` to the installed Compose shutdown (`src/hermes_memory/uninstall_cli.py`) and the database volume is deleted with the memories in it.
+These are alternatives. Run one of them. `--force` only skips the confirmation prompt. Without `--keep-db`, uninstall appends `--volumes` to the installed Compose shutdown (`src/hermes_librarian/uninstall_cli.py`) and the database volume is deleted with the memories in it.
 
 Keep the database:
 
 ```bash
-hermes-memory-uninstall --force --keep-db
+hermes-librarian-uninstall --force --keep-db
 ```
 
 Delete the database volume as well:
 
 ```bash
-hermes-memory-uninstall --force
+hermes-librarian-uninstall --force
 ```
 
-Both variants put `plugins.enabled` and `plugins.disabled` back to the lists saved before the first install. If there is no saved list (installed before this was recorded), uninstall removes only `hybrid-age` from `plugins.enabled` and `pgvector` from `plugins.disabled`. A full uninstall also removes `~/.hermes/compose/hermes-memory-installed.yml` and the empty `~/.hermes/hermes-memory/` folder; `--keep-db` keeps the compose file with the database.
+Both variants put `plugins.enabled` and `plugins.disabled` back to the lists saved before the first install. If there is no saved list (installed before this was recorded), uninstall removes only `hermes-librarian` and `hybrid-age` from `plugins.enabled` and `pgvector` from `plugins.disabled`. A full uninstall also removes `~/.hermes/compose/hermes-memory-installed.yml` and the empty `~/.hermes/hermes-librarian/` folder; `--keep-db` keeps the compose file with the database.
 
 Uninstall does not remove:
 
 - the Docker images `hermes-memory-postgres:local` and `apache/age:release_PG17_1.6.0` (`docker image rm hermes-memory-postgres:local apache/age:release_PG17_1.6.0`)
 - the downloaded models in `$TMPDIR/fastembed_cache` and tiktoken's encoding in `$TMPDIR/data-gym-cache`
-- the `hermes-memory` package and its commands in the virtual environment you installed them into (`rm -rf ~/hermes-memory-cli`, or `pip uninstall hermes-memory` while it is active)
+- the `hermes-librarian` package and its commands in the virtual environment you installed them into (`rm -rf ~/hermes-librarian-cli`, or `pip uninstall hermes-librarian` while it is active)
 - comments in `~/.hermes/config.yaml`: install and uninstall rewrite that file, so its comments are lost
 
 ## Read next
@@ -117,15 +146,15 @@ Issues that are a good first change use the label `good first issue`. Broader he
 
 Answering is vector retrieval. The graph is not on the prompt path.
 
-Before Hermes answers, prefetch embeds the query and runs a pgvector search (`HybridAgeMemoryProvider._aprefetch` in `src/hermes_memory/provider.py`). The rendered block is built from those hits. The same function sets the graph-path list to empty, because the renderer does not read graph paths. Apache AGE is still written (session and turn structure, nouns, mentions) and you can browse it, but a graph walk does not choose the text in the prompt.
+Before Hermes answers, prefetch embeds the query and runs a pgvector search (`HermesLibrarianMemoryProvider._aprefetch` in `src/hermes_librarian/provider.py`). The rendered block is built from those hits. The same function sets the graph-path list to empty, because the renderer does not read graph paths. Apache AGE is still written (session and turn structure, nouns, mentions) and you can browse it, but a graph walk does not choose the text in the prompt.
 
-The default prompt block is a `<memory>` fence with `<grounded>` and `<unconfirmed>` bins, plus short `<pointer>` lines when tiered injection is on (`format_span_injection` in `src/hermes_memory/provider_helpers.py`). Claim rows in Postgres can annotate a hit that vector search already returned (a superseded note, or a live-claim count used while packing). That annotation is a SQL overlay on the vector hits (`Store.span_overlays`). It does not pull extra turns in from the graph.
+The default prompt block is a `<memory>` fence with `<grounded>` and `<unconfirmed>` bins, plus short `<pointer>` lines when tiered injection is on (`format_span_injection` in `src/hermes_librarian/provider_helpers.py`). Claim rows in Postgres can annotate a hit that vector search already returned (a superseded note, or a live-claim count used while packing). That annotation is a SQL overlay on the vector hits (`Store.span_overlays`). It does not pull extra turns in from the graph.
 
 `retrieval_mode: hybrid` is the switch that puts grounded claim facts on the prompt. `retrieval_mode: shadow` computes that comparison in the background and leaves the prompt on the vector block. The default is `vector`.
 
 ### On by default in v1.7.0
 
-These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `hermes-memory-install` writes `vector_k`, `min_similarity`, `max_tokens`, the embed model, and the graph name. It does not write the flags below, so a normal install keeps these defaults.
+These are the `HermesLibrarianConfig` defaults in `src/hermes_librarian/config.py`. `hermes-librarian-install` writes `vector_k`, `min_similarity`, `max_tokens`, the embed model, and the graph name. It does not write the flags below, so a normal install keeps these defaults.
 
 | Behavior | Default |
 |---|---|
@@ -134,7 +163,7 @@ These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `herm
 | Agent tools | `memory_get` and `memory_search`, registered only while tiered injection is on. Per-turn cap `memory_tool_calls_per_turn` 5 |
 | Span window | `span_window: match` — a full span in the prefetch block and in `memory_search` results (since v1.7.1) is the window around the best query match, not the start of the turn (#179). `span_window: head` restores the earlier rendering |
 | Recall-first packing | In vector mode, prefetch and `memory_search` keep the top `vector_k` hits by score instead of dropping hits under `min_similarity` (#176) |
-| Embeddings | In-process fastembed / ONNX, stamp `nomic-embed-text`, 768-d (`src/hermes_memory/embed.py`). Ollama is not required |
+| Embeddings | In-process fastembed / ONNX, stamp `nomic-embed-text`, 768-d (`src/hermes_librarian/embed.py`). Ollama is not required |
 | Claim extraction | `extract_mode: rules_only`. Rules run on a background worker, off the prompt path |
 | Whose memory | `memory_scope: shared` — one memory per Hermes profile. `session` isolates each chat |
 | Where it listens | Installed database `127.0.0.1:5452` / `hermes_memory_installed`. Inspector API `127.0.0.1:7890` |
@@ -143,22 +172,22 @@ Stored text is redacted before it enters the memory block (passwords, tokens, ph
 
 The setup schema field for `tiered_injection` still says default false and "Off until Gate G8" (`CONFIG_SCHEMA_FIELDS` in `config.py`). The running default when the key is absent is true, and `tests/test_tiered_injection_gating.py` locks that. Set `tiered_injection: false` in `~/.hermes/config.yaml` for the old unlimited full-span block and no memory tools.
 
-There is one walker score, in `src/hermes_memory/walk.py`:
+There is one walker score, in `src/hermes_librarian/walk.py`:
 
 `beam_score = (0.4 * sim + 0.4 * (src_align * tgt_align) * prov_boost + 0.2 * decay) * (magnitude / 8)`
 
-Default answering does not call it. The pane's mention-edge view calls the same function with similarity and alignment at zero, so the drawn weight is the decay and magnitude term (`src/hermes_memory/graph_view.py`). That is the same function, used for display.
+Default answering does not call it. The pane's mention-edge view calls the same function with similarity and alignment at zero, so the drawn weight is the decay and magnitude term (`src/hermes_librarian/graph_view.py`). That is the same function, used for display.
 
 ### Opt-in, off by default
 
 | Switch | What changes |
 |---|---|
-| `retrieval_mode: shadow` | Background hybrid comparison, logged, prompt unchanged. Needs `HYBRID_AGE_SHADOW_HMAC_KEY` (the installer writes one). Sample rate `shadow_sample_rate` 0.2 |
+| `retrieval_mode: shadow` | Background hybrid comparison, logged, prompt unchanged. Needs `HERMES_LIBRARIAN_SHADOW_HMAC_KEY` (or the older `HYBRID_AGE_SHADOW_HMAC_KEY`; the installer writes one). Sample rate `shadow_sample_rate` 0.2 |
 | `retrieval_mode: hybrid` | Serves grounded claim facts in the prompt |
-| `extract_mode: rules_then_model` | Model fallback for eligible user turns the rules did not cover. Needs `HYBRID_AGE_EXTRACT_URL` and `HYBRID_AGE_EXTRACT_MODEL`. Batches of 8, or after 600 s idle, or 1800 s from the batch's first turn, or when the session closes (`src/hermes_memory/store_jobs.py`). The worker does not block the reply |
+| `extract_mode: rules_then_model` | Model fallback for eligible user turns the rules did not cover. Needs `HERMES_LIBRARIAN_EXTRACT_URL` and `HERMES_LIBRARIAN_EXTRACT_MODEL` (or the older `HYBRID_AGE_*` names). Batches of 8, or after 600 s idle, or 1800 s from the batch's first turn, or when the session closes (`src/hermes_librarian/store_jobs.py`). The worker does not block the reply |
 | `extract_assistant_replies: true` | Assistant replies may add claims. Those claims stay unconfirmed |
-| `HYBRID_AGE_EMBED_URL` | HTTP embeddings instead of the in-process model. Same 768-d stamp |
-| `hermes-memory-ingest <path>` | Index a source tree. Unchanged files are skipped on a re-run (`src/hermes_memory/ingest.py`) |
+| `HERMES_LIBRARIAN_EMBED_URL` (or `HYBRID_AGE_EMBED_URL`) | HTTP embeddings instead of the in-process model. Same 768-d stamp |
+| `hermes-librarian-ingest <path>` | Index a source tree. Unchanged files are skipped on a re-run (`src/hermes_librarian/ingest.py`) |
 
 `extract_key` is optional for a local endpoint. The installer's `--yes` path leaves the embed URL empty so a leftover Ollama URL in the environment is not kept.
 
@@ -167,7 +196,7 @@ Default answering does not call it. The pane's mention-edge view calls the same 
 | Piece | State in v1.7.0 |
 |---|---|
 | Work capture | `work_capture: false`. Tables exist for work items and events. Gate G5 has not flipped the default (`config.py`). Leave it off unless you are ready to inspect the rows |
-| Visualizer | Install still starts a read-only inspector on `http://127.0.0.1:7890/api/librarian/pane` (fountain page) and `http://127.0.0.1:7890/api/librarian/explorer` (claims explorer). Open those in a browser. Do not attach them with `@url`. The in-Hermes Graph page is experimental and off by default. `GRAPH_EXPLORER_EXPERIMENTAL` is false (`desktop-plugins/graph-explorer/plugin.js` and `src/hermes_memory/graph_explorer_page.py`). The page embeds only after `localStorage.setItem('hermes.graphExplorerExperimental', '1')` and a reload. With the flag off, pinning `desktop-plugins/graph-explorer/` shows a notice and does not embed the inspector. Hermes blocks `127.0.0.1` on the `@url` accessor, and the plugin does not bypass that guard. The embed stays experimental. Neither page is on the path that answers. |
+| Visualizer | Install still starts a read-only inspector on `http://127.0.0.1:7890/api/librarian/pane` (fountain page) and `http://127.0.0.1:7890/api/librarian/explorer` (claims explorer). Open those in a browser. Do not attach them with `@url`. The in-Hermes Graph page is experimental and off by default. `GRAPH_EXPLORER_EXPERIMENTAL` is false (`desktop-plugins/graph-explorer/plugin.js` and `src/hermes_librarian/graph_explorer_page.py`). The page embeds only after `localStorage.setItem('hermes.graphExplorerExperimental', '1')` and a reload. With the flag off, pinning `desktop-plugins/graph-explorer/` shows a notice and does not embed the inspector. Hermes blocks `127.0.0.1` on the `@url` accessor, and the plugin does not bypass that guard. The embed stays experimental. Neither page is on the path that answers. |
 
 Recall works with the inspector closed.
 
@@ -179,17 +208,17 @@ That split is [principle 2](PRINCIPLES.md) (computational proportionality). Acce
 
 ## Configuration
 
-`hermes-memory-install` writes the `hybrid_age:` block in `~/.hermes/config.yaml`. Knobs it does not write keep the dataclass defaults.
+`hermes-librarian-install` writes the `hermes_librarian:` block in `~/.hermes/config.yaml`. (Older installs that you have not upgraded keep a `hybrid_age:` block, which is still read.) Knobs it does not write keep the dataclass defaults.
 
 | Key | Default when unset | Role |
 |---|---|---|
-| `dsn_env` | `HYBRID_AGE_DSN` | Env var holding the Postgres DSN. Missing after dotenv raises; there is no silent fallback to `:5450` |
+| `dsn_env` | `HERMES_LIBRARIAN_DSN` (older installs: `HYBRID_AGE_DSN`) | Env var holding the Postgres DSN. Missing after dotenv raises; there is no silent fallback to `:5450` |
 | `embed_model` | `nomic-embed-text` | 768-d stamp |
-| `embed_url_env` | `HYBRID_AGE_EMBED_URL` | Empty means in-process fastembed |
+| `embed_url_env` | `HERMES_LIBRARIAN_EMBED_URL` (older installs: `HYBRID_AGE_EMBED_URL`) | Empty means in-process fastembed |
 | `graph` | `hermes_knowledge` | AGE graph name |
 | `vector_k` | `12` | Nearest neighbors fetched per prefetch |
 | `min_similarity` | `0.58` | Cosine floor for hybrid-mode seeds. Vector-mode prefetch and `memory_search` do not drop hits under it: the top `vector_k` hits are packed by score into the cap (recall-first packing, 2026-12-14) |
-| `max_tokens` | `1200` | Budget input. The injection cap is `int(min(max_tokens, 1200) * 0.9)` (`src/hermes_memory/tokens.py`), so 1080 at the default |
+| `max_tokens` | `1200` | Budget input. The injection cap is `int(min(max_tokens, 1200) * 0.9)` (`src/hermes_librarian/tokens.py`), so 1080 at the default |
 | `prefetch_timeout_s` | `2` | Prefetch deadline, seconds. A timeout returns an empty block |
 | `retrieval_mode` | `vector` | `vector`, `shadow`, or `hybrid` |
 | `extract_mode` | `rules_only` | or `rules_then_model` |
@@ -217,7 +246,7 @@ pip install -e '.[dev]'
 | | Host | Database | Started by |
 |---|---|---|---|
 | Development | `127.0.0.1:5450` | `hermes_memory` | `docker compose up -d` |
-| Installed plugin | `127.0.0.1:5452` | `hermes_memory_installed` | `hermes-memory-install` |
+| Installed plugin | `127.0.0.1:5452` | `hermes_memory_installed` | `hermes-librarian-install` |
 
 ```bash
 pytest tests/property -q
@@ -235,7 +264,7 @@ Checked against the issue tracker on 2026-12-03:
 - [#118](https://github.com/rubyrayjuntos/hermes-memory/issues/118) is fixed in #133. Graph string values are bound as an agtype map. The issue is closed.
 - [#119](https://github.com/rubyrayjuntos/hermes-memory/issues/119) (open): under a heavy write burst, a memory write can be dropped with a WARNING when the queue and the durable outbox fallback are both saturated.
 - [#125](https://github.com/rubyrayjuntos/hermes-memory/issues/125) (open): a passport-isolation property test fails on a clean `main` checkout. The changelog records no known user-facing impact.
-- [#123](https://github.com/rubyrayjuntos/hermes-memory/issues/123) is fixed in v1.0.1. The per-turn noun lookup is scoped to the current turn's slugs (`candidate_label_slugs` in `src/hermes_memory/extract_nouns.py`, `Store.fetch_noun_labels_for_slugs`).
+- [#123](https://github.com/rubyrayjuntos/hermes-memory/issues/123) is fixed in v1.0.1. The per-turn noun lookup is scoped to the current turn's slugs (`candidate_label_slugs` in `src/hermes_librarian/extract_nouns.py`, `Store.fetch_noun_labels_for_slugs`).
 
 ## Measured so far
 

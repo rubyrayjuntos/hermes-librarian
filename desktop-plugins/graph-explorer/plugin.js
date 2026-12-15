@@ -11,7 +11,7 @@
  * Opt in with:
  *   localStorage.setItem('hermes.graphExplorerExperimental', '1')
  * then reload. The embed stays experimental. Policy twin:
- * src/hermes_memory/graph_explorer_page.py
+ * src/hermes_librarian/graph_explorer_page.py
  */
 import { host, ROUTES_AREA, SIDEBAR_NAV_AREA } from '@hermes/plugin-sdk'
 import { jsx, jsxs } from 'react/jsx-runtime'

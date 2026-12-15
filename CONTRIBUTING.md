@@ -1,4 +1,4 @@
-# Contributing to hermes-memory
+# Contributing to The Hermes Librarian
 
 Thanks for your interest in contributing.
 
@@ -28,7 +28,7 @@ The module flag is `enabled` in the module manifest, default `false`. Tests that
 
 ## Rules for every change
 
-- **Module flag defaults off.** The flag is `enabled` on the manifest entry. `ManifestModule.enabled` defaults to `False` in `src/hermes_memory/librarian_install.py`. New behavior merges dark. Turning it on waits for that module's benchmark file, and the flip is its own commit. If the manifest loader renames the field, that pull request updates this paragraph.
+- **Module flag defaults off.** The flag is `enabled` on the manifest entry. `ManifestModule.enabled` defaults to `False` in `src/hermes_librarian/librarian_install.py`. New behavior merges dark. Turning it on waits for that module's benchmark file, and the flip is its own commit. If the manifest loader renames the field, that pull request updates this paragraph.
 - **`*_eval` for evals. `hermes_test` for integration tests.** Do not use port 5450. Do not write `hermes_memory_installed` on port 5452, and do not point pytest or an eval at it. Do not pass `--reuse-dsn`.
 - **Tests first.** Write the failing test, then the change. Property tests need no database: `pytest tests/property -q`.
 - **Migrations take the next free V number.** `ls sql/migrations/V*.sql` and add one past the highest file. On this tree the highest file is `V26`, so the next file is `V27` until another pull request takes it. `V4` and `V5` were never used. Do not fill those holes. Re-check the directory at merge. The SQL is idempotent (`IF NOT EXISTS`, advisory locks, `CREATE OR REPLACE`). `sql/init/` is first-boot compose only.
@@ -41,13 +41,13 @@ The plugin install and the test server are different databases.
 
 ### Plugin install, the front door
 
-`hermes-memory-install` is the install command. From a clone it pins `origin/main` (not the uncommitted tree, and not the old `v0.1.0` tag). It refuses the database on `:5450` / `hermes_memory` unless `--reuse-dsn` is passed. Do not pass that flag. With `--yes` it brings up `127.0.0.1:5452` / `hermes_memory_installed` and writes the Hermes home (`~/.hermes`). Do not hand-edit those files, and do not print the password it stores.
+`hermes-librarian-install` is the install command. From a clone it pins `origin/main` (not the uncommitted tree, and not the old `v0.1.0` tag). It refuses the database on `:5450` / `hermes_memory` unless `--reuse-dsn` is passed. Do not pass that flag. With `--yes` it brings up `127.0.0.1:5452` / `hermes_memory_installed` and writes the Hermes home (`~/.hermes`). Do not hand-edit those files, and do not print the password it stores.
 
 ```bash
 git clone https://github.com/rubyrayjuntos/hermes-memory.git
 cd hermes-memory
 python3 -m pip install -e '.[dev]'
-hermes-memory-install --yes
+hermes-librarian-install --yes
 ```
 
 That install runs the pinned `origin/main`, so it does not load the branch you are editing. The branch under test is the editable install plus pytest, against `hermes_test` below. `--ref HEAD` installs a local commit, and it is still the database on port 5452. Tests do not use that database.
@@ -138,12 +138,12 @@ Beyond the next-free-V rule above:
 
 | Path | Purpose |
 |------|---------|
-| `src/hermes_memory/provider.py` | `HybridAgeMemoryProvider` |
-| `src/hermes_memory/config.py` | Config resolution: yaml, then env, then defaults |
-| `src/hermes_memory/librarian_install.py` | Install front door, including `ManifestModule` |
-| `src/hermes_memory/embed.py` | Embeddings. In-process fastembed by default. 768 dimensions. |
-| `src/hermes_memory/store.py` | SQL and Cypher. Savepoints on Cypher writes. |
-| `src/hermes_memory/ingest.py` | Document and codebase indexing |
+| `src/hermes_librarian/provider.py` | `HermesLibrarianMemoryProvider` |
+| `src/hermes_librarian/config.py` | Config resolution: yaml, then env, then defaults |
+| `src/hermes_librarian/librarian_install.py` | Install front door, including `ManifestModule` |
+| `src/hermes_librarian/embed.py` | Embeddings. In-process fastembed by default. 768 dimensions. |
+| `src/hermes_librarian/store.py` | SQL and Cypher. Savepoints on Cypher writes. |
+| `src/hermes_librarian/ingest.py` | Document and codebase indexing |
 | `sql/migrations/V*.sql` | Live schema. Idempotent. |
 | `sql/init/` | First-boot compose only. |
 | `docker/Dockerfile` | AGE PG17 1.6 plus pgvector. Tests and the installer use this image. |

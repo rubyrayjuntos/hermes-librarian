@@ -1,7 +1,7 @@
 # Hybrid vs vector shadow eval — 2026-11-17
 
 Branch: `shadow-replay-v2` from `origin/main` `1fd56c03571e485b06f82bee8b82f44b68d62fbf`.
-`retrieval_mode` package default was not changed (`HybridAgeConfig().retrieval_mode == vector`).
+`retrieval_mode` package default was not changed (`HermesLibrarianConfig().retrieval_mode == vector`).
 Throwaway eval Postgres: `hermes-memory-postgres:local` as `hermes-eval-pg` on `127.0.0.1:5453`, database `hermes_memory_eval`.
 Installed DB: `127.0.0.1:5452/hermes_memory_installed` (SELECT on `conversations`; writes only `retrieval_shadow`).
 Runner: `<repo>/.venv-replay/bin/python`.
@@ -84,7 +84,7 @@ stderr (complete file):
 ```
 hybrid-age embed warmup failed:
 Traceback (most recent call last):
-  File "<repo>/src/hermes_memory/provider.py", line 177, in initialize
+  File "<repo>/src/hermes_librarian/provider.py", line 177, in initialize
     self._run(self.embedder.embed_text("warmup"), timeout=4.0)
 ...
 TimeoutError
@@ -215,7 +215,7 @@ stderr tail (shutdown race; eval still exited 0):
 ```
 extraction step failed
 Traceback (most recent call last):
-  File "<repo>/src/hermes_memory/extraction_worker.py", line 152, in run_extraction_once
+  File "<repo>/src/hermes_librarian/extraction_worker.py", line 152, in run_extraction_once
     finished += await step()
   ...
   File ".../asyncpg/pool.py", line 1010, in _acquire

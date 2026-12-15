@@ -1,4 +1,4 @@
-from hermes_memory.model_extract import grounded_claims
+from hermes_librarian.model_extract import grounded_claims
 
 VERBS = {"uses", "lives_in"}
 

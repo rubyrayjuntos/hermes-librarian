@@ -12,7 +12,7 @@ import math
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from hermes_memory.store import recency_decay, recency_decay_for_edge
+from hermes_librarian.store import recency_decay, recency_decay_for_edge
 
 
 def test_recency_decay_fallback_none():

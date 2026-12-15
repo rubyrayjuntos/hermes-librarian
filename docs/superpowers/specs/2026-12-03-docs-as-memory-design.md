@@ -2,7 +2,7 @@
 
 **Status:** draft v0.1, 2026-12-03. Design only. Not approved.
 
-**Builds on:** `src/hermes_memory/ingest.py` (the code indexer), the AGE labels declared in `sql/migrations/V1__vector_age.sql` and `sql/init/01_extensions.sql`, and graph-layer spec v0.5.1 decision 6 (AGE stays for the episodic flower and the code-ingest graph; no claims projection without a Cypher consumer). This spec adds a consumer: agent-facing query tools over a documentation graph. That is the justification for new labels.
+**Builds on:** `src/hermes_librarian/ingest.py` (the code indexer), the AGE labels declared in `sql/migrations/V1__vector_age.sql` and `sql/init/01_extensions.sql`, and graph-layer spec v0.5.1 decision 6 (AGE stays for the episodic flower and the code-ingest graph; no claims projection without a Cypher consumer). This spec adds a consumer: agent-facing query tools over a documentation graph. That is the justification for new labels.
 
 **Out of scope for the product, named here anyway:** Hermes Agent core. The corpus may include a checkout of Hermes docs beside this repo's `docs/`. The plugin does not gain a dependency on Hermes internals.
 
@@ -14,7 +14,7 @@ Conversation claims are the wrong store for this. A doc paragraph is not a user 
 
 ## 2. What code ingest already does
 
-Checked against `src/hermes_memory/ingest.py` and `V1__vector_age.sql` on v1.0.1. This is the base the new graph attaches to. It is not a proposal.
+Checked against `src/hermes_librarian/ingest.py` and `V1__vector_age.sql` on v1.0.1. This is the base the new graph attaches to. It is not a proposal.
 
 **Walk and chunks.** `hermes-memory-ingest` walks a tree, skips `IGNORED_DIRS` and `BINARY_EXTENSIONS`, and accepts a fixed extension map. Markdown is language `"Documentation"`. Files hash with SHA-256 (`file_hash`). The hash is compared to a JSON sidecar (`load_state` / `save_state`), not to a property on the AGE vertex. Unchanged files skip. Chunks are ≤ 4000 characters, split on paragraphs then lines, with `''.join(chunks) == text`.
 
@@ -126,7 +126,7 @@ Rollback: `doc_tools: false` hides the tools. The vertices can remain. Dropping 
 
 Pure, on fixtures under `tests/fixtures/`:
 
-- A markdown file with two headings and a link to `src/hermes_memory/config.py` yields one `Doc`, two `Section`s, one `ParentSection`, one `LinksTo` or `MentionsFile` whose path is that file, and heading paths that include the parent.
+- A markdown file with two headings and a link to `src/hermes_librarian/config.py` yields one `Doc`, two `Section`s, one `ParentSection`, one `LinksTo` or `MentionsFile` whose path is that file, and heading paths that include the parent.
 - A YAML block `hybrid_age: { retrieval_mode: vector }` yields `ConfigKey` `hybrid_age.retrieval_mode` and does not yield a node whose property is `vector` (values are not stored).
 - A Python file with a syntax error yields a `File` and zero `Symbol`s, and does not raise out of the parser.
 - Re-parsing the same file at a new commit keeps one `Section` per heading path and updates `commit` (MERGE, not a second vertex). The test asserts a count of 1.

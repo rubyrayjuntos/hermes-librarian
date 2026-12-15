@@ -1,7 +1,7 @@
 """Surface rules for entities (graph layer spec §4.1)."""
 import pytest
 
-from hermes_memory.entities import (
+from hermes_librarian.entities import (
     classify_object,
     is_abstained,
     is_first_person,

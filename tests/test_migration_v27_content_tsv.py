@@ -43,10 +43,10 @@ def test_v27_does_not_rewrite_conversations():
 
 
 def test_store_query_uses_the_indexed_expression():
-    from hermes_memory.lexical import TSV_EXPR
+    from hermes_librarian.lexical import TSV_EXPR
 
     assert TSV_EXPR == "to_tsvector('english'::regconfig, coalesce(c.content, ''))"
-    store_src = (ROOT / "src" / "hermes_memory" / "store.py").read_text()
+    store_src = (ROOT / "src" / "hermes_librarian" / "store.py").read_text()
     assert "TSV_EXPR" in store_src
     # Same expression as the index (modulo the table alias), so the planner can use it.
     assert TSV_EXPR.replace("c.content", "content") in _v27()

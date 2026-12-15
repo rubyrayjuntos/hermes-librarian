@@ -12,7 +12,7 @@ original split; the commands above are what the code does.
 
 ## What already exists
 
-`hermes-memory-install` (`src/hermes_memory/install_cli.py`) pins a git
+`hermes-memory-install` (`src/hermes_librarian/install_cli.py`) pins a git
 tree, copies the plugin, and owns `hermes_memory_installed` on
 `127.0.0.1:5452`. `AGENTS.md` keeps that contract: no symlink onto a
 clone, no `pip install -e` of the working tree, and no default onto
@@ -88,15 +88,15 @@ exits 2 and does not write anything.
 | `provider` | `--provider` / `--no-provider` | no |
 | `database` | see below | no |
 
-`skill` copies `skills/librarian-setup/SKILL.md` into
-`<hermes home>/skills/librarian-setup/SKILL.md`. The bytes match the
+`skill` copies `skills/hermes-librarian-setup/SKILL.md` into
+`<hermes home>/skills/hermes-librarian-setup/SKILL.md`. The bytes match the
 copy in this build (checkout path, otherwise
-`hermes_memory/_bundle/skills/librarian-setup/SKILL.md`). Yes replaces
+`hermes_librarian/_bundle/skills/hermes-librarian-setup/SKILL.md`). Yes replaces
 an existing file at that path. No leaves the Hermes skills folder
 alone.
 
 `external_dirs` also copies that `SKILL.md` to
-`<install root>/skills/librarian-setup/SKILL.md` and adds
+`<install root>/skills/hermes-librarian-setup/SKILL.md` and adds
 `<install root>/skills` to `skills.external_dirs` in
 `<hermes home>/config.yaml`. Hermes scans each entry for skill
 directories; the entry is the parent of `librarian-setup`, which is the
@@ -182,8 +182,8 @@ the file unusable: the command exits 2 and deletes nothing. Null paths
 are the options the user declined.
 
 - venv: `<install root>/venv`
-- install-root skill: `<install root>/skills/librarian-setup`
-- local skill: `<hermes home>/skills/librarian-setup`, and only if this
+- install-root skill: `<install root>/skills/hermes-librarian-setup`
+- local skill: `<hermes home>/skills/hermes-librarian-setup`, and only if this
   install recorded it
 
 It removes `external_dirs_entry` from the list and leaves every other

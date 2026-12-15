@@ -91,12 +91,12 @@ def derived_compose_names(dsn: str) -> tuple[str, str, str]:
 
 
 REQUIRED_WHEEL_MEMBERS = (
-    "hermes_memory/_bundle/build_info.json",
-    "hermes_memory/_bundle/docker/Dockerfile",
-    "hermes_memory/_bundle/sql/migrations/V1__vector_age.sql",
-    "hermes_memory/_bundle/scripts/migrate.py",
-    "hermes_memory/_bundle/skills/librarian-setup/SKILL.md",
-    "hermes_memory/_bundle/modules/reference/manifest.yaml",
+    "hermes_librarian/_bundle/build_info.json",
+    "hermes_librarian/_bundle/docker/Dockerfile",
+    "hermes_librarian/_bundle/sql/migrations/V1__vector_age.sql",
+    "hermes_librarian/_bundle/scripts/migrate.py",
+    "hermes_librarian/_bundle/skills/hermes-librarian-setup/SKILL.md",
+    "hermes_librarian/_bundle/modules/reference/manifest.yaml",
 )
 
 
@@ -108,13 +108,19 @@ def inspect_wheel(path: Path) -> None:
             raise ValueError("wheel requires one provider entry-point metadata file")
         config = configparser.ConfigParser()
         config.read_string(archive.read(metadata[0]).decode())
-        if dict(config.items("hermes_agent.memory_providers")) != {"hybrid-age": "hermes_memory:register"}:
+        if dict(config.items("hermes_agent.memory_providers")) != {
+            "hermes-librarian": "hermes_librarian:register",
+            "hybrid-age": "hermes_librarian:register",
+        }:
             raise ValueError("wheel provider discovery contract is invalid")
-        expected = {f"hermes-memory-{name}" for name in ("install", "uninstall", "verify")}
+        expected = {f"{prefix}-{name}" for prefix in ("hermes-librarian", "hermes-memory")
+                    for name in ("install", "uninstall", "verify")}
         if not config.has_section("console_scripts") or not expected <= set(config["console_scripts"]):
             raise ValueError("wheel console lifecycle entry points are missing")
-        if "hermes_memory/__init__.py" not in archive.namelist():
+        if "hermes_librarian/__init__.py" not in archive.namelist():
             raise ValueError("wheel provider package is missing")
+        if "hermes_memory/__init__.py" not in archive.namelist():
+            raise ValueError("wheel compatibility package hermes_memory is missing")
         missing = [name for name in REQUIRED_WHEEL_MEMBERS if name not in archive.namelist()]
         if missing:
             # Without these the installer cannot run outside a Git checkout.
@@ -243,13 +249,13 @@ def run_static(repo: Path, *, runner=subprocess_runner, output: TextIO = sys.std
             # A fresh interpreter imports from the artifact, not the source tree.
             smoke = (
                 "import sys; sys.path.insert(0, " + repr(str(wheels[0])) + "); "
-                "import hermes_memory; "
-                "assert '.whl/' in hermes_memory.__file__; "
+                "import hermes_librarian; "
+                "assert '.whl/' in hermes_librarian.__file__; "
                 "providers=[]; "
                 "ctx=type('Context', (), {'register_memory_provider': lambda self, p: providers.append(p)})(); "
-                "hermes_memory.register(ctx); "
+                "hermes_librarian.register(ctx); "
                 "assert len(providers)==1; "
-                "assert type(providers[0]).__name__=='HybridAgeMemoryProvider' "
+                "assert type(providers[0]).__name__=='HermesLibrarianMemoryProvider' "
                 "# provider-registration"
             )
             # Construction only loads configuration (no connection). Supply a
@@ -315,8 +321,8 @@ def live_plan(dsn: str, embed_url: str | None, *, output: TextIO) -> int:
     print("No commands executed. Re-run with --execute to run the lifecycle. No level-6 evidence.", file=output)
     for step in (
         "Stage a git snapshot of the reviewed tree; create a temporary venv.",
-        "install: venv python -m hermes_memory.install_cli --ref HEAD --release-gate-target --dsn [REDACTED] --embed-url <isolated-loopback>",
-        "verify: venv python -m hermes_memory.verify --dsn [REDACTED] --require-embed",
+        "install: venv python -m hermes_librarian.install_cli --ref HEAD --release-gate-target --dsn [REDACTED] --embed-url <isolated-loopback>",
+        "verify: venv python -m hermes_librarian.verify --dsn [REDACTED] --require-embed",
         "hermes memory status (temporary HOME) must report hybrid-age.",
         "uninstall --keep-db: plugin/config/env ownership removed; database volume retained.",
         "reinstall and verify; hermes memory status again.",
@@ -387,12 +393,12 @@ def live_run(dsn: str, embed_url: str, *, repo: Path, runner=subprocess_runner,
             checks(f"{prefix}: database volume {'retained' if keep_db else 'removed'}",
                    volume_exists() if keep_db else not volume_exists())
 
-        installer = [str(venv_python), "-m", "hermes_memory.install_cli", "--ref", "HEAD",
+        installer = [str(venv_python), "-m", "hermes_librarian.install_cli", "--ref", "HEAD",
                      "--dsn", dsn, "--embed-url", embed_url, "--embed-model", "nomic-embed-text",
                      "--release-gate-target", "--yes"]
-        verify = [str(venv_python), "-m", "hermes_memory.verify", "--dsn", dsn, "--require-embed"]
-        uninstall_keep_db = [str(venv_python), "-m", "hermes_memory.uninstall_cli", "--force", "--keep-db", "--dsn", dsn]
-        uninstall_full = [str(venv_python), "-m", "hermes_memory.uninstall_cli", "--force", "--dsn", dsn]
+        verify = [str(venv_python), "-m", "hermes_librarian.verify", "--dsn", dsn, "--require-embed"]
+        uninstall_keep_db = [str(venv_python), "-m", "hermes_librarian.uninstall_cli", "--force", "--keep-db", "--dsn", dsn]
+        uninstall_full = [str(venv_python), "-m", "hermes_librarian.uninstall_cli", "--force", "--dsn", dsn]
         hermes_status = [hermes_bin, "memory", "status"]
 
         try:

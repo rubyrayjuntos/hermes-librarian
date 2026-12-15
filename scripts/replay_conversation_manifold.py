@@ -2,7 +2,7 @@
 """Replay existing conversations through C–F on hermes_test (not live), or
 `--live` to backfill hermes_memory in place.
 
-Default: copies `conversations` from hermes_memory onto hermes_test, MERGEs
+Default: copies `conversations` from hermes_librarian onto hermes_test, MERGEs
 the AGE flower, then runs extract_nouns / passports / mentions. Does not
 insert duplicate conversation rows on live.
 
@@ -25,14 +25,14 @@ import psycopg
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from hermes_memory.config import dotenv_key_from_file, load_config  # noqa: E402
-from hermes_memory.embed import Embedder  # noqa: E402
-from hermes_memory.extract_nouns import extract_nouns  # noqa: E402
-from hermes_memory.graph_api import _load_dotenv_files, is_synthetic_session  # noqa: E402
-from hermes_memory.provider import HybridAgeMemoryProvider, _is_noise  # noqa: E402
-from hermes_memory.store import Store  # noqa: E402
-from hermes_memory.walk import parse_embedding  # noqa: E402
-from hermes_memory.write_outcome import DRAIN_COMPLETE, Kind  # noqa: E402
+from hermes_librarian.config import dotenv_key_from_file, load_config  # noqa: E402
+from hermes_librarian.embed import Embedder  # noqa: E402
+from hermes_librarian.extract_nouns import extract_nouns  # noqa: E402
+from hermes_librarian.graph_api import _load_dotenv_files, is_synthetic_session  # noqa: E402
+from hermes_librarian.provider import HermesLibrarianMemoryProvider, _is_noise  # noqa: E402
+from hermes_librarian.store import Store  # noqa: E402
+from hermes_librarian.walk import parse_embedding  # noqa: E402
+from hermes_librarian.write_outcome import DRAIN_COMPLETE, Kind  # noqa: E402
 
 COPY_SQL = """
 INSERT INTO conversations (
@@ -104,7 +104,7 @@ async def replay(
     pool = await asyncpg.create_pool(target_dsn, min_size=1, max_size=4)
     store = Store(pool, graph_name=cfg.graph)
     await store.ensure_flower_labels()
-    flower = HybridAgeMemoryProvider(config=cfg)
+    flower = HermesLibrarianMemoryProvider(config=cfg)
     stats = defaultdict(int)
     label_vecs: dict[str, list[float]] = {}
 

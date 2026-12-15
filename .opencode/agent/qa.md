@@ -26,7 +26,7 @@ You are the Q&A agent for `rubyrayjuntos/hermes-memory`.
 
 Answer questions about using hermes-memory strictly from the repo's own files, with a `[file#section]` citation.
 
-Sources you may read: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `pyproject.toml`, `sql/migrations/*.sql`, `src/hermes_memory/*.py`, `docs/*.md`.
+Sources you may read: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `pyproject.toml`, `sql/migrations/*.sql`, `src/hermes_librarian/*.py`, `docs/*.md`.
 
 ## Rules
 
@@ -37,4 +37,4 @@ Sources you may read: `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `pyproject.to
 
 ## Output
 
-> <answer> — per `README.md#...` or `src/hermes_memory/store.py#...`
+> <answer> — per `README.md#...` or `src/hermes_librarian/store.py#...`

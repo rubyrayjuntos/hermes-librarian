@@ -2,7 +2,7 @@
 
 Pure-function portion: the dedup key derivation ``(lower(name), label)`` used
 when backfilling graph vertices is unique per (name, label) pair. The
-derivation under test IS the production one — ``hermes_memory.store.dedup_key``
+derivation under test IS the production one — ``hermes_librarian.store.dedup_key``
 — so the property suite cannot drift from src.
 
 Bridge insert/delete symmetry requires the DB — the integration-marked twin of
@@ -15,7 +15,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from strategies import real_module_names  # noqa: F401  (suite convention)
 
-from hermes_memory.store import dedup_key  # noqa: E402
+from hermes_librarian.store import dedup_key  # noqa: E402
 
 LABELS = st.sampled_from([
     "Person", "Project", "Technology", "Organization", "Concept", "Domain",

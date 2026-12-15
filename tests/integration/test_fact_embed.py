@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from hermes_memory.store_claims import claims_missing_vectors, write_fact_vectors
+from hermes_librarian.store_claims import claims_missing_vectors, write_fact_vectors
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 

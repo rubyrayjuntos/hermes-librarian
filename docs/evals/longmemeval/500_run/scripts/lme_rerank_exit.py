@@ -152,8 +152,8 @@ def score_rows(probes: dict, reranks: dict) -> dict:
 def rerank(model: str, limit: int | None) -> None:
     from scripts.eval_answer_only import validate_harness_dsn
 
-    from hermes_memory.config import load_config
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.config import load_config
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
     cfg = load_config()
     validate_harness_dsn(cfg.dsn)  # before provider init, which applies migrations
@@ -171,7 +171,7 @@ def rerank(model: str, limit: int | None) -> None:
     from fastembed.rerank.cross_encoder import TextCrossEncoder
 
     encoder = TextCrossEncoder(model_name=model)
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     print(f"rerank: {model}, {len(done)} done, {len(todo)} to run", flush=True)
     for qid in todo:
         owner = owner_map[qid]

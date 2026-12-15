@@ -49,10 +49,10 @@ NOT_GATES = (
 # path, kind. Kinds are read by check_versions. Do not add historical files.
 VERSION_SITES = (
     ("pyproject.toml", "pyproject"),
-    ("src/hermes_memory/__init__.py", "dunder"),
-    ("src/hermes_memory/plugin.yaml", "yaml_version"),
-    ("skills/librarian/SKILL.md", "skill"),
-    ("skills/librarian-setup/SKILL.md", "skill"),
+    ("src/hermes_librarian/__init__.py", "dunder"),
+    ("src/hermes_librarian/plugin.yaml", "yaml_version"),
+    ("skills/hermes-librarian/SKILL.md", "skill"),
+    ("skills/hermes-librarian-setup/SKILL.md", "skill"),
     ("ui/graph-explorer/package.json", "json_version"),
     ("ui/graph-explorer/package-lock.json", "json_version"),
     ("ui/graph-explorer/package-lock.json", "json_lock_root"),
@@ -63,22 +63,22 @@ VERSION_SITES = (
 
 # A deliberate default change edits this table, then the files it names.
 DEFAULTS = (
-    ("src/hermes_memory/config.py", r'(?m)^    retrieval_mode: str = "vector"$', "retrieval_mode vector"),
-    ("src/hermes_memory/config.py", r'(?m)^    extract_mode: str = "rules_only"$', "extract_mode rules_only"),
-    ("src/hermes_memory/config.py", r'(?m)^    tiered_injection: bool = True$', "tiered_injection true"),
-    ("src/hermes_memory/config.py", r'(?m)^    quantity_aggregate: bool = False$', "quantity_aggregate false"),
-    ("src/hermes_memory/config.py", r'(?m)^    lexical_arm: bool = False$', "lexical_arm false"),
-    ("src/hermes_memory/config.py", r'(?m)^    recency_rrf: bool = False$', "recency_rrf false"),
-    ("src/hermes_memory/config.py", r'(?m)^    question_routing: bool = False$', "question_routing false"),
-    ("src/hermes_memory/config.py", r'(?m)^    hybrid_excerpts: bool = False$', "hybrid_excerpts false"),
-    ("src/hermes_memory/config.py", r'(?m)^    adaptive_k: bool = False$', "adaptive_k false"),
+    ("src/hermes_librarian/config.py", r'(?m)^    retrieval_mode: str = "vector"$', "retrieval_mode vector"),
+    ("src/hermes_librarian/config.py", r'(?m)^    extract_mode: str = "rules_only"$', "extract_mode rules_only"),
+    ("src/hermes_librarian/config.py", r'(?m)^    tiered_injection: bool = True$', "tiered_injection true"),
+    ("src/hermes_librarian/config.py", r'(?m)^    quantity_aggregate: bool = False$', "quantity_aggregate false"),
+    ("src/hermes_librarian/config.py", r'(?m)^    lexical_arm: bool = False$', "lexical_arm false"),
+    ("src/hermes_librarian/config.py", r'(?m)^    recency_rrf: bool = False$', "recency_rrf false"),
+    ("src/hermes_librarian/config.py", r'(?m)^    question_routing: bool = False$', "question_routing false"),
+    ("src/hermes_librarian/config.py", r'(?m)^    hybrid_excerpts: bool = False$', "hybrid_excerpts false"),
+    ("src/hermes_librarian/config.py", r'(?m)^    adaptive_k: bool = False$', "adaptive_k false"),
     (
         "desktop-plugins/graph-explorer/plugin.js",
         r"(?m)^const GRAPH_EXPLORER_EXPERIMENTAL = false$",
         "GRAPH_EXPLORER_EXPERIMENTAL false",
     ),
     (
-        "src/hermes_memory/graph_explorer_page.py",
+        "src/hermes_librarian/graph_explorer_page.py",
         r"(?m)^GRAPH_EXPLORER_EXPERIMENTAL = False$",
         "GRAPH_EXPLORER_EXPERIMENTAL false",
     ),
@@ -209,7 +209,7 @@ def _version_site(root: Path, relative: str, kind: str, version: str) -> list[st
         return _expect(f"{relative} packages[\"\"]", str(found), version)
     if kind == "readme_current":
         found = re.findall(
-            r"\*\*v(\d+\.\d+\.\d+)\*\* \(`pyproject\.toml`, `src/hermes_memory/plugin\.yaml`\) is the current tag",
+            r"\*\*v(\d+\.\d+\.\d+)\*\* \(`pyproject\.toml`, `src/hermes_librarian/plugin\.yaml`\) is the current tag",
             text,
         )
         if not found:
@@ -280,11 +280,11 @@ def check_readme_front_door(root: Path, version: str) -> list[str]:
     text = path.read_text(encoding="utf-8")
     failures: list[str] = []
     named = any(
-        "hermes-memory-install" in paragraph and re.search(r"front door", paragraph, re.IGNORECASE)
+        "hermes-librarian-install" in paragraph and re.search(r"front door", paragraph, re.IGNORECASE)
         for paragraph in re.split(r"\n\s*\n", text)
     )
     if not named:
-        failures.append("README does not name hermes-memory-install as the front door")
+        failures.append("README does not name hermes-librarian-install as the front door")
     pin = f"git+https://github.com/rubyrayjuntos/hermes-memory@v{version}"
     if pin not in text:
         failures.append(f"README pip pin is not {pin}")

@@ -10,7 +10,7 @@ guard against.
 """
 from __future__ import annotations
 
-from hermes_memory.work_status import infer_status
+from hermes_librarian.work_status import infer_status
 
 
 def test_explicit_negative_verdict_is_failed():

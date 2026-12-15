@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.embed import vec_to_literal
-from hermes_memory.walk import WalkHypothesis
+from hermes_librarian.embed import vec_to_literal
+from hermes_librarian.walk import WalkHypothesis
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 

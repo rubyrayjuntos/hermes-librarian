@@ -63,7 +63,7 @@ The dump is only `hermes_memory_eval_lme500_v102`. Do not dump
 ## Embeddings run on the CPU today
 
 The provider's in-process embedder is `fastembed` with its default ONNX
-CPU provider (`src/hermes_memory/embed.py`, `TextEmbedding(model_name=...)`).
+CPU provider (`src/hermes_librarian/embed.py`, `TextEmbedding(model_name=...)`).
 The wheel does not install a GPU build. Unless `HYBRID_AGE_EMBED_URL` points
 at a GPU server, the T1000 does no ingest work, so the "Quadro T1000" and
 "CPU-only on T1000 host" ingest arms currently measure the same thing.

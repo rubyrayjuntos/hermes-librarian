@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_memory import install_cli
+from hermes_librarian import install_cli
 
 GOOD = "postgres://hermes:pw-not-printed@127.0.0.1:5461/hermes_release_gate_ab12"
 

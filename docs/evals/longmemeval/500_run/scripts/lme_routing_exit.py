@@ -208,10 +208,10 @@ def _gold_in(block: str, answer) -> bool:
 def run(phase: str, limit: int | None) -> None:
     from scripts.eval_answer_only import apply_baseline
 
-    from hermes_memory.config import load_config
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.quantities import classify_aggregate
-    from hermes_memory.tokens import count_tokens, injection_token_cap
+    from hermes_librarian.config import load_config
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.quantities import classify_aggregate
+    from hermes_librarian.tokens import count_tokens, injection_token_cap
 
     flags = phase_config(phase)
     dataset = json.load(open(lme_paths.dataset_path()))
@@ -227,7 +227,7 @@ def run(phase: str, limit: int | None) -> None:
     cfg.tiered_injection = True
     for key, value in flags.items():
         setattr(cfg, key, value)
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     print(f"{phase}: {len(done)} done, {len(todo)} to run", flush=True)
     for q in todo:
         qid = q["question_id"]

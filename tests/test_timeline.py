@@ -3,7 +3,7 @@ import itertools
 import time
 from datetime import datetime, timedelta, timezone
 
-from hermes_memory.timeline import Event, rebuild
+from hermes_librarian.timeline import Event, rebuild
 
 _ids = itertools.count(1)
 

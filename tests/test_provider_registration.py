@@ -8,7 +8,7 @@ from importlib.metadata import PathDistribution
 from pathlib import Path
 from zipfile import ZipFile
 
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 
 def test_dev_dependencies_include_offline_wheel_build_requirements() -> None:
@@ -20,7 +20,7 @@ def test_dev_dependencies_include_offline_wheel_build_requirements() -> None:
 
 
 def test_built_wheel_entry_point_registers_one_provider(tmp_path: Path, monkeypatch) -> None:
-    # Loading the entry point calls hermes_memory.register(), which calls
+    # Loading the entry point calls hermes_librarian.register(), which calls
     # load_config() with no explicit path -- that reads $HERMES_HOME/config.yaml
     # (defaulting to ~/.hermes) from the REAL ambient environment, since this
     # happens in-process rather than through a sandboxed subprocess (unlike
@@ -56,7 +56,7 @@ def test_built_wheel_entry_point_registers_one_provider(tmp_path: Path, monkeypa
         ep for ep in PathDistribution(metadata[0]).entry_points
         if ep.group == "hermes_agent.memory_providers"
     ]
-    assert [(ep.name, ep.value) for ep in entry_points] == [("hybrid-age", "hermes_memory:register")]
+    assert [(ep.name, ep.value) for ep in entry_points] == [("hermes-librarian", "hermes_librarian:register"), ("hybrid-age", "hermes_librarian:register")]
 
     class Context:
         def __init__(self):
@@ -68,4 +68,4 @@ def test_built_wheel_entry_point_registers_one_provider(tmp_path: Path, monkeypa
     context = Context()
     entry_points[0].load()(context)
     assert len(context.providers) == 1
-    assert isinstance(context.providers[0], HybridAgeMemoryProvider)
+    assert isinstance(context.providers[0], HermesLibrarianMemoryProvider)

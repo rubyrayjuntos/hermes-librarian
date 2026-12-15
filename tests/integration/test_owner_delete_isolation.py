@@ -27,8 +27,8 @@ from urllib.parse import urlparse
 
 import pytest
 
-from hermes_memory.embed import vec_to_literal
-from hermes_memory.session_kind import classify_session_kind
+from hermes_librarian.embed import vec_to_literal
+from hermes_librarian.session_kind import classify_session_kind
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -129,7 +129,7 @@ async def _purge_session_graph(store) -> None:
     Each Cypher write has its own savepoint. A failed delete rolls back to
     that savepoint and raises, so a leftover vertex is visible.
     """
-    from hermes_memory.age_cypher import savepoint_name
+    from hermes_librarian.age_cypher import savepoint_name
 
     await store.ensure_flower_labels()
     bodies = (

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from hermes_memory.timeline import Event, rebuild
+from hermes_librarian.timeline import Event, rebuild
 
 CLAIMS = [101, 102, 103, 104]
 

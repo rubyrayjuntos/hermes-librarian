@@ -105,7 +105,7 @@ def _looks_like_artifact(name: str) -> bool:
 
 python_import_names = st.sampled_from([
     "os", "sys", "json", "asyncio", "logging", "re",
-    "numpy.core", "pandas.io", "hermes_memory.store",
+    "numpy.core", "pandas.io", "hermes_librarian.store",
 ])
 
 ts_module_names = st.sampled_from([

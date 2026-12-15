@@ -67,7 +67,7 @@ _DEFAULT_PW = os.environ.get("HERMES_PG_PASSWORD", "ci-local-password")
 
 def _build_hermes_test_dsn(cli_dsn: str | None = None) -> str:
     """Build DSN for hermes_test. Never returns hermes_memory prod DSN."""
-    from hermes_memory.config import apply_pg_password
+    from hermes_librarian.config import apply_pg_password
 
     if cli_dsn:
         if "hermes_memory" in cli_dsn and "hermes_test" not in cli_dsn:
@@ -186,7 +186,7 @@ async def db_pool(migrated_db: str):
 @pytest.fixture
 async def store(db_pool):
     """Store instance bound to hermes_test pool."""
-    from hermes_memory.store import Store
+    from hermes_librarian.store import Store
 
     s = Store(db_pool, graph_name="hermes_knowledge")
     yield s

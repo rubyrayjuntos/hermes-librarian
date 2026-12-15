@@ -1,6 +1,6 @@
 """Unit tests for the provenance-first span renderer (neighbor rule)."""
-from hermes_memory.provider_helpers import format_facts, format_span_injection
-from hermes_memory.tokens import count_tokens
+from hermes_librarian.provider_helpers import format_facts, format_span_injection
+from hermes_librarian.tokens import count_tokens
 
 USER = {
     "turn_id": 914,

@@ -15,9 +15,9 @@ if not DSN:
     print("c9_prod_test: set HYBRID_AGE_DSN (refuses ~/.hermes/.env)", file=sys.stderr)
     raise SystemExit(2)
 
-import hermes_memory.provider as p
-from hermes_memory.config import load_config
-from hermes_memory.provider import HybridAgeMemoryProvider
+import hermes_librarian.provider as p
+from hermes_librarian.config import load_config
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 print("provider module:", p.__file__)
 
@@ -26,7 +26,7 @@ print("dsn host/db only:", cfg.dsn.split("@")[-1] if "@" in cfg.dsn else "(unset
 
 
 async def main() -> None:
-    prov = HybridAgeMemoryProvider(config=cfg)
+    prov = HermesLibrarianMemoryProvider(config=cfg)
     prov.initialize("v2-prod-test", agent_identity="c9-verify", agent_context="primary")
 
     marker = f"c9-{int(time.time())}"

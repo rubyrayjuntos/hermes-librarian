@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_memory.graph_explorer_page import (
+from hermes_librarian.graph_explorer_page import (
     DEFAULT_EXPLORER_URL,
     EXPERIMENTAL_LABEL,
     page_decision,

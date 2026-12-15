@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Offline vector vs hybrid shadow replay.
 
-Builds a real Store/pool the same way HybridAgeMemoryProvider._ainit constructs
+Builds a real Store/pool the same way HermesLibrarianMemoryProvider._ainit constructs
 them, loads the provider embedder, and for each historical user turn runs:
 
   (a) the provider's vector-mode _aprefetch
   (b) retrieve_hybrid + format_facts with the same owner/config
 
-Writes retrieval_shadow via hermes_memory.shadow.record_shadow (HMAC query_key,
+Writes retrieval_shadow via hermes_librarian.shadow.record_shadow (HMAC query_key,
 never the raw query) unless --dry-run.
 
 Usage:
@@ -29,15 +29,20 @@ from typing import Any
 
 ERROR_RATE_MAX = 0.10
 
-from hermes_memory.config import HybridAgeConfig, load_config
-from hermes_memory.embed import Embedder, vec_to_literal
-from hermes_memory.provider import SECRET_RE, HybridAgeMemoryProvider
-from hermes_memory.provider_helpers import format_facts
-from hermes_memory.retrieve_hybrid import retrieve_hybrid
-from hermes_memory.schema_guard import apply_pending_migrations
-from hermes_memory.shadow import query_key, record_shadow
-from hermes_memory.store import Store
-from hermes_memory.tokens import QUERY_TOKEN_CAP, count_tokens, injection_token_cap, truncate_tokens
+from hermes_librarian.config import HermesLibrarianConfig, load_config
+from hermes_librarian.embed import Embedder, vec_to_literal
+from hermes_librarian.provider import SECRET_RE, HermesLibrarianMemoryProvider
+from hermes_librarian.provider_helpers import format_facts
+from hermes_librarian.retrieve_hybrid import retrieve_hybrid
+from hermes_librarian.schema_guard import apply_pending_migrations
+from hermes_librarian.shadow import query_key, record_shadow
+from hermes_librarian.store import Store
+from hermes_librarian.tokens import (
+    QUERY_TOKEN_CAP,
+    count_tokens,
+    injection_token_cap,
+    truncate_tokens,
+)
 
 
 def resolve_dsn(cli_dsn: str | None) -> str:
@@ -132,17 +137,17 @@ async def fetch_user_turns(
 
 
 async def build_provider(
-    cfg: HybridAgeConfig,
+    cfg: HermesLibrarianConfig,
     embedder: Any | None = None,
-) -> HybridAgeMemoryProvider:
-    """Store/pool construction copied from HybridAgeMemoryProvider._ainit.
+) -> HermesLibrarianMemoryProvider:
+    """Store/pool construction copied from HermesLibrarianMemoryProvider._ainit.
 
     Background drain / outbox / extraction tasks are not started: this script
     is SELECT on conversations plus optional retrieval_shadow inserts.
     """
     import asyncpg
 
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     provider.embedder = embedder or Embedder(
         url=cfg.embed_url,
         model=cfg.embed_model,
@@ -168,7 +173,7 @@ async def build_provider(
     return provider
 
 
-def _capture_budget(provider: HybridAgeMemoryProvider, holder: dict[str, list[str]]):
+def _capture_budget(provider: HermesLibrarianMemoryProvider, holder: dict[str, list[str]]):
     original = provider._budget_seeds
 
     def wrapped(seeds: list[dict]) -> list[dict]:
@@ -183,7 +188,7 @@ def _capture_budget(provider: HybridAgeMemoryProvider, holder: dict[str, list[st
 
 
 async def compute_vector_path(
-    provider: HybridAgeMemoryProvider,
+    provider: HermesLibrarianMemoryProvider,
     query: str,
     owner: str,
 ) -> dict[str, Any]:
@@ -216,7 +221,7 @@ async def compute_vector_path(
 
 
 async def compute_hybrid_path(
-    provider: HybridAgeMemoryProvider,
+    provider: HermesLibrarianMemoryProvider,
     query: str,
     owner: str,
 ) -> dict[str, Any]:
@@ -273,7 +278,7 @@ async def compute_hybrid_path(
 
 
 async def replay_turns(
-    provider: HybridAgeMemoryProvider,
+    provider: HermesLibrarianMemoryProvider,
     turns: list[dict[str, Any]],
     *,
     secret: bytes,

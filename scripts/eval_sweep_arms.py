@@ -106,9 +106,9 @@ class Arm:
 
 
 def _default_routes() -> tuple[str, ...]:
-    from hermes_memory.config import HybridAgeConfig
+    from hermes_librarian.config import HermesLibrarianConfig
 
-    return tuple(HybridAgeConfig().quantity_aggregate_routes)
+    return tuple(HermesLibrarianConfig().quantity_aggregate_routes)
 
 
 BASELINE_ARM = Arm("baseline", "tiered_on, vector, k=12, cap 1080, min_similarity 0.58")
@@ -271,7 +271,7 @@ def config_record_from_cfg(cfg, tokens_module=None) -> dict:
 
 
 def _tokens_module():
-    from hermes_memory import tokens
+    from hermes_librarian import tokens
 
     return tokens
 
@@ -566,9 +566,9 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _span_caps() -> tuple[int, int]:
-    from hermes_memory.config import HybridAgeConfig
+    from hermes_librarian.config import HermesLibrarianConfig
 
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     return int(cfg.full_span_cap), int(cfg.pointer_cap)
 
 

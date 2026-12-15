@@ -1,4 +1,4 @@
-from hermes_memory.claim_walk import walk
+from hermes_librarian.claim_walk import walk
 
 
 def test_walk_preserves_claims_on_edges_to_visited_entities():

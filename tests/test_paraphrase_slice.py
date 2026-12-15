@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 
-from hermes_memory.reception import extract_assertions, extract_self_assertions
-from hermes_memory.turn_filter import segment_turn
+from hermes_librarian.reception import extract_assertions, extract_self_assertions
+from hermes_librarian.turn_filter import segment_turn
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLDEN = ROOT / "tests" / "fixtures" / "golden_conversation.json"

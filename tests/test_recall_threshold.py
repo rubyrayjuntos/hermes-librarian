@@ -10,11 +10,11 @@ both sides (0.0152 above the leak, 0.0315 below the weakest real hit)
 without costing any real hit. See recall_eval_report_v3.json for the
 full before/after numbers against all 10 questions.
 """
-from hermes_memory.config import HybridAgeConfig
+from hermes_librarian.config import HermesLibrarianConfig
 
 
 def test_min_similarity_default_is_raised_above_the_q10_false_positive():
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     assert cfg.min_similarity >= 0.58
     # ...but still clears the weakest real hit found in the recall eval
     # (Llama-model question, ground truth at similarity 0.5915) --

@@ -1,7 +1,7 @@
 """P3 — extraction guards; P4 — slug normalization idempotence."""
 import pytest
 
-from hermes_memory.extract_nouns import _slug, extract_nouns
+from hermes_librarian.extract_nouns import _slug, extract_nouns
 
 pytestmark = pytest.mark.property
 

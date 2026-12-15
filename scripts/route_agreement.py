@@ -2,7 +2,7 @@
 """Sprint 6 exit row 1: keyword-router route vs the frozen route label file.
 
 Reads the label file (question_id + route, rubric version) and the LongMemEval
-dataset, classifies each question with hermes_memory.quantities.classify_aggregate,
+dataset, classifies each question with hermes_librarian.quantities.classify_aggregate,
 and writes agreement, a confusion matrix (confusion[label][router]), per-route
 precision/recall and the disagreement list as question ids and routes only. No
 question text, model output or owner id is written.
@@ -64,8 +64,8 @@ def agreement(router: Mapping[str, str], labels: Mapping[str, str]) -> dict[str,
 
 
 def score_files(label_path: Path, dataset_path: Path) -> dict[str, Any]:
-    from hermes_memory import quantities
-    from hermes_memory.quantities import classify_aggregate
+    from hermes_librarian import quantities
+    from hermes_librarian.quantities import classify_aggregate
 
     doc = json.loads(Path(label_path).read_text())
     labels = {str(r["question_id"]): str(r["route"]) for r in doc["labels"]}
@@ -79,7 +79,7 @@ def score_files(label_path: Path, dataset_path: Path) -> dict[str, Any]:
     return {
         "rubric_version": doc.get("rubric_version"),
         "label_file": str(label_path),
-        "router": "hermes_memory.quantities.classify_aggregate",
+        "router": "hermes_librarian.quantities.classify_aggregate",
         "router_source_sha256": hashlib.sha256(src).hexdigest(),
         **out,
     }

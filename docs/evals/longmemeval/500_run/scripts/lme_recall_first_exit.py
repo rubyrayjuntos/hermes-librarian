@@ -178,7 +178,7 @@ def summarize_rows(variants: dict, reference: dict, failure_analysis: dict) -> d
 
 def run(phase: str, limit: int | None) -> None:
     if phase == "b_tier":
-        import hermes_memory.provider_helpers as ph
+        import hermes_librarian.provider_helpers as ph
         ph.format_span_injection = tiered(ph.format_span_injection)
     ax.PHASES = PHASES
     ax.phase_config = phase_config

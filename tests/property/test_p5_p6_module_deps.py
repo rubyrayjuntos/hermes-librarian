@@ -17,13 +17,13 @@ from strategies import (  # noqa: E402
     real_module_names,
 )
 
-from hermes_memory.ingest import (  # noqa: E402
+from hermes_librarian.ingest import (  # noqa: E402
     _is_module_name,
     dep_kind,
     extract_dependencies,
     module_for,
 )
-from hermes_memory.provider import HybridAgeMemoryProvider  # noqa: E402
+from hermes_librarian.provider import HermesLibrarianMemoryProvider  # noqa: E402
 
 # Tighten the shared regex-based strategy with the production heuristic.
 real_module_names = real_module_names.filter(_is_module_name)
@@ -86,7 +86,7 @@ def test_p6_never_raises_on_any_text(text):
 
 def test_topic_window_guards():
     """_extract_topics keeps only short capitalized phrases; window bounded."""
-    p = object.__new__(HybridAgeMemoryProvider)
+    p = object.__new__(HermesLibrarianMemoryProvider)
     p._recent_topics = []
     p._max_topics = 8
     text = ("Ok then Atlas Vault Engine met Project X\nnewline Should Not Span "

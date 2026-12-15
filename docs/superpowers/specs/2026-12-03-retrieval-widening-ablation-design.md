@@ -8,7 +8,7 @@
 
 On the served path, both the tiered-on and tiered-off conditions of the in-progress LongMemEval-S run took the vector branch. That matches the code on v1.0.1:
 
-- `HybridAgeConfig.retrieval_mode` defaults to `"vector"` (`config.py`).
+- `HermesLibrarianConfig.retrieval_mode` defaults to `"vector"` (`config.py`).
 - `prefetch` sets `paths = []` because `format_span_injection` does not read graph paths (`provider.py`, the comment immediately above that assignment).
 - `retrieve_hybrid` runs only when `retrieval_mode == "hybrid"`. The `else` branch calls `format_span_injection` for tiered on and for tiered off. Tiering changes rendering, not the candidate set.
 - `vector_k` defaults to 12. `min_similarity` defaults to 0.58. The in-progress run's user config used 0.55. Those are different. The ablation must set the value; it must not assume the code default was what the run used.

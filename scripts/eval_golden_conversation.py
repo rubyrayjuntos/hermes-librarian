@@ -32,7 +32,7 @@ def _norm(value: str | None) -> str:
 
 
 def _turn_admission(turns: list[dict]) -> tuple[int, list[dict]]:
-    from hermes_memory.turn_filter import _noise_reason
+    from hermes_librarian.turn_filter import _noise_reason
 
     if len(turns) % 2:
         raise ValueError("golden fixture must contain user/assistant turn pairs")
@@ -184,12 +184,12 @@ def _validate_dsn(dsn: str, *, allow_test_dsn: bool) -> None:
 
 
 def _build_config(dsn: str, extract_mode: str | None):
-    from hermes_memory.config import HybridAgeConfig
+    from hermes_librarian.config import HermesLibrarianConfig
 
     mode = extract_mode or os.environ.get("HYBRID_AGE_EXTRACT_MODE", "rules_only")
     if mode not in _EXTRACT_MODES:
         raise ValueError(f"invalid extract_mode {mode!r}; expected one of {_EXTRACT_MODES}")
-    cfg = HybridAgeConfig(
+    cfg = HermesLibrarianConfig(
         dsn=dsn,
         prefetch_timeout_s=30.0,
         retrieval_mode="vector",
@@ -294,8 +294,8 @@ async def run(
 ) -> dict:
     import asyncpg
 
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.tokens import count_tokens
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.tokens import count_tokens
 
     _validate_dsn(dsn, allow_test_dsn=allow_test_dsn)
     spec = json.loads(fixture_path.read_text(encoding="utf-8"))
@@ -312,7 +312,7 @@ async def run(
     run_suffix = uuid.uuid4().hex[:12]
     owner = f"{spec['owner']}-{run_suffix}"
     session = f"{spec['session_id']}-{run_suffix}"
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     provider.initialize(session, agent_identity=owner, agent_context="primary")
     conn = None
     try:

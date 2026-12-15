@@ -23,7 +23,7 @@ The doctor reports drift when `table` is missing. Turning `enabled` back to `fal
 Run the loader against your copy:
 
 ```bash
-python -c "from hermes_memory.module_manifest import load_manifest; load_manifest()"
+python -c "from hermes_librarian.module_manifest import load_manifest; load_manifest()"
 ```
 
 A validation error names the field to fix. Tests for this fixture live in `tests/test_module_manifest.py` and `tests/test_module_manifest_acceptance.py`. The acceptance test uses a throwaway `*_eval` database and does not connect to port 5450 or 5452.

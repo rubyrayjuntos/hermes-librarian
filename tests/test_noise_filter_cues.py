@@ -1,5 +1,5 @@
 """Test noise filter respects implicit first-person cues (T3.6 follow-up)."""
-from hermes_memory.turn_filter import _noise_reason
+from hermes_librarian.turn_filter import _noise_reason
 
 
 def test_implicit_first_person_not_noise():

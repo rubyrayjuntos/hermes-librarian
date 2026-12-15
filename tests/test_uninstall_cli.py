@@ -5,8 +5,8 @@ from dataclasses import replace
 
 import pytest
 
-from hermes_memory.install_state import InstallState, install_state_path, write_install_state
-from hermes_memory.uninstall_cli import main
+from hermes_librarian.install_state import InstallState, install_state_path, write_install_state
+from hermes_librarian.uninstall_cli import main
 
 
 @pytest.fixture
@@ -23,7 +23,7 @@ def state(tmp_path):
 
 @pytest.fixture
 def calls(monkeypatch):
-    monkeypatch.setitem(sys.modules, "hermes_memory.graph_api", types.SimpleNamespace(stop_daemon=lambda: None))
+    monkeypatch.setitem(sys.modules, "hermes_librarian.graph_api", types.SimpleNamespace(stop_daemon=lambda: None))
     commands = []
 
     def runner(command, **kwargs):
@@ -198,7 +198,7 @@ def test_untrusted_owned_path_is_not_removed_and_retains_state(tmp_path, calls, 
 
 
 def test_required_failure_retains_state_and_reports_incomplete(tmp_path, state, monkeypatch, capsys):
-    monkeypatch.setitem(sys.modules, 'hermes_memory.graph_api', types.SimpleNamespace(stop_daemon=lambda: None))
+    monkeypatch.setitem(sys.modules, 'hermes_librarian.graph_api', types.SimpleNamespace(stop_daemon=lambda: None))
     write_install_state(install_state_path(tmp_path), state)
     def runner(command, **kwargs):
         return subprocess.CompletedProcess(command, 1 if command[0] == 'docker' else 0, '', '')

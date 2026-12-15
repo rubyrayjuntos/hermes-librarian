@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.claims_migration import legacy_check, migrate_legacy_claims
+from hermes_librarian.claims_migration import legacy_check, migrate_legacy_claims
 from tests.integration.claims_helpers import current, span
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]

@@ -2,9 +2,9 @@
 """Rules backfill of typed quantity rows into an *_eval database only (Sprint 4, ROADMAP item 5).
 
 Reads stored user turns, runs the same pure rules the live rules publish runs
-(hermes_memory.quantities.extract_quantities on authored segments), and writes
+(hermes_librarian.quantities.extract_quantities on authored segments), and writes
 quantity_span rows and amount_is / count_is state claims through
-hermes_memory.store_quantities.write_quantities_on_conn. One transaction per
+hermes_librarian.store_quantities.write_quantities_on_conn. One transaction per
 turn. Idempotent: a second run adds nothing (uq_quantity_span_event).
 
 Refuses any DSN whose database name has no _eval segment, and ports 5450 and
@@ -29,10 +29,10 @@ REPO = Path(__file__).resolve().parents[1]
 if str(REPO / "src") not in sys.path:
     sys.path.insert(0, str(REPO / "src"))
 
-from hermes_memory.quantities import WORD_NUMBERS, extract_quantities  # noqa: E402
-from hermes_memory.store_quantities import write_quantities_on_conn  # noqa: E402
-from hermes_memory.turn_filter import segment_turn  # noqa: E402
-from hermes_memory.versions import QUANTITY_RULES_VERSION  # noqa: E402
+from hermes_librarian.quantities import WORD_NUMBERS, extract_quantities  # noqa: E402
+from hermes_librarian.store_quantities import write_quantities_on_conn  # noqa: E402
+from hermes_librarian.turn_filter import segment_turn  # noqa: E402
+from hermes_librarian.versions import QUANTITY_RULES_VERSION  # noqa: E402
 
 FORBIDDEN_PORTS = (5450, 5452)
 _EVAL_SEGMENT = re.compile(r"(^|_)eval($|_)")

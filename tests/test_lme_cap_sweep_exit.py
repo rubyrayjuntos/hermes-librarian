@@ -25,7 +25,7 @@ def test_phase_config_is_recall_first_main_with_only_max_tokens_changed():
 
 
 def test_install_cap_gives_the_exact_cap_and_restores_the_default():
-    from hermes_memory import tokens
+    from hermes_librarian import tokens
 
     restore = cs.install_cap("cap_2000")
     try:

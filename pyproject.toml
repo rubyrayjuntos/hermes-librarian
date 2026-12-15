@@ -3,8 +3,8 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hermes-memory"
-version = "1.7.2"
+name = "hermes-librarian"
+version = "1.8.0"
 description = "Local long-term memory for Hermes Agent (unofficial plugin): Postgres + pgvector + Apache AGE, vector recall injected into the prompt"
 readme = "README.md"
 license = {text = "MIT"}
@@ -43,28 +43,41 @@ dev = [
 ]
 
 [project.scripts]
-hermes-memory-ingest = "hermes_memory.ingest:main"
-hermes-memory-verify = "hermes_memory.verify:main"
-hermes-memory-bench = "hermes_memory.bench:main"
-hermes-memory-install = "hermes_memory.install_cli:main"
-hermes-memory-upgrade = "hermes_memory.upgrade_cli:main"
-hermes-memory-migrate = "hermes_memory.migrate_cli:main"
-hermes-memory-uninstall = "hermes_memory.uninstall_cli:main"
-hermes-librarian-install = "hermes_memory.librarian_install:main_install"
-hermes-librarian-uninstall = "hermes_memory.librarian_install:main_uninstall"
-hermes-memory-api = "hermes_memory.graph_api:main"
-hermes-memory-backfill-about = "hermes_memory.backfill:main"
-hermes-memory-backfill = "hermes_memory.backfill:deprecated_main"
-hermes-memory-doctor = "hermes_memory.module_doctor:main"
+hermes-librarian-install = "hermes_librarian.install_cli:main"
+hermes-librarian-uninstall = "hermes_librarian.uninstall_cli:main"
+hermes-librarian-upgrade = "hermes_librarian.upgrade_cli:main"
+hermes-librarian-verify = "hermes_librarian.verify:main"
+hermes-librarian-migrate = "hermes_librarian.migrate_cli:main"
+hermes-librarian-ingest = "hermes_librarian.ingest:main"
+hermes-librarian-bench = "hermes_librarian.bench:main"
+hermes-librarian-api = "hermes_librarian.graph_api:main"
+hermes-librarian-backfill-about = "hermes_librarian.backfill:main"
+hermes-librarian-backfill = "hermes_librarian.backfill:deprecated_main"
+hermes-librarian-doctor = "hermes_librarian.module_doctor:main"
+# Deprecated names from before v1.8.0: same commands, with a one-line warning.
+hermes-memory-install = "hermes_librarian.legacy_cli:install"
+hermes-memory-uninstall = "hermes_librarian.legacy_cli:uninstall"
+hermes-memory-upgrade = "hermes_librarian.legacy_cli:upgrade"
+hermes-memory-verify = "hermes_librarian.legacy_cli:verify"
+hermes-memory-migrate = "hermes_librarian.legacy_cli:migrate"
+hermes-memory-ingest = "hermes_librarian.legacy_cli:ingest"
+hermes-memory-bench = "hermes_librarian.legacy_cli:bench"
+hermes-memory-api = "hermes_librarian.legacy_cli:api"
+hermes-memory-backfill-about = "hermes_librarian.legacy_cli:backfill_about"
+hermes-memory-backfill = "hermes_librarian.legacy_cli:backfill"
+hermes-memory-doctor = "hermes_librarian.legacy_cli:doctor"
 
 [project.entry-points."hermes_agent.memory_providers"]
-hybrid-age = "hermes_memory:register"
+hermes-librarian = "hermes_librarian:register"
+# Pre-1.8.0 provider id, kept registered so installs that were not upgraded keep loading.
+hybrid-age = "hermes_librarian:register"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-hermes_memory = ["_bundle/**/*", "plugin.yaml"]
+hermes_librarian = ["_bundle/**/*", "plugin.yaml"]
+hermes_memory = ["*"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
@@ -94,19 +107,19 @@ ignore_missing_imports = true
 follow_imports = "skip"
 pretty = true
 files = [
-    "src/hermes_memory/age_cypher.py",
-    "src/hermes_memory/turn_filter.py",
-    "src/hermes_memory/session_kind.py",
-    "src/hermes_memory/store_vec.py",
-    "src/hermes_memory/extract_nouns.py",
-    "src/hermes_memory/write_outcome.py",
-    "src/hermes_memory/schema_guard.py",
-    "src/hermes_memory/walk.py",
-    "src/hermes_memory/tokens.py",
-    "src/hermes_memory/config.py",
-    "src/hermes_memory/store.py",
-    "src/hermes_memory/provider.py",
-    "src/hermes_memory/graph_runtime.py",
-    "src/hermes_memory/librarian_install.py",
-    "src/hermes_memory/adaptive.py",
+    "src/hermes_librarian/age_cypher.py",
+    "src/hermes_librarian/turn_filter.py",
+    "src/hermes_librarian/session_kind.py",
+    "src/hermes_librarian/store_vec.py",
+    "src/hermes_librarian/extract_nouns.py",
+    "src/hermes_librarian/write_outcome.py",
+    "src/hermes_librarian/schema_guard.py",
+    "src/hermes_librarian/walk.py",
+    "src/hermes_librarian/tokens.py",
+    "src/hermes_librarian/config.py",
+    "src/hermes_librarian/store.py",
+    "src/hermes_librarian/provider.py",
+    "src/hermes_librarian/graph_runtime.py",
+    "src/hermes_librarian/librarian_install.py",
+    "src/hermes_librarian/adaptive.py",
 ]

@@ -5,7 +5,7 @@ setup schema kept saying False, so a setup UI showed the opposite of the code.
 """
 from __future__ import annotations
 
-from hermes_memory.config import CONFIG_SCHEMA_FIELDS, HybridAgeConfig
+from hermes_librarian.config import CONFIG_SCHEMA_FIELDS, HermesLibrarianConfig
 
 
 def _field(key):
@@ -13,8 +13,8 @@ def _field(key):
 
 
 def test_tiered_injection_schema_default_matches_the_dataclass_default():
-    assert HybridAgeConfig().tiered_injection is True
-    assert _field("tiered_injection")["default"] is HybridAgeConfig().tiered_injection
+    assert HermesLibrarianConfig().tiered_injection is True
+    assert _field("tiered_injection")["default"] is HermesLibrarianConfig().tiered_injection
 
 
 def test_tiered_injection_schema_description_no_longer_says_off_until_g8():

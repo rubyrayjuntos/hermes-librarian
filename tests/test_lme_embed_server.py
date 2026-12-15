@@ -26,7 +26,7 @@ from scripts.lme_embed_server import (
     refuse_non_loopback,
 )
 
-from hermes_memory.embed import Embedder
+from hermes_librarian.embed import Embedder
 
 
 def _vec(payload: str, dim: int = 768) -> list[float]:

@@ -28,7 +28,7 @@
 ### Task 1: Reciprocal rank fusion and MMR
 
 **Files:**
-- Create: `src/hermes_memory/fusion.py`
+- Create: `src/hermes_librarian/fusion.py`
 - Test: `tests/test_fusion.py`
 
 **Interfaces:**
@@ -38,7 +38,7 @@
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-from hermes_memory.fusion import mmr, rrf
+from hermes_librarian.fusion import mmr, rrf
 
 
 def test_rrf_promotes_an_id_that_appears_in_two_lists():
@@ -80,7 +80,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 **Files:**
 - Create: `sql/migrations/V20__retrieval_shadow.sql`
-- Modify: `src/hermes_memory/schema_guard.py` (append `"V20"`)
+- Modify: `src/hermes_librarian/schema_guard.py` (append `"V20"`)
 - Test: `tests/test_schema_guard.py` (assert `"V20"`)
 
 **Interfaces:**
@@ -104,8 +104,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 ### Task 3: Prefetch still returns the vector block
 
 **Files:**
-- Create: `src/hermes_memory/shadow.py`
-- Modify: `src/hermes_memory/provider.py` (`_aprefetch` only schedules; it returns the same string)
+- Create: `src/hermes_librarian/shadow.py`
+- Modify: `src/hermes_librarian/provider.py` (`_aprefetch` only schedules; it returns the same string)
 - Test: `tests/test_shadow_prefetch.py`
 
 **Interfaces:**
@@ -133,7 +133,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §6 step 3, pure so it can be tested without a database.
 
 **Files:**
-- Create: `src/hermes_memory/claim_walk.py`
+- Create: `src/hermes_librarian/claim_walk.py`
 - Test: `tests/test_claim_walk.py`
 
 **Interfaces:**

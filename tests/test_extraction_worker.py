@@ -2,8 +2,8 @@
 import asyncio
 import inspect
 
-from hermes_memory import extraction_worker
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian import extraction_worker
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 
 class FakeConn:
@@ -304,7 +304,7 @@ def test_prefetch_does_not_call_run_extraction_once(monkeypatch):
 
     monkeypatch.setattr(extraction_worker, "run_extraction_once", wrapped)
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
 
     class Cfg:
         prefetch_timeout_s = 1.0
@@ -319,8 +319,8 @@ def test_prefetch_does_not_call_run_extraction_once(monkeypatch):
 
     assert provider.prefetch("what does Nightingale use?") == "recall"
     assert calls["n"] == 0
-    assert "run_extraction_once" not in inspect.getsource(HybridAgeMemoryProvider.prefetch)
-    assert "run_extraction_once" not in inspect.getsource(HybridAgeMemoryProvider._aprefetch)
+    assert "run_extraction_once" not in inspect.getsource(HermesLibrarianMemoryProvider.prefetch)
+    assert "run_extraction_once" not in inspect.getsource(HermesLibrarianMemoryProvider._aprefetch)
 
 async def test_quantity_aggregate_flag_reaches_the_rules_publish(monkeypatch):
     """Sprint 4: config quantity_aggregate (default off) decides whether rules write quantity rows."""

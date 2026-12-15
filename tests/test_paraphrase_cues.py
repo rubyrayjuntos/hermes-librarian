@@ -1,5 +1,5 @@
 """Test first-person cue expansion for paraphrase slice (T3.6 follow-up)."""
-from hermes_memory.model_extract import _has_first_person_cue
+from hermes_librarian.model_extract import _has_first_person_cue
 
 
 def test_explicit_first_person_cues():

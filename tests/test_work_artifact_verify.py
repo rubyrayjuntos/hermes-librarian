@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import os
 
-from hermes_memory.work_artifact_verify import verify_one_artifact
+from hermes_librarian.work_artifact_verify import verify_one_artifact
 
 REPO = None  # set per-test to a tmp_path-based repo root
 

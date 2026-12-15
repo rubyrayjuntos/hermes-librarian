@@ -10,7 +10,7 @@
 
 Answer time cannot add, count, or diff what was never stored as a number.
 
-`extract_assertions` (`src/hermes_memory/reception.py`) emits only `<Entity> is|uses <object>` from a user span. The seeded verb table (`sql/migrations/V18__claims_evidence.sql`) has no quantity verb. `claims` has `valid_from` / `valid_to` and a literal `object_canon`. It has no count, amount, unit, currency, or event-date column. Evidence such as "rode Space Mountain three times", "70 hours", and "$15" stays in `conversations.content`.
+`extract_assertions` (`src/hermes_librarian/reception.py`) emits only `<Entity> is|uses <object>` from a user span. The seeded verb table (`sql/migrations/V18__claims_evidence.sql`) has no quantity verb. `claims` has `valid_from` / `valid_to` and a literal `object_canon`. It has no count, amount, unit, currency, or event-date column. Evidence such as "rode Space Mountain three times", "70 hours", and "$15" stays in `conversations.content`.
 
 The current-claim unique index collapses repeats:
 
@@ -24,7 +24,7 @@ CREATE UNIQUE INDEX claims_current_key ON claims (
 
 Two different $15 spends that normalize to the same literal become one current row. A later `SUM` over `claims` is then wrong. `seen_count` is frozen (graph-layer spec §4.2) and is not a quantity.
 
-`retrieve_hybrid` (`src/hermes_memory/retrieve_hybrid.py`) and `claim_walk.walk` fuse and walk claim ids. They do not `COUNT` or `SUM`. The served prefetch path does not call them unless `retrieval_mode == "hybrid"` (`provider.py` around the hybrid gate). The default is `vector` (`config.py`, `retrieval_mode: str = "vector"`).
+`retrieve_hybrid` (`src/hermes_librarian/retrieve_hybrid.py`) and `claim_walk.walk` fuse and walk claim ids. They do not `COUNT` or `SUM`. The served prefetch path does not call them unless `retrieval_mode == "hybrid"` (`provider.py` around the hybrid gate). The default is `vector` (`config.py`, `retrieval_mode: str = "vector"`).
 
 The served path embeds the query, searches `vector_k` (default 12), drops hits under `min_similarity` (code default 0.58; the in-progress run's user config used 0.55, which is not the code default), hard-sets `paths = []`, packs ±1 neighbors, and renders with `format_span_injection` inside `injection_token_cap` (`int(min(max_tokens, 1200) * 0.90)` = 1080 when `max_tokens` is 1200). The answer model is then asked to do the arithmetic over whatever excerpts fit. When the excerpts are complete it usually can (the 3 and 1 complete-evidence misses). When they are not, it cannot. Aggregation has to be a query, and the numbers have to be stored before that query runs.
 
@@ -76,7 +76,7 @@ Fields on an event row, all nullable except identity and kind:
 - `amount_is` — functional. "my budget is $500" supersedes "my budget is $400", and does not supersede "my salary is $5000".
 - `count_is` — functional, for a stock ("I have 3 bikes"), which is a latest-value question, not a sum. "3 bikes" does not supersede "2 cars".
 
-`store_claims.timeline_key` (`src/hermes_memory/store_claims.py`) drops the object for every functional verb:
+`store_claims.timeline_key` (`src/hermes_librarian/store_claims.py`) drops the object for every functional verb:
 
 ```python
 TimelineKey(owner, subject_id, verb, None if verb_rec["functional"] else object_key)

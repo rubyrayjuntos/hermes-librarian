@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.embed import vec_to_literal
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.embed import vec_to_literal
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "shadow_replay.py"
 _SPEC = importlib.util.spec_from_file_location("shadow_replay_script", _SCRIPT)
@@ -102,9 +102,9 @@ class SeededStore:
         ]
 
 
-def _provider(store) -> HybridAgeMemoryProvider:
-    cfg = HybridAgeConfig(min_similarity=0.0, retrieval_mode="vector", prefetch_timeout_s=15.0)
-    provider = HybridAgeMemoryProvider(config=cfg)
+def _provider(store) -> HermesLibrarianMemoryProvider:
+    cfg = HermesLibrarianConfig(min_similarity=0.0, retrieval_mode="vector", prefetch_timeout_s=15.0)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     provider.store = store
     provider.embedder = FakeEmbedder()
     provider.pool = getattr(store, "pool", None)
@@ -205,13 +205,13 @@ async def test_shadow_replay_integration_fixtures(store, hermes_test_dsn):
         vec_to_literal(vec),
         metadata={"kind": "interactive"},
     )
-    cfg = HybridAgeConfig(
+    cfg = HermesLibrarianConfig(
         dsn=hermes_test_dsn,
         min_similarity=0.0,
         retrieval_mode="vector",
         prefetch_timeout_s=15.0,
     )
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     provider.store = store
     provider.embedder = embedder
     provider.pool = store.pool

@@ -50,7 +50,7 @@ def phase_config(phase: str) -> dict:
 
 def install_cap(phase: str):
     """Raise the injection hard cap in this process for a raised-cap phase; return the restore."""
-    from hermes_memory import tokens
+    from hermes_librarian import tokens
 
     if CAPS[phase] == 1080:
         return lambda: None

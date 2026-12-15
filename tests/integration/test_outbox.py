@@ -5,7 +5,7 @@ import asyncio
 
 import pytest
 
-from hermes_memory.store import OUTBOX_MAX_ATTEMPTS
+from hermes_librarian.store import OUTBOX_MAX_ATTEMPTS
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 

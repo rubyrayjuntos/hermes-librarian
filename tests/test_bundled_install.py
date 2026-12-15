@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_memory import bundled, install_cli
+from hermes_librarian import bundled, install_cli
 
 SHA = "a" * 40
 
@@ -81,19 +81,19 @@ def test_release_gate_wheel_check_requires_bundled_assets():
         import release_gate
     finally:
         sys.path.pop(0)
-    assert "hermes_memory/_bundle/build_info.json" in release_gate.REQUIRED_WHEEL_MEMBERS
-    assert "hermes_memory/_bundle/docker/Dockerfile" in release_gate.REQUIRED_WHEEL_MEMBERS
-    assert "hermes_memory/_bundle/scripts/migrate.py" in release_gate.REQUIRED_WHEEL_MEMBERS
+    assert "hermes_librarian/_bundle/build_info.json" in release_gate.REQUIRED_WHEEL_MEMBERS
+    assert "hermes_librarian/_bundle/docker/Dockerfile" in release_gate.REQUIRED_WHEEL_MEMBERS
+    assert "hermes_librarian/_bundle/scripts/migrate.py" in release_gate.REQUIRED_WHEEL_MEMBERS
 
 
 def test_keep_db_uninstall_retains_the_password_its_volume_needs(tmp_path, monkeypatch):
     """--keep-db keeps the Postgres volume, so the password it was initialised with must survive."""
     import hashlib
 
-    from hermes_memory.install_state import InstallState, install_state_path, write_install_state
-    from hermes_memory.uninstall_cli import main
+    from hermes_librarian.install_state import InstallState, install_state_path, write_install_state
+    from hermes_librarian.uninstall_cli import main
 
-    monkeypatch.setitem(sys.modules, "hermes_memory.graph_api", types.SimpleNamespace(stop_daemon=lambda: None))
+    monkeypatch.setitem(sys.modules, "hermes_librarian.graph_api", types.SimpleNamespace(stop_daemon=lambda: None))
     env_file = tmp_path / ".env"
     env_file.write_text("HERMES_PG_PASSWORD=pw-retained\nKEEP_ME=1\n")
     state = InstallState(
@@ -121,8 +121,8 @@ def test_plugin_manifest_declares_the_same_dependencies_as_the_package():
 
     root = Path(__file__).resolve().parents[1]
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-    manifest = yaml.safe_load((root / "src" / "hermes_memory" / "plugin.yaml").read_text(encoding="utf-8"))
-    assert manifest["name"] == "hybrid-age"
+    manifest = yaml.safe_load((root / "src" / "hermes_librarian" / "plugin.yaml").read_text(encoding="utf-8"))
+    assert manifest["name"] == "hermes-librarian"
     assert sorted(manifest["pip_dependencies"]) == sorted(project["dependencies"])
 
 
@@ -149,7 +149,7 @@ def test_pin_file_keeps_dirty_state_so_an_sdist_from_a_dirty_tree_is_still_refus
 
 
 def test_plugin_copy_excludes_cli_modules_that_fail_to_import_inside_hermes(tmp_path):
-    """Hermes execs every module in the plugin directory. The CLI modules import hermes_memory by
+    """Hermes execs every module in the plugin directory. The CLI modules import hermes_librarian by
     absolute name, which is absent there, so they are excluded from the copy."""
     src = tmp_path / "pkg"
     src.mkdir()

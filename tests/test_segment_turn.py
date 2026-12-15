@@ -1,4 +1,4 @@
-from hermes_memory.turn_filter import Segment, segment_turn
+from hermes_librarian.turn_filter import Segment, segment_turn
 
 
 def test_ordinary_authored_assertion_is_one_authored_segment():

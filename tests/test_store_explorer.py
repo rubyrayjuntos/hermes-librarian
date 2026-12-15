@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from hermes_memory.store_explorer import _SCHEMA, _date, _excerpt, _iso, _lease_left
+from hermes_librarian.store_explorer import _SCHEMA, _date, _excerpt, _iso, _lease_left
 
 
 def test_iso_and_date():

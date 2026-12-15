@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from hermes_memory.store import clamp_hnsw_ef_search
+from hermes_librarian.store import clamp_hnsw_ef_search
 
 GOLDEN_PATH = Path(__file__).parent / "data" / "ann_golden_turn_ids.json"
 
 
 def _load_cases() -> list[dict]:
-    from hermes_memory.schema_guard import assert_live_shaped_eval_allowed, parse_eval_kind
+    from hermes_librarian.schema_guard import assert_live_shaped_eval_allowed, parse_eval_kind
 
     payload = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
     kind = parse_eval_kind(payload)
@@ -75,7 +75,7 @@ async def test_ann_golden_turn_ids_rank_first(store, clean_hermes_test_db, herme
 
     import logging
 
-    with caplog.at_level(logging.INFO, logger="hybrid_age.store"):
+    with caplog.at_level(logging.INFO, logger="hermes_librarian.store"):
         for case in cases:
             rows = await store.vector_search(_one_hot(case["axis"]), k=5)
             conv = [r for r in rows if r.get("src") == "conversation"]

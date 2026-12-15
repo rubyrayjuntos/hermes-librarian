@@ -293,7 +293,7 @@ The fixture module is the small reference module. It is a real deliverable in th
 
 **Goal.** Read the manifest and show which modules are on, then the rows those modules wrote. No model call. Do not fetch `127.0.0.1` from inside Hermes if that is what Hermes blocks. Sprint 0 picks the transport. This item fills one page: module on/off, and a count of rows. The page also shows that module's `resources` and `data_exposure` text from the manifest. It does not hardcode them. Later modules add a panel when they land. A new 3D explorer is out of this item.
 
-**Spec.** [Sprint 2 modules visualizer](docs/superpowers/specs/2026-12-04-sprint2-modules-visualizer-design.md). `GET /api/librarian/modules` reads `modules/*/manifest.yaml` through `hermes_memory.module_manifest.load_manifest` and counts rows in each enabled module's own table. The Graph Explorer Modules tab renders a panel only for enabled modules. The docs-as-memory spec is a later graph, not this page.
+**Spec.** [Sprint 2 modules visualizer](docs/superpowers/specs/2026-12-04-sprint2-modules-visualizer-design.md). `GET /api/librarian/modules` reads `modules/*/manifest.yaml` through `hermes_librarian.module_manifest.load_manifest` and counts rows in each enabled module's own table. The Graph Explorer Modules tab renders a panel only for enabled modules. The docs-as-memory spec is a later graph, not this page.
 
 **Depends on.** Item 1, and Sprint 0's page decision.
 
@@ -332,7 +332,7 @@ The fixture module is the small reference module. It is a real deliverable in th
 
 **Core. Sprint 3.** Status: Harness landed in the Sprint 3 sweep-arms PR (arms `vector_k_24`, `vector_k_48`, `cap_2000`, `cap_4000`, `hybrid`, `combined_k48`, plus the existing `tiered_off` condition); the Dec 8, 2026 baseline and the `vector_k_48` and `hybrid` arms are finished on the reused V25 eval database. All judged by `openai/gpt-4o-mini`: baseline 0.662 (331/500), `vector_k_48` 0.664 (332/500), `hybrid` 0.070 (35/500); gold-session coverage 0.706, 0.706 and 0.012. Source: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-sweeps-mini-baseline.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-sweeps-mini-baseline.json). The gpt-4o-judged baseline (`openai/gpt-4o-2024-08-06`) is also 0.662 (331/500); source: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json). `vector_k_24`, `cap_2000`, `cap_4000` and `combined_k48` are `not run`; Ray descoped them on 2026-12-13 (spec decision 33). Defaults unchanged. Tag `v1.2.1` not cut; it ships Sprint 2 and Sprint 3 together. This used to sit inside adaptive k. It runs as soon as the harness exists, before quantity rows, lexical search, or routing.
 
-**Goal.** One factor at a time from the v1.0.1 baseline: `vector_k` 12 (code default, `config.py`), injection cap `int(min(max_tokens, 1200) * 0.9)` = 1080 when `max_tokens` is 1200 (`src/hermes_memory/tokens.py`), `tiered_injection` on and off, `retrieval_mode` vector and hybrid. Record `min_similarity` explicitly. The baseline is 0.58, the code default, by the 2026-12-04 decision. 0.55 can be a later labelled arm. Do not change those defaults in this sprint.
+**Goal.** One factor at a time from the v1.0.1 baseline: `vector_k` 12 (code default, `config.py`), injection cap `int(min(max_tokens, 1200) * 0.9)` = 1080 when `max_tokens` is 1200 (`src/hermes_librarian/tokens.py`), `tiered_injection` on and off, `retrieval_mode` vector and hybrid. Record `min_similarity` explicitly. The baseline is 0.58, the code default, by the 2026-12-04 decision. 0.55 can be a later labelled arm. Do not change those defaults in this sprint.
 
 **Spec.** [Retrieval widening](docs/superpowers/specs/2026-12-03-retrieval-widening-ablation-design.md) §3.3, the fixed arms only.
 
@@ -628,7 +628,7 @@ Unordered. Optional. LOE is an estimate. An agent does not start one unless Ray 
 **Backup-hygiene notes.**
 
 - `pg_dump` restoring AGE with a stale namespace OID: Ray's report. Not re-tested. No source file.
-- HTTP embed prefixes: `Embedder.embed_texts` applies `_nomic_prefix` before the local/HTTP split (`src/hermes_memory/embed.py`). On this branch the HTTP request receives the prefixed string. Re-read before patching.
+- HTTP embed prefixes: `Embedder.embed_texts` applies `_nomic_prefix` before the local/HTTP split (`src/hermes_librarian/embed.py`). On this branch the HTTP request receives the prefixed string. Re-read before patching.
 - `HYBRID_AGE_EMBED_URL`: `load_dotenv_files` does `setdefault` for every `HYBRID_AGE_*` key (`config.py`). Reproduce the miss before changing the loader.
 
 ## Open decisions

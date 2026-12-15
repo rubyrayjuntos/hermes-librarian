@@ -36,9 +36,9 @@ Hermes. Override its URL with
 Turn the embed back off with
 `localStorage.removeItem('hermes.graphExplorerExperimental')`.
 
-Policy twin: `src/hermes_memory/graph_explorer_page.py`.
+Policy twin: `src/hermes_librarian/graph_explorer_page.py`.
 
 ## Requirements for the opt-in embed
 
-- Viz API running (`python -m hermes_memory.graph_api serve`)
+- Viz API running (`python -m hermes_librarian.graph_api serve`)
 - Built explorer assets in `docs/graph/explorer/` (`npm run build` in `ui/graph-explorer`)

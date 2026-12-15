@@ -33,7 +33,7 @@ For high-severity issues that need a design before code: trace the root cause th
 
 ## Steps
 
-1. Read the issue + relevant files (`src/hermes_memory/`, `sql/migrations/`, `scripts/`).
+1. Read the issue + relevant files (`src/hermes_librarian/`, `sql/migrations/`, `scripts/`).
 2. Archaeology: `git log --oneline --grep=<keyword>` and `git show <sha>` to find when the bug was introduced.
 3. Identify the smallest change that fixes the root cause (not symptoms). Check idempotency and transaction safety.
 4. Write a 5-8 sentence RFC with: Problem, Root Cause (commit SHA), Proposed Change, Risks, Test Plan.
@@ -41,7 +41,7 @@ For high-severity issues that need a design before code: trace the root cause th
 ## Constraints
 
 - Read-only. No writes, no PRs.
-- Cite files and commits: e.g., `src/hermes_memory/store.py:88` and `a02e3ec`
+- Cite files and commits: e.g., `src/hermes_librarian/store.py:88` and `a02e3ec`
 - If the issue lacks enough info, list 2-3 questions for the reporter.
 
 ## Output

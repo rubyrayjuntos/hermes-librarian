@@ -2,9 +2,13 @@
 promotion, and a match-centred span window. Defaults reproduce recall-first main exactly."""
 import re
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.provider_helpers import _pack_span_injection, format_span_injection, match_window
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.provider_helpers import (
+    _pack_span_injection,
+    format_span_injection,
+    match_window,
+)
 
 FULL = re.compile(r'<span id="(\d+)"(?![^>]*neighbor="true")')
 NEIGH = re.compile(r'<span id="(\d+)"[^>]*neighbor="true"')
@@ -13,7 +17,7 @@ OWNER = "agent-a"
 
 
 def test_defaults_are_off_except_span_window_match():
-    c = HybridAgeConfig()
+    c = HermesLibrarianConfig()
     assert (c.neighbor_radius, c.neighbor_source, c.pointer_promote, c.span_window) == (1, "sql", False, "match")
 
 
@@ -120,11 +124,11 @@ class _Embedder:
 
 
 def _provider(**cfg):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.store = _Store()
     p.pool = None
     p.embedder = _Embedder()
-    p.config = HybridAgeConfig(embed_dim=2, **cfg)
+    p.config = HermesLibrarianConfig(embed_dim=2, **cfg)
     p._agent_identity = OWNER
     p._last_recall_count = 0
     p._recent_topics = []
@@ -162,7 +166,7 @@ def _s9_yaml(tmp_path, monkeypatch, body):
     monkeypatch.setenv("HERMES_HOME", str(home))
     monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://x@h/db_eval")
     monkeypatch.chdir(tmp_path)
-    from hermes_memory.config import load_config
+    from hermes_librarian.config import load_config
 
     return load_config()
 

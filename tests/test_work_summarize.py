@@ -16,7 +16,7 @@ counterpart).
 """
 from __future__ import annotations
 
-from hermes_memory.work_summarize import extractive_summary
+from hermes_librarian.work_summarize import extractive_summary
 
 
 def test_short_text_returned_as_is():

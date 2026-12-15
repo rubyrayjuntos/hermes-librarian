@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory import provider_helpers as ph
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.provider_helpers import format_span_injection
-from hermes_memory.tokens import count_tokens, injection_token_cap
+from hermes_librarian import provider_helpers as ph
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.provider_helpers import format_span_injection
+from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 CAP = 1080
 DENSE = "語彙検索の試験 " * 120  # about 1 token per character
@@ -114,9 +114,9 @@ class _Embedder:
 
 
 def _provider(body):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.store, p.pool, p.embedder = _Store(body), None, _Embedder()
-    p.config = HybridAgeConfig(embed_dim=2, min_similarity=0.5)
+    p.config = HermesLibrarianConfig(embed_dim=2, min_similarity=0.5)
     p._agent_identity = "agent-a"
     p._last_recall_count = 0
     p._recent_topics, p._recent_turns = [], []
@@ -143,8 +143,8 @@ def test_one_budget_mechanism_lives_in_the_renderer():
     # measures the real token count itself, so that second mechanism is gone.
     import inspect
 
-    from hermes_memory import provider
+    from hermes_librarian import provider
 
     src = inspect.getsource(provider)
     assert "_fit_block_to_cap" not in src
-    assert not hasattr(HybridAgeMemoryProvider, "_fit_block_to_cap")
+    assert not hasattr(HermesLibrarianMemoryProvider, "_fit_block_to_cap")

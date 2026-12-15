@@ -1,10 +1,10 @@
 # Module manifest contract
 
-**Status:** contract v0.1, 2026-12-04. The loader in `src/hermes_memory/module_manifest.py` reads `modules/*/manifest.yaml` and refuses unknown keys. The reference module is [`modules/reference`](../../../modules/reference/README.md). Its resource lines are **not measured yet**. Batched writes are not part of this loader.
+**Status:** contract v0.1, 2026-12-04. The loader in `src/hermes_librarian/module_manifest.py` reads `modules/*/manifest.yaml` and refuses unknown keys. The reference module is [`modules/reference`](../../../modules/reference/README.md). Its resource lines are **not measured yet**. Batched writes are not part of this loader.
 
-**Builds on:** the Sprint 0 seam in [the installer design](2026-12-03-installer-cli-design.md) and `load_manifest` in `src/hermes_memory/librarian_install.py`. Sprint 1 of [ROADMAP.md](../../../ROADMAP.md) is this build.
+**Builds on:** the Sprint 0 seam in [the installer design](2026-12-03-installer-cli-design.md) and `load_manifest` in `src/hermes_librarian/librarian_install.py`. Sprint 1 of [ROADMAP.md](../../../ROADMAP.md) is this build.
 
-**Not this file:** `src/hermes_memory/plugin.yaml` is the Hermes plugin entry (name, version, pip dependencies). It is not a memory-module manifest.
+**Not this file:** `src/hermes_librarian/plugin.yaml` is the Hermes plugin entry (name, version, pip dependencies). It is not a memory-module manifest.
 
 ## What a module declares
 
@@ -38,7 +38,7 @@ Checked against this tree. **Supported** means the loader stores the field and a
 | `name` | Required on `modules/*/manifest.yaml`. | Supported |
 | `slot` | One of `write`, `retrieval`, `rank`, `background`. | Supported |
 | `enabled` | Required boolean. `modules/reference/manifest.yaml` sets `false`. | Supported |
-| `capability` | One id per module file. Config switches on `HybridAgeConfig` are unchanged. | Supported |
+| `capability` | One id per module file. Config switches on `HermesLibrarianConfig` are unchanged. | Supported |
 | `memory_types` | The six names are the only vocabulary the loader accepts. | Supported |
 | `dependencies` | Per-module list of module ids, packages, commands, or env var names. A missing module id is an error. | Supported |
 | `resources` | The installer and `hermes-memory-doctor` print `ram`, `vram`, `cpu`, and `disk` from the file. Values are not measured yet. | Supported |
@@ -59,7 +59,7 @@ The six names are the contract. They are not a claim that each type already has 
 |---|---|---|
 | `episodic` | Conversation spans, and the AGE Session/Turn flower | Stored. Not labelled by a manifest. |
 | `semantic` | `claims` | Stored. Not labelled by a manifest. |
-| `documentary` | File ingest in `src/hermes_memory/ingest.py` | Stored. Not labelled by a manifest. |
+| `documentary` | File ingest in `src/hermes_librarian/ingest.py` | Stored. Not labelled by a manifest. |
 | `preference` | `doc_type` `user_preference` on a memory write (`provider.py`) | A doc type string. Not a module type. |
 | `procedural` | `doc_type` `standard_operating_procedure` on file ingest (`ingest.py`) | A doc type string. Not a module type. |
 | `work` | `sql/migrations/V23__work_memory.sql`, behind `work_capture: false` | Tables exist. Default off. |

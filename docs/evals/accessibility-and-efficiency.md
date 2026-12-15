@@ -29,7 +29,7 @@ Latency and throughput figures already cited from a file in [README.md](README.m
 
 The baseline configuration is the one a release measures first. Its rule is that the memory provider adds no general-purpose LLM call.
 
-Matching the v1.0.1 defaults in `src/hermes_memory/config.py`:
+Matching the v1.0.1 defaults in `src/hermes_librarian/config.py`:
 
 - `retrieval_mode: vector`
 - `extract_mode: rules_only`

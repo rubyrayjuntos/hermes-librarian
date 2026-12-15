@@ -2,7 +2,7 @@
 
 Legacy AGE ABOUT recency (edge/vertex created_at, decay 0.5) is gone.
 expand_graph walks SQL mentions and scores via beam_score × magnitude
-(src/hermes_memory/store_expand.py). Same alignment + provenance +
+(src/hermes_librarian/store_expand.py). Same alignment + provenance +
 consensus_decay: higher magnitude (the live stand-in for a newer,
 reinforced edge) ranks first. last_active_ts is not read for the
 scored edge.
@@ -11,8 +11,8 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.embed import vec_to_literal
-from hermes_memory.walk import WalkHypothesis
+from hermes_librarian.embed import vec_to_literal
+from hermes_librarian.walk import WalkHypothesis
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 

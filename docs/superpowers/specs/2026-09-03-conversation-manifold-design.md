@@ -585,9 +585,9 @@ This file is the design. The next step after **human approval of this spec** is 
 Primary code surfaces (for the later plan, not to start now):
 
 - `sql/migrations/V9__noun_passport_semantic_edge.sql`, `sql/init/02_schema.sql`, `sql/init/03_indexes.sql`
-- `src/hermes_memory/provider.py` (A–F, extraction, queue `previous_conversation_id`, stop ABOUT)
-- `src/hermes_memory/store.py` (`expand_graph` beam, passport writes)
-- `src/hermes_memory/graph_api.py` + `docs/graph/fountain.html` (`pack_search`, catalog, prefixes)
+- `src/hermes_librarian/provider.py` (A–F, extraction, queue `previous_conversation_id`, stop ABOUT)
+- `src/hermes_librarian/store.py` (`expand_graph` beam, passport writes)
+- `src/hermes_librarian/graph_api.py` + `docs/graph/fountain.html` (`pack_search`, catalog, prefixes)
 - Tests listed in §10
 - README pane copy: `mentions` as co-occurrence; stats without ABOUT; `3d.html` unlisted
 
@@ -603,16 +603,16 @@ This section records where the code differs from this design as of branch `phase
 
 | Section | Design says | Code does | Where |
 |---|---|---|---|
-| §5 | Queue carries `previous_conversation_id` so NEXT links the prior turn | The value is overwritten from in-memory `_last_turn_id` at drain time. Replayed or restarted items lose NEXT. | `src/hermes_memory/provider.py` |
-| §5 | Secrets are stripped before embed | Not implemented. Secrets are filtered only at recall (`SECRET_RE`). Raw content is stored. | `src/hermes_memory/provider.py` |
-| §5.1 | F provenance keeps up to 32 turn ids | Capped at the oldest 32 turns (`prov[:32]`). Later turns are never recorded. | `src/hermes_memory/store.py` |
-| §7.1 | `min_similarity` 0.72 | Default is 0.55. | `src/hermes_memory/config.py` |
-| §7.2 | Consensus window falls back to the latest 32 turns globally when the seed turn is unknown | Fallback is missing. | `src/hermes_memory/store_expand.py` |
-| §8.1 | Catalog does not compute its own score | The catalog computes a second score. | `src/hermes_memory/graph_view.py` |
-| §8.2 | `/search` and prefetch call the same path | `/search` is not owner-scoped and embeds `q[:800]`; prefetch embeds an enriched query truncated to `QUERY_TOKEN_CAP` tokens. They can pick different turns. | `src/hermes_memory/graph_runtime.py`, `src/hermes_memory/provider.py` |
-| §8.2.1 | Hops resolve turn bodies into `prompt.rendered` | Prefetch renders with `format_span_injection`, which ignores graph paths. The walk does not reach the prompt. | `src/hermes_memory/provider_helpers.py` |
+| §5 | Queue carries `previous_conversation_id` so NEXT links the prior turn | The value is overwritten from in-memory `_last_turn_id` at drain time. Replayed or restarted items lose NEXT. | `src/hermes_librarian/provider.py` |
+| §5 | Secrets are stripped before embed | Not implemented. Secrets are filtered only at recall (`SECRET_RE`). Raw content is stored. | `src/hermes_librarian/provider.py` |
+| §5.1 | F provenance keeps up to 32 turn ids | Capped at the oldest 32 turns (`prov[:32]`). Later turns are never recorded. | `src/hermes_librarian/store.py` |
+| §7.1 | `min_similarity` 0.72 | Default is 0.55. | `src/hermes_librarian/config.py` |
+| §7.2 | Consensus window falls back to the latest 32 turns globally when the seed turn is unknown | Fallback is missing. | `src/hermes_librarian/store_expand.py` |
+| §8.1 | Catalog does not compute its own score | The catalog computes a second score. | `src/hermes_librarian/graph_view.py` |
+| §8.2 | `/search` and prefetch call the same path | `/search` is not owner-scoped and embeds `q[:800]`; prefetch embeds an enriched query truncated to `QUERY_TOKEN_CAP` tokens. They can pick different turns. | `src/hermes_librarian/graph_runtime.py`, `src/hermes_librarian/provider.py` |
+| §8.2.1 | Hops resolve turn bodies into `prompt.rendered` | Prefetch renders with `format_span_injection`, which ignores graph paths. The walk does not reach the prompt. | `src/hermes_librarian/provider_helpers.py` |
 | §9.1, §2 | No Concept backfill; MERGE Concept/ABOUT stops after cutover | `hermes-memory-backfill-about` still writes AGE Concept/ABOUT. `scripts/replay_conversation_manifold.py --live` backfills C–F onto historical turns. | `scripts/` |
-| §9.5 | V10 IMPORTS time-box | Not done. Ingest still writes AGE `IMPORTS`. | `src/hermes_memory/ingest.py` |
+| §9.5 | V10 IMPORTS time-box | Not done. Ingest still writes AGE `IMPORTS`. | `src/hermes_librarian/ingest.py` |
 | §10.4 | Test that prefetch and `/search` pick the same turns | No such test. | `tests/` |
 | §10.5 | Test comparing `sql/init` against V9 | No such test. | `tests/` |
 

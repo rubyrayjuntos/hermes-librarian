@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_memory.librarian_install import (
+from hermes_librarian.librarian_install import (
     INSTALL_OPTIONS,
     DatabaseTarget,
     InstallError,
@@ -96,7 +96,7 @@ def test_each_option_shows_explanation_and_both_sides():
 
 
 def test_pip_command_installs_the_wheel_with_its_declared_dependencies():
-    command = pip_install_command(Path("/opt/librarian/venv/bin/python"), Path("/dist/hermes_memory.whl"))
+    command = pip_install_command(Path("/opt/librarian/venv/bin/python"), Path("/dist/hermes_librarian.whl"))
     assert command == [
         "/opt/librarian/venv/bin/python",
         "-m",
@@ -104,7 +104,7 @@ def test_pip_command_installs_the_wheel_with_its_declared_dependencies():
         "install",
         "--require-virtualenv",
         "--disable-pip-version-check",
-        "/dist/hermes_memory.whl",
+        "/dist/hermes_librarian.whl",
     ]
     joined = " ".join(command)
     assert "--break-system-packages" not in joined

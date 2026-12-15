@@ -35,7 +35,7 @@ Review the PR diff in context. Check:
 
 1. **SQL/Cypher safety** — dynamic identifiers must use `psycopg.sql.Identifier`; no string concatenation in `cypher()` or `CREATE`/`MERGE`; every Cypher write wrapped in `SAVEPOINT`
 2. **Transaction safety** — missing savepoints, bare commits, non-idempotent migrations (`sql/migrations/*.sql` must use `IF NOT EXISTS`, advisory locks)
-3. **Test coverage** — new code in `src/hermes_memory/` should have `hypothesis` property tests in `tests/property/` or at least a regression test
+3. **Test coverage** — new code in `src/hermes_librarian/` should have `hypothesis` property tests in `tests/property/` or at least a regression test
 4. **Docs** — `README.md`, `AGENTS.md` updated if schema or AGE quirks change
 5. **AI slop** — cosmetic churn (whitespace, emojis, reformatting) with no functional change; flag per `CONTRIBUTING.md` and `AGENTS.md#Conventions`
 
@@ -56,7 +56,7 @@ Review the PR diff in context. Check:
 Post a comment:
 
 > Verdict: request changes | approve (with nits) | no blocking issues
-> - [critical] ... — `src/hermes_memory/store.py:42` uses string concat in cypher; use `sql.Identifier`
+> - [critical] ... — `src/hermes_librarian/store.py:42` uses string concat in cypher; use `sql.Identifier`
 > - [warning] ... 
 > - [nit] ...
 

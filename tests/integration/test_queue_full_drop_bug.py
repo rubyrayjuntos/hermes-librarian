@@ -30,8 +30,8 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 
 def _assert_hermes_test_dsn(dsn: str) -> None:
@@ -56,9 +56,9 @@ def test_rapid_bulk_sync_turn_does_not_silently_drop_writes(
     # how fast this particular machine's drain loop happens to run --
     # the point under test is the *handling* of QueueFull, not whether
     # we can time a race against it.
-    cfg = HybridAgeConfig(dsn=hermes_test_dsn, work_capture=False,
+    cfg = HermesLibrarianConfig(dsn=hermes_test_dsn, work_capture=False,
                            extract_mode="rules_only", queue_maxsize=8)
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     provider.initialize(session_id=f"{owner}-s0", agent_identity=owner)
     try:
         for i in range(n_turns):
@@ -120,9 +120,9 @@ def test_queue_full_without_outbox_fallback_drops_silently_with_no_exception(
     _assert_hermes_test_dsn(hermes_test_dsn)
 
     owner = "queue-full-no-outbox-regression"
-    cfg = HybridAgeConfig(dsn=hermes_test_dsn, work_capture=False,
+    cfg = HermesLibrarianConfig(dsn=hermes_test_dsn, work_capture=False,
                            extract_mode="rules_only", queue_maxsize=2)
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     provider.initialize(session_id=f"{owner}-s0", agent_identity=owner)
 
     # Simulate the durability layer being starved: outbox_add() is

@@ -25,7 +25,7 @@ from scripts.lme_embed_cache import (
     iter_landable_texts,
 )
 
-from hermes_memory.embed import Embedder
+from hermes_librarian.embed import Embedder
 
 TEXTS = [
     "I moved to Lisbon in March and started a pottery class on Tuesdays.",

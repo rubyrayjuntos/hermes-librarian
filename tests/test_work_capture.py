@@ -1,6 +1,6 @@
 """Spec 5 T5.1: tool-digest capture from `messages` into work_event rows.
 
-Pure-function tests -- no DB. Exercises src/hermes_memory/work_capture.py
+Pure-function tests -- no DB. Exercises src/hermes_librarian/work_capture.py
 against the literal Hermes message shapes in
 tests/fixtures/hermes_messages_contract.py (the contract verified in
 docs/hermes-tool-call-identity-contract.md). Never asserts on raw tool
@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 
-from hermes_memory.work_capture import compute_work_events
+from hermes_librarian.work_capture import compute_work_events
 from tests.fixtures.hermes_messages_contract import ALL_SCENARIOS
 
 _TEST_HMAC_KEY = b"test-only-32-byte-key-not-prod-0"
