@@ -71,7 +71,8 @@ class TestInstallCliEnhancements(unittest.TestCase):
 
         def fake_run(cmd, **kwargs):
             restarted_cmd.append(cmd)
-            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+            status = "Gateway is running (PID 1)" if cmd[1:] == ["gateway", "status"] else ""
+            return subprocess.CompletedProcess(cmd, 0, stdout=status, stderr="")
 
         captured = io.StringIO()
         with patch.object(install_cli.shutil, "which", return_value="/usr/bin/hermes"), \
@@ -79,7 +80,8 @@ class TestInstallCliEnhancements(unittest.TestCase):
              patch("sys.stdout", captured):
             install_cli.restart_hermes_gateway("hermes")
 
-        self.assertEqual(restarted_cmd, [["/usr/bin/hermes", "gateway", "restart"]])
+        self.assertEqual(restarted_cmd, [["/usr/bin/hermes", "gateway", "status"],
+                                         ["/usr/bin/hermes", "gateway", "restart"]])
         out = captured.getvalue()
         self.assertIn("Hermes gateway restarted.", out)
 

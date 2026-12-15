@@ -30,9 +30,24 @@ def remove_owned_env_values(path: Path, expected: dict[str, str]) -> None:
         path.write_text("".join(kept), encoding="utf-8")
 
 
-def remove_hybrid_age_config(path: Path) -> None:
+class _Unset:
+    pass
+
+
+#: ``previous_provider`` value meaning the install recorded no provider.
+NOT_RECORDED = _Unset()
+#: ``previous_provider`` value meaning the user had no ``memory.provider`` key.
+ABSENT = None
+
+
+def remove_hybrid_age_config(path: Path, *, previous_provider=NOT_RECORDED) -> None:
     """Drop the ``hermes_librarian:`` block (and a pre-1.8.0 ``hybrid_age:`` block)
     and reset ``memory.provider`` when it names this plugin.
+
+    ``previous_provider`` is the value recorded before the first install (F1):
+    a provider name restores it, ``None`` removes the key, and NOT_RECORDED
+    falls back to ``built-in``. A recorded value that is this plugin itself
+    also falls back to ``built-in``.
 
     Line based, so comments elsewhere in the file stay.
     """
@@ -55,13 +70,26 @@ def remove_hybrid_age_config(path: Path) -> None:
     for key in BLOCK_KEYS:
         if key in config:
             new = yaml_text.remove_top_level_block(new, key)
+    target = "built-in"
+    remove_key = False
+    if ((previous_provider is None or isinstance(previous_provider, str))
+            and (previous_provider is None or isinstance(previous_provider, str))
+            and previous_provider not in PROVIDER_IDS):
+        if previous_provider is None:
+            remove_key = True
+        else:
+            target = previous_provider
     if reset_provider:
-        new = yaml_text.set_memory_provider(new, "built-in", only_if_in=set(PROVIDER_IDS))
+        if remove_key:
+            new = yaml_text.remove_memory_provider(new, only_if_in=set(PROVIDER_IDS))
+        else:
+            new = yaml_text.set_memory_provider(new, target, only_if_in=set(PROVIDER_IDS))
     try:
         check = yaml.safe_load(new) if new.strip() else {}
         ok = isinstance(check, dict) and not any(key in check for key in BLOCK_KEYS)
         if ok and reset_provider:
-            ok = (check.get("memory") or {}).get("provider") == "built-in"
+            after = (check.get("memory") or {}).get("provider")
+            ok = ("provider" not in (check.get("memory") or {})) if remove_key else after == target
     except yaml.YAMLError:
         ok = False
     if anchored:
@@ -72,7 +100,10 @@ def remove_hybrid_age_config(path: Path) -> None:
             config.pop(key, None)
         if reset_provider:
             memory = dict(memory)
-            memory["provider"] = "built-in"
+            if remove_key:
+                memory.pop("provider", None)
+            else:
+                memory["provider"] = target
             config["memory"] = memory
         new = yaml.safe_dump(config, sort_keys=False)
     path.write_text(new, encoding="utf-8")
