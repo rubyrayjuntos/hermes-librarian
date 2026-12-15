@@ -1,6 +1,6 @@
 # Gap ladder: where the LongMemEval-S gap comes from (design, fixed before any run)
 
-Status: runner built (`docs/evals/longmemeval/500_run/scripts/lme_gap_ladder.py`), **not run**. No money spent.
+Status: runner built (`docs/evals/longmemeval/500_run/scripts/lme_gap_ladder.py`), **not run**. Budget approved by Ray on 2026-12-15: $14.92 of OpenRouter credit.
 
 ## Why
 
@@ -50,6 +50,27 @@ estimate, labelled as one: Mastra observational memory minus Mastra RAG top-20, 
 - A delta whose 95% interval includes 0 is reported as "no measurable effect", not as a small gain or loss.
 - The ladder does not change any default. A default change needs its own spec and its own rule.
 - Every published number cites the committed summary JSON. Rungs not yet run show `not measured yet`.
+
+## Budget and schedule (Ray, 2026-12-15: $14.92)
+
+`run-schedule --confirm-spend` answers and judges each step in this order (priority), and stops cleanly before the
+ladder's ledgers (answers and judging, all rungs) would pass $14.42 ($14.92 minus a $0.50 margin, so the key never
+runs dry mid-call and records failed answers as wrong). Lower steps are cut first.
+
+| Order | Rung | Questions | Question it answers |
+|---|---|---|---|
+| 1 | `main` | 500 | today's main accuracy (Sonnet 5) |
+| 2 | `main_gpt4o` | 500 | like-for-like number next to Zep and Mastra |
+| 3 | `span_w400_f8` | 500 | does 8 spans at 400 characters help (overrides span-width rule 3, Ray 2026-12-15) |
+| 4 | `stack_w400_f8_qa` | 500 | does the built-but-off quantity aggregate help on top (identical blocks reuse rung 3's verdict) |
+| 5 | `no_memory` | 500 | what memory is worth |
+| 6 | `oracle` | 200 | retrieval and format headroom |
+| 7 | `cap_4000` | 200 | the token-budget decision |
+| 8 | `oracle_gpt4o` | 200 | reader effect on gold sessions |
+
+The 200-question steps use a fixed, type-stratified, nested subset (`subset_ids`), and their deltas are paired on
+the questions both rungs judged, so their intervals are wider (about ±5 points). The reranker is not in the
+schedule: it has no served prefetch path yet, and its free check runs first.
 
 ## Cost and safety
 

@@ -155,3 +155,69 @@ def test_block_guard_refuses_a_block_that_differs_from_the_free_trace(tmp_path, 
     assert not gl.block_matches(ref, "q1", block + " ")
     assert not gl.block_matches(ref, "q2", block)
     assert gl.reference_hashes("oracle") is None and gl.block_matches(None, "q1", "anything")
+
+
+def _dataset(counts):
+    out = []
+    for t, n in counts.items():
+        out += [{"question_id": f"{t[:3]}{i}", "question_type": t} for i in range(n)]
+    return out
+
+
+@given(st.dictionaries(st.sampled_from(["multi-session", "temporal-reasoning", "knowledge-update",
+                                        "single-session-user"]), st.integers(1, 60), min_size=1),
+       st.integers(0, 200), st.integers(0, 200))
+@settings(max_examples=150, deadline=None)
+def test_subset_is_exact_nested_and_stratified(counts, n, m):
+    ds = _dataset(counts)
+    total = len(ds)
+    a, b = gl.subset_ids(ds, min(n, m)), gl.subset_ids(ds, max(n, m))
+    assert len(a) == min(min(n, m), total) and len(b) == min(max(n, m), total)
+    assert a <= b
+    for t, c in counts.items():  # each type within 1 of its proportional share
+        got = sum(1 for q in ds if q["question_type"] == t and q["question_id"] in b)
+        assert abs(got - len(b) * c / total) <= 1 + 1e-9
+    assert gl.subset_ids(ds, None) == {q["question_id"] for q in ds}
+
+
+def test_budget_counts_every_ladder_ledger_and_nothing_else(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setattr(gl.lme_paths, "LEDGER_DIR", tmp_path)
+    for name, usd in [("ladder_main", 5.0), ("judge_ladder_main", 0.3), ("ladder_oracle", 8.0), ("tiered_on", 99.0)]:
+        (tmp_path / f"{name}.json").write_text(json.dumps({"total_usd": usd}))
+    assert gl.ladder_spend() == 13.3
+    assert gl.budget_room(1.12) and not gl.budget_room(1.13)  # stops at 14.92 - 0.50
+    assert gl.BUDGET_USD == 14.92
+
+
+def test_derived_verdicts_copy_only_reused_identical_answers(tmp_path, monkeypatch):
+    import json
+
+    (tmp_path / "t").mkdir()
+    (tmp_path / "j").mkdir()
+    monkeypatch.setattr(gl.lme_paths, "TRACE_DIR", tmp_path / "t")
+    monkeypatch.setattr(gl.lme_paths, "JUDGE_DIR", tmp_path / "j")
+    w = lambda d, name, rows: (tmp_path / d / f"{name}.jsonl").write_text(  # noqa: E731
+        "".join(json.dumps(r) + "\n" for r in rows))
+    w("t", "ladder_stack_w400_f8_qa", [{"question_id": "a", "derived_from": "span_w400_f8"},
+                                  {"question_id": "b"}, {"question_id": "c", "derived_from": "span_w400_f8"}])
+    w("j", "ladder_span_w400_f8", [{"question_id": "a", "label_correct": True, "question_type": "x"},
+                              {"question_id": "b", "label_correct": False, "question_type": "x"}])
+    assert gl.copy_derived_verdicts("stack_w400_f8_qa") == 1  # c has no source verdict yet; b was answered fresh
+    assert gl.copy_derived_verdicts("stack_w400_f8_qa") == 0  # idempotent
+    rows = gl._load_jsonl(tmp_path / "j" / "ladder_stack_w400_f8_qa.jsonl")
+    assert rows["a"]["label_correct"] is True and rows["a"]["derived_from"] == "span_w400_f8"
+    assert gl.copy_derived_verdicts("main") == 0
+
+
+def test_schedule_order_and_refusal():
+    order = [r for r, _n in gl.SCHEDULE]
+    assert set(order) <= set(gl.RUNGS) and len(order) == len(set(order))
+    assert order[0] == "main" and order.index("span_w400_f8") < order.index("stack_w400_f8_qa")
+    for rung, _n in gl.SCHEDULE:
+        twin = gl.RUNGS[rung].get("same_context_as") or gl.RUNGS[rung].get("reuse_from")
+        if twin:
+            assert order.index(twin) < order.index(rung)
+    with pytest.raises(SystemExit, match="refusing"):
+        gl.run_schedule(False)

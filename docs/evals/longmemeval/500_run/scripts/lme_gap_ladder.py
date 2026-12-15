@@ -69,6 +69,11 @@ RUNGS: dict[str, dict] = {
     # retrieval check except the lost-answer proxy (6 lost, 36 gained; 2026-12-15-span-width-exit.json).
     "span_w400_f8": {"context": "hermes", "arm": "baseline", "reader": SONNET,
                      "span": {"width": 400, "full_span_cap": 8}, "reference_trace": "span_width_w400_f8.jsonl"},
+    # Experiment: span_w400_f8 plus the built-but-off quantity aggregate (roadmap item 5). A question whose
+    # block is byte-identical to span_w400_f8's reuses that answer and verdict (derived, no API call).
+    "stack_w400_f8_qa": {"context": "hermes", "arm": "baseline", "reader": SONNET,
+                         "span": {"width": 400, "full_span_cap": 8}, "flags": {"quantity_aggregate": True},
+                         "reuse_from": "span_w400_f8"},
 }
 for _r in ("main", "main_gpt4o"):  # their blocks must equal the measured span-width base, byte for byte
     RUNGS[_r]["reference_trace"] = "span_width_base.jsonl"
@@ -83,6 +88,27 @@ DECOMPOSITION: list[tuple[str, str, str, str]] = [
     ("reader_on_oracle", "oracle_gpt4o", "oracle", "gpt-4o instead of Sonnet 5 on the same gold sessions"),
     ("span_w400_f8_vs_main", "span_w400_f8", "main",
      "experiment: 8 full spans at 400 characters vs main's 4 at 600, same 1080 cap"),
+    ("quantity_aggregate_on_w400_f8", "stack_w400_f8_qa", "span_w400_f8",
+     "experiment: the SQL quantity aggregate (roadmap item 5) switched on, on top of 8 spans at 400"),
+]
+
+# Ray's OpenRouter credit for this testing (2026-12-15). The runner stops before the ladder's ledgers
+# (answers and judging, all rungs) would pass BUDGET_USD - MARGIN_USD, so the credit never runs dry
+# mid-call (an exhausted key would record failed answers as wrong).
+BUDGET_USD = 14.92
+MARGIN_USD = 0.50
+
+# Run order = priority. Questions: None = all 500; a number = a fixed stratified subset (subset_ids), nested,
+# so a later, larger run extends a smaller one. Paired deltas use the questions both rungs judged.
+SCHEDULE: list[tuple[str, int | None]] = [
+    ("main", None),               # today's main, Sonnet: the current headline number
+    ("main_gpt4o", None),         # like for like with Zep and Mastra (gpt-4o reader)
+    ("span_w400_f8", None),       # the span-width decision
+    ("stack_w400_f8_qa", None),   # quantity aggregate on top; mostly derived, so cheap
+    ("no_memory", None),          # what memory is worth
+    ("oracle", 200),              # retrieval and format headroom (long contexts: subset)
+    ("cap_4000", 200),            # the token-budget decision (4x context: subset)
+    ("oracle_gpt4o", 200),        # reader effect on gold sessions; first to be cut
 ]
 
 # Published figures, not measured here. Each one names its source; none is a hermes-memory number.
@@ -101,6 +127,38 @@ EXTERNAL = {
                                           "LLM calls at ingest buy, not a hermes-memory measurement",
                             "status": "external estimate"},
 }
+
+
+def subset_ids(dataset: list[dict], n: int | None) -> set[str]:
+    """A deterministic, type-stratified, nested subset of n question ids (all when n is None).
+
+    Each question gets its quantile inside its type (by a SHA-256 rank); taking the n lowest quantiles
+    keeps every type near its share, and subset(n) is inside subset(m) for n <= m."""
+    if n is None or n >= len(dataset):
+        return {q["question_id"] for q in dataset}
+    by_type: dict = {}
+    for q in dataset:
+        by_type.setdefault(q.get("question_type") or "unknown", []).append(q["question_id"])
+    keyed = []
+    for ids in by_type.values():
+        ranked = sorted(ids, key=lambda i: hashlib.sha256(f"ladder:{i}".encode()).hexdigest())
+        keyed += [((r + 0.5) / len(ranked), hashlib.sha256(f"ladder:{i}".encode()).hexdigest(), i)
+                  for r, i in enumerate(ranked)]
+    return {i for _k, _h, i in sorted(keyed)[:max(0, int(n))]}
+
+
+def ladder_spend() -> float:
+    """Dollars recorded so far by every ladder ledger (answers and judging, all rungs)."""
+    total = 0.0
+    if lme_paths.LEDGER_DIR.is_dir():
+        for path in lme_paths.LEDGER_DIR.glob("*.json"):
+            if path.stem.startswith(("ladder_", "judge_ladder_")):
+                total += float(json.loads(path.read_text()).get("total_usd") or 0.0)
+    return round(total, 6)
+
+
+def budget_room(estimate: float, budget: float = BUDGET_USD, margin: float = MARGIN_USD) -> bool:
+    return round(ladder_spend() + estimate, 6) <= round(budget - margin, 6)
 
 
 def namespace(rung: str) -> str:
@@ -211,6 +269,7 @@ def rung_summary(answers: dict, judged: dict) -> dict:
                     for t, v in sorted(types.items())},
         "abstention": accuracy({q: v for q, v in labels.items() if q.endswith("_abs")}),
         "answer_failed": sum(1 for r in rows if r.get("answer_failed")),
+        "derived_from_reused_rung": sum(1 for r in rows if r.get("derived_from")),
         "mean_context_tokens": _mean([r.get("context_tokens") for r in rows], 1),
         "mean_prompt_tokens": _mean([r.get("prompt_tokens") for r in rows], 1),
         "answer_usd_total": round(sum(costs), 4) if costs else None,
@@ -287,7 +346,7 @@ def block_matches(reference: dict | None, qid: str, block: str) -> bool:
     return reference.get(qid) == hashlib.sha256(block.encode()).hexdigest()
 
 
-def answer(rung: str, max_usd: float, confirm: bool, limit: int | None) -> None:
+def answer(rung: str, max_usd: float, confirm: bool, limit: int | None, questions: int | None = None) -> None:
     _require_spend(confirm, "answer")
     from lme_openrouter_client import Ledger, SpendCapHit, call_openrouter
     from scripts.eval_answer_only import NOT_MEASURED, reported_cost
@@ -307,6 +366,9 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None) -> None:
         todo = [q for q in dataset if q["question_id"] in ingested and q["question_id"] not in done]
     else:
         todo = [q for q in dataset if q["question_id"] not in done]
+    keep = subset_ids(dataset, questions)
+    todo = [q for q in todo if q["question_id"] in keep]
+    reuse = _load_jsonl(lme_paths.TRACE_DIR / f"{namespace(spec['reuse_from'])}.jsonl") if spec.get("reuse_from") else {}
     if limit is not None:
         todo = todo[:limit]
     ledger = Ledger(namespace(rung), cap_usd=float(max_usd))
@@ -321,6 +383,8 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None) -> None:
             span = spec.get("span")
             if span:
                 provider.config.full_span_cap = int(span["full_span_cap"])
+            for key, value in (spec.get("flags") or {}).items():
+                setattr(provider.config, key, value)
             t0 = time.monotonic()
             with _width(span):
                 block = provider.prefetch(q["question"], session_id=f"{owner}:gen:q") or ""
@@ -329,7 +393,19 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None) -> None:
                 raise SystemExit(f"refusing: {rung} block for {qid} differs from {spec['reference_trace']}; "
                                  "nothing was sent to the model for it")
         prompt, ctx = build_prompt(rung, q, block)
+        twin = reuse.get(qid)
+        if twin and twin.get("context_sha256") == hashlib.sha256(ctx.encode()).hexdigest():
+            row = {**twin, "condition": namespace(rung), "rung": rung, "cost_usd": 0.0,
+                   "derived_from": spec["reuse_from"], "lookup_latency_s": latency}
+            with open(path, "a") as fh:
+                fh.write(json.dumps(row) + "\n")
+            continue
         est = estimate_usd(spec["reader"], len(prompt), GEN_LENGTH)
+        if not budget_room(est):
+            print(f"BUDGET STOP: ladder spend ${ladder_spend():.4f} + est ${est:.4f} would pass "
+                  f"${BUDGET_USD - MARGIN_USD:.2f} (credit ${BUDGET_USD}, margin ${MARGIN_USD}); stopping cleanly",
+                  flush=True)
+            break
         try:
             ledger.check_room(est)
         except SpendCapHit as e:
@@ -395,8 +471,47 @@ def judge(rung: str, max_usd: float, confirm: bool) -> None:
     import lme_judge
 
     ns = namespace(rung)
-    lme_judge._judge(SimpleNamespace(arm=ns, condition=None, judge_cap_usd=float(max_usd), cpu_only=False),
+    copied = copy_derived_verdicts(rung)
+    if copied:
+        print(f"{rung}: {copied} verdicts copied from {RUNGS[rung]['reuse_from']} (identical blocks, no API call)")
+    room = round(BUDGET_USD - MARGIN_USD - ladder_spend(), 4)
+    cap = min(float(max_usd), max(0.0, room))
+    print(f"{rung}: judge cap ${cap:.4f} (asked ${max_usd}, budget room ${room:.4f})", flush=True)
+    lme_judge._judge(SimpleNamespace(arm=ns, condition=None, judge_cap_usd=cap, cpu_only=False),
                      ns, ns, JUDGE)
+
+
+def copy_derived_verdicts(rung: str) -> int:
+    """Write this rung's verdict for every derived answer from the reused rung's judged row (same
+    question, byte-identical block and answer), so the judge skips them. Returns how many were copied."""
+    src = RUNGS[rung].get("reuse_from")
+    if not src:
+        return 0
+    answers = _load_jsonl(lme_paths.TRACE_DIR / f"{namespace(rung)}.jsonl")
+    theirs = _load_jsonl(lme_paths.JUDGE_DIR / f"{namespace(src)}.jsonl")
+    out_path = lme_paths.JUDGE_DIR / f"{namespace(rung)}.jsonl"
+    mine = _load_jsonl(out_path)
+    n = 0
+    with open(out_path, "a") as fh:
+        for qid, row in answers.items():
+            if row.get("derived_from") == src and qid in theirs and qid not in mine:
+                fh.write(json.dumps({**theirs[qid], "condition": namespace(rung), "cost_usd": 0.0,
+                                     "derived_from": src}) + "\n")
+                n += 1
+    return n
+
+
+def run_schedule(confirm: bool) -> None:
+    """Answer then judge every SCHEDULE step in priority order, inside the overall budget."""
+    _require_spend(confirm, "run-schedule")
+    for rung, questions in SCHEDULE:
+        if not budget_room(0.01):
+            print(f"BUDGET STOP before {rung}: ladder spend ${ladder_spend():.4f}", flush=True)
+            return
+        print(f"== {rung} ({questions or 'all'} questions); ladder spend so far ${ladder_spend():.4f}", flush=True)
+        answer(rung, BUDGET_USD, True, None, questions)
+        judge(rung, BUDGET_USD, True)
+    print(f"schedule done; ladder spend ${ladder_spend():.4f} of ${BUDGET_USD}", flush=True)
 
 
 def summarize(out: Path, git_sha: str) -> None:
@@ -422,9 +537,20 @@ def plan() -> None:
     total = 0.0
     for rung, r in rows.items():
         total += r["answer_usd_typical"] + judge_each
-        print(f"{rung:14s} reader {r['reader']:28s} answer ~${r['answer_usd_typical']:.2f} "
-              f"(cap estimate ${r['answer_usd_upper']:.2f}) + judge ~${judge_each:.2f}")
-    print(f"total, typical: ~${total:.2f}. Nothing has been spent.")
+        print(f"{rung:18s} reader {r['reader']:28s} answer ~${r['answer_usd_typical']:.2f} "
+              f"(cap estimate ${r['answer_usd_upper']:.2f}) + judge ~${judge_each:.2f}  (all 500)")
+    print(f"every rung on all 500, typical: ~${total:.2f}")
+    print(f"\nSCHEDULE inside ${BUDGET_USD} (stops at ${BUDGET_USD - MARGIN_USD:.2f}), in run order:")
+    running = 0.0
+    for rung, questions in SCHEDULE:
+        frac = len(subset_ids(dataset, questions)) / len(dataset)
+        step = (rows[rung]["answer_usd_typical"] + judge_each) * frac
+        if RUNGS[rung].get("reuse_from"):
+            step *= 0.25  # most blocks match the reused rung and cost nothing; a rough guess
+        running += step
+        flag = "" if running <= BUDGET_USD - MARGIN_USD else "  <- likely cut by the budget"
+        print(f"  {rung:18s} {questions or len(dataset):>3} questions ~${step:.2f}  running ~${running:.2f}{flag}")
+    print(f"ladder ledgers so far: ${ladder_spend():.4f}. Nothing has been spent by 'plan'.")
 
 
 def main(argv=None) -> int:
@@ -436,10 +562,13 @@ def main(argv=None) -> int:
     a.add_argument("--max-usd", type=float, required=True)
     a.add_argument("--confirm-spend", action="store_true")
     a.add_argument("--limit", type=int, default=None)
+    a.add_argument("--questions", type=int, default=None, help="stratified subset size (default all)")
     j = sub.add_parser("judge")
     j.add_argument("--rung", choices=tuple(RUNGS), required=True)
     j.add_argument("--max-usd", type=float, required=True)
     j.add_argument("--confirm-spend", action="store_true")
+    rs = sub.add_parser("run-schedule")
+    rs.add_argument("--confirm-spend", action="store_true")
     s = sub.add_parser("summarize")
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--git-sha", default="not recorded")
@@ -447,7 +576,9 @@ def main(argv=None) -> int:
     if args.cmd == "plan":
         plan()
     elif args.cmd == "answer":
-        answer(args.rung, args.max_usd, args.confirm_spend, args.limit)
+        answer(args.rung, args.max_usd, args.confirm_spend, args.limit, args.questions)
+    elif args.cmd == "run-schedule":
+        run_schedule(args.confirm_spend)
     elif args.cmd == "judge":
         judge(args.rung, args.max_usd, args.confirm_spend)
     else:
