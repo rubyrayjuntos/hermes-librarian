@@ -1,6 +1,6 @@
 {
   "run": "LongMemEval-S full run (500 questions, 4 conditions)",
-  "status": "v1.0.2 re-run is prepared and has not been executed. Partial numbers in README.md are the v1.0.1 run.",
+  "status": "Historical pin. The v1.0.2 re-run was not executed; the judged 500 ran on the V25 build instead (decision 32). Scores: ../RESULTS.md. Partial numbers in README.md are the v1.0.1 run.",
   "v102_rerun_status": "not measured yet",
   "baseline_min_similarity": 0.58,
   "hermes_memory_tag": "v1.0.2",

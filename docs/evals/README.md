@@ -2,8 +2,8 @@
 
 This page is the tiered-injection record that used to sit in the repository README.
 Every figure below is copied from the JSON file named in its section, or from a
-string inside that JSON. A finished LongMemEval-S score on all 500 questions is
-not in this repository.
+string inside that JSON. LongMemEval-S scores live on one page,
+[longmemeval/RESULTS.md](longmemeval/RESULTS.md).
 
 Accessibility and efficiency (calls, cost, RAM, VRAM, CPU-only, offline,
 latency, throughput, bytes off the machine, per-module gain) are specified in
@@ -88,7 +88,7 @@ that need several facts. Set `tiered_injection: false` to opt out.
 
 ## LongMemEval
 
-A full LongMemEval run (500 questions) was in progress on v1.0.1 and is not a finished accuracy figure. The v1.0.2 re-run is prepared in [`longmemeval/500_run/RUNBOOK.md`](longmemeval/500_run/RUNBOOK.md) and is not measured yet.
+Judged LongMemEval-S scores (500 questions), with their setup and source files, are on [longmemeval/RESULTS.md](longmemeval/RESULTS.md). The v1.0.1 run in [`longmemeval/500_run/README.md`](longmemeval/500_run/README.md) is a historical partial record.
 
 A 20-question dry run exists ([`longmemeval/dryrun_20q_final_report.json`](longmemeval/dryrun_20q_final_report.json)).
 With 3–4 questions per category, it is too small to read as an accuracy result, so this page
