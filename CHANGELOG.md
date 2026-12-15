@@ -6,6 +6,14 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Install from a Release wheel (F2):** the installer's front door now accepts a `.whl` file recorded by pip as a `file:` URL, and says what to do when that file is gone.
+- **Uninstall restores your own values (F6):** before the first install, the installer records any values you already had for the keys it manages (mode 0600 file `hermes-librarian-preinstall.json`); uninstall puts them back.
+- **Full uninstall removes what install created (F5):** the `librarian` profile (unless you put your own data in it), empty `profiles/`, `plugins/` and `run/` folders it created, and the Postgres image if it was not there before. `--keep-db` keeps the image and profile.
+- **Config comments survive install (F7):** comments and layout in `config.yaml` are put back after `hermes memory setup` rewrites the file; the installer no longer runs `hermes config set plugins.enabled` (memory providers load through `memory.provider`).
+- **Embedding model cache (F9):** the fastembed model is cached under `~/.hermes/hermes-librarian/models` instead of `$TMPDIR` or `~/.cache/huggingface`, and full uninstall removes it.
+- CI install lifecycle job now runs with an empty known-findings list for fresh installs.
+
 ### Changed
 
 - The GitHub repository is now `rubyrayjuntos/hermes-librarian` (renamed from

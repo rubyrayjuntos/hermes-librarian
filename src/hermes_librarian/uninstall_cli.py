@@ -131,6 +131,11 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         print(f"Incomplete: uninstall refused: {exc}")
         return 1
 
+    from hermes_librarian import preinstall
+    # This run edits the profile's config.yaml too; contents it writes over
+    # installer-written contents still count as the installer's.
+    profile_before = preinstall.profile_file_hashes(home)
+
     if not args.force:
         if not sys.stdin.isatty():
             print("Incomplete: uninstall refused: no terminal to confirm; rerun with --force.")
@@ -283,7 +288,17 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         print(f"Plugin list restore failed: {type(exc).__name__}")
         failed = True
 
+    before = None
     try:
+        preinstall.remember_profile_files(home, profile_before)
+        before = preinstall.load(home)
+        # F6: the user's own values for keys the installer owns come back.
+        for env_path in tuple(dict.fromkeys(root / ".env" for root in roots)):
+            preinstall.restore_env(env_path, before)
+        # F5: the librarian profile and folders the install created, and on a
+        # full uninstall the database image it built.
+        for note in preinstall.remove_created(home, before, full=not args.keep_db, runner=runner):
+            print(note)
         _remove_empty_install_dir(home)
         if not args.keep_db:
             _remove_compose_record(home)
@@ -298,6 +313,10 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         try:
             install_state_path(home).unlink(missing_ok=True)
             (home / "hermes-memory-install.json").unlink(missing_ok=True)
+            # --keep-db keeps the pre-install record with the database, so a
+            # reinstall and a later full uninstall still know the original state.
+            if not args.keep_db:
+                preinstall.discard(home)
         except OSError:
             failed = True
     if failed:

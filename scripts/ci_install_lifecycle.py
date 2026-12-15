@@ -76,7 +76,11 @@ SEED_FILE = ".hermes/memories/MEMORY.md"
 SEED_FILE_TEXT = "The user's own native memory. Must survive.\n"
 
 # By design, not a defect: --keep-db keeps the password that opens the kept volume.
-KEEP_DB_ALLOWED = ("env:.hermes/.env:HERMES_PG_PASSWORD", "path:.hermes/compose")
+KEEP_DB_ALLOWED = ("env:.hermes/.env:HERMES_PG_PASSWORD", "path:.hermes/compose",
+                   # the pre-install record and the image stay with the kept database
+                   "path:.hermes/hermes-librarian-preinstall.json", "docker:image:*",
+                   # the librarian profile's .env holds the kept database's password
+                   "path:.hermes/profiles")
 
 # Files the Hermes gateway writes when it starts.
 GATEWAY_STATE = (".hermes/gateway.pid|.hermes/gateway.lock|.hermes/gateway_state.json|.hermes/gateway-starts.log|.hermes/state.db*|.hermes/state|.hermes/kanban*|.hermes/cron/*|.hermes/platforms|.hermes/bin|.hermes/channel_directory.json")
@@ -89,6 +93,15 @@ LEGACY_UPGRADE_FINDINGS: dict[str, str] = {
     "config:.hermes/config.yaml:memory.provider":
         "installed by v1.6.0 before the pre-install memory.provider was saved (F1 fix); "
         "uninstall falls back to built-in because the original provider was never recorded",
+    "config-comments:.hermes/config.yaml":
+        "v1.6.0 ran `hermes config set`, which rewrote config.yaml without its comments (F7)",
+    "path:.hermes/profiles|path:.hermes/plugins|path:.hermes/run":
+        "v1.6.0 created these and recorded no pre-install state, so uninstall cannot tell they "
+        "were not the user's (F5)",
+    "docker:image:" + IMAGE:
+        "v1.6.0 built the image and recorded no pre-install state, so uninstall keeps it (F5)",
+    "path:.cache/huggingface":
+        "v1.6.0 downloaded the model through ~/.cache/huggingface (F9)",
     "path:" + GATEWAY_STATE.replace("|", "|path:"):
         "the v1.6.0 install ran `hermes gateway restart` and started a gateway, which wrote its "
         "state under ~/.hermes (F10); the new installer does not start one, but files left by "
@@ -100,18 +113,8 @@ NEEDS_VERIFY = frozenset({"path:.cache/huggingface", "path:" + GATEWAY_STATE.rep
 # Known defects found by this harness on v1.7.0. Each needs a fix; the fix
 # deletes its entry. Patterns are fnmatch globs over finding ids.
 KNOWN_FINDINGS: dict[str, str] = {
-    "config-comments:.hermes/config.yaml":
-        "config.yaml is rewritten with yaml.safe_dump, so the user's comments are lost",
-    "path:.hermes/profiles":
-        "the librarian profile created by `hermes --profile librarian memory setup` is never removed",
-    "path:.hermes/plugins":
-        "uninstall removes plugins/hybrid-age but leaves the ~/.hermes/plugins directory it created",
-    "path:.hermes/run":
-        "the graph API pid directory ~/.hermes/run is left behind",
-    "path:.cache/huggingface":
-        "the embedder download leaves a Hugging Face cache in ~/.cache/huggingface (F9)",
-    "docker:image:" + IMAGE:
-        "the locally built Postgres image (several hundred MB) is never removed",
+    # Empty: F1-F10 are fixed for fresh installs. Add an entry, with its reason,
+    # only for a defect that is tracked and not fixed yet.
 }
 
 
@@ -351,6 +354,8 @@ class Run:
         (self.home / SEED_FILE).parent.mkdir(parents=True, exist_ok=True)
         (self.home / SEED_FILE).write_text(SEED_FILE_TEXT, encoding="utf-8")
         self.baseline = snapshot_home(self.home)
+        # An image that was already here (a development stack) is not ours to remove.
+        self.image_before = docker_exists("image", IMAGE)
         self.baseline_text = self.read_texts()
         self.check("baseline: no installed container or volume",
                    not docker_exists("container", CONTAINER) and not docker_exists("volume", VOLUME))
@@ -405,7 +410,7 @@ class Run:
                    and (self.home / SEED_FILE).read_text(encoding="utf-8") == SEED_FILE_TEXT)
         findings = home_findings(self.baseline, snapshot_home(self.home),
                                  self.baseline_text, self.read_texts())
-        if docker_exists("image", IMAGE):
+        if docker_exists("image", IMAGE) and not self.image_before:
             findings.add(f"docker:image:{IMAGE}")
         known = dict(KNOWN_FINDINGS)
         if getattr(self, "scenario", "fresh") == "upgrade":
@@ -422,8 +427,10 @@ class Run:
         known = dict(KNOWN_FINDINGS)
         if getattr(self, "scenario", "fresh") == "upgrade":
             known.update(LEGACY_UPGRADE_FINDINGS)
-        stale = stale_known(known, self.seen_known,
-                            skip=frozenset() if self.expect_verify else NEEDS_VERIFY)
+        skip = set() if self.expect_verify else set(NEEDS_VERIFY)
+        if getattr(self, "image_before", False):
+            skip.add("docker:image:" + IMAGE)
+        stale = stale_known(known, self.seen_known, skip=frozenset(skip))
         for pattern in sorted(stale):
             print(f"FAIL known finding no longer happens; delete it from KNOWN_FINDINGS: {pattern}")
         if self.failures or stale:
