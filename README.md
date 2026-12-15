@@ -5,7 +5,7 @@
 **Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
 Unofficial community plugin, provider name `hybrid-age`. Package `hermes-memory`. License MIT.
 
-**v1.6.0** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+**v1.7.0** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
 ## What it is
 
@@ -14,7 +14,7 @@ The Hermes Librarian gives Hermes Agent long-term memory that stays on your mach
 You need Python 3.11+, Docker, and Hermes Agent. The installer starts the database container (Postgres + pgvector + AGE) for you. The short version:
 
 ```bash
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.6.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0"
 hermes-memory-install --yes
 hermes-memory-verify --require-embed
 hermes chat
@@ -32,7 +32,7 @@ The accuracy cost of that choice is small. On LongMemEval-S (500 questions, `gpt
 
 <a id="Quick-Start"></a>
 
-Today's install path is the wheel built from the `v1.6.0` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
+Today's install path is the wheel built from the `v1.7.0` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
 
 ### Prerequisites
 
@@ -43,7 +43,7 @@ Today's install path is the wheel built from the `v1.6.0` tag, then `hermes-memo
 ### Install
 
 ```bash
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.6.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0"
 hermes-memory-install --yes
 ```
 
@@ -89,7 +89,7 @@ hermes-memory-uninstall --force
 ## Read next
 
 - **[PRINCIPLES.md](PRINCIPLES.md)** — seven principles: accessible, purposeful compute, owned, inspectable, optional complexity, evidence, and a community voice.
-- **[ROADMAP.md](ROADMAP.md)** — the public plan. Sprint 0 was the v1.0.2 patch. Sprint 4 shipped in v1.3.0, with `quantity_aggregate` default off (the full Sprint 4 exit is not claimed). Sprint 5 shipped in v1.4.0 behind flags that default off. Sprint 6 shipped in v1.5.0 behind flags that default off. Sprint 7 ships in this v1.6.0 release behind `adaptive_k`, which defaults off. New behavior merges turned off until its own recorded comparison says to turn it on.
+- **[ROADMAP.md](ROADMAP.md)** — the public plan. Sprint 0 was the v1.0.2 patch. Sprint 4 shipped in v1.3.0, with `quantity_aggregate` default off (the full Sprint 4 exit is not claimed). Sprint 5 shipped in v1.4.0 behind flags that default off. Sprint 6 shipped in v1.5.0 behind flags that default off. Sprint 7 shipped in v1.6.0 behind `adaptive_k`, which defaults off. Since v1.6.0, recall-first packing, `span_window: match` (#179) and 8 spans × 400 characters (#185) became defaults; see [What v1.7.0 actually does](#what-v170-actually-does). New behavior merges turned off until its own recorded comparison says to turn it on.
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — how to set up, test, and open a pull request. The maintainer merges.
 - **[docs/README.md](docs/README.md)** — map of the spec, the pane contract, and the archive.
 - **[docs/evals/longmemeval/RESULTS.md](docs/evals/longmemeval/RESULTS.md)** — LongMemEval-S scores, their setup, and how to recompute them.
@@ -97,7 +97,7 @@ hermes-memory-uninstall --force
 
 Issues that are a good first change use the label `good first issue`. Broader help uses `help wanted`. Both labels already exist on the repository. The roadmap also names `good-first-issue` and `help-wanted`; those hyphenated labels are not on the repository.
 
-## What v1.6.0 actually does
+## What v1.7.0 actually does
 
 Answering is vector retrieval. The graph is not on the prompt path.
 
@@ -107,7 +107,7 @@ The default prompt block is a `<memory>` fence with `<grounded>` and `<unconfirm
 
 `retrieval_mode: hybrid` is the switch that puts grounded claim facts on the prompt. `retrieval_mode: shadow` computes that comparison in the background and leaves the prompt on the vector block. The default is `vector`.
 
-### On by default in v1.6.0
+### On by default in v1.7.0
 
 These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `hermes-memory-install` writes `vector_k`, `min_similarity`, `max_tokens`, the embed model, and the graph name. It does not write the flags below, so a normal install keeps these defaults.
 
@@ -116,6 +116,8 @@ These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `herm
 | Retrieval that answers | `retrieval_mode: vector` |
 | Tiered injection | `tiered_injection: true` — up to 8 full spans (`full_span_cap`) of 400 characters each (`span_chars`, the window around the query match), 15 pointers (`pointer_cap`), pointer budget 300, inside the injection cap. `full_span_cap: 4` with `span_chars: 600` restores the earlier rendering |
 | Agent tools | `memory_get` and `memory_search`, registered only while tiered injection is on. Per-turn cap `memory_tool_calls_per_turn` 5 |
+| Span window | `span_window: match` — a full span in the prefetch block is the window around the best query match, not the start of the turn (#179). `span_window: head` restores the earlier rendering |
+| Recall-first packing | In vector mode, prefetch and `memory_search` keep the top `vector_k` hits by score instead of dropping hits under `min_similarity` (#176) |
 | Embeddings | In-process fastembed / ONNX, stamp `nomic-embed-text`, 768-d (`src/hermes_memory/embed.py`). Ollama is not required |
 | Claim extraction | `extract_mode: rules_only`. Rules run on a background worker, off the prompt path |
 | Whose memory | `memory_scope: shared` — one memory per Hermes profile. `session` isolates each chat |
@@ -146,7 +148,7 @@ Default answering does not call it. The pane's mention-edge view calls the same 
 
 ### Experimental
 
-| Piece | State in v1.6.0 |
+| Piece | State in v1.7.0 |
 |---|---|
 | Work capture | `work_capture: false`. Tables exist for work items and events. Gate G5 has not flipped the default (`config.py`). Leave it off unless you are ready to inspect the rows |
 | Visualizer | Install still starts a read-only inspector on `http://127.0.0.1:7890/api/librarian/pane` (fountain page) and `http://127.0.0.1:7890/api/librarian/explorer` (claims explorer). Open those in a browser. Do not attach them with `@url`. The in-Hermes Graph page is experimental and off by default. `GRAPH_EXPLORER_EXPERIMENTAL` is false (`desktop-plugins/graph-explorer/plugin.js` and `src/hermes_memory/graph_explorer_page.py`). The page embeds only after `localStorage.setItem('hermes.graphExplorerExperimental', '1')` and a reload. With the flag off, pinning `desktop-plugins/graph-explorer/` shows a notice and does not embed the inspector. Hermes blocks `127.0.0.1` on the `@url` accessor, and the plugin does not bypass that guard. The embed stays experimental. Neither page is on the path that answers. |
@@ -176,6 +178,12 @@ That split is [principle 2](PRINCIPLES.md) (computational proportionality). Acce
 | `retrieval_mode` | `vector` | `vector`, `shadow`, or `hybrid` |
 | `extract_mode` | `rules_only` | or `rules_then_model` |
 | `tiered_injection` | `true` | See the schema-field caveat above |
+| `full_span_cap` | `8` | Full spans rendered before the rest go to pointers (#185, was 4) |
+| `span_chars` | `400` | Characters per full span, the window around the query match (#185, was 600). `full_span_cap: 4` with `span_chars: 600` restores the earlier rendering |
+| `span_window` | `match` | `match` centres a full span on the best query match; `head` renders the start of the turn (#179) |
+| `neighbor_radius` | `1` | Sprint 9 session window, off at 1 (#178) |
+| `neighbor_source` | `sql` | `sql` or `flower`; used only with `neighbor_radius` above 1 (#178) |
+| `pointer_promote` | `false` | Sprint 9, off (#178) |
 | `memory_scope` | `shared` | or `session` |
 | `extract_assistant_replies` | `false` | |
 | `work_capture` | `false` | Experimental |

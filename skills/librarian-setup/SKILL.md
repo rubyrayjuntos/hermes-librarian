@@ -1,7 +1,7 @@
 ---
 name: librarian-setup
 description: "Walks hybrid-age setup; user seeds memory in chat."
-version: 1.6.0
+version: 1.7.0
 author: Ray Swan (rubyrayjuntos)
 license: MIT
 platforms: [linux, macos]
@@ -43,7 +43,6 @@ happen in **their** terminal (`getpass` / editor).
 ```
 terminal(command="hermes memory status", timeout=30)
 terminal(command="docker compose version", timeout=15)
-terminal(command="ollama list", timeout=15)
 ```
 
 ## Procedure
@@ -55,22 +54,24 @@ Skip any step whose check already passes. Say the skip.
 `hermes backup` does not dump this database. Loopback only. Not a host.
 
 ② **Docker.** Needed so Postgres 17 + Apache AGE + pgvector listen on
-`127.0.0.1:5450`. Check `docker compose version`. If missing, point at Docker
+`127.0.0.1:5452` / `hermes_memory_installed` for the installed
+plugin (`:5450` / `hermes_memory` is the development stack only). Check `docker compose version`. If missing, point at Docker
 Desktop / engine docs and wait. Completion: compose command exists.
 
-③ **Ollama + `nomic-embed-text`.** Local 768-dim embeddings; recall stays on
-the machine. `ollama list` should show `nomic-embed-text`. If not:
-`terminal(command="ollama pull nomic-embed-text", timeout=600)`. Completion:
-the model is listed.
+③ **Embeddings: in-process, no Ollama.** Local 768-dim `nomic-embed-text`
+embeddings run in-process through fastembed (ONNX); recall stays on the
+machine. Ollama is not required. The first warm downloads the model (on the
+order of 100 MB). Completion: `hermes-memory-verify --require-embed` passes.
 
-④ **Clone + `.env`.** If they are not already in the hermes-memory repo:
-`git clone https://github.com/rubyrayjuntos/hermes-memory.git` then `cd`.
-`cp .env.example .env`. They set `HERMES_PG_PASSWORD` and the same password in
-`HYBRID_AGE_DSN` (replace `***`) **in their editor**. Never echo the password.
-Completion: they say the file is saved.
+④ **Install the package.** Plugin users, in **their** terminal:
+`pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0"`.
+No clone is needed. The installer writes `~/.hermes/.env` and generates
+`HERMES_PG_PASSWORD` if it is unset. Never ask for or echo the password.
+Completion: `hermes-memory-install --help` runs.
 
-⑤ **Install.** From the repo: `pip install -e '.[dev]'` then
-`hermes-memory-install` in **their** terminal (it prompts for the DSN password).
+⑤ **Install.** In **their** terminal: `hermes-memory-install --yes`.
+Developers working from a clone use `pip install -e '.[dev]'` and
+`hermes-memory-install` instead (a clone pins `origin/main`).
 That starts compose, wires `memory.provider=hybrid-age`, copies this skill,
 starts viz on `127.0.0.1:7890`. Completion: install prints verify PASS or they
 run `hermes-memory-verify` (CI synthetic — not their memory). If verify fails,
@@ -85,7 +86,7 @@ they always re-explain). They type them as normal messages **here**. Do not
 rewrite into `MEMORY.md`. Do not invent examples. Those turns are the ingest.
 
 ⑧ **Canary.** New Hermes session, ask one fact in different words. Pass =
-correct. Fail = status + Ollama; empty prefetch is a signal, not a guess.
+correct. Fail = `hermes memory status` + `hermes-memory-verify --require-embed`; empty prefetch is a signal, not a guess.
 
 ⑨ **Why (only if they ask).** Vector = nearby chunks. Graph = the walk those
 turns just created. Fountain `http://127.0.0.1:7890/api/librarian/pane` is
@@ -95,7 +96,7 @@ is experimental and off by default. Recall must work with the pane closed.
 
 ## Pitfalls
 
-- Do not skip naming Docker / Ollama / password / plugin. Hiding them is the
+- Do not skip naming Docker / the local embedder / password / plugin. Hiding them is the
   bait-and-switch this crowd has already had.
 - Verify's Zephyr/Atlas rows are CI. Not product memory. Hide-bench on Fountain.
 - Prefetch `""` on failure (Hermes 8s cap).
