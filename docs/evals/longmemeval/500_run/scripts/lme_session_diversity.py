@@ -1,30 +1,25 @@
-"""Session-diverse candidates: free retrieval check (no model calls, no API key).
+"""Candidate recall: free retrieval check (no model calls, no API key).
 
-The flag ``session_diversity`` (off by default) caps how many of the vector_k prefetch candidates one
-conversation session may hold. This script measures, before anyone pays for a judged run, whether
-that puts more gold evidence in front of the reader.
+Measures which gold evidence reaches the prefetch candidates under different candidate-selection
+policies, before anyone pays for a judged run. First used to test session-diverse candidates (at
+most N candidates per conversation session); that idea failed on the eval data and was not shipped
+(docs/superpowers/specs/2026-12-15-session-diversity-design.md). The policy replay stays as a
+reference for the next candidate-selection idea.
 
 probe      One pass over the reused *_eval database. For every ingested question: the served
            vector_search (HNSW, owner-scoped, the same query embedding prefetch uses) for the top
            --pool candidates, and the gold sessions and gold has_answer turn ids. Writes local
            JSONL with ids, session keys, similarities and token estimates only (no text).
-score      No database. Replays candidate-selection policies over the probe file with the library's
-           own hermes_memory.diversify.session_diverse_order and the prefetch's seed budget, and
-           writes one aggregate JSON: per policy and question type, how often every gold session /
-           every gold turn is a candidate, mean turn recall, distinct sessions, and paired gains
-           and losses against plain top-12. Seconds, so per_session and pool can be swept freely.
-run        The injected block per phase (lme_sprint9_exit.run with this script's flags): today's
-           main defaults (span_window match, recall-first packing) with session_diversity off or on.
-summarize  Injected-block traces -> aggregate JSON (gold in spans / pointers, tokens, latency).
+score      No database. Replays candidate-selection policies over the probe file with the
+           prefetch's seed budget, and writes one aggregate JSON: per policy and question type, how
+           often every gold session / every gold turn is a candidate, mean turn recall, distinct
+           sessions, and paired gains and losses against plain top-12.
 
 Candidate recall is necessary, not sufficient: a candidate can still be packed out by the
-1080-token cap. 'run' + 'summarize' measure the block; only a judged run measures accuracy.
+1080-token cap, and only a judged run measures accuracy.
 
   python3 lme_session_diversity.py probe [--pool 100]
   python3 lme_session_diversity.py score --out ../artifacts/committed/<date>-session-diversity-candidates.json
-  python3 lme_session_diversity.py run --phase base
-  python3 lme_session_diversity.py run --phase diverse_p2
-  python3 lme_session_diversity.py summarize --out ../artifacts/committed/<date>-session-diversity-exit.json
 """
 from __future__ import annotations
 
@@ -40,8 +35,6 @@ import lme_paths
 lme_paths.ensure_import_paths()
 if str(lme_paths.REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(lme_paths.REPO_ROOT))
-
-from hermes_memory.diversify import session_diverse_order  # noqa: E402
 
 K = 12
 CAP = 1080  # injection_token_cap(1200), the served cap
@@ -59,30 +52,36 @@ POLICIES: dict[str, dict] = {
     "plain_k48": {"k": 48, "pool": 48, "per_session": 0, "diagnostic": True},
 }
 
-# Injected-block phases for 'run': main's defaults plus the flag.
-PHASES: dict[str, dict] = {
-    "base": {},
-    "diverse_p1": {"session_diversity": True, "session_diversity_per_session": 1},
-    "diverse_p2": {"session_diversity": True, "session_diversity_per_session": 2},
-    "diverse_p3": {"session_diversity": True, "session_diversity_per_session": 3},
-}
-
-
-def phase_flags(phase: str) -> dict:
-    import lme_sprint9_exit as s9
-
-    cfg = s9.phase_config("base")
-    cfg["span_window"] = "match"  # main's default since 2026-12-14
-    cfg.update({"session_diversity": False, "session_diversity_per_session": 2, "session_diversity_pool": 48})
-    cfg.update(PHASES[phase])
-    return cfg
-
-
-def trace_path(phase: str) -> Path:
-    return lme_paths.TRACE_DIR / f"session_diversity_{phase}.jsonl"
-
-
 # ---- pure replay (no database) ---------------------------------------------------------------
+
+def session_diverse_order(sessions: list, *, k: int, per_session: int) -> list[int]:
+    """A permutation of range(len(sessions)): the first min(k, n) ranks with at most per_session
+    from one session (rank order; skipped ranks refill free slots in rank order), then the rest in
+    rank order. per_session < 1 or >= k is the identity. None sessions are never capped."""
+    n = len(sessions)
+    k = max(0, int(k))
+    if n == 0 or k == 0 or per_session < 1 or per_session >= k:
+        return list(range(n))
+    head: list[int] = []
+    skipped: list[int] = []
+    counts: dict = {}
+    for i, s in enumerate(sessions):
+        if len(head) >= k:
+            break
+        if s is None:
+            head.append(i)
+            continue
+        if counts.get(s, 0) < per_session:
+            counts[s] = counts.get(s, 0) + 1
+            head.append(i)
+        else:
+            skipped.append(i)
+    if len(head) < k:
+        head.extend(skipped[: k - len(head)])
+        head.sort()
+    taken = set(head)
+    return head + [i for i in range(n) if i not in taken]
+
 
 def budget_seeds(est_tokens: list[int], cap: int = CAP) -> list[int]:
     """Indices kept by HybridAgeMemoryProvider._budget_seeds (used starts at 40; an item whose
@@ -303,11 +302,11 @@ def score(out: Path, probe_path: Path, git_sha: str) -> None:
         "inputs": {"probe": probe_path.name, "probe_pools": pools,
                    "probe_source": "served vector_search (HNSW, owner-scoped) on the reused *_eval database"},
         "definitions": {
-            "candidates": "the seeds prefetch hands to the packer: pool query -> session_diverse_order head of k -> "
+            "candidates": "the seeds prefetch hands to the packer: pool query -> policy head of k -> "
                           "secret filter -> score order -> the prefetch seed budget (400-char estimates, cap 1080)",
             "all_gold_turns_in_candidates": "every gold has_answer turn of the question is a candidate",
-            "caveat": "necessary, not sufficient: the packer can still drop a candidate; 'run' + 'summarize' "
-                      "measure the injected block and only a judged run measures accuracy",
+            "caveat": "necessary, not sufficient: the packer can still drop a candidate, "
+                      "and only a judged run measures accuracy",
         },
         "policies": score_rows(probes),
         "policies_not_scored": supported_policies(probes)[1],
@@ -315,56 +314,6 @@ def score(out: Path, probe_path: Path, git_sha: str) -> None:
         "spend_usd": 0,
         "notes": ["Ids, session keys, similarities and counts only; no dataset, answer or turn text."],
     }
-    Path(out).write_text(json.dumps(doc, indent=2) + "\n")
-    print(f"wrote {out}")
-
-
-def run(phase: str, limit: int | None) -> None:
-    import lme_sprint9_exit as s9
-    from scripts.eval_answer_only import validate_harness_dsn
-
-    from hermes_memory.config import load_config
-
-    validate_harness_dsn(load_config().dsn)  # before provider init, which applies migrations
-    s9.run(phase, limit, flags=phase_flags(phase), path=trace_path(phase))
-
-
-def summarize(out: Path, git_sha: str) -> None:
-    import lme_adaptive_exit as ax
-
-    traces = {p: _load_jsonl(trace_path(p)) for p in PHASES}
-    base = traces.get("base") or {}
-    result: dict = {}
-    for phase, rows_by_q in traces.items():
-        if not rows_by_q:
-            result[phase] = "not run"
-            continue
-        rows = list(rows_by_q.values())
-        by_type: dict = {}
-        for q, r in rows_by_q.items():
-            by_type.setdefault(r.get("question_type") or "unknown", {})[q] = r
-        entry = {
-            "config": phase_flags(phase),
-            "completeness": ax.completeness(rows),
-            "completeness_by_type": {t: ax.completeness(list(g.values())) for t, g in sorted(by_type.items())},
-            "all_gold_turns_in_spans": sum(1 for r in rows if r.get("evidence_turn_recall") == 1.0),
-            "all_gold_turns_in_spans_or_pointers": sum(
-                1 for r in rows if r.get("evidence_turn_recall_with_pointers") == 1.0),
-            "over_cap": sum(1 for r in rows if r.get("injected_tokens", 0) > r.get("token_cap", 0)),
-            "max_injected_tokens": max((r.get("injected_tokens", 0) for r in rows), default=0),
-            "foreign_owner_turns": sum(int(r.get("foreign_owner_turns") or 0) for r in rows),
-            "empty_injections": sum(1 for r in rows if not r.get("injected_chars")),
-            "prefetch_latency_s": {"p50": ax._pct([r.get("prefetch_latency_s") for r in rows], 0.5),
-                                   "p95": ax._pct([r.get("prefetch_latency_s") for r in rows], 0.95)},
-        }
-        if phase != "base" and base:
-            entry["vs_base"] = ax._vs_off(rows_by_q, base)
-            entry["vs_base_by_type"] = {t: ax._vs_off(g, base) for t, g in sorted(by_type.items())}
-        result[phase] = entry
-    doc = {"what": "Session-diverse candidates: injected block at the served 1080-token cap (free, no model calls)",
-           "git_sha": git_sha, "phases": result, "spend_usd": 0,
-           "notes": ["Traces hold question ids, turn ids, hashes and numbers only; no dataset text, no owner ids.",
-                     "base is main's defaults (recall-first packing, span_window match); only session_diversity changes."]}
     Path(out).write_text(json.dumps(doc, indent=2) + "\n")
     print(f"wrote {out}")
 
@@ -379,21 +328,11 @@ def main(argv=None) -> int:
     s.add_argument("--out", type=Path, required=True)
     s.add_argument("--probe", type=Path, default=lme_paths.TRACE_DIR / PROBE_NAME)
     s.add_argument("--git-sha", default="not recorded")
-    r = sub.add_parser("run")
-    r.add_argument("--phase", choices=tuple(PHASES), required=True)
-    r.add_argument("--limit", type=int, default=None)
-    m = sub.add_parser("summarize")
-    m.add_argument("--out", type=Path, required=True)
-    m.add_argument("--git-sha", default="not recorded")
     args = ap.parse_args(argv)
     if args.cmd == "probe":
         probe(args.pool, args.limit)
-    elif args.cmd == "score":
-        score(args.out, args.probe, args.git_sha)
-    elif args.cmd == "run":
-        run(args.phase, args.limit)
     else:
-        summarize(args.out, args.git_sha)
+        score(args.out, args.probe, args.git_sha)
     return 0
 
 

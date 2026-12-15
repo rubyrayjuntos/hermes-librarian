@@ -129,20 +129,18 @@ def gold_window_flags(q: dict, full_prefixes: set, match: bool) -> dict:
     return {"gold_full_span_turns": n_full, "gold_answer_in_rendered_window": n_in}
 
 
-def run(phase: str, limit: int | None, *, flags: dict | None = None, path: Path | None = None) -> None:
-    """Trace one phase. flags/path default to this sprint's phase_config and trace_path; another
-    exit script (lme_session_diversity.py) passes its own so the trace rows stay comparable."""
+def run(phase: str, limit: int | None) -> None:
     from scripts.eval_answer_only import apply_baseline
 
     from hermes_memory.config import load_config
     from hermes_memory.provider import HybridAgeMemoryProvider
     from hermes_memory.tokens import count_tokens, injection_token_cap
 
-    flags = phase_config(phase) if flags is None else dict(flags)
+    flags = phase_config(phase)
     dataset = json.load(open(lme_paths.dataset_path()))
     ckpt = json.load(open(lme_paths.CHECKPOINT_PATH))
     owner_map, done_ingest = ckpt["owner_map"], set(ckpt["done"])
-    path = trace_path(phase) if path is None else Path(path)
+    path = trace_path(phase)
     done = ax._load_jsonl(path)
     todo = [q for q in dataset if q["question_id"] in done_ingest and q["question_id"] not in done]
     if limit is not None:

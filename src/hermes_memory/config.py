@@ -141,14 +141,6 @@ class HybridAgeConfig:
     adaptive_k: bool = False
     adaptive_k_max: int = 48
     adaptive_k_rule: str = "gap"
-    # Session-diverse candidates (src/hermes_memory/diversify.py), off by default. On: prefetch asks
-    # vector search for session_diversity_pool hits and takes the vector_k of them it would take
-    # anyway, but at most session_diversity_per_session from one conversation session (rank order;
-    # free slots refill in rank order). vector_k, the cap and the packer are unchanged. Vector mode
-    # only. memory_search is unchanged.
-    session_diversity: bool = False
-    session_diversity_per_session: int = 2
-    session_diversity_pool: int = 48
     _raw: Dict[str, Any] = field(default_factory=dict, repr=False)
 
 
@@ -407,8 +399,7 @@ def load_config(config_path: Optional[str] = None) -> HybridAgeConfig:
                 "pointer_token_budget", "memory_get_max_ids",
                 "memory_search_max_k", "memory_tool_calls_per_turn", "quantity_aggregate",
                 "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts", "adaptive_k", "adaptive_k_max",
-                "pointer_promote", "session_diversity", "session_diversity_per_session",
-                "session_diversity_pool"):
+                "pointer_promote"):
         if raw.get(key) is not None:
             try:
                 setattr(cfg, key, type(getattr(cfg, key))(raw[key]))
@@ -416,7 +407,7 @@ def load_config(config_path: Optional[str] = None) -> HybridAgeConfig:
                 pass
 
     for flag in ("quantity_aggregate", "lexical_arm", "recency_rrf", "question_routing", "hybrid_excerpts",
-                 "adaptive_k", "session_diversity"):
+                 "adaptive_k"):
         if isinstance(raw.get(flag), str):
             setattr(cfg, flag, raw[flag].strip().lower() in ("1", "true", "yes", "on"))
 
@@ -711,30 +702,6 @@ CONFIG_SCHEMA_FIELDS = [
         "required": False,
         "default": "gap",
         "type": "string",
-    },
-    {
-        "key": "session_diversity",
-        "description": "Ask vector search for session_diversity_pool hits and keep the vector_k it would keep anyway, but at most session_diversity_per_session from one conversation session (rank order; free slots refill in rank order). vector_k, the cap and the packer are unchanged. Vector mode only. Off by default.",
-        "secret": False,
-        "required": False,
-        "default": False,
-        "type": "boolean",
-    },
-    {
-        "key": "session_diversity_per_session",
-        "description": "When session_diversity is on: most candidates one session may hold among the vector_k.",
-        "secret": False,
-        "required": False,
-        "default": 2,
-        "type": "integer",
-    },
-    {
-        "key": "session_diversity_pool",
-        "description": "When session_diversity is on: size of the single candidate query.",
-        "secret": False,
-        "required": False,
-        "default": 48,
-        "type": "integer",
     },
     {
         "key": "lexical_match",

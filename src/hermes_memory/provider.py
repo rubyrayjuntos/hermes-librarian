@@ -1440,11 +1440,6 @@ class HybridAgeMemoryProvider(MemoryProvider):
         k_query = int(self.config.vector_k)
         if adaptive_on:
             k_query = max(k_query, int(getattr(self.config, "adaptive_k_max", 48)))
-        # Session-diverse candidates (diversify.py): inert in hybrid mode, off by default.
-        diverse_on = bool(getattr(self.config, "session_diversity", False)) and (
-            getattr(self.config, "retrieval_mode", "vector") != "hybrid")
-        if diverse_on:
-            k_query = max(k_query, int(getattr(self.config, "session_diversity_pool", 48)))
         tail_rows: List[dict] = []
         # Sprint 6 (spec 2026-12-13 §3.1): route the question when question_routing is on.
         route_q = None
@@ -1464,14 +1459,6 @@ class HybridAgeMemoryProvider(MemoryProvider):
             async with asyncio.timeout_at(deadline):
                 t_embed = time.perf_counter()
                 emb, seeds = await self._aembed_and_search(query, k_query)
-                if diverse_on:
-                    from .diversify import diversify_seeds
-
-                    seeds = diversify_seeds(
-                        seeds, k=int(self.config.vector_k),
-                        per_session=int(getattr(self.config, "session_diversity_per_session", 2)))
-                    if not adaptive_on:
-                        seeds = seeds[:int(self.config.vector_k)]
                 if adaptive_on:
                     seeds, tail_rows = self._adaptive_split(seeds)
                 t_vec = time.perf_counter()

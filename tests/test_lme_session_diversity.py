@@ -99,14 +99,6 @@ def test_unfound_gold_turn_counts_as_missing():
     assert m["turn_recall"] == 0.5 and not m["all_gold_turns"]
 
 
-def test_phase_flags_are_main_defaults_plus_the_flag():
-    base = sd.phase_flags("base")
-    assert base["span_window"] == "match" and base["session_diversity"] is False
-    assert base["vector_k"] == 12 and base["max_tokens"] == 1200 and base["adaptive_k"] is False
-    on = sd.phase_flags("diverse_p2")
-    assert {k: v for k, v in on.items() if base.get(k) != v} == {"session_diversity": True}
-
-
 def test_policies_deeper_than_the_probe_are_refused_not_truncated():
     row = _probe_row("q", "multi-session", ["a"] * 30, ["a"], [1])
     row["pool"] = 24
@@ -141,9 +133,36 @@ def test_probe_refuses_a_non_eval_dsn_before_connecting(monkeypatch):
         sd.probe(100, 1)
 
 
-def test_run_refuses_a_non_eval_dsn_before_connecting(monkeypatch):
-    import pytest
+# ---- the replayed ordering (properties) ------------------------------------------------------
 
-    _non_eval_config(monkeypatch)
-    with pytest.raises(SystemExit, match="refusing"):
-        sd.run("base", 1)
+_sessions = st.lists(st.one_of(st.none(), st.integers(min_value=0, max_value=6)), max_size=60)
+
+
+@settings(max_examples=300)
+@given(_sessions, st.integers(min_value=0, max_value=30), st.integers(min_value=-1, max_value=31))
+def test_order_is_a_rank_preserving_permutation_with_a_full_head(sessions, k, cap):
+    order = sd.session_diverse_order(sessions, k=k, per_session=cap)
+    h = min(k, len(sessions))
+    assert sorted(order) == list(range(len(sessions)))
+    assert order[:h] == sorted(order[:h]) and order[h:] == sorted(order[h:])
+    if sessions and k > 0:
+        assert 0 in order[:h]
+
+
+@settings(max_examples=300)
+@given(_sessions, st.integers(min_value=0, max_value=30))
+def test_off_values_are_identity(sessions, k):
+    n = len(sessions)
+    assert sd.session_diverse_order(sessions, k=k, per_session=0) == list(range(n))
+    assert sd.session_diverse_order(sessions, k=k, per_session=max(k, 1)) == list(range(n))
+
+
+@settings(max_examples=300)
+@given(_sessions, st.integers(min_value=1, max_value=30), st.integers(min_value=1, max_value=29))
+def test_head_never_has_fewer_sessions_than_plain_top_k(sessions, k, cap):
+    order = sd.session_diverse_order(sessions, k=k, per_session=cap)
+
+    def distinct(idx):
+        return len({sessions[i] for i in idx if sessions[i] is not None})
+
+    assert distinct(order[:k]) >= distinct(range(min(k, len(sessions))))
