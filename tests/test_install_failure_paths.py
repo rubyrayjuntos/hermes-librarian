@@ -8,24 +8,31 @@ from __future__ import annotations
 
 import importlib
 import json
+import logging
 
 import pytest
 
 
-@pytest.mark.xfail(strict=True, reason="v1.7.0: tiktoken downloads cl100k_base on first use; "
-                   "offline or firewalled, the import raises and the provider cannot load (F3)")
-def test_tokens_import_survives_an_offline_tiktoken(monkeypatch):
+def test_tokens_import_survives_an_offline_tiktoken(monkeypatch, caplog):
     tiktoken = pytest.importorskip("tiktoken")
 
     def offline(name):
         raise ConnectionError("openaipublic.blob.core.windows.net unreachable")
 
+    import hermes_memory.tokens as tokens  # first import happens online
+
     monkeypatch.setattr(tiktoken, "get_encoding", offline)
-    import hermes_memory.tokens as tokens
     try:
-        reloaded = importlib.reload(tokens)
+        with caplog.at_level(logging.WARNING, logger="hermes_memory.tokens"):
+            reloaded = importlib.reload(tokens)
         assert reloaded.count_tokens("four words of text") >= 1
         assert reloaded.truncate_tokens("x" * 100, 5)
+        # The character estimate: len // 4 tokens, max_tokens * 4 characters kept.
+        assert reloaded.count_tokens("x" * 100) == 25
+        assert reloaded.truncate_tokens("x" * 100, 5) == "x" * 20
+        warnings = [r for r in caplog.records if r.name == "hermes_memory.tokens"]
+        assert len(warnings) == 1
+        assert "character estimate" in warnings[0].getMessage()
     finally:
         monkeypatch.undo()
         importlib.reload(tokens)
