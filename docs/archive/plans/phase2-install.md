@@ -17,7 +17,7 @@
 
 ## 1. Pre-flight fixes (blockers)
 
-- [ ] P1. `~/.hermes/.env`: replace invalid line `HYBRID_AGE_DSN = 'RSwanAN123'`
+- [ ] P1. `~/.hermes/.env`: replace invalid line `HYBRID_AGE_DSN = '<password>'` (a bare password, not a DSN)
       with full DSN form:
       `HYBRID_AGE_DSN=postgres://hermes:<password>@localhost:5440/hermes`
 - [ ] P2. Confirm OPENAI_API_KEY present and valid for embeddings

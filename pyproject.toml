@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "hermes-memory"
 version = "1.7.0"
-description = "Postgres + Apache AGE Vector & Graph Database with prompt context injection for Hermes Agent"
+description = "Local long-term memory for Hermes Agent (unofficial plugin): Postgres + pgvector + Apache AGE, vector recall injected into the prompt"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.11"
