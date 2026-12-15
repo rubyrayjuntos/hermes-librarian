@@ -131,6 +131,11 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         print(f"Incomplete: uninstall refused: {exc}")
         return 1
 
+    from hermes_librarian import preinstall
+    # This run edits the profile's config.yaml too; contents it writes over
+    # installer-written contents still count as the installer's.
+    profile_before = preinstall.profile_file_hashes(home)
+
     if not args.force:
         if not sys.stdin.isatty():
             print("Incomplete: uninstall refused: no terminal to confirm; rerun with --force.")
@@ -283,9 +288,10 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         print(f"Plugin list restore failed: {type(exc).__name__}")
         failed = True
 
-    from hermes_librarian import preinstall
-    before = preinstall.load(home)
+    before = None
     try:
+        preinstall.remember_profile_files(home, profile_before)
+        before = preinstall.load(home)
         # F6: the user's own values for keys the installer owns come back.
         for env_path in tuple(dict.fromkeys(root / ".env" for root in roots)):
             preinstall.restore_env(env_path, before)
