@@ -2627,7 +2627,6 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
     def shutdown(self) -> None:
         """Drain queue <=5s, close pool, stop loop."""
         deadline = time.monotonic() + SHUTDOWN_DRAIN_S
-        self._stop_decision_log()
         if self._loop is not None and self._write_queue is not None:
             try:
                 loop = self._loop
@@ -2681,6 +2680,10 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             except Exception:
                 logger.debug("pool close on shutdown failed", exc_info=True)
         self.pool = None
+
+        # After the write drain, while the loop still runs: writes that persisted
+        # during the drain have already queued their retain/correct/delete entries.
+        self._stop_decision_log()
 
         # Cancel and wait on the loop so tasks finish before it stops (otherwise asyncio
         # reports "Task was destroyed but it is pending"). The drain is cancelled only

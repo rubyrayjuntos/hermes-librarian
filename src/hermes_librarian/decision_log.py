@@ -441,7 +441,7 @@ class DecisionSink:
             logger.warning("decision_log is over 80%% of its size cap (%d bytes)", size)
 
     async def aclose(self, timeout_s: float = 1.0) -> None:
-        """Best-effort final flush, then close. Never raises."""
+        """Best-effort: flush every queued batch within ``timeout_s``, then close. Never raises."""
         task, self._task = self._task, None
         if task is not None:
             task.cancel()
@@ -449,8 +449,13 @@ class DecisionSink:
                 await task
             except BaseException:
                 pass
+        async def _drain() -> None:
+            while self.enabled and self._queue.qsize():
+                if not await self.flush_once():
+                    break  # writer failed (counted); don't spin on it
+
         try:
-            await asyncio.wait_for(self.flush_once(), timeout=timeout_s)
+            await asyncio.wait_for(_drain(), timeout=timeout_s)
         except BaseException:
             logger.debug("decision_log final flush skipped", exc_info=True)
         await self._drop_conn()

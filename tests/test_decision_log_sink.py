@@ -260,3 +260,24 @@ def test_snapshot_has_no_content_fields():
     snap = sink.snapshot()
     assert snap["enabled"] and snap["queued"] == 1 and snap["policy_id"] == "allow_all/1"
     assert json.dumps(snap)  # plain JSON
+
+
+@pytest.mark.asyncio
+async def test_aclose_flushes_every_queued_batch():
+    """Codex review on PR 212: more than one batch queued at close must all be written."""
+    db = FakeDB()
+    sink = _sink(db, batch=200)
+    for i in range(201):
+        sink.emit("o", "recall_expose", i)
+    await sink.aclose(timeout_s=5.0)
+    assert len(db.rows) == 201
+    assert verify_chain(_chains(db)["o"])["ok"]
+
+
+@pytest.mark.asyncio
+async def test_aclose_gives_up_on_a_failing_writer_without_spinning():
+    sink = _sink(FakeDB(), fail=RuntimeError("down"), batch=2)
+    for _ in range(10):
+        sink.emit("o", "recall_expose")
+    await sink.aclose(timeout_s=1.0)
+    assert sink.counters["writer_errors"] == 1

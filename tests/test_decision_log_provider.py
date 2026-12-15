@@ -227,3 +227,13 @@ def test_recall_hook_cannot_fail_recall_on_a_bare_provider():
     p._loop = None
     assert p.prefetch("q") == "recall"
     assert p._decisions.calls[0][1] == "recall_expose"
+
+
+def test_shutdown_stops_the_log_after_the_write_drain():
+    """Codex review on PR 212: entries from writes that finish during the shutdown drain
+    must still be logged, so the sink is stopped after the drain, not before."""
+    import inspect
+
+    src = inspect.getsource(HermesLibrarianMemoryProvider.shutdown)
+    assert src.index("_drain_then_stop") < src.index("self._stop_decision_log()")
+    assert src.index("self._stop_decision_log()") < src.index("loop.stop")
