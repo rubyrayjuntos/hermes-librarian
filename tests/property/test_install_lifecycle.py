@@ -212,3 +212,17 @@ def test_env_users_own_value_for_an_owned_key_survives(tmp_path, value, updates)
     merge_env_file(path, updates)
     remove_owned_env_values(path, fingerprints(updates))
     assert lifecycle.parse_env(path.read_text(encoding="utf-8")) == {"HYBRID_AGE_GRAPH": value}
+
+
+@given(st.lists(st.sampled_from(["a*", "b?", "c", "path:x*"]), min_size=1, max_size=4),
+       st.sampled_from(["a1", "b2", "c", "path:xy", "zz"]))
+def test_alternatives_match_like_any_single_pattern(alternatives, finding):
+    import fnmatch
+    expected = any(fnmatch.fnmatch(finding, alt) for alt in alternatives)
+    assert lifecycle.matches(finding, "|".join(alternatives)) is expected
+
+
+@given(st.dictionaries(st.sampled_from(["k1", "k2", "k3"]), st.just("why"), min_size=1))
+def test_entries_that_need_verify_are_never_stale_without_it(known):
+    skip = frozenset(known)
+    assert lifecycle.stale_known(known, set(), skip=skip) == set()

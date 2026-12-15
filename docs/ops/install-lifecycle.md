@@ -118,7 +118,8 @@ own setup, **Medium** breaks a path some users will take, **Low** is clutter.
 | F6 | Low | A value the user had already set for an installer-owned key (for example `HYBRID_AGE_GRAPH=mine`) is overwritten by install and then deleted by uninstall | `test_env_users_own_value_for_an_owned_key_survives` (xfail) | Record pre-existing values of owned keys and restore them |
 | F7 | Low | `config.yaml` is rewritten with `yaml.safe_dump`, so the user's comments are lost (Hermes's own `config set` does this too) | Lifecycle run | Use a round-trip YAML writer (`ruamel.yaml`, which Hermes already depends on), or accept and document |
 | F8 | Medium | `hermes-memory-upgrade` is a console script in every install, but it looks for `scripts/migrate.py` beside the package and fails ("can't open file .../scripts/migrate.py"); it also targets the old `:5440` to `:5450` dev databases. The README has no upgrade section. The path that works (S5, verified 1.6.0 to 1.7.0) is `pip install` the new pin, then `hermes-memory-install --yes` | Ran it from a pip install | Make `hermes-memory-upgrade` print the working two-line upgrade, or drop it; add an "Upgrade" section to the README |
-| F9 | Low | First-run downloads are not shown as such: fastembed's model (about 100 MB) goes to `$TMPDIR/fastembed_cache` by default, which many systems clear on reboot, so it can download again; tiktoken's encoding downloads on first import | fastembed `define_cache_dir`; run logs | Set `FASTEMBED_CACHE_PATH` under `~/.hermes/hermes-memory/` in the installed env, and list both downloads in the README |
+| F9 | Low | First-run downloads are not shown as such: fastembed's model (about 100 MB) goes to `$TMPDIR/fastembed_cache` by default, which many systems clear on reboot, so it can download again; tiktoken's encoding downloads on first import. The download also leaves `~/.cache/huggingface` after uninstall | fastembed `define_cache_dir`; run logs; CI lifecycle run | Set `FASTEMBED_CACHE_PATH` under `~/.hermes/hermes-memory/` in the installed env, and list both downloads in the README |
+| F10 | Medium | After verify passes, the installer runs `hermes gateway restart`. On the CI runner, where no gateway was running, a Hermes gateway then wrote `gateway.pid`, `state.db`, `kanban.db`, `cron/` and more under `~/.hermes`, and those stayed after uninstall. So install can start Hermes's messaging gateway for a user who never ran one, and uninstall leaves it running | CI `install lifecycle (upgrade)` on PR 190; to confirm on a real machine (checklist step 4) | Restart the gateway only if `hermes gateway status` says it is running, otherwise print the hint |
 
 What held, everywhere it was tested: container removed and ports 5452 and
 7890 closed after both uninstall variants; volume kept by `--keep-db` and
@@ -159,8 +160,14 @@ from `pgvector/pgvector:pg17` plus `apache/age:release_PG17_1.6.0` instead of
   memory. The harness now refuses a shallow repository, and the CI job checks
   out with `fetch-depth: 0`.
 
-Still to do before launch: a green `install lifecycle` CI run on GitHub (with
-Hugging Face reachable, so verify must PASS), and the checklist below.
+- 2026-12-15, first CI run on GitHub (PR 190, Hugging Face reachable):
+  verify **PASSED** on install, on the upgrade install and in every phase.
+  The full uninstall then found two leftovers the sandbox could not see:
+  `~/.cache/huggingface` (F9) and the Hermes gateway's state (F10). Both are
+  now known findings that only fire when verify passes, and the harness stops
+  the gateway it started when it cleans up.
+
+Still to do before launch: the checklist below.
 
 ## Checklist for Ray's machine (S9 to S11)
 
@@ -177,7 +184,8 @@ stop your own `hermes-memory-postgres-installed` container first, or use a VM.
 3. Run the two README lines. Record: total time, whether verify printed PASS,
    and any warning. Expect a first-run download of about 100 MB.
 4. `hermes memory status` shows `hybrid-age` as the provider.
-   `curl -s 127.0.0.1:7890/api/health` answers.
+   `curl -s 127.0.0.1:7890/api/health` answers. `hermes gateway status`:
+   note whether a gateway is running now that was not before (F10).
 5. In a new Hermes session, say a specific fact ("my test word is
    periwinkle"). Run `hermes gateway restart`. In another new session ask for
    it. It should come back (S10).

@@ -78,6 +78,11 @@ SEED_FILE_TEXT = "The user's own native memory. Must survive.\n"
 # By design, not a defect: --keep-db keeps the password that opens the kept volume.
 KEEP_DB_ALLOWED = ("env:.hermes/.env:HERMES_PG_PASSWORD",)
 
+# Files the Hermes gateway writes when it starts.
+GATEWAY_STATE = (".hermes/gateway.pid|.hermes/gateway.lock|.hermes/gateway_state.json|.hermes/gateway-starts.log|.hermes/state.db*|.hermes/state|.hermes/kanban*|.hermes/cron/*|.hermes/platforms|.hermes/bin|.hermes/channel_directory.json")
+# Known findings that only appear when verify passes and the gateway restart runs.
+NEEDS_VERIFY = frozenset({"path:.cache/huggingface", "path:" + GATEWAY_STATE.replace("|", "|path:")})
+
 # Known defects found by this harness on v1.7.0. Each needs a fix; the fix
 # deletes its entry. Patterns are fnmatch globs over finding ids.
 KNOWN_FINDINGS: dict[str, str] = {
@@ -101,6 +106,12 @@ KNOWN_FINDINGS: dict[str, str] = {
         "uninstall empties ~/.hermes/hermes-memory but leaves the directory",
     "path:.hermes/run":
         "the graph API pid directory ~/.hermes/run is left behind",
+    "path:.cache/huggingface":
+        "the embedder download leaves a Hugging Face cache in ~/.cache/huggingface (F9)",
+    "path:" + GATEWAY_STATE.replace("|", "|path:"):
+        "after verify PASS the installer runs `hermes gateway restart`; on a home with no gateway "
+        "running, Hermes starts one, which writes its state under ~/.hermes and keeps running "
+        "after uninstall (F10)",
     "docker:image:" + IMAGE:
         "the locally built Postgres image (several hundred MB) is never removed",
 }
@@ -212,6 +223,11 @@ def home_findings(before: dict[str, str], after: dict[str, str],
     return findings
 
 
+def matches(finding: str, pattern: str) -> bool:
+    """fnmatch against a pattern; ``|`` separates alternatives of one known finding."""
+    return any(fnmatch.fnmatch(finding, alt) for alt in pattern.split("|"))
+
+
 @dataclass
 class Verdict:
     unexpected: set[str] = field(default_factory=set)
@@ -230,7 +246,7 @@ def classify(findings: set[str], known: dict[str, str], *, seen_known: set[str],
     for finding in findings:
         if any(fnmatch.fnmatch(finding, pattern) for pattern in allowed):
             continue
-        match = next((p for p in known if fnmatch.fnmatch(finding, p)), None)
+        match = next((p for p in known if matches(finding, p)), None)
         if match is None:
             verdict.unexpected.add(finding)
         else:
@@ -239,9 +255,14 @@ def classify(findings: set[str], known: dict[str, str], *, seen_known: set[str],
     return verdict
 
 
-def stale_known(known: dict[str, str], seen_known: set[str]) -> set[str]:
-    """Known patterns that never fired in the whole run: fixed, so delete the entry."""
-    return set(known) - seen_known
+def stale_known(known: dict[str, str], seen_known: set[str],
+                skip: frozenset[str] = frozenset()) -> set[str]:
+    """Known patterns that never fired in the whole run: fixed, so delete the entry.
+
+    ``skip`` holds entries that only happen when verify passes (a run with
+    ``--no-expect-verify`` cannot see them, so it cannot call them fixed).
+    """
+    return set(known) - seen_known - set(skip)
 
 
 # ----------------------------------------------------------------------- effects
@@ -267,6 +288,7 @@ class Run:
         self.baseline: dict[str, str] = {}
         self.baseline_text: dict[str, str] = {}
         self.step_no = 0
+        self.expect_verify = True
 
     # environment the user's shell would have: venv on PATH, nothing inherited
     def env(self) -> dict[str, str]:
@@ -381,7 +403,8 @@ class Run:
         self.check(f"{label}: nothing unexpected left behind", not verdict.unexpected)
 
     def report(self) -> int:
-        stale = stale_known(KNOWN_FINDINGS, self.seen_known)
+        stale = stale_known(KNOWN_FINDINGS, self.seen_known,
+                            skip=frozenset() if self.expect_verify else NEEDS_VERIFY)
         for pattern in sorted(stale):
             print(f"FAIL known finding no longer happens; delete it from KNOWN_FINDINGS: {pattern}")
         if self.failures or stale:
@@ -393,6 +416,9 @@ class Run:
 
 def cleanup(run: Run) -> None:
     """Remove only what this run could have created, by the installer's fixed names."""
+    if (run.home / ".hermes" / "gateway.pid").exists():
+        run.sh("cleanup: stop the Hermes gateway the install started",
+               [run.bin("hermes"), "gateway", "stop"], timeout=120)
     if (run.home / ".hermes" / "hermes-memory-install.json").exists():
         run.sh("cleanup: uninstall --force", [run.bin("hermes-memory-uninstall"), "--force"], timeout=600)
     for kind, name in (("container", CONTAINER), ("volume", VOLUME)):
@@ -482,6 +508,7 @@ def main(argv: list[str] | None = None) -> int:
         args.log_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="hm-lifecycle-") as tmp:
         run = Run(Path(tmp), keep_logs=args.log_dir)
+        run.expect_verify = args.expect_verify
         if docker_exists("container", CONTAINER) or docker_exists("volume", VOLUME):
             print("Refusing: an installed hermes-memory container or volume already exists.", file=sys.stderr)
             return 2
