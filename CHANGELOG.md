@@ -7,7 +7,12 @@ versioning follows [SemVer](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
-- **Offline tiktoken no longer breaks the import (#196, F3):** when `tiktoken.get_encoding("cl100k_base")` cannot download the encoding (offline or firewalled), `hermes_memory.tokens` logs one warning and uses the character estimate (`len // 4`) instead of raising. `tests/test_install_failure_paths.py::test_tokens_import_survives_an_offline_tiktoken` is no longer `xfail`.
+- **Offline tiktoken no longer breaks the import (#196, #197, F3):** when `tiktoken.get_encoding("cl100k_base")` cannot download the encoding (offline or firewalled), `hermes_memory.tokens` logs one warning and uses the character estimate (`len // 4`) instead of raising. `tests/test_install_failure_paths.py::test_tokens_import_survives_an_offline_tiktoken` is no longer `xfail`.
+
+## [1.7.1] - 2026-12-15
+
+### Fixed
+- **`memory_search` follows `span_chars` and `span_window`:** the tool rendered each full span as the first 600 characters of the turn, ignoring the v1.7.0 defaults (`span_chars: 400`, `span_window: match`). It now passes the same `span_chars` and match-window settings to `format_span_injection` as the prefetch block, so its spans are the `span_chars`-long window around the best query match (`span_window: head` gives the first `span_chars` characters). No new flag. The published LongMemEval-S scores are unchanged: they measured the injected prefetch block, not the tool. Regression tests: `tests/test_memory_search_span_window.py`.
 
 ## [1.7.0] - 2026-12-15
 

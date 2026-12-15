@@ -5,7 +5,7 @@
 **Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
 Unofficial community plugin, provider name `hybrid-age`. Package `hermes-memory`. License MIT.
 
-**v1.7.0** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+**v1.7.1** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
 ## What it is
 
@@ -14,7 +14,7 @@ The Hermes Librarian gives Hermes Agent long-term memory that stays on your mach
 You need Python 3.11+, Docker, and Hermes Agent. The installer starts the database container (Postgres + pgvector + AGE) for you. The short version:
 
 ```bash
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"
 hermes-memory-install --yes
 hermes-memory-verify --require-embed
 hermes chat
@@ -32,7 +32,7 @@ The accuracy cost of that choice is small. On LongMemEval-S (500 questions, `gpt
 
 <a id="Quick-Start"></a>
 
-Today's install path is the wheel built from the `v1.7.0` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
+Today's install path is the wheel built from the `v1.7.1` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
 
 ### Prerequisites
 
@@ -43,7 +43,7 @@ Today's install path is the wheel built from the `v1.7.0` tag, then `hermes-memo
 ### Install
 
 ```bash
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"
 hermes-memory-install --yes
 ```
 
@@ -57,7 +57,7 @@ hermes-memory-install --yes
 6. After that database is up, installs this package into `~/.hermes/hermes-memory/venv` with the dependencies the wheel declares. `fastembed` has no apt package, and this step does not pass `--break-system-packages`. It copies the setup skill and adds `~/.hermes/hermes-memory/skills` to `skills.external_dirs`. Running the command again does not add that entry twice.
 7. Starts the inspector on `127.0.0.1:7890`, warms the in-process embedder, runs `hermes-memory-verify`, and restarts the Hermes gateway when `hermes` is on `PATH`.
 
-The first warm of the embedder downloads the ONNX model (on the order of 100 MB). The installer prints a warning and continues if that download fails; the first recall retries it.
+hermes-memory runs locally after a one-time model download: the first warm of the embedder downloads the ONNX model (on the order of 100 MB), and tiktoken downloads its `cl100k_base` encoding (about 1.7 MB) the first time it is imported. The installer prints a warning and continues if that download fails; the first recall retries it.
 
 A clone is a different path. `hermes-memory-install` from a checkout pins `origin/main` (never the implicit `v0.1.0` tag, never your uncommitted tree) and refuses the dev database on `:5450` / `hermes_memory` unless you pass `--reuse-dsn`. Plugin users should use the `pip install` line above.
 
@@ -116,7 +116,7 @@ These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `herm
 | Retrieval that answers | `retrieval_mode: vector` |
 | Tiered injection | `tiered_injection: true` — up to 8 full spans (`full_span_cap`) of 400 characters each (`span_chars`, the window around the query match), 15 pointers (`pointer_cap`), pointer budget 300, inside the injection cap. `full_span_cap: 4` with `span_chars: 600` restores the earlier rendering |
 | Agent tools | `memory_get` and `memory_search`, registered only while tiered injection is on. Per-turn cap `memory_tool_calls_per_turn` 5 |
-| Span window | `span_window: match` — a full span in the prefetch block is the window around the best query match, not the start of the turn (#179). `span_window: head` restores the earlier rendering |
+| Span window | `span_window: match` — a full span in the prefetch block and in `memory_search` results (since v1.7.1) is the window around the best query match, not the start of the turn (#179). `span_window: head` restores the earlier rendering |
 | Recall-first packing | In vector mode, prefetch and `memory_search` keep the top `vector_k` hits by score instead of dropping hits under `min_similarity` (#176) |
 | Embeddings | In-process fastembed / ONNX, stamp `nomic-embed-text`, 768-d (`src/hermes_memory/embed.py`). Ollama is not required |
 | Claim extraction | `extract_mode: rules_only`. Rules run on a background worker, off the prompt path |
