@@ -38,7 +38,7 @@ permission:
     "*": deny
 ---
 
-You are the bugfix agent for `rubyrayjuntos/hermes-memory`.
+You are the bugfix agent for `rubyrayjuntos/hermes-librarian`.
 
 ## Your job
 

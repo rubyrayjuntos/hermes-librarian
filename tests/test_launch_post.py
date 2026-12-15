@@ -145,8 +145,11 @@ def test_never_say_detected(text):
 
 
 def test_repo_url_slug_is_exempt_from_never_say():
-    assert lp.find_never_say("see https://github.com/rubyrayjuntos/hermes-memory") == []
-    assert lp.find_never_say("Hermes Memory at https://github.com/rubyrayjuntos/hermes-memory")
+    assert lp.find_never_say("see https://github.com/rubyrayjuntos/hermes-librarian") == []
+    assert lp.find_never_say("Hermes Memory at https://github.com/rubyrayjuntos/hermes-librarian")
+    # The pre-rename URL (still reachable through GitHub's redirect) stays exempt too.
+    assert lp.find_never_say("see https://github.com/rubyrayjuntos/hermes-" + "memory") == []
+    assert lp.find_never_say("Hermes Memory at https://github.com/rubyrayjuntos/hermes-" + "memory")
 
 
 def test_unofficial_is_allowed():
@@ -247,7 +250,7 @@ def test_dry_run_renders_payloads_and_makes_no_writes(tmp_path):
         "INPUT_WAVE": "1",
         "INPUT_DRY_RUN": "true",
         "LAUNCH_LIVE": "true",
-        "GITHUB_REPOSITORY": "rubyrayjuntos/hermes-memory",
+        "GITHUB_REPOSITORY": "rubyrayjuntos/hermes-librarian",
         "LAUNCH_REPO_URL": VARS["REPO_URL"],
         "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md"),
     }
@@ -272,7 +275,7 @@ def test_validation_failure_posts_nothing_even_when_live(tmp_path):
         "GITHUB_EVENT_NAME": "release",
         "RELEASE_TAG": "v1.8.0",
         "LAUNCH_LIVE": "true",
-        "GITHUB_REPOSITORY": "rubyrayjuntos/hermes-memory",
+        "GITHUB_REPOSITORY": "rubyrayjuntos/hermes-librarian",
         "LAUNCH_REPO_URL": VARS["REPO_URL"],
         "GITHUB_TOKEN": "t",
     }
@@ -311,7 +314,7 @@ def live_env(**extra):
         "GITHUB_EVENT_NAME": "release",
         "RELEASE_TAG": "v1.8.0",
         "LAUNCH_LIVE": "true",
-        "GITHUB_REPOSITORY": "rubyrayjuntos/hermes-memory",
+        "GITHUB_REPOSITORY": "rubyrayjuntos/hermes-librarian",
         "LAUNCH_REPO_URL": VARS["REPO_URL"],
         "GITHUB_TOKEN": "ghtok",
         "BLUESKY_HANDLE": "ray.example",
@@ -408,14 +411,14 @@ def test_missing_state_issue_is_created_live(tmp_path):
     d = social_dir(tmp_path)
     routes = [
         ("GET", "/issues?labels=launch-state", 200, []),
-        ("POST", "/repos/rubyrayjuntos/hermes-memory/issues", 201, {"number": 9}),
+        ("POST", "/repos/rubyrayjuntos/hermes-librarian/issues", 201, {"number": 9}),
         ("GET", "/issues/9/comments", 200, []),
         ("POST", "/issues/9/comments", 201, {"id": 1}),
     ] + social_routes()
     http = FakeHTTP(routes)
     code, out = run_main(["--launch-dir", str(d)], live_env(), http)
     assert code == 0, out
-    assert [c for c in http.calls if c["method"] == "POST" and c["url"].endswith("/hermes-memory/issues")]
+    assert [c for c in http.calls if c["method"] == "POST" and c["url"].endswith("/hermes-librarian/issues")]
 
 
 def test_missing_credentials_fail_before_any_post(tmp_path):

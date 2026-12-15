@@ -86,4 +86,4 @@ The flag stays off until that file shows no named category regressed. The flip i
 
 ## Pull request
 
-Open a pull request. Ray merges it. Do not push to `main` on `rubyrayjuntos/hermes-memory`, and do not move tags. The module's default stays off in that pull request.
+Open a pull request. Ray merges it. Do not push to `main` on `rubyrayjuntos/hermes-librarian`, and do not move tags. The module's default stays off in that pull request.

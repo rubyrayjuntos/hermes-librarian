@@ -4,7 +4,7 @@
 write or recall path.
 
 Historical result and the defer decision:
-https://github.com/rubyrayjuntos/hermes-memory/wiki/Experiment-Similarity-Inferred-Edges
+https://github.com/rubyrayjuntos/hermes-librarian/wiki/Experiment-Similarity-Inferred-Edges
 
 The published run used hermes_memory on :5450 (not hermes_test, not
 hermes_memory_installed), full nouns at cutoff, and --control-sample 8000.

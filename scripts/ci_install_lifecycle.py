@@ -504,7 +504,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--scenario", choices=("fresh", "upgrade"), default="fresh")
     parser.add_argument("--spec", required=True,
-                        help='pip requirement for the build under test, e.g. "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0"')
+                        help='pip requirement for the build under test, e.g. "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.7.0"')
     parser.add_argument("--previous-spec", help="pip requirement for the release to upgrade from (upgrade scenario)")
     parser.add_argument("--hermes-agent-spec", default="hermes-agent==0.19.0")
     parser.add_argument("--no-expect-verify", dest="expect_verify", action="store_false",

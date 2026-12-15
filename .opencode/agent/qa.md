@@ -20,7 +20,7 @@ permission:
   bash: "*": deny
 ---
 
-You are the Q&A agent for `rubyrayjuntos/hermes-memory`.
+You are the Q&A agent for `rubyrayjuntos/hermes-librarian`.
 
 ## Your job
 

@@ -20,7 +20,7 @@ WORKFLOW = ROOT / ".github" / "workflows" / "branch-cleanup.yml"
 CONTRIBUTING = ROOT / "CONTRIBUTING.md"
 
 NOW = datetime(2026, 12, 4, 9, 0, tzinfo=timezone.utc)
-REPO = "rubyrayjuntos/hermes-memory"
+REPO = "rubyrayjuntos/hermes-librarian"
 
 
 def load():
@@ -565,11 +565,11 @@ def test_paginate_follows_a_full_page(cleanup):
 
     client = cleanup.GitHubRest(REPO, token="super-secret-token")
     client._request = request
-    rows = client._paginate("/repos/rubyrayjuntos/hermes-memory/branches")
+    rows = client._paginate("/repos/rubyrayjuntos/hermes-librarian/branches")
     assert len(rows) == 101
     assert calls == [
-        ("GET", "/repos/rubyrayjuntos/hermes-memory/branches?per_page=100&page=1"),
-        ("GET", "/repos/rubyrayjuntos/hermes-memory/branches?per_page=100&page=2"),
+        ("GET", "/repos/rubyrayjuntos/hermes-librarian/branches?per_page=100&page=1"),
+        ("GET", "/repos/rubyrayjuntos/hermes-librarian/branches?per_page=100&page=2"),
     ]
 
 
@@ -577,11 +577,11 @@ def test_github_payload_selects_a_squash_merge_without_deleting(cleanup):
     sha = "abc111"
     main_sha = "mainsha"
     routes = {
-        ("GET", "/repos/rubyrayjuntos/hermes-memory"): (
+        ("GET", "/repos/rubyrayjuntos/hermes-librarian"): (
             200,
             {"default_branch": "main"},
         ),
-        ("GET", "/repos/rubyrayjuntos/hermes-memory/branches?per_page=100&page=1"): (
+        ("GET", "/repos/rubyrayjuntos/hermes-librarian/branches?per_page=100&page=1"): (
             200,
             [
                 {"name": "main", "protected": True, "commit": {"sha": main_sha}},
@@ -592,15 +592,15 @@ def test_github_payload_selects_a_squash_merge_without_deleting(cleanup):
                 },
             ],
         ),
-        ("GET", f"/repos/rubyrayjuntos/hermes-memory/commits/{main_sha}"): (
+        ("GET", f"/repos/rubyrayjuntos/hermes-librarian/commits/{main_sha}"): (
             200,
             {"sha": main_sha, "commit": {"committer": {"date": "2026-12-04T00:00:00Z"}}},
         ),
-        ("GET", f"/repos/rubyrayjuntos/hermes-memory/commits/{sha}"): (
+        ("GET", f"/repos/rubyrayjuntos/hermes-librarian/commits/{sha}"): (
             200,
             {"sha": sha, "commit": {"committer": {"date": "2026-11-20T00:00:00Z"}}},
         ),
-        ("GET", "/repos/rubyrayjuntos/hermes-memory/pulls?state=all&per_page=100&page=1"): (
+        ("GET", "/repos/rubyrayjuntos/hermes-librarian/pulls?state=all&per_page=100&page=1"): (
             200,
             [
                 {
@@ -615,7 +615,7 @@ def test_github_payload_selects_a_squash_merge_without_deleting(cleanup):
                 }
             ],
         ),
-        ("GET", f"/repos/rubyrayjuntos/hermes-memory/compare/main...{sha}"): (
+        ("GET", f"/repos/rubyrayjuntos/hermes-librarian/compare/main...{sha}"): (
             200,
             {"status": "diverged", "ahead_by": 2, "behind_by": 1},
         ),
@@ -667,7 +667,7 @@ def test_rest_delete_targets_heads_only(cleanup):
     client._request = request
     client.delete_branch("feature/done", default_branch="main")
     assert calls == [
-        ("DELETE", "/repos/rubyrayjuntos/hermes-memory/git/refs/heads/feature/done")
+        ("DELETE", "/repos/rubyrayjuntos/hermes-librarian/git/refs/heads/feature/done")
     ]
     assert all("refs/tags" not in path for _method, path in calls)
 
@@ -694,10 +694,10 @@ def test_request_puts_the_token_in_the_header_and_hides_it_from_errors(cleanup, 
 
     monkeypatch.setattr(cleanup.urllib.request, "urlopen", fake_urlopen)
     client = cleanup.GitHubRest(REPO, token="super-secret-token")
-    status, body = client._request("GET", "/repos/rubyrayjuntos/hermes-memory")
+    status, body = client._request("GET", "/repos/rubyrayjuntos/hermes-librarian")
     assert status == 200
     assert body["default_branch"] == "main"
-    assert seen["url"] == "https://api.github.com/repos/rubyrayjuntos/hermes-memory"
+    assert seen["url"] == "https://api.github.com/repos/rubyrayjuntos/hermes-librarian"
     assert seen["auth"] == "Bearer super-secret-token"
     assert "super-secret-token" not in seen["url"]
 
@@ -712,7 +712,7 @@ def test_request_puts_the_token_in_the_header_and_hides_it_from_errors(cleanup, 
 
     monkeypatch.setattr(cleanup.urllib.request, "urlopen", fail)
     with pytest.raises(cleanup.GitHubError) as caught:
-        client._request("GET", "/repos/rubyrayjuntos/hermes-memory")
+        client._request("GET", "/repos/rubyrayjuntos/hermes-librarian")
     assert "super-secret-token" not in str(caught.value)
 
 
