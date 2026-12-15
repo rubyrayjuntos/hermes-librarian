@@ -14,7 +14,7 @@ from typing import Any, Optional
 
 import yaml
 
-_TOP_KEY = re.compile(r"^(?P<key>[A-Za-z_][A-Za-z0-9_.-]*):(?P<rest>.*)$")
+_TOP_KEY = re.compile(r"^(?P<q>['\"]?)(?P<key>[A-Za-z_][A-Za-z0-9_.-]*)(?P=q):(?P<rest>.*)$")
 
 
 def _load(text: str) -> Any:
