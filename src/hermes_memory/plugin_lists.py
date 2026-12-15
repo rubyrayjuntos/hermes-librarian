@@ -61,7 +61,7 @@ def _read_snapshot(home: Path) -> dict[str, dict] | None:
     return configs
 
 
-def record_preinstall_plugins(home: Path, config_paths) -> None:
+def record_preinstall_plugins(home: Path, config_paths, *, installed_before: bool = False) -> None:
     """Save both lists once, before the installer first changes them.
 
     A snapshot already on disk is kept: a reinstall or upgrade while installed
@@ -69,6 +69,11 @@ def record_preinstall_plugins(home: Path, config_paths) -> None:
     """
     path = snapshot_path(home)
     if path.exists() or path.is_symlink():
+        return
+    if installed_before:
+        # An install record exists but no snapshot: an older version installed
+        # and already replaced the lists, so the current lists are not the
+        # pre-install state. Leave no snapshot; uninstall uses the fallback.
         return
     configs: dict[str, dict] = {}
     for raw in config_paths:

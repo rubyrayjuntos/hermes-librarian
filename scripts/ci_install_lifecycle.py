@@ -80,6 +80,13 @@ KEEP_DB_ALLOWED = ("env:.hermes/.env:HERMES_PG_PASSWORD",)
 
 # Files the Hermes gateway writes when it starts.
 GATEWAY_STATE = (".hermes/gateway.pid|.hermes/gateway.lock|.hermes/gateway_state.json|.hermes/gateway-starts.log|.hermes/state.db*|.hermes/state|.hermes/kanban*|.hermes/cron/*|.hermes/platforms|.hermes/bin|.hermes/channel_directory.json")
+# Upgrade scenario only: v1.6.0 installed first and already replaced
+# plugins.enabled, and it saved no copy, so the original list cannot be restored.
+# Fresh installs save and restore it (gate 2 fix).
+LEGACY_UPGRADE_FINDINGS: dict[str, str] = {
+    "config:.hermes/config.yaml:plugins.enabled":
+        "installed by v1.6.0 before the pre-install plugin lists were saved; the original list is lost",
+}
 # Known findings that only appear when verify passes and the gateway restart runs.
 NEEDS_VERIFY = frozenset({"path:.cache/huggingface", "path:" + GATEWAY_STATE.replace("|", "|path:")})
 
@@ -88,10 +95,6 @@ NEEDS_VERIFY = frozenset({"path:.cache/huggingface", "path:" + GATEWAY_STATE.rep
 KNOWN_FINDINGS: dict[str, str] = {
     "config:.hermes/config.yaml:memory.provider":
         "uninstall sets memory.provider to built-in instead of restoring the user's provider",
-    "config:.hermes/config.yaml:plugins.enabled":
-        "hermes config set writes the string \"['hybrid-age']\" and drops the user's plugins; never restored",
-    "config:.hermes/config.yaml:plugins.disabled":
-        "install adds plugins.disabled (as a string); uninstall leaves it",
     "config:.hermes/config.yaml:skills":
         "uninstall leaves an empty skills.external_dirs list behind",
     "config-comments:.hermes/config.yaml":
@@ -102,8 +105,6 @@ KNOWN_FINDINGS: dict[str, str] = {
         "the librarian profile created by `hermes --profile librarian memory setup` is never removed",
     "path:.hermes/plugins":
         "uninstall removes plugins/hybrid-age but leaves the ~/.hermes/plugins directory it created",
-    "path:.hermes/hermes-memory":
-        "uninstall empties ~/.hermes/hermes-memory but leaves the directory",
     "path:.hermes/run":
         "the graph API pid directory ~/.hermes/run is left behind",
     "path:.cache/huggingface":
@@ -394,7 +395,10 @@ class Run:
                                  self.baseline_text, self.read_texts())
         if docker_exists("image", IMAGE):
             findings.add(f"docker:image:{IMAGE}")
-        verdict = classify(findings, KNOWN_FINDINGS, seen_known=self.seen_known,
+        known = dict(KNOWN_FINDINGS)
+        if getattr(self, "scenario", "fresh") == "upgrade":
+            known.update(LEGACY_UPGRADE_FINDINGS)
+        verdict = classify(findings, known, seen_known=self.seen_known,
                            allowed=KEEP_DB_ALLOWED if keep_db else ())
         for finding, why in sorted(verdict.known.items()):
             print(f"KNOWN {label}: {finding} ({why})")
@@ -403,7 +407,10 @@ class Run:
         self.check(f"{label}: nothing unexpected left behind", not verdict.unexpected)
 
     def report(self) -> int:
-        stale = stale_known(KNOWN_FINDINGS, self.seen_known,
+        known = dict(KNOWN_FINDINGS)
+        if getattr(self, "scenario", "fresh") == "upgrade":
+            known.update(LEGACY_UPGRADE_FINDINGS)
+        stale = stale_known(known, self.seen_known,
                             skip=frozenset() if self.expect_verify else NEEDS_VERIFY)
         for pattern in sorted(stale):
             print(f"FAIL known finding no longer happens; delete it from KNOWN_FINDINGS: {pattern}")
@@ -509,6 +516,7 @@ def main(argv: list[str] | None = None) -> int:
     with tempfile.TemporaryDirectory(prefix="hm-lifecycle-") as tmp:
         run = Run(Path(tmp), keep_logs=args.log_dir)
         run.expect_verify = args.expect_verify
+        run.scenario = args.scenario
         if docker_exists("container", CONTAINER) or docker_exists("volume", VOLUME):
             print("Refusing: an installed hermes-memory container or volume already exists.", file=sys.stderr)
             return 2

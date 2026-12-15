@@ -181,3 +181,16 @@ def test_full_uninstall_without_record_still_removes_own_compose_record(tmp_path
     compose = _leftovers(tmp_path)
     assert main(["--force", "--keep-db"], home=tmp_path, runner=calls) == 0
     assert compose.exists()
+
+
+def test_upgrade_from_install_without_snapshot_uses_fallback(tmp_path, calls):
+    # An older version installed first: its record exists, no snapshot, lists already replaced.
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("plugins:\n  enabled:\n  - my-plugin\nmemory:\n  provider: hybrid-age\n")
+    write_install_state(install_state_path(tmp_path), make_state(tmp_path))
+    cfg.write_text("plugins:\n  enabled:\n  - hybrid-age\n  disabled:\n  - pgvector\nmemory:\n  provider: hybrid-age\n")
+    plugin_lists.record_preinstall_plugins(tmp_path, (cfg,), installed_before=True)
+    assert not plugin_lists.snapshot_path(tmp_path).exists()
+    assert main(["--force"], home=tmp_path, runner=calls) == 0
+    assert "hybrid-age" not in plugins(cfg).get("enabled", [])
+    assert "pgvector" not in plugins(cfg).get("disabled", [])

@@ -777,7 +777,8 @@ def main(argv: list[str] | None = None) -> int:
             hermes_bin = shutil.which("hermes") or "hermes"
             from hermes_memory.plugin_lists import record_preinstall_plugins
             record_preinstall_plugins(
-                HERMES_HOME, tuple(path for path in CONFIG_PATHS if path.exists()) or (CONFIG_PATHS[0],)
+                HERMES_HOME, tuple(path for path in CONFIG_PATHS if path.exists()) or (CONFIG_PATHS[0],),
+                installed_before=previous is not None,
             )
             for cmd, ok in (
                 ([hermes_bin, "config", "set", "plugins.enabled", "['hybrid-age']"], "plugins.enabled set."),
