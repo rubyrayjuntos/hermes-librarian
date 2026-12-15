@@ -95,8 +95,6 @@ NEEDS_VERIFY = frozenset({"path:.cache/huggingface", "path:" + GATEWAY_STATE.rep
 KNOWN_FINDINGS: dict[str, str] = {
     "config:.hermes/config.yaml:memory.provider":
         "uninstall sets memory.provider to built-in instead of restoring the user's provider",
-    "config:.hermes/config.yaml:skills":
-        "uninstall leaves an empty skills.external_dirs list behind",
     "config-comments:.hermes/config.yaml":
         "config.yaml is rewritten with yaml.safe_dump, so the user's comments are lost",
     "path:.hermes/profiles":
@@ -373,7 +371,8 @@ class Run:
         self.check(f"{label}: database on 127.0.0.1:{INSTALLED_PORT}", port_open(INSTALLED_PORT))
         self.check(f"{label}: graph API on 127.0.0.1:{GRAPH_API_PORT}", port_open(GRAPH_API_PORT))
         status = self.sh(f"{label}: hermes memory status", [self.bin("hermes"), "memory", "status"], timeout=300)
-        if (self.venv / "bin" / "hermes-librarian-install").exists():
+        installed_new = (hermes / "plugins" / "hermes-librarian").is_dir()
+        if installed_new:
             self.check(f"{label}: Hermes reports hermes-librarian as the provider",
                        "hermes-librarian" in status.stdout)
         else:

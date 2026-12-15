@@ -75,7 +75,7 @@ async def test_ann_golden_turn_ids_rank_first(store, clean_hermes_test_db, herme
 
     import logging
 
-    with caplog.at_level(logging.INFO, logger="hybrid_age.store"):
+    with caplog.at_level(logging.INFO, logger="hermes_librarian.store"):
         for case in cases:
             rows = await store.vector_search(_one_hot(case["axis"]), k=5)
             conv = [r for r in rows if r.get("src") == "conversation"]
