@@ -209,3 +209,50 @@ def test_fallback_drops_an_emptied_plugins_mapping(tmp_path):
     cfg.write_text("plugins:\n  enabled:\n  - hybrid-age\n  disabled:\n  - pgvector\nmemory:\n  provider: built-in\n")
     plugin_lists.restore_plugins(tmp_path, (cfg,))
     assert "plugins" not in yaml.safe_load(cfg.read_text())
+
+
+@pytest.mark.parametrize("link", ["profiles", "profiles/librarian"])
+def test_restore_does_not_follow_symlinked_parent_folders(tmp_path, link):
+    home = tmp_path / "home"
+    outside = tmp_path / "outside"
+    home.mkdir()
+    outside.mkdir()
+    target = outside / "config.yaml"
+    target.write_text("plugins:\n  enabled:\n  - hybrid-age\n  disabled:\n  - pgvector\n")
+    before = target.read_text()
+    if link == "profiles":
+        (outside / "librarian").mkdir()
+        (outside / "librarian" / "config.yaml").write_text(before)
+        (home / "profiles").symlink_to(outside, target_is_directory=True)
+        victim = outside / "librarian" / "config.yaml"
+    else:
+        (home / "profiles").mkdir()
+        (home / "profiles" / "librarian").symlink_to(outside, target_is_directory=True)
+        victim = target
+    cfg = home / "profiles" / "librarian" / "config.yaml"
+    plugin_lists.record_preinstall_plugins(home, (cfg,))
+    with pytest.raises(ValueError):
+        plugin_lists.restore_plugins(home, (cfg,))
+    assert victim.read_text() == before
+
+
+@pytest.mark.parametrize("link", ["profiles", "profiles/librarian"])
+def test_uninstall_reports_incomplete_for_symlinked_profile_parent(tmp_path, calls, link):
+    home = tmp_path / "home"
+    outside = tmp_path / "outside"
+    home.mkdir()
+    outside.mkdir()
+    before = "plugins:\n  enabled:\n  - hybrid-age\n  disabled:\n  - pgvector\n"
+    if link == "profiles":
+        (outside / "librarian").mkdir()
+        victim = outside / "librarian" / "config.yaml"
+        victim.write_text(before)
+        (home / "profiles").symlink_to(outside, target_is_directory=True)
+    else:
+        victim = outside / "config.yaml"
+        victim.write_text(before)
+        (home / "profiles").mkdir()
+        (home / "profiles" / "librarian").symlink_to(outside, target_is_directory=True)
+    write_install_state(install_state_path(home), make_state(home, config_paths=()))
+    assert main(["--force", "--keep-db"], home=home, runner=calls) != 0
+    assert victim.read_text() == before

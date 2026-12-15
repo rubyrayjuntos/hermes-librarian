@@ -70,6 +70,21 @@ def _read_snapshot(home: Path) -> dict[str, dict] | None:
     return configs
 
 
+def _redirected(home: Path, cfg_path: Path) -> bool:
+    """True when the config or one of its parent folders is a symlink.
+
+    Same rule as safe_path in uninstall_cli: the resolved parent must be
+    the expected location under the resolved Hermes home.
+    """
+    home = Path(home)
+    try:
+        relative_parent = cfg_path.parent.relative_to(home)
+    except ValueError:
+        return True
+    return (cfg_path.is_symlink()
+            or cfg_path.parent.resolve() != home.resolve() / relative_parent)
+
+
 def record_preinstall_plugins(home: Path, config_paths, *, installed_before: bool = False) -> None:
     """Save both lists once, before the installer first changes them.
 
@@ -87,7 +102,7 @@ def record_preinstall_plugins(home: Path, config_paths, *, installed_before: boo
     configs: dict[str, dict] = {}
     for raw in config_paths:
         cfg_path = Path(raw)
-        if cfg_path.is_symlink():
+        if _redirected(home, cfg_path):
             continue
         config = _load(cfg_path)
         plugins = (config or {}).get("plugins")
@@ -180,11 +195,11 @@ def restore_plugins(home: Path, config_paths) -> bool:
 
     Returns True when a snapshot was used. The snapshot is deleted afterwards.
     """
+    paths = [Path(raw) for raw in config_paths]
+    if any(_redirected(home, cfg_path) for cfg_path in paths):
+        raise ValueError("config path is redirected by a symlink")
     snapshot = _read_snapshot(home)
-    for raw in config_paths:
-        cfg_path = Path(raw)
-        if cfg_path.is_symlink():
-            continue
+    for cfg_path in paths:
         entry = snapshot.get(str(cfg_path)) if snapshot is not None else None
         if isinstance(entry, dict):
             _restore_from_snapshot(cfg_path, entry)
