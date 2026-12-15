@@ -16,10 +16,13 @@ pointer_cap 15, pointer_token_budget 300; only the width and full_span_cap chang
   w300_f4   300 chars, 4 full spans  (shorter window only)
   w300_f6   300 chars, 6 full spans
   w300_f8   300 chars, 8 full spans
+  w400_f6   400 chars, 6 full spans   (round 2, after round 1 failed; same rule)
+  w450_f6   450 chars, 6 full spans
+  w400_f8   400 chars, 8 full spans
 
 The decision rule (RULE, fixed before the run, Ray 2026-12-14) is evaluated per arm by 'summarize'.
 
-  python3 lme_span_width_exit.py run --phase base     # then w300_f4, w300_f6, w300_f8
+  python3 lme_span_width_exit.py run --phase base     # then w300_f4, w300_f6, w300_f8 (round 2: w400_f6, w450_f6, w400_f8)
   python3 lme_span_width_exit.py summarize --out ../artifacts/committed/<date>-span-width-exit.json \\
       --reader-triage ../artifacts/committed/2026-12-14-sprint8b-reader-triage.json [--reference-trace <main trace>]
 """
@@ -42,6 +45,11 @@ ARMS: dict[str, dict] = {
     "w300_f4": {"width": 300, "full_span_cap": 4},
     "w300_f6": {"width": 300, "full_span_cap": 6},
     "w300_f8": {"width": 300, "full_span_cap": 8},
+    # Round 2 (added 2026-12-15 after round 1 failed r3/r2 only; same RULE, unchanged): wider windows
+    # keep more answers visible, aimed at the 11 answers w300_f6/f8 pushed out of the window.
+    "w400_f6": {"width": 400, "full_span_cap": 6},
+    "w450_f6": {"width": 450, "full_span_cap": 6},
+    "w400_f8": {"width": 400, "full_span_cap": 8},
 }
 
 RULE = {

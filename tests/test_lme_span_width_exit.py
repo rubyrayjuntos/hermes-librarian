@@ -39,14 +39,15 @@ def test_width_600_is_byte_identical():
     assert wrapped == plain
 
 
-def test_width_300_shortens_full_spans_only_and_restores():
+@pytest.mark.parametrize("width", [300, 400, 450])
+def test_width_shortens_full_spans_only_and_restores(width):
     original = ph._span_tag
-    with sw.span_width(300):
+    with sw.span_width(width):
         block = _render(cap=8)
         assert ph._span_tag is not original
     assert ph._span_tag is original
     full = [b for tag, b in re.findall(r'(<span [^>]*>)(.*?)</span>', block, re.S) if 'neighbor="true"' not in tag]
-    assert full and all(len(b.lstrip("…")) <= 300 for b in full)
+    assert full and all(len(b.lstrip("…")) <= width for b in full)
     neigh = [b for tag, b in re.findall(r'(<span [^>]*>)(.*?)</span>', block, re.S) if 'neighbor="true"' in tag]
     assert all(len(b) <= 300 for b in neigh)
 
@@ -67,6 +68,9 @@ def test_phase_flags_are_main_plus_full_span_cap():
     assert base["span_window"] == "match" and base["full_span_cap"] == 4
     assert base["vector_k"] == 12 and base["max_tokens"] == 1200 and base["adaptive_k"] is False
     assert sw.phase_flags("w300_f8")["full_span_cap"] == 8
+    for arm, spec in sw.ARMS.items():  # every arm is main plus width and full_span_cap, nothing else
+        assert set(spec) == {"width", "full_span_cap"} and 300 <= spec["width"] <= 600
+        assert sw.phase_flags(arm) == {**base, "full_span_cap": spec["full_span_cap"]}
     assert HybridAgeConfig().full_span_cap == 4 and HybridAgeConfig().span_window == "match"
 
 

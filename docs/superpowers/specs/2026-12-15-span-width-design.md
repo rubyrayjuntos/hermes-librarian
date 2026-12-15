@@ -1,6 +1,6 @@
 # More, shorter full spans inside the 1080 cap (2026-12-15): eval-only arm
 
-Status: **rule fixed, not yet run.** Nothing ships from this. Runner:
+Status: **round 1 run 2026-12-15: no arm passes.** Round 2 (wider windows, same rule) built, not run. Nothing ships from this. Runner:
 `docs/evals/longmemeval/500_run/scripts/lme_span_width_exit.py`.
 
 ## Why
@@ -36,3 +36,31 @@ Against base:
 
 If an arm passes, the judged run costs money: ask Ray first. A passing arm would then need a real
 `span_chars` setting (default 600) before any default changes.
+
+## Round 1 result (Ray, 2026-12-15; [`2026-12-15-span-width-exit.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-15-span-width-exit.json))
+
+Base reproduced main byte for byte (500/500 identical injected SHA-256). All arms: over_cap 0, empty 0,
+foreign 0, p95 within 0.003 s of base.
+
+| arm | all gold turns in spans (net) | mean turn recall | worst type drop | answers lost / gained from window | passes |
+|---|---|---|---|---|---|
+| w300_f4 | 292 (−4) | 0.7331 | multi-session 0.025 | 14 / 4 | no (r1, r2, r3) |
+| w300_f6 | 338 (+42) | 0.8052 | preference 0.0055 | 11 / 20 | no (r3 only) |
+| w300_f8 | 355 (+59) | 0.8362 | preference 0.0222 | 11 / 36 | no (r2, r3) |
+
+Shorter windows alone lose ground (w300_f4); the gain comes from more full spans. w300_f8 lifts
+multi-session 0.674 → 0.817 and temporal 0.603 → 0.742 on turn recall, but 11 questions lose the answer
+from the rendered window (limit 2). The rule is not changed after the fact.
+
+## Round 2 arms (added after round 1; same RULE, unchanged)
+
+Aimed at the failing check: wider windows should keep more answers visible while still fitting more spans.
+
+| arm | full-span window | full spans |
+|---|---|---|
+| w400_f6 | 400 | 6 |
+| w450_f6 | 450 | 6 |
+| w400_f8 | 400 | 8 |
+
+Caveat: round 2 is chosen after seeing round 1 on the same 500 questions, so a pass is weaker evidence than a
+first-round pass; any default change still needs a judged run (Ray's OK first).
