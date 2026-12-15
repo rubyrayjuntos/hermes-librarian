@@ -135,16 +135,16 @@ def test_phone_number_is_redacted():
 
 
 def test_phone_number_dashed_format_is_redacted():
-    text = "call 832-468-4304 if you need to reach them"
+    text = "call 212-555-0142 if you need to reach them"
     result = extractive_summary(text, max_chars=300)
-    assert "832-468-4304" not in result
+    assert "212-555-0142" not in result
     assert "[REDACTED]" in result
 
 
 def test_email_address_is_redacted():
-    text = "the account is linkiblinki090@gmail.com for outbound mail"
+    text = "the account is persona@example.com for outbound mail"
     result = extractive_summary(text, max_chars=300)
-    assert "linkiblinki090@gmail.com" not in result
+    assert "persona@example.com" not in result
     assert "[REDACTED]" in result
     assert "for outbound mail" in result
 

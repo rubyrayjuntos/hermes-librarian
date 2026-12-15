@@ -140,7 +140,7 @@ All generation/judging scripts are in `scripts/`. Paths are resolved via
 developer home directory.
 
 Required environment:
-- `HYBRID_AGE_DSN` / `HYBRID_AGE_DSN_LINKIBINKI` pointing at the eval
+- `HYBRID_AGE_DSN` (or a profile-scoped `HYBRID_AGE_DSN_<PROFILE>`) pointing at the eval
   database described above (name must contain `_eval`).
 - `OPENROUTER_API_KEY` in the environment.
 - `LME_DATASET_PATH` pointing at LongMemEval `@ 9e0b455f`
