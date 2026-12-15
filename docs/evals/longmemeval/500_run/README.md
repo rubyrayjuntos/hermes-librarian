@@ -1,7 +1,7 @@
 # LongMemEval-S full run (500 questions, 4 conditions)
 
 **Status at this commit: the v1.0.1 run below is the historical partial
-record.** A v1.0.2 re-run is prepared and has not been executed; the judged 500 on the
+record.** Judged 500-question scores are on [../RESULTS.md](../RESULTS.md). A v1.0.2 re-run is prepared and has not been executed; the judged 500 on the
 V25 build closes Sprint 1 and the `v1.0.2` pin is waived (decision 32). The
 accessibility table in [../../accessibility-and-efficiency.md](../../accessibility-and-efficiency.md)
 records each figure with its source file; what remains unmeasured is egress and

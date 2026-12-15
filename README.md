@@ -86,6 +86,7 @@ hermes-memory-uninstall --force
 - **[ROADMAP.md](ROADMAP.md)** — the public plan. Sprint 0 was the v1.0.2 patch. Sprint 4 shipped in v1.3.0, with `quantity_aggregate` default off (the full Sprint 4 exit is not claimed). Sprint 5 shipped in v1.4.0 behind flags that default off. Sprint 6 shipped in v1.5.0 behind flags that default off. Sprint 7 ships in this v1.6.0 release behind `adaptive_k`, which defaults off. New behavior merges turned off until its own recorded comparison says to turn it on.
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — how to set up, test, and open a pull request. The maintainer merges.
 - **[docs/README.md](docs/README.md)** — map of the spec, the pane contract, and the archive.
+- **[docs/evals/longmemeval/RESULTS.md](docs/evals/longmemeval/RESULTS.md)** — LongMemEval-S scores, their setup, and how to recompute them.
 - **[docs/evals/README.md](docs/evals/README.md)** — the tiered-injection rounds, with every figure taken from a file in the repo.
 
 Issues that are a good first change use the label `good first issue`. Broader help uses `help wanted`. Both labels already exist on the repository. The roadmap also names `good-first-issue` and `help-wanted`; those hyphenated labels are not on the repository.
