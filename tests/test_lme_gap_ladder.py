@@ -244,7 +244,8 @@ def test_output_limit_report_splits_accuracy():
             "b": {"completion_tokens": 20, "hypothesis": "yes", "max_tokens": 500},
             "c": {"completion_tokens": 500, "hypothesis": "", "answer_failed": True, "max_tokens": 500}}
     judged = {"a": {"label_correct": False}, "b": {"label_correct": True}, "c": {"label_correct": False}}
-    r = gl.output_limit_report(rows, judged)
+    assert "accuracy_not_capped" not in gl.output_limit_report(rows, judged)  # never in the committed summary
+    r = gl.output_limit_report(rows, judged, split=True)
     assert r["capped_or_empty"] == 2 and r["empty_or_failed"] == 1
     assert r["accuracy_capped"] == 0.0 and r["accuracy_not_capped"] == 1.0
     assert r["capped_median_tokens_not_in_reply"] >= 490  # 500 tokens billed, 1-token reply
@@ -326,3 +327,22 @@ def test_summarize_writes_verification_and_spend_and_passes_the_guard(tmp_path, 
     assert doc["spend"]["total_usd"] == 0.3
     gl.report(out, tmp_path / "r.md")
     assert "60 of 60 injected blocks" in (tmp_path / "r.md").read_text()
+
+
+def test_judge_copies_uncut_verdicts_without_crashing(tmp_path, monkeypatch, capsys):
+    import json
+    import sys as _sys
+    import types
+
+    (tmp_path / "t").mkdir()
+    (tmp_path / "j").mkdir()
+    (tmp_path / "l").mkdir()
+    monkeypatch.setattr(gl.lme_paths, "TRACE_DIR", tmp_path / "t")
+    monkeypatch.setattr(gl.lme_paths, "JUDGE_DIR", tmp_path / "j")
+    monkeypatch.setattr(gl.lme_paths, "LEDGER_DIR", tmp_path / "l")
+    (tmp_path / "t" / "ladder_main_uncut.jsonl").write_text(json.dumps({"question_id": "a", "derived_from": "main"}) + "\n")
+    (tmp_path / "j" / "ladder_main.jsonl").write_text(json.dumps({"question_id": "a", "label_correct": True}) + "\n")
+    calls = []
+    monkeypatch.setitem(_sys.modules, "lme_judge", types.SimpleNamespace(_judge=lambda *a: calls.append(a)))
+    gl.judge("main_uncut", 0.1, True)  # used to raise KeyError: 'reuse_from'
+    assert "1 verdicts copied from main" in capsys.readouterr().out and len(calls) == 1

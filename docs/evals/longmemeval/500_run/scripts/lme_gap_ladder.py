@@ -112,6 +112,10 @@ DECOMPOSITION += [
     ("output_limit_on_main", "main_uncut", "main", "Sonnet answers capped at 500 output tokens vs re-answered at 4000"),
     ("span_w400_f8_vs_main_uncut", "span_w400_f8_uncut", "main_uncut",
      "the span-width experiment with neither side capped at 500 output tokens"),
+    ("output_limit_on_w400_f8", "span_w400_f8_uncut", "span_w400_f8",
+     "Sonnet answers on 8 spans of 400 capped at 500 output tokens vs re-answered at 4000"),
+    ("reader_on_w400_f8_blocks_uncut", "span_w400_f8_gpt4o", "span_w400_f8_uncut",
+     "gpt-4o instead of Sonnet 5 on 8 spans of 400, Sonnet not capped at 500 output tokens"),
 ]
 
 
@@ -560,7 +564,8 @@ def judge(rung: str, max_usd: float, confirm: bool, budget: float = BUDGET_USD) 
     ns = namespace(rung)
     copied = copy_derived_verdicts(rung)
     if copied:
-        print(f"{rung}: {copied} verdicts copied from {RUNGS[rung]['reuse_from']} (identical blocks, no API call)")
+        src = RUNGS[rung].get("reuse_from") or RUNGS[rung].get("uncut_of")
+        print(f"{rung}: {copied} verdicts copied from {src} (same answer, no API call)")
     room = round(budget - MARGIN_USD - ladder_spend(), 4)
     cap = min(float(max_usd), max(0.0, room))
     print(f"{rung}: judge cap ${cap:.4f} (asked ${max_usd}, budget room ${room:.4f})", flush=True)
@@ -588,8 +593,10 @@ def copy_derived_verdicts(rung: str) -> int:
     return n
 
 
-def output_limit_report(rows: dict, judged: dict | None = None) -> dict:
-    """Counts only: answers at the output limit or empty, and judged accuracy split by that."""
+def output_limit_report(rows: dict, judged: dict | None = None, *, split: bool = False) -> dict:
+    """Counts only: answers at the output limit or empty. With split (diagnose-output only, never the
+    committed summary): judged accuracy among capped and uncapped answers. The uncapped figure is not a
+    score: capped answers skew to harder questions, so dropping them inflates accuracy."""
     from hermes_memory.tokens import count_tokens
 
     capped = {q for q, r in rows.items() if output_capped(r)}
@@ -601,7 +608,7 @@ def output_limit_report(rows: dict, judged: dict | None = None) -> dict:
            "max_completion_tokens": max((int(r.get("completion_tokens") or 0) for r in rows.values()), default=0),
            "median_completion_tokens": _pct([r.get("completion_tokens") for r in rows.values()], 0.5),
            "capped_median_tokens_not_in_reply": _pct(hidden, 0.5)}
-    if judged:
+    if judged and split:
         lab = {q: bool(r.get("label_correct")) for q, r in judged.items()}
         out["accuracy_capped"] = accuracy({q: v for q, v in lab.items() if q in capped})
         out["accuracy_not_capped"] = accuracy({q: v for q, v in lab.items() if q not in capped})
@@ -613,7 +620,7 @@ def diagnose_output() -> None:
         rows = _load_jsonl(lme_paths.TRACE_DIR / f"{namespace(rung)}.jsonl")
         if rows:
             judged = _load_jsonl(lme_paths.JUDGE_DIR / f"{namespace(rung)}.jsonl")
-            print(rung, json.dumps(output_limit_report(rows, judged)))
+            print(rung, json.dumps(output_limit_report(rows, judged, split=True)))
 
 
 def run_schedule(confirm: bool) -> None:
