@@ -6,6 +6,9 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Offline tiktoken no longer breaks the import (#196, #197, F3):** when `tiktoken.get_encoding("cl100k_base")` cannot download the encoding (offline or firewalled), `hermes_memory.tokens` logs one warning and uses the character estimate (`len // 4`) instead of raising. `tests/test_install_failure_paths.py::test_tokens_import_survives_an_offline_tiktoken` is no longer `xfail`.
+
 ## [1.7.1] - 2026-12-15
 
 ### Fixed

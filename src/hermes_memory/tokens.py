@@ -1,6 +1,9 @@
 """Token counting for the injection knapsack (shared by prefetch and bench)."""
 from __future__ import annotations
 
+import logging
+from typing import Any
+
 # <PAST_CONTEXT> is consumed by Hermes, not a single vendor tokenizer.
 # Librarian default is Nemotron; other profiles use Grok / Claude / GPT / DeepSeek.
 # cl100k_base is exact for GPT-4-class and an approximation elsewhere.
@@ -10,18 +13,37 @@ from __future__ import annotations
 TOKENIZER_SLACK = 0.90
 INJECTION_HARD_CAP = 1200
 
-try:
-    import tiktoken
+logger = logging.getLogger(__name__)
 
-    _ENC = tiktoken.get_encoding("cl100k_base")
 
-    def count_tokens(text: str) -> int:
-        return len(_ENC.encode(text or ""))
+def _load_encoding() -> Any:
+    """cl100k_base, or None when tiktoken is missing or its download fails.
 
-except ImportError:  # pragma: no cover
+    tiktoken fetches the encoding on first use; offline or firewalled that
+    raises (ConnectionError and friends, not ImportError). Fall back to the
+    character estimate instead of failing every import of this module.
+    """
+    try:
+        import tiktoken
+    except ImportError:  # pragma: no cover
+        return None
+    try:
+        return tiktoken.get_encoding("cl100k_base")
+    except Exception as exc:
+        logger.warning(
+            "tiktoken could not load cl100k_base (%s); token counts use the "
+            "character estimate (len // 4)", exc,
+        )
+        return None
 
-    def count_tokens(text: str) -> int:
+
+_ENC = _load_encoding()
+
+
+def count_tokens(text: str) -> int:
+    if _ENC is None:
         return max(1, len(text or "") // 4)
+    return len(_ENC.encode(text or ""))
 
 
 def injection_token_cap(max_tokens: int, hard_cap: int = INJECTION_HARD_CAP) -> int:
@@ -40,8 +62,6 @@ def truncate_tokens(text: str, max_tokens: int) -> str:
     text = text or ""
     if count_tokens(text) <= max_tokens:
         return text
-    try:
-        toks = _ENC.encode(text)[:max_tokens]
-        return _ENC.decode(toks)
-    except NameError:  # no tiktoken: char fallback mirrors count_tokens
+    if _ENC is None:  # no encoding: char fallback mirrors count_tokens
         return text[: max_tokens * 4]
+    return _ENC.decode(_ENC.encode(text)[:max_tokens])
