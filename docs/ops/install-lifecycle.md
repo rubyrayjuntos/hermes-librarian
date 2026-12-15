@@ -113,10 +113,10 @@ own setup, **Medium** breaks a path some users will take, **Low** is clutter.
 | F1 | High | Uninstall sets `memory.provider` to `built-in`, not to the provider the user had before (for example `honcho` or `holographic`) | Lifecycle run; `test_uninstall_restores_the_users_memory_provider` (xfail) | Record the previous `memory.provider` per config path in the install record and restore it if the value is still `hybrid-age` |
 | F2 | Medium | Installing from the wheel attached to the GitHub Release (`pip install ./hermes_memory-1.7.0-py3-none-any.whl`) fails at the front-door step with "no installable package for the dedicated environment", after Postgres is up and Hermes config was already changed | Lifecycle run with a local wheel; `test_front_door_accepts_a_local_wheel` (xfail). `_spec_from_direct_url` accepts a `file:` URL only for a source tree | Accept a `file:` URL that points at an existing `.whl` |
 | F3 | Medium | `hermes_memory.tokens` calls `tiktoken.get_encoding("cl100k_base")` at import. On first use that downloads from `openaipublic.blob.core.windows.net`; offline or firewalled it raises `ConnectionError` (not `ImportError`), so anything importing `tokens` fails | Reproduced here (host blocked); `test_tokens_import_survives_an_offline_tiktoken` (xfail) | Catch `Exception` and fall back to the character estimate, with one warning. Optionally warm the encoding during install |
-| F4 | High | `hermes config set plugins.enabled "['hybrid-age']"` (Hermes 0.19.0) stores the **string** `"['hybrid-age']"`, replacing the user's list, so the user's other plugins are no longer enabled. Same for `plugins.disabled`. Uninstall restores neither. `hermes-memory-upgrade` does the same | Lifecycle run: `plugins.enabled: [my-plugin]` became `'[''hybrid-age'']'` and stayed after uninstall | Check whether these two calls are still needed now that `hermes memory setup hybrid-age` selects the provider. If they are, merge into the existing list by editing YAML, record what was added, and remove only that |
+| F4 | Fixed (gate 2) | `hermes config set plugins.enabled "['hybrid-age']"` (Hermes 0.19.0) stores the **string** `"['hybrid-age']"`, replacing the user's list, so the user's other plugins are no longer enabled. Same for `plugins.disabled`. Uninstall restores neither. `hermes-memory-upgrade` does the same | Lifecycle run: `plugins.enabled: [my-plugin]` became `'[''hybrid-age'']'` and stayed after uninstall | Check whether these two calls are still needed now that `hermes memory setup hybrid-age` selects the provider. If they are, merge into the existing list by editing YAML, record what was added, and remove only that |
 | F5 | Low | Left after a full uninstall: `~/.hermes/compose/hermes-memory-installed.yml`, the whole `~/.hermes/profiles/librarian/` profile the installer created, empty `~/.hermes/hermes-memory/`, `~/.hermes/run/`, `~/.hermes/plugins/`, an empty `skills.external_dirs: []`, and the Docker image `hermes-memory-postgres:local` (about 690 MB here, plus the `apache/age` base image) | Lifecycle run, both variants | Record these in the install record and remove them; remove the image only on full uninstall, and say so |
 | F6 | Low | A value the user had already set for an installer-owned key (for example `HYBRID_AGE_GRAPH=mine`) is overwritten by install and then deleted by uninstall | `test_env_users_own_value_for_an_owned_key_survives` (xfail) | Record pre-existing values of owned keys and restore them |
-| F7 | Low | `config.yaml` is rewritten with `yaml.safe_dump`, so the user's comments are lost (Hermes's own `config set` does this too) | Lifecycle run | Use a round-trip YAML writer (`ruamel.yaml`, which Hermes already depends on), or accept and document |
+| F7 | Low, documented | `config.yaml` is rewritten with `yaml.safe_dump`, so the user's comments are lost (Hermes's own `config set` does this too) | Lifecycle run | Use a round-trip YAML writer (`ruamel.yaml`, which Hermes already depends on), or accept and document |
 | F8 | Medium | `hermes-memory-upgrade` is a console script in every install, but it looks for `scripts/migrate.py` beside the package and fails ("can't open file .../scripts/migrate.py"); it also targets the old `:5440` to `:5450` dev databases. The README has no upgrade section. The path that works (S5, verified 1.6.0 to 1.7.0) is `pip install` the new pin, then `hermes-memory-install --yes` | Ran it from a pip install | Make `hermes-memory-upgrade` print the working two-line upgrade, or drop it; add an "Upgrade" section to the README |
 | F9 | Low | First-run downloads are not shown as such: fastembed's model (about 100 MB) goes to `$TMPDIR/fastembed_cache` by default, which many systems clear on reboot, so it can download again; tiktoken's encoding downloads on first import. The download also leaves `~/.cache/huggingface` after uninstall | fastembed `define_cache_dir`; run logs; CI lifecycle run | Set `FASTEMBED_CACHE_PATH` under `~/.hermes/hermes-memory/` in the installed env, and list both downloads in the README |
 | F10 | Medium | After verify passes, the installer runs `hermes gateway restart`. On the CI runner, where no gateway was running, a Hermes gateway then wrote `gateway.pid`, `state.db`, `kanban.db`, `cron/` and more under `~/.hermes`, and those stayed after uninstall. So install can start Hermes's messaging gateway for a user who never ran one, and uninstall leaves it running | CI `install lifecycle (upgrade)` on PR 190; to confirm on a real machine (checklist step 4) | Restart the gateway only if `hermes gateway status` says it is running, otherwise print the hint |
@@ -182,7 +182,7 @@ stop your own `hermes-memory-postgres-installed` container first, or use a VM.
 2. Copy `~/.hermes/config.yaml` and `~/.hermes/.env` somewhere safe (the
    "before").
 3. Run the two README lines. Record: total time, whether verify printed PASS,
-   and any warning. Expect a first-run download of about 100 MB.
+   and any warning. Expect a first-run embedder download of about 550 MB (measured on a clean Debian 13 install), plus about 1.7 MB for tiktoken's `cl100k_base` encoding.
 4. `hermes memory status` shows `hybrid-age` as the provider.
    `curl -s 127.0.0.1:7890/api/health` answers. `hermes gateway status`:
    note whether a gateway is running now that was not before (F10).
@@ -204,3 +204,36 @@ stop your own `hermes-memory-postgres-installed` container first, or use a VM.
 
 Paste the outputs (with the password and keys removed) into a new "Runs"
 entry above.
+
+## Gate 2 clean-machine run and fixes (2026-12-15)
+
+A clean Debian 13 box followed the README. Findings and what changed:
+
+- The README `pip install` line failed with the PEP 668 "externally managed"
+  error. The README now installs into `~/hermes-memory-cli` and says to keep
+  that venv active for later `hermes-memory-*` commands.
+- The Postgres image build needs apt.postgresql.org. The Dockerfile now
+  installs `ca-certificates` and switches the PGDG source to HTTPS, so the
+  build does not depend on plain HTTP.
+- The embedder download was 548,031,463 bytes (about 550 MB) in
+  `/tmp/fastembed_cache`, not about 100 MB. tiktoken downloaded
+  `cl100k_base` (1,681,126 bytes, about 1.7 MB) into `/tmp/data-gym-cache`
+  during the installer's verify step.
+- F4: before changing them, install now saves `plugins.enabled` and
+  `plugins.disabled` for the default and `librarian` configs in
+  `~/.hermes/hermes-memory-plugins-before.json` (plugin names only). Both
+  uninstall variants restore those lists and delete the file. Without that
+  file (installed by an earlier version), uninstall removes only
+  `hybrid-age` from `plugins.enabled` and `pgvector` from `plugins.disabled`,
+  and if that empties `plugins.enabled` it uses `_default_plugins_installed`
+  when present, otherwise drops the key. Tests:
+  `tests/test_uninstall_plugins_restore.py`.
+- F5, partly: a full uninstall removes
+  `~/.hermes/compose/hermes-memory-installed.yml` (and `~/.hermes/compose`
+  if empty). Both variants remove `~/.hermes/hermes-memory/` when it is
+  empty. `--keep-db` keeps the compose file. Still left, and listed in the
+  README: the Docker images, the model caches, the pip-installed CLI, the
+  librarian profile, and `~/.hermes/run`.
+- F7: comments in `config.yaml` are still lost. `ruamel.yaml` is not a
+  dependency of this package, so this is documented in the README rather
+  than changed.

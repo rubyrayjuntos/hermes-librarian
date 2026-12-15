@@ -1,0 +1,168 @@
+"""Remember and restore the Hermes plugins.enabled / plugins.disabled lists.
+
+The installer enables hybrid-age and disables pgvector through
+"hermes config set", which replaces both lists. The lists as they were before
+the first install are saved here (plugin names only, never other config values)
+so uninstall can put them back.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from pathlib import Path
+
+import yaml
+
+SNAPSHOT_NAME = "hermes-memory-plugins-before.json"
+LIST_KEYS = ("enabled", "disabled")
+OUR_ENABLED = "hybrid-age"
+OUR_DISABLED = "pgvector"
+
+
+def snapshot_path(home: Path) -> Path:
+    return Path(home) / SNAPSHOT_NAME
+
+
+def _load(path: Path) -> dict | None:
+    try:
+        loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return None
+    if loaded is None:
+        return {}
+    if not isinstance(loaded, dict):
+        raise ValueError("Config is not a mapping")
+    return loaded
+
+
+def _dump(path: Path, config: dict) -> None:
+    path.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+
+
+def _names(value: object) -> list[str] | None:
+    if isinstance(value, list) and all(isinstance(item, str) for item in value):
+        return list(value)
+    return None
+
+
+def _read_snapshot(home: Path) -> dict[str, dict] | None:
+    path = snapshot_path(home)
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError, UnicodeError):
+        return None
+    if not isinstance(payload, dict) or payload.get("version") != 1:
+        return None
+    configs = payload.get("configs")
+    if not isinstance(configs, dict):
+        return None
+    return configs
+
+
+def record_preinstall_plugins(home: Path, config_paths) -> None:
+    """Save both lists once, before the installer first changes them.
+
+    A snapshot already on disk is kept: a reinstall or upgrade while installed
+    must not record the installer's own lists as the prior state.
+    """
+    path = snapshot_path(home)
+    if path.exists() or path.is_symlink():
+        return
+    configs: dict[str, dict] = {}
+    for raw in config_paths:
+        cfg_path = Path(raw)
+        if cfg_path.is_symlink():
+            continue
+        config = _load(cfg_path)
+        plugins = (config or {}).get("plugins")
+        entry: dict[str, list[str] | None] = {}
+        for key in LIST_KEYS:
+            entry[key] = _names(plugins.get(key)) if isinstance(plugins, dict) else None
+        configs[str(cfg_path)] = entry
+    fd, temporary = tempfile.mkstemp(prefix="." + SNAPSHOT_NAME + ".", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            json.dump({"version": 1, "configs": configs}, stream, sort_keys=True, indent=2)
+            stream.write("\n")
+        os.chmod(temporary, 0o600)
+        os.replace(temporary, path)
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+
+
+def _restore_from_snapshot(config_path: Path, entry: dict) -> None:
+    config = _load(config_path)
+    if config is None:
+        return
+    plugins = config.get("plugins")
+    if plugins is None:
+        plugins = {}
+    if not isinstance(plugins, dict):
+        return
+    plugins = dict(plugins)
+    for key in LIST_KEYS:
+        prior = entry.get(key)
+        if prior is None:
+            plugins.pop(key, None)
+        elif isinstance(prior, list) and all(isinstance(item, str) for item in prior):
+            plugins[key] = list(prior)
+    if plugins:
+        config["plugins"] = plugins
+    else:
+        config.pop("plugins", None)
+    _dump(config_path, config)
+
+
+def _fallback(config_path: Path) -> None:
+    """No snapshot (installed before it existed): drop only our two entries."""
+    config = _load(config_path)
+    if config is None:
+        return
+    plugins = config.get("plugins")
+    if not isinstance(plugins, dict):
+        return
+    plugins = dict(plugins)
+    changed = False
+    enabled = plugins.get("enabled")
+    if isinstance(enabled, list) and OUR_ENABLED in enabled:
+        remaining = [item for item in enabled if item != OUR_ENABLED]
+        if not remaining:
+            defaults = _names(config.get("_default_plugins_installed"))
+            if defaults:
+                remaining = [item for item in defaults if item != OUR_ENABLED]
+        if remaining:
+            plugins["enabled"] = remaining
+        else:
+            # A missing key lets Hermes grandfather installed plugins; [] enables none.
+            plugins.pop("enabled", None)
+        changed = True
+    disabled = plugins.get("disabled")
+    if isinstance(disabled, list) and OUR_DISABLED in disabled:
+        plugins["disabled"] = [item for item in disabled if item != OUR_DISABLED]
+        changed = True
+    if changed:
+        config["plugins"] = plugins
+        _dump(config_path, config)
+
+
+def restore_plugins(home: Path, config_paths) -> bool:
+    """Restore the recorded lists; without a record, remove only our entries.
+
+    Returns True when a snapshot was used. The snapshot is deleted afterwards.
+    """
+    snapshot = _read_snapshot(home)
+    for raw in config_paths:
+        cfg_path = Path(raw)
+        if cfg_path.is_symlink():
+            continue
+        entry = snapshot.get(str(cfg_path)) if snapshot is not None else None
+        if isinstance(entry, dict):
+            _restore_from_snapshot(cfg_path, entry)
+        else:
+            _fallback(cfg_path)
+    path = snapshot_path(home)
+    if path.is_file() and not path.is_symlink():
+        path.unlink()
+    return snapshot is not None

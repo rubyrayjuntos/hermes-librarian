@@ -82,6 +82,26 @@ def _matches_record(target: UninstallTarget | None, state: InstallState | None) 
     ) == (state.database_host, state.database_port, state.database_name, state.database_user)
 
 
+def _remove_empty_install_dir(home: Path) -> None:
+    """Remove ~/.hermes/hermes-memory only when it is an empty real directory."""
+    root = home / "hermes-memory"
+    if root.is_symlink() or not root.is_dir():
+        return
+    if not any(root.iterdir()):
+        root.rmdir()
+
+
+def _remove_compose_record(home: Path) -> None:
+    """Full uninstall: drop the recorded installed compose file this installer wrote."""
+    folder = home / "compose"
+    record = folder / "hermes-memory-installed.yml"
+    if folder.is_symlink() or record.is_symlink() or not record.is_file():
+        return
+    record.unlink()
+    if folder.is_dir() and not any(folder.iterdir()):
+        folder.rmdir()
+
+
 def main(argv=None, *, home=None, runner=subprocess.run) -> int:
     parser = argparse.ArgumentParser(
         prog="hermes-memory-uninstall",
@@ -204,6 +224,34 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         failed = True
     except OSError:
         print("Librarian: front-door cleanup failed.")
+        failed = True
+
+    try:
+        from hermes_memory.plugin_lists import restore_plugins
+        roots = (home, home / "profiles" / "librarian")
+        configs = []
+        for raw in (state.config_paths if state else ()):
+            candidate = Path(raw)
+            if candidate in tuple(root / "config.yaml" for root in roots):
+                configs.append(candidate)
+        for root in roots:
+            if root / "config.yaml" not in configs and (root / "config.yaml").is_file():
+                configs.append(root / "config.yaml")
+        if configs:
+            used_snapshot = restore_plugins(home, configs)
+            print("Restored plugins.enabled and plugins.disabled to their pre-install state."
+                  if used_snapshot else
+                  "Removed hybrid-age and pgvector from the Hermes plugin lists.")
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        print(f"Plugin list restore failed: {type(exc).__name__}")
+        failed = True
+
+    try:
+        _remove_empty_install_dir(home)
+        if not args.keep_db:
+            _remove_compose_record(home)
+    except OSError as exc:
+        print(f"Leftover cleanup failed: {type(exc).__name__}")
         failed = True
 
     # The gateway is a host-wide service; restarting it is the operator's call.

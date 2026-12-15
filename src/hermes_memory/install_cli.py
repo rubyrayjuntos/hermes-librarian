@@ -775,6 +775,10 @@ def main(argv: list[str] | None = None) -> int:
 
             print("[3/7] Configuring Hermes config.yaml…")
             hermes_bin = shutil.which("hermes") or "hermes"
+            from hermes_memory.plugin_lists import record_preinstall_plugins
+            record_preinstall_plugins(
+                HERMES_HOME, tuple(path for path in CONFIG_PATHS if path.exists()) or (CONFIG_PATHS[0],)
+            )
             for cmd, ok in (
                 ([hermes_bin, "config", "set", "plugins.enabled", "['hybrid-age']"], "plugins.enabled set."),
                 ([hermes_bin, "config", "set", "plugins.disabled", "['pgvector']"], "plugins.disabled set."),

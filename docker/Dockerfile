@@ -7,6 +7,14 @@
 FROM apache/age:release_PG17_1.6.0
 
 # pgvector via apt (PGDG package). Clean lists to keep the layer thin.
-RUN apt-get update \
+# The base image ships the PGDG source as http:// and has no CA certificates.
+# Switch PGDG to https:// first, then install ca-certificates so apt can verify
+# it, so the build does not depend on plain HTTP (blocked on some networks).
+RUN find /etc/apt -type f \( -name '*.list' -o -name '*.sources' \) \
+        -exec sed -i 's#http://apt.postgresql.org#https://apt.postgresql.org#g' {} + \
+    && grep -rq 'https://apt.postgresql.org' /etc/apt/sources.list.d/ \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && apt-get update \
     && apt-get install -y --no-install-recommends postgresql-17-pgvector \
     && rm -rf /var/lib/apt/lists/*
