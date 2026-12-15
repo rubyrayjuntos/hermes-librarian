@@ -5,7 +5,7 @@
 -- EXPRESSION GIN index on the same expression instead: adding a stored
 -- generated column rewrites conversations (and rebuilds its HNSW index) on
 -- every install, while an expression index only builds the GIN. Queries must
--- use the identical expression (hermes_librarian.lexical.TSV_EXPR) to hit it.
+-- use the identical expression (hermes_memory.lexical.TSV_EXPR) to hit it.
 --
 -- Read path only; nothing reads it unless lexical_arm is true (default false).
 -- No table rewrite, no column, nothing dropped.
