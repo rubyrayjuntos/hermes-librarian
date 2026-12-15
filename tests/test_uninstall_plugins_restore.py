@@ -256,3 +256,34 @@ def test_uninstall_reports_incomplete_for_symlinked_profile_parent(tmp_path, cal
     write_install_state(install_state_path(home), make_state(home, config_paths=()))
     assert main(["--force", "--keep-db"], home=home, runner=calls) != 0
     assert victim.read_text() == before
+
+
+def test_uninstall_restores_the_previous_memory_provider(tmp_path, calls, capsys):
+    """F1: the provider in use before install comes back, not built-in."""
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text(PRE_INSTALL.replace("provider: built-in", "provider: honcho"))
+    plugin_lists.record_preinstall_plugins(tmp_path, (cfg,))
+    cfg.write_text(INSTALLED)
+    write_install_state(install_state_path(tmp_path), make_state(tmp_path))
+    assert main(["--force", "--keep-db"], home=tmp_path, runner=calls) == 0
+    assert yaml.safe_load(cfg.read_text())["memory"]["provider"] == "honcho"
+    assert "Restored memory.provider" in capsys.readouterr().out
+
+
+def test_uninstall_says_when_it_falls_back_to_built_in(tmp_path, calls, capsys):
+    """No saved provider (installed by v1.7.2 or earlier): built-in, and the user is told."""
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text(INSTALLED)
+    write_install_state(install_state_path(tmp_path), make_state(tmp_path))
+    assert main(["--force", "--keep-db"], home=tmp_path, runner=calls) == 0
+    assert yaml.safe_load(cfg.read_text())["memory"]["provider"] == "built-in"
+    assert "was not recorded" in capsys.readouterr().out
+
+
+def test_snapshot_records_the_provider_name_only(tmp_path):
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text(PRE_INSTALL.replace("provider: built-in", "provider: mem0\n  api_key_env: X"))
+    plugin_lists.record_preinstall_plugins(tmp_path, (cfg,))
+    entry = json.loads(plugin_lists.snapshot_path(tmp_path).read_text())["configs"][str(cfg)]
+    assert entry["memory_provider"] == {"memory": True, "provider": "mem0"}
+    assert "api_key_env" not in plugin_lists.snapshot_path(tmp_path).read_text()

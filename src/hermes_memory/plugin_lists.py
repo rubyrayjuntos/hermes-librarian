@@ -1,9 +1,10 @@
-"""Remember and restore the Hermes plugins.enabled / plugins.disabled lists.
+"""Remember and restore what the installer changes in the user's Hermes config.
 
 The installer enables hybrid-age and disables pgvector through
-"hermes config set", which replaces both lists. The lists as they were before
-the first install are saved here (plugin names only, never other config values)
-so uninstall can put them back.
+"hermes config set", which replaces both lists, and selects hybrid-age as
+memory.provider. The lists and the provider as they were before the first
+install are saved here (plugin and provider names only, never other config
+values) so uninstall can put them back.
 """
 
 from __future__ import annotations
@@ -85,8 +86,28 @@ def _redirected(home: Path, cfg_path: Path) -> bool:
             or cfg_path.parent.resolve() != home.resolve() / relative_parent)
 
 
+def _provider_entry(config: dict | None) -> dict | None:
+    """What memory.provider was before install; None when it cannot be told.
+
+    ``{"memory": False}``: no ``memory`` mapping at all.
+    ``{"memory": True, "provider": None}``: a mapping without a provider key.
+    ``{"memory": True, "provider": "<name>"}``: that provider was selected.
+    """
+    memory = (config or {}).get("memory")
+    if memory is None:
+        return {"memory": False}
+    if not isinstance(memory, dict):
+        return None
+    provider = memory.get("provider")
+    if provider is None:
+        return {"memory": True, "provider": None}
+    if isinstance(provider, str) and provider.strip() and provider != OUR_ENABLED:
+        return {"memory": True, "provider": provider}
+    return None
+
+
 def record_preinstall_plugins(home: Path, config_paths, *, installed_before: bool = False) -> None:
-    """Save both lists once, before the installer first changes them.
+    """Save both lists and memory.provider once, before the installer first changes them.
 
     A snapshot already on disk is kept: a reinstall or upgrade while installed
     must not record the installer's own lists as the prior state.
@@ -106,9 +127,10 @@ def record_preinstall_plugins(home: Path, config_paths, *, installed_before: boo
             continue
         config = _load(cfg_path)
         plugins = (config or {}).get("plugins")
-        entry: dict[str, list[str] | None] = {}
+        entry: dict[str, object] = {}
         for key in LIST_KEYS:
             entry[key] = _names(plugins.get(key)) if isinstance(plugins, dict) else None
+        entry["memory_provider"] = _provider_entry(config)
         configs[str(cfg_path)] = entry
     fd, temporary = tempfile.mkstemp(prefix="." + SNAPSHOT_NAME + ".", dir=path.parent)
     try:
@@ -119,6 +141,28 @@ def record_preinstall_plugins(home: Path, config_paths, *, installed_before: boo
         os.replace(temporary, path)
     finally:
         Path(temporary).unlink(missing_ok=True)
+
+
+def previous_provider(home: Path, config_path: Path) -> dict | None:
+    """The memory.provider entry saved before the first install, or None if none was saved.
+
+    Snapshots written by v1.7.2 and earlier have no provider entry: None.
+    """
+    snapshot = _read_snapshot(home)
+    if snapshot is None:
+        return None
+    entry = snapshot.get(str(config_path))
+    if not isinstance(entry, dict):
+        return None
+    saved = entry.get("memory_provider")
+    if not isinstance(saved, dict) or not isinstance(saved.get("memory"), bool):
+        return None
+    if saved["memory"] is False:
+        return {"memory": False}
+    provider = saved.get("provider")
+    if provider is None or (isinstance(provider, str) and provider.strip() and provider != OUR_ENABLED):
+        return {"memory": True, "provider": provider}
+    return None
 
 
 def _restore_from_snapshot(config_path: Path, entry: dict) -> None:

@@ -1,4 +1,4 @@
-"""Tests for hermes-memory-install enhancements (pre-flight checks, embed warm, gateway bounce)."""
+"""Tests for hermes-memory-install enhancements (pre-flight checks, embed warm, gateway restart only when asked)."""
 
 import io
 import subprocess
@@ -66,28 +66,44 @@ class TestInstallCliEnhancements(unittest.TestCase):
             install_cli.ensure_local_embed_model("nomic-embed-text")
         self.assertIn("WARNING", captured_err.getvalue())
 
-    def test_restart_hermes_gateway_success(self):
-        restarted_cmd = []
+    def _gateway(self, *, interactive, answer=""):
+        calls = []
 
         def fake_run(cmd, **kwargs):
-            restarted_cmd.append(cmd)
-            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, stdout="x Gateway is not running\n", stderr="")
 
         captured = io.StringIO()
         with patch.object(install_cli.shutil, "which", return_value="/usr/bin/hermes"), \
-             patch.object(install_cli.subprocess, "run", side_effect=fake_run), \
              patch("sys.stdout", captured):
-            install_cli.restart_hermes_gateway("hermes")
+            result = install_cli.offer_gateway_restart(
+                "hermes", interactive=interactive, runner=fake_run, ask=lambda _prompt: answer)
+        return result, calls, captured.getvalue()
 
-        self.assertEqual(restarted_cmd, [["/usr/bin/hermes", "gateway", "restart"]])
-        out = captured.getvalue()
+    def test_gateway_never_restarted_without_a_terminal(self):
+        """F10: --yes or no terminal never runs a command that could start a gateway."""
+        result, calls, out = self._gateway(interactive=False)
+        self.assertFalse(result)
+        self.assertEqual(calls, [])
+        self.assertIn("hermes gateway restart", out)
+
+    def test_gateway_default_answer_is_no(self):
+        result, calls, out = self._gateway(interactive=True, answer="")
+        self.assertFalse(result)
+        self.assertEqual(calls, [["/usr/bin/hermes", "gateway", "status"]])
+        self.assertIn("Gateway is not running", out)
+
+    def test_gateway_restarts_only_on_yes(self):
+        result, calls, out = self._gateway(interactive=True, answer="y")
+        self.assertTrue(result)
+        self.assertEqual(calls[-1], ["/usr/bin/hermes", "gateway", "restart"])
         self.assertIn("Hermes gateway restarted.", out)
 
-    def test_restart_hermes_gateway_missing_binary(self):
+    def test_gateway_missing_binary(self):
         captured = io.StringIO()
         with patch.object(install_cli.shutil, "which", return_value=None), \
              patch("sys.stdout", captured):
-            install_cli.restart_hermes_gateway("hermes")
+            self.assertFalse(install_cli.offer_gateway_restart("hermes", interactive=True))
         self.assertEqual(captured.getvalue(), "")
 
     def test_print_install_summary(self):

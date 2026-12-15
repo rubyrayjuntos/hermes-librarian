@@ -486,19 +486,53 @@ def ensure_local_embed_model(model_name: str) -> None:
         )
 
 
-def restart_hermes_gateway(hermes_bin: str) -> None:
-    """Bounce the Hermes gateway so active sessions load the new provider."""
+GATEWAY_HINT = (
+    "    If the Hermes gateway is running, restart it so it loads hybrid-age: "
+    "hermes gateway restart\n"
+    "    The installer does not start or restart it for you: that is your call, and a\n"
+    "    restart starts a gateway even when none was running."
+)
+
+
+def offer_gateway_restart(hermes_bin: str, *, interactive: bool, runner=subprocess.run,
+                          ask=input) -> bool:
+    """Restart the Hermes gateway only when the user says so (F10).
+
+    ``hermes gateway restart`` starts a gateway when none is running, and that
+    gateway then outlives uninstall. So the installer never restarts it on its
+    own: non-interactive runs (``--yes``, no terminal) print the command; an
+    interactive run shows ``hermes gateway status`` and asks, default No.
+    Returns True only when a restart was run and succeeded.
+    """
     bin_path = shutil.which(hermes_bin)
     if not bin_path:
-        return
+        return False
+    if not interactive:
+        print(GATEWAY_HINT)
+        return False
     try:
-        res = subprocess.run([bin_path, "gateway", "restart"], capture_output=True, text=True, timeout=10)
-        if res.returncode == 0:
-            print("    Hermes gateway restarted.")
-        else:
-            print("    Hermes gateway not running (start with 'hermes gateway start').")
+        status = runner([bin_path, "gateway", "status"], capture_output=True, text=True, timeout=20)
+        first = next((line.strip() for line in (status.stdout or "").splitlines() if line.strip()), "")
+        if first:
+            print(f"    hermes gateway status: {first}")
     except Exception:
-        pass
+        print("    hermes gateway status did not answer.")
+    try:
+        answer = ask("    Restart the Hermes gateway now? Say yes only if it is already running [y/N]: ")
+    except (EOFError, KeyboardInterrupt):
+        answer = ""
+    if answer.strip().lower() not in ("y", "yes"):
+        print(GATEWAY_HINT)
+        return False
+    try:
+        res = runner([bin_path, "gateway", "restart"], capture_output=True, text=True, timeout=30)
+    except Exception:
+        res = None
+    if res is not None and res.returncode == 0:
+        print("    Hermes gateway restarted.")
+        return True
+    print("    Hermes gateway restart failed. Run it yourself: hermes gateway restart")
+    return False
 
 
 def print_install_summary(target: DbTarget, embed_model: str) -> None:
@@ -941,8 +975,9 @@ def main(argv: list[str] | None = None) -> int:
             if result.returncode == 0:
                 print(f"Installation complete! pin={sha[:12]} dsn={_redact_dsn(dsn)} verify=PASS")
                 if not args.release_gate_target:
-                    print("[7b/7] Restarting Hermes gateway…")
-                    restart_hermes_gateway(hermes_bin)
+                    print("[7b/7] Hermes gateway…")
+                    offer_gateway_restart(
+                        hermes_bin, interactive=not args.yes and sys.stdin.isatty())
                     print_install_summary(target, embed_model)
             else:
                 print("Installation finished with verify: FAIL")

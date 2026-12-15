@@ -59,3 +59,15 @@ def test_readme_names_the_ci_release_job_not_a_cd_workflow():
     assert "CD workflow" not in guide
     assert ".github/workflows/ci.yml" in guide
     assert "release" in guide
+
+
+def test_upgrade_cli_prints_the_tested_two_step_upgrade():
+    """F8: the command no longer looks for scripts/migrate.py; it prints the path CI tests."""
+    proc = subprocess.run(
+        [sys.executable, "-m", "hermes_memory.upgrade_cli", "--to", "v9.9.9"],
+        cwd=_ROOT, capture_output=True, text=True, check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+    assert 'pip install --upgrade "git+https://github.com/rubyrayjuntos/hermes-memory@v9.9.9"' in proc.stdout
+    assert "hermes-memory-install --yes" in proc.stdout
+    assert "migrate.py" not in proc.stdout

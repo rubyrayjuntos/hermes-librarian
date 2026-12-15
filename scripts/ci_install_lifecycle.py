@@ -86,6 +86,12 @@ GATEWAY_STATE = (".hermes/gateway.pid|.hermes/gateway.lock|.hermes/gateway_state
 LEGACY_UPGRADE_FINDINGS: dict[str, str] = {
     "config:.hermes/config.yaml:plugins.enabled":
         "installed by v1.6.0 before the pre-install plugin lists were saved; the original list is lost",
+    "config:.hermes/config.yaml:memory.provider":
+        "installed by v1.6.0 before the pre-install memory.provider was saved; uninstall falls back "
+        "to built-in and says so (F1 is fixed for installs from v1.7.3 on)",
+    "path:" + GATEWAY_STATE.replace("|", "|path:"):
+        "the v1.6.0 installer ran `hermes gateway restart`, which starts a gateway that outlives "
+        "uninstall (F10 is fixed from v1.7.3 on: the installer never restarts it unasked)",
 }
 # Known findings that only appear when verify passes and the gateway restart runs.
 NEEDS_VERIFY = frozenset({"path:.cache/huggingface", "path:" + GATEWAY_STATE.replace("|", "|path:")})
@@ -93,8 +99,6 @@ NEEDS_VERIFY = frozenset({"path:.cache/huggingface", "path:" + GATEWAY_STATE.rep
 # Known defects found by this harness on v1.7.0. Each needs a fix; the fix
 # deletes its entry. Patterns are fnmatch globs over finding ids.
 KNOWN_FINDINGS: dict[str, str] = {
-    "config:.hermes/config.yaml:memory.provider":
-        "uninstall sets memory.provider to built-in instead of restoring the user's provider",
     "config:.hermes/config.yaml:skills":
         "uninstall leaves an empty skills.external_dirs list behind",
     "config-comments:.hermes/config.yaml":
@@ -107,10 +111,6 @@ KNOWN_FINDINGS: dict[str, str] = {
         "the graph API pid directory ~/.hermes/run is left behind",
     "path:.cache/huggingface":
         "the embedder download leaves a Hugging Face cache in ~/.cache/huggingface (F9)",
-    "path:" + GATEWAY_STATE.replace("|", "|path:"):
-        "after verify PASS the installer runs `hermes gateway restart`; on a home with no gateway "
-        "running, Hermes starts one, which writes its state under ~/.hermes and keeps running "
-        "after uninstall (F10)",
     "docker:image:" + IMAGE:
         "the locally built Postgres image (several hundred MB) is never removed",
 }

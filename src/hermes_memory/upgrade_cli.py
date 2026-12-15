@@ -1,168 +1,55 @@
 #!/usr/bin/env python3
-"""hermes-memory-upgrade — Upgrade CLI for Hermes Librarian."""
+"""hermes-memory-upgrade: print the upgrade steps that are tested.
+
+Until v1.7.2 this command tried to migrate the old :5440 development database
+to :5450 and looked for ``scripts/migrate.py`` beside the package, which a pip
+install does not have, so it failed for every installed user (F8 in
+docs/ops/install-lifecycle.md). The upgrade that works, and that the
+``install lifecycle (upgrade)`` CI job runs, is: install the new release into
+the same environment, then run ``hermes-memory-install --yes`` again. The
+installer keeps the database, applies any new migrations, and re-copies the
+plugin. This command prints those two steps; it changes nothing.
+"""
+
+from __future__ import annotations
 
 import argparse
-import shutil
-import subprocess
 import sys
-from pathlib import Path
 
 from hermes_memory import __version__
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-HERMES_HOME = Path.home() / ".hermes"
+REPO = "https://github.com/rubyrayjuntos/hermes-memory"
 
 
-def get_env_files():
-    return (HERMES_HOME / ".env", HERMES_HOME / "profiles" / "librarian" / ".env")
+def upgrade_steps(tag: str) -> str:
+    return (
+        f"Upgrade hermes-memory (installed: {__version__}) in two steps, in the same\n"
+        "virtual environment you installed it into (README: ~/hermes-memory-cli):\n"
+        "\n"
+        f'  1. pip install --upgrade "git+{REPO}@{tag}"\n'
+        "  2. hermes-memory-install --yes\n"
+        "\n"
+        "Step 2 keeps your database and memories, applies any new migrations, copies\n"
+        "the new plugin, and runs hermes-memory-verify. It does not restart the Hermes\n"
+        "gateway: if one is running, restart it yourself with: hermes gateway restart\n"
+        "\n"
+        "Yours to decide: there is no automatic backup yet. To keep a copy of your\n"
+        "memories before upgrading, see the README section \"Upgrade\".\n"
+        f"Releases and their notes: {REPO}/releases\n"
+    )
 
 
-def write_env_file(path, content):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content)
-
-
-def merge_env_file(path: Path, updates: dict) -> None:
-    """Read-modify-write: preserve existing keys, update only *updates*."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    existing: dict[str, str] = {}
-    order: list[str] = []
-    raw_lines: list[str] = []
-    if path.exists():
-        raw_lines = path.read_text().splitlines()
-        for line in raw_lines:
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#") or "=" not in stripped:
-                continue
-            k, v = stripped.split("=", 1)
-            k = k.strip()
-            if k not in existing:
-                order.append(k)
-            existing[k] = v.strip()
-    for k, v in updates.items():
-        if k not in existing:
-            order.append(k)
-        existing[k] = v
-    out_lines: list[str] = []
-    seen: set[str] = set()
-    if path.exists():
-        for line in raw_lines:
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#"):
-                out_lines.append(line)
-                continue
-            if "=" in stripped:
-                k = stripped.split("=", 1)[0].strip()
-                if k in updates:
-                    out_lines.append(f"{k}={existing[k]}")
-                    seen.add(k)
-                elif k in existing and k not in seen:
-                    out_lines.append(f"{k}={existing[k]}")
-                    seen.add(k)
-                else:
-                    if k not in seen:
-                        out_lines.append(line)
-                        seen.add(k)
-            else:
-                out_lines.append(line)
-    for k in order:
-        if k not in seen:
-            out_lines.append(f"{k}={existing[k]}")
-            seen.add(k)
-    path.write_text("\n".join(out_lines) + "\n")
-
-
-def main():
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="hermes-memory-upgrade",
-        description=f"Upgrade Hermes Librarian from any prior version to {__version__}.",
+        description=f"Print the tested steps to upgrade hermes-memory to {__version__}.",
     )
-    parser.add_argument("--from-dsn", default=None,
-                        help="Source Postgres DSN (legacy 5440 hermes DB)")
-    parser.add_argument("--to-dsn", default=None,
-                        help="Target Postgres DSN (new 5450 hermes_memory DB)")
-    parser.add_argument("--backup", action="store_true",
-                        help="Back up schema before upgrading")
-    parser.add_argument("--skip-verify", action="store_true",
-                        help="Skip hermes-memory-verify at the end")
-    args = parser.parse_args()
-
-    # Resolve DSNs
-    from_dsn = args.from_dsn or input("From DSN (e.g. postgres://hermes:***@localhost:5440/hermes): ").strip() or None
-    to_dsn = args.to_dsn or input("To DSN (e.g. postgres://hermes:***@localhost:5450/hermes_memory): ").strip() or None
-
-    if not from_dsn or not to_dsn:
-        print("Both --from-dsn and --to-dsn are required.")
-        sys.exit(1)
-
-    # 1. Backup schema if requested — actually write to backup_path
-    if args.backup:
-        print("[1/5] Backing up schema from source...")
-        backup_path = (Path.home() / f"librarian-upgrade-schema-{__import__('datetime').date.today()}.sql")
-        result = subprocess.run(
-            ["pg_dump", "-s", from_dsn],
-            capture_output=True, text=True,
-        )
-        if result.returncode != 0:
-            print(f"    Schema backup failed: {result.stderr}")
-            sys.exit(1)
-        try:
-            backup_path.write_text(result.stdout)
-            print(f"    Schema backed up to {backup_path} ({len(result.stdout)} bytes)")
-        except OSError as e:
-            print(f"    Schema backup write failed: {e}")
-            sys.exit(1)
-
-    # 2. Run migrations on target — use absolute path + python -m
-    print("[2/5] Running migrations on target DSN...")
-    migrate_script = REPO_ROOT / "scripts" / "migrate.py"
-    result = subprocess.run(
-        [sys.executable, str(migrate_script), "--dsn", to_dsn],
-        capture_output=True, text=True,
-    )
-    if result.returncode != 0:
-        print(f"    Migration failed: {result.stderr}")
-        sys.exit(1)
-    print("    Migrations applied.")
-
-    # 3. Rewrite DSNs in env files — merge, do not truncate
-    print("[3/5] Rewriting DSNs in env files...")
-    for env_path in get_env_files():
-        merge_env_file(env_path, {"HYBRID_AGE_DSN": to_dsn})
-
-    # 4. Configure plugins
-    print("[4/5] Configuring plugins...")
-    hermes_bin = shutil.which("hermes") or "hermes"
-    result = subprocess.run(
-        [hermes_bin, "config", "set", "plugins.enabled", "['hybrid-age']"],
-        capture_output=True, text=True,
-    )
-    if result.returncode != 0:
-        print(f"    hermes config set failed: {result.stderr}")
-    else:
-        print("    plugins.enabled set.")
-    result = subprocess.run(
-        [hermes_bin, "config", "set", "plugins.disabled", "['pgvector']"],
-        capture_output=True, text=True,
-    )
-    if result.returncode != 0:
-        print(f"    hermes config set failed: {result.stderr}")
-    else:
-        print("    plugins.disabled set.")
-
-    # 5. Restart API and verify (optional) — pass target DSN explicitly
-    if not args.skip_verify:
-        print("[5/5] Running hermes-memory-verify...")
-        result = subprocess.run([sys.executable, "-m", "hermes_memory.verify", "--dsn", to_dsn],
-                                capture_output=True, text=True)
-        print(result.stdout)
-        if result.returncode != 0:
-            print("Upgrade finished with verify: FAIL")
-    else:
-        print("Upgrade complete (verify skipped).")
-
-    print("Upgrade complete.")
+    parser.add_argument("--to", default="<new tag, for example v1.7.3>", metavar="TAG",
+                        help="Release tag to show in the pip command")
+    args = parser.parse_args(argv)
+    sys.stdout.write(upgrade_steps(args.to))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

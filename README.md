@@ -59,10 +59,10 @@ The virtual environment keeps the install clear of the "externally managed" erro
 1. Pins the commit recorded when the wheel was built.
 2. Writes `~/.hermes/.env`. The database is `127.0.0.1:5452` / `hermes_memory_installed`. If `HERMES_PG_PASSWORD` is unset, it generates a password and stores it there.
 3. Copies the provider into `~/.hermes/plugins/hybrid-age` and stamps `.hermes-memory-version`.
-4. Saves the current `plugins.enabled` and `plugins.disabled` lists to `~/.hermes/hermes-memory-plugins-before.json` (plugin names only), enables the `hybrid-age` plugin, disables the `pgvector` plugin, and runs `hermes memory setup hybrid-age` for the default profile and the `librarian` profile.
+4. Saves the current `plugins.enabled` and `plugins.disabled` lists and `memory.provider` to `~/.hermes/hermes-memory-plugins-before.json` (plugin and provider names only), enables the `hybrid-age` plugin, disables the `pgvector` plugin, and runs `hermes memory setup hybrid-age` for the default profile and the `librarian` profile.
 5. Starts the installed Postgres container from `docker/Dockerfile` (`apache/age:release_PG17_1.6.0` plus pgvector) and applies `sql/migrations`.
 6. After that database is up, installs this package into `~/.hermes/hermes-memory/venv` with the dependencies the wheel declares. `fastembed` has no apt package, and this step does not pass `--break-system-packages`. It copies the setup skill and adds `~/.hermes/hermes-memory/skills` to `skills.external_dirs`. Running the command again does not add that entry twice.
-7. Starts the inspector on `127.0.0.1:7890`, warms the in-process embedder, runs `hermes-memory-verify`, and restarts the Hermes gateway when `hermes` is on `PATH`.
+7. Starts the inspector on `127.0.0.1:7890`, warms the in-process embedder, and runs `hermes-memory-verify`. It does not start or restart the Hermes gateway on its own, because `hermes gateway restart` starts a gateway even when none was running. With `--yes` it prints the command; run interactively, it shows `hermes gateway status` and asks, default No. If your gateway is running, restart it yourself: `hermes gateway restart`.
 
 hermes-memory runs locally after a one-time model download: the first warm of the embedder downloads the ONNX model (about 550 MB, measured on a clean Debian 13 install; stored in `$TMPDIR/fastembed_cache`, usually `/tmp/fastembed_cache`), and tiktoken downloads its `cl100k_base` encoding (about 1.7 MB) the first time it is imported. The installer prints a warning and continues if that download fails; the first recall retries it.
 
@@ -76,6 +76,25 @@ hermes chat
 ```
 
 Exit code 0 from verify means the layers it checks passed. Say a few concrete facts in chat. Rules extraction stores claims in the background. The next answer still comes from vector search, not from the graph.
+
+### Upgrade
+
+Two steps, in the same virtual environment you installed into (`. ~/hermes-memory-cli/bin/activate`). The CI job `install lifecycle (upgrade)` runs exactly these and checks that a row written before the upgrade is still there after it:
+
+```bash
+pip install --upgrade "git+https://github.com/rubyrayjuntos/hermes-memory@<new tag>"
+hermes-memory-install --yes
+```
+
+The second command keeps the database, applies any new migrations, copies the new plugin, and runs verify. `hermes-memory-upgrade` prints these steps and changes nothing.
+
+There is no automatic backup yet, so a backup before upgrading is yours to make. This copies the database to a file:
+
+```bash
+docker exec hermes-memory-postgres-installed pg_dump -U hermes -Fc hermes_memory_installed > ~/hermes-memory-backup.dump
+```
+
+Restoring that file into a fresh database needs more than `pg_restore`, because Apache AGE ties the graph to the schema's internal id; [`docs/ops/restore_eval_dump_fixups.psql`](docs/ops/restore_eval_dump_fixups.psql) shows the fix-up. A guided backup and restore is planned, not built.
 
 ### Uninstall
 
@@ -93,7 +112,7 @@ Delete the database volume as well:
 hermes-memory-uninstall --force
 ```
 
-Both variants put `plugins.enabled` and `plugins.disabled` back to the lists saved before the first install. If there is no saved list (installed before this was recorded), uninstall removes only `hybrid-age` from `plugins.enabled` and `pgvector` from `plugins.disabled`. A full uninstall also removes `~/.hermes/compose/hermes-memory-installed.yml` and the empty `~/.hermes/hermes-memory/` folder; `--keep-db` keeps the compose file with the database.
+Both variants put `plugins.enabled`, `plugins.disabled` and `memory.provider` back to what was saved before the first install. If `memory.provider` was not saved (installed by v1.7.2 or earlier), uninstall sets it to `built-in` and says so; choose another provider with `hermes memory setup`. A provider you switched to yourself after install is left alone. If there is no saved list (installed before this was recorded), uninstall removes only `hybrid-age` from `plugins.enabled` and `pgvector` from `plugins.disabled`. A full uninstall also removes `~/.hermes/compose/hermes-memory-installed.yml` and the empty `~/.hermes/hermes-memory/` folder; `--keep-db` keeps the compose file with the database.
 
 Uninstall does not remove:
 

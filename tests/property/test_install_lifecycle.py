@@ -161,17 +161,61 @@ def test_uninstall_keeps_every_user_key_except_the_provider(tmp_path, cfg):
     assert {k: v for k, v in after.items() if k != "memory"} == cfg
 
 
-@pytest.mark.xfail(strict=True, reason="v1.7.0: uninstall sets memory.provider to built-in "
-                   "instead of the user's previous provider (docs/ops/install-lifecycle.md, F1)")
+memory_before = st.one_of(
+    st.none(),
+    st.just({}),
+    st.fixed_dictionaries({"provider": other_provider}),
+    st.fixed_dictionaries({"memory_enabled": st.booleans()}),
+    st.fixed_dictionaries({"provider": other_provider, "memory_enabled": st.booleans()}),
+)
+
+
+@TMP
+@given(user_config, memory_before)
+def test_uninstall_restores_the_users_memory_provider(tmp_path, cfg, memory):
+    """F1: install records memory.provider; uninstall puts back exactly what was there."""
+    from hermes_memory.plugin_lists import previous_provider, record_preinstall_plugins
+
+    for leftover in tmp_path.iterdir():
+        leftover.unlink()
+    path = tmp_path / "config.yaml"
+    original = dict(cfg) if memory is None else {**cfg, "memory": memory}
+    path.write_text(yaml.safe_dump(original, sort_keys=False), encoding="utf-8")
+    record_preinstall_plugins(tmp_path, (path,))
+    write_hybrid_age_block(path, "nomic-embed-text", "hermes_knowledge")
+    assert remove_hybrid_age_config(path, previous_provider(tmp_path, path)) == "restored"
+    assert (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) == original
+
+
 @TMP
 @given(user_config, other_provider)
-def test_uninstall_restores_the_users_memory_provider(tmp_path, cfg, provider):
+def test_uninstall_without_a_record_falls_back_to_built_in(tmp_path, cfg, provider):
+    """Installed by v1.7.2 or earlier (no saved provider): built-in, and it says so."""
     path = tmp_path / "config.yaml"
-    original = {**cfg, "memory": {"provider": provider}}
-    path.write_text(yaml.safe_dump(original, sort_keys=False), encoding="utf-8")
+    path.write_text(yaml.safe_dump({**cfg, "memory": {"provider": provider}}, sort_keys=False),
+                    encoding="utf-8")
     write_hybrid_age_block(path, "nomic-embed-text", "hermes_knowledge")
-    remove_hybrid_age_config(path)
-    assert yaml.safe_load(path.read_text(encoding="utf-8")) == original
+    assert remove_hybrid_age_config(path, None) == "built-in"
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["memory"]["provider"] == "built-in"
+
+
+@TMP
+@given(user_config, other_provider, other_provider)
+def test_uninstall_leaves_a_provider_the_user_chose_after_install(tmp_path, cfg, before, after):
+    from hermes_memory.plugin_lists import previous_provider, record_preinstall_plugins
+
+    for leftover in tmp_path.iterdir():
+        leftover.unlink()
+    path = tmp_path / "config.yaml"
+    path.write_text(yaml.safe_dump({**cfg, "memory": {"provider": before}}, sort_keys=False),
+                    encoding="utf-8")
+    record_preinstall_plugins(tmp_path, (path,))
+    write_hybrid_age_block(path, "nomic-embed-text", "hermes_knowledge")
+    changed = yaml.safe_load(path.read_text(encoding="utf-8"))
+    changed["memory"]["provider"] = after
+    path.write_text(yaml.safe_dump(changed, sort_keys=False), encoding="utf-8")
+    assert remove_hybrid_age_config(path, previous_provider(tmp_path, path)) is None
+    assert yaml.safe_load(path.read_text(encoding="utf-8"))["memory"]["provider"] == after
 
 
 @TMP

@@ -26,8 +26,9 @@ both profiles, runs `hermes config set` and `hermes memory setup hybrid-age`,
 writes a `hybrid_age:` block, starts Postgres on `127.0.0.1:5452` with Docker
 Compose, applies migrations, creates `~/.hermes/hermes-memory/venv`, adds the
 skill folder to `skills.external_dirs`, starts the graph API on
-`127.0.0.1:7890`, warms the fastembed model, runs `hermes-memory-verify` and
-restarts the Hermes gateway. It records what it owns in
+`127.0.0.1:7890`, warms the fastembed model and runs `hermes-memory-verify`.
+Since the F10 fix it does not restart the Hermes gateway unless the user says so
+at an interactive prompt. It records what it owns in
 `~/.hermes/hermes-memory-install.json`; the uninstaller removes only what that
 record names.
 
@@ -110,16 +111,16 @@ own setup, **Medium** breaks a path some users will take, **Low** is clutter.
 
 | ID | Severity | Finding | Evidence | Suggested fix |
 |---|---|---|---|---|
-| F1 | High | Uninstall sets `memory.provider` to `built-in`, not to the provider the user had before (for example `honcho` or `holographic`) | Lifecycle run; `test_uninstall_restores_the_users_memory_provider` (xfail) | Record the previous `memory.provider` per config path in the install record and restore it if the value is still `hybrid-age` |
+| F1 | Fixed (v1.7.3) | Uninstall sets `memory.provider` to `built-in`, not to the provider the user had before (for example `honcho` or `holographic`) | Lifecycle run; `test_uninstall_restores_the_users_memory_provider` (xfail) | Record the previous `memory.provider` per config path in the install record and restore it if the value is still `hybrid-age` |
 | F2 | Medium | Installing from the wheel attached to the GitHub Release (`pip install ./hermes_memory-1.7.0-py3-none-any.whl`) fails at the front-door step with "no installable package for the dedicated environment", after Postgres is up and Hermes config was already changed | Lifecycle run with a local wheel; `test_front_door_accepts_a_local_wheel` (xfail). `_spec_from_direct_url` accepts a `file:` URL only for a source tree | Accept a `file:` URL that points at an existing `.whl` |
 | F3 | Medium | `hermes_memory.tokens` calls `tiktoken.get_encoding("cl100k_base")` at import. On first use that downloads from `openaipublic.blob.core.windows.net`; offline or firewalled it raises `ConnectionError` (not `ImportError`), so anything importing `tokens` fails | Reproduced here (host blocked); `test_tokens_import_survives_an_offline_tiktoken` (fixed in #196) | Catch `Exception` and fall back to the character estimate, with one warning. Optionally warm the encoding during install |
 | F4 | Fixed (gate 2) | `hermes config set plugins.enabled "['hybrid-age']"` (Hermes 0.19.0) stores the **string** `"['hybrid-age']"`, replacing the user's list, so the user's other plugins are no longer enabled. Same for `plugins.disabled`. Uninstall restores neither. `hermes-memory-upgrade` does the same | Lifecycle run: `plugins.enabled: [my-plugin]` became `'[''hybrid-age'']'` and stayed after uninstall | Check whether these two calls are still needed now that `hermes memory setup hybrid-age` selects the provider. If they are, merge into the existing list by editing YAML, record what was added, and remove only that |
 | F5 | Low | Left after a full uninstall: `~/.hermes/compose/hermes-memory-installed.yml`, the whole `~/.hermes/profiles/librarian/` profile the installer created, empty `~/.hermes/hermes-memory/`, `~/.hermes/run/`, `~/.hermes/plugins/`, an empty `skills.external_dirs: []`, and the Docker image `hermes-memory-postgres:local` (about 690 MB here, plus the `apache/age` base image) | Lifecycle run, both variants | Record these in the install record and remove them; remove the image only on full uninstall, and say so |
 | F6 | Low | A value the user had already set for an installer-owned key (for example `HYBRID_AGE_GRAPH=mine`) is overwritten by install and then deleted by uninstall | `test_env_users_own_value_for_an_owned_key_survives` (xfail) | Record pre-existing values of owned keys and restore them |
 | F7 | Low, documented | `config.yaml` is rewritten with `yaml.safe_dump`, so the user's comments are lost (Hermes's own `config set` does this too) | Lifecycle run | Use a round-trip YAML writer (`ruamel.yaml`, which Hermes already depends on), or accept and document |
-| F8 | Medium | `hermes-memory-upgrade` is a console script in every install, but it looks for `scripts/migrate.py` beside the package and fails ("can't open file .../scripts/migrate.py"); it also targets the old `:5440` to `:5450` dev databases. The README has no upgrade section. The path that works (S5, verified 1.6.0 to 1.7.0) is `pip install` the new pin, then `hermes-memory-install --yes` | Ran it from a pip install | Make `hermes-memory-upgrade` print the working two-line upgrade, or drop it; add an "Upgrade" section to the README |
+| F8 | Fixed (v1.7.3) | `hermes-memory-upgrade` is a console script in every install, but it looks for `scripts/migrate.py` beside the package and fails ("can't open file .../scripts/migrate.py"); it also targets the old `:5440` to `:5450` dev databases. The README has no upgrade section. The path that works (S5, verified 1.6.0 to 1.7.0) is `pip install` the new pin, then `hermes-memory-install --yes` | Ran it from a pip install | Make `hermes-memory-upgrade` print the working two-line upgrade, or drop it; add an "Upgrade" section to the README |
 | F9 | Low | First-run downloads are not shown as such: fastembed's model (about 100 MB) goes to `$TMPDIR/fastembed_cache` by default, which many systems clear on reboot, so it can download again; tiktoken's encoding downloads on first import. The download also leaves `~/.cache/huggingface` after uninstall | fastembed `define_cache_dir`; run logs; CI lifecycle run | Set `FASTEMBED_CACHE_PATH` under `~/.hermes/hermes-memory/` in the installed env, and list both downloads in the README |
-| F10 | Medium | After verify passes, the installer runs `hermes gateway restart`. On the CI runner, where no gateway was running, a Hermes gateway then wrote `gateway.pid`, `state.db`, `kanban.db`, `cron/` and more under `~/.hermes`, and those stayed after uninstall. So install can start Hermes's messaging gateway for a user who never ran one, and uninstall leaves it running | CI `install lifecycle (upgrade)` on PR 190; to confirm on a real machine (checklist step 4) | Restart the gateway only if `hermes gateway status` says it is running, otherwise print the hint |
+| F10 | Fixed (v1.7.3) | After verify passes, the installer runs `hermes gateway restart`. On the CI runner, where no gateway was running, a Hermes gateway then wrote `gateway.pid`, `state.db`, `kanban.db`, `cron/` and more under `~/.hermes`, and those stayed after uninstall. So install can start Hermes's messaging gateway for a user who never ran one, and uninstall leaves it running | CI `install lifecycle (upgrade)` on PR 190; to confirm on a real machine (checklist step 4) | Restart the gateway only if `hermes gateway status` says it is running, otherwise print the hint |
 
 What held, everywhere it was tested: container removed and ports 5452 and
 7890 closed after both uninstall variants; volume kept by `--keep-db` and
@@ -237,3 +238,25 @@ A clean Debian 13 box followed the README. Findings and what changed:
 - F7: comments in `config.yaml` are still lost. `ruamel.yaml` is not a
   dependency of this package, so this is documented in the README rather
   than changed.
+
+## F1, F8 and F10 fixes (v1.7.3)
+
+- F1: install saves `memory.provider` for each config next to the plugin
+  lists in `~/.hermes/hermes-memory-plugins-before.json` (the provider name
+  only). Uninstall puts back exactly what was there, including no key at all.
+  A provider the user changed after install is left alone. Without a saved
+  provider (installed by v1.7.2 or earlier, or a config that did not exist
+  before install) it still sets `built-in`, and now prints that it did and why.
+  Tests: `tests/property/test_install_lifecycle.py`
+  (`test_uninstall_restores_the_users_memory_provider`, no longer xfail) and
+  `tests/test_uninstall_plugins_restore.py`.
+- F10: the installer never restarts the gateway on its own. With `--yes` or no
+  terminal it prints `hermes gateway restart` and says why; interactively it
+  shows `hermes gateway status` and asks, default No. Tests:
+  `tests/test_install_cli_enhancements.py`.
+- F8: `hermes-memory-upgrade` prints the tested two-step upgrade and changes
+  nothing. The README has an Upgrade section, including a manual backup command
+  and the honest note that a guided backup and restore is not built yet.
+- Lifecycle harness: the F1 and F10 entries left `KNOWN_FINDINGS`. Both stay in
+  `LEGACY_UPGRADE_FINDINGS`, because the upgrade scenario installs v1.6.0
+  first, which saved no provider and did restart the gateway.

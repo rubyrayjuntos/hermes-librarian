@@ -196,10 +196,21 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         # --keep-db retains the Postgres volume, which only the retained password can open.
         kept_env = {k: v for k, v in state.owned_env_fingerprints.items()
                     if not (args.keep_db and k == "HERMES_PG_PASSWORD")}
+        from hermes_memory.plugin_lists import previous_provider
+
+        def give_back_config(path: Path) -> None:
+            outcome = remove_hybrid_age_config(path, previous_provider(home, path))
+            if outcome == "restored":
+                print(f"Restored memory.provider in {path} to what it was before install.")
+            elif outcome == "built-in":
+                print(f"Set memory.provider in {path} to built-in: the provider you used before "
+                      "install was not recorded (installed by v1.7.2 or earlier, or the file did "
+                      "not exist). Choose another with: hermes memory setup")
+
         steps = [(state.env_paths, tuple(root / ".env" for root in roots),
                   lambda p: remove_owned_env_values(p, kept_env)),
                  (state.config_paths, tuple(root / "config.yaml" for root in roots),
-                  remove_hybrid_age_config)]
+                  give_back_config)]
         if not args.keep_plugin:
             def remove_artifact(path):
                 if path.is_symlink():
