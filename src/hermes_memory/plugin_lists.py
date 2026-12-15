@@ -160,7 +160,12 @@ def _fallback(config_path: Path) -> None:
         changed = True
     disabled = plugins.get("disabled")
     if isinstance(disabled, list) and OUR_DISABLED in disabled:
-        plugins["disabled"] = [item for item in disabled if item != OUR_DISABLED]
+        remaining = [item for item in disabled if item != OUR_DISABLED]
+        if remaining:
+            plugins["disabled"] = remaining
+        else:
+            # The pre-install config usually had no plugins.disabled key at all.
+            plugins.pop("disabled", None)
         changed = True
     if changed:
         config["plugins"] = plugins

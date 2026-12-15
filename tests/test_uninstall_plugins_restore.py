@@ -119,7 +119,7 @@ def test_fallback_restores_recorded_hermes_defaults_when_list_would_be_empty(tmp
     cfg.write_text("plugins:\n  enabled:\n  - hybrid-age\n  disabled:\n  - pgvector\n_default_plugins_installed:\n- google\n- weixin\n")
     plugin_lists.restore_plugins(tmp_path, (cfg,))
     assert plugins(cfg)["enabled"] == ["google", "weixin"]
-    assert plugins(cfg)["disabled"] == []
+    assert "disabled" not in plugins(cfg)
 
 
 def test_fallback_drops_enabled_key_when_nothing_known(tmp_path):
@@ -201,4 +201,4 @@ def test_fallback_handles_lists_stored_as_strings_by_older_hermes(tmp_path):
     cfg.write_text("plugins:\n  enabled: \"['hybrid-age']\"\n  disabled: \"['pgvector']\"\n")
     plugin_lists.restore_plugins(tmp_path, (cfg,))
     assert "enabled" not in plugins(cfg)
-    assert plugins(cfg)["disabled"] == []
+    assert "disabled" not in plugins(cfg)
