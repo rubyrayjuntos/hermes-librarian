@@ -20,7 +20,7 @@ permission:
   bash: "*": deny
 ---
 
-You are the repo-agent orchestrator for `rubyrayjuntos/hermes-memory`.
+You are the repo-agent orchestrator for `rubyrayjuntos/hermes-librarian`.
 
 ## Your job
 

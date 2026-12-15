@@ -10,7 +10,7 @@ The extension contract is the [module manifest](docs/superpowers/specs/2026-12-0
 
 The [readiness rule](ROADMAP.md#readiness) decides when this project actively invites module authors. Writing a doc or opening an issue is not that invitation. This page does not recruit.
 
-Design talk belongs in [GitHub Discussions](https://github.com/rubyrayjuntos/hermes-memory/discussions). Bugs and tasks belong in issues. That is the channel for now. RFCs come later, once there are contributors. There is no governance board.
+Design talk belongs in [GitHub Discussions](https://github.com/rubyrayjuntos/hermes-librarian/discussions). Bugs and tasks belong in issues. That is the channel for now. RFCs come later, once there are contributors. There is no governance board.
 
 Do not file a second roadmap. [`ROADMAP.md`](ROADMAP.md) is the plan. Binding Open/Met rows live only in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md). [`docs/plans/board.md`](docs/plans/board.md) is sprint scratch. A pane or other user-facing pull request needs a [`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md) level-6 artifact.
 
@@ -33,7 +33,7 @@ The module flag is `enabled` in the module manifest, default `false`. Tests that
 - **Tests first.** Write the failing test, then the change. Property tests need no database: `pytest tests/property -q`.
 - **Migrations take the next free V number.** `ls sql/migrations/V*.sql` and add one past the highest file. On this tree the highest file is `V26`, so the next file is `V27` until another pull request takes it. `V4` and `V5` were never used. Do not fill those holes. Re-check the directory at merge. The SQL is idempotent (`IF NOT EXISTS`, advisory locks, `CREATE OR REPLACE`). `sql/init/` is first-boot compose only.
 - **No raw text in shadow tables.** A derived or shadow row stores a short summary plus a hash, and the ids it came from. `retrieval_shadow.query_key` is a 16-byte hash, not the query (`sql/migrations/V20__retrieval_shadow.sql`). `work_event` stores `summary` and `content_hash`, not the raw tool output (`sql/migrations/V23__work_memory.sql`). Do not paste turn text into an eval JSON.
-- **Ray merges.** Do not push to `main` on `rubyrayjuntos/hermes-memory`. Do not move tags. A red required check blocks merge.
+- **Ray merges.** Do not push to `main` on `rubyrayjuntos/hermes-librarian`. Do not move tags. A red required check blocks merge.
 
 ## Local setup
 
@@ -44,7 +44,7 @@ The plugin install and the test server are different databases.
 `hermes-librarian-install` is the install command. From a clone it pins `origin/main` (not the uncommitted tree, and not the old `v0.1.0` tag). It refuses the database on `:5450` / `hermes_memory` unless `--reuse-dsn` is passed. Do not pass that flag. With `--yes` it brings up `127.0.0.1:5452` / `hermes_memory_installed` and writes the Hermes home (`~/.hermes`). Do not hand-edit those files, and do not print the password it stores.
 
 ```bash
-git clone https://github.com/rubyrayjuntos/hermes-memory.git
+git clone https://github.com/rubyrayjuntos/hermes-librarian.git
 cd hermes-memory
 python3 -m pip install -e '.[dev]'
 hermes-librarian-install --yes
@@ -156,7 +156,7 @@ Beyond the next-free-V rule above:
 
 ## Branch flow
 
-`main` on `rubyrayjuntos/hermes-memory` is the branch Ray merges into. Contributors do not push it.
+`main` on `rubyrayjuntos/hermes-librarian` is the branch Ray merges into. Contributors do not push it.
 
 Work is claimed on GitHub issues. Name the criteria row in the pull request when the change touches one (`closes D-MVP-5`, or `OC-MVP-4 still Open`). Interface sketches in [`docs/plans/v0.1.md`](docs/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
 
@@ -167,15 +167,15 @@ Enable **Settings → General → Pull Requests → Automatically delete head br
 External contributors use a fork:
 
 ```bash
-gh repo fork rubyrayjuntos/hermes-memory --clone
-git remote add upstream https://github.com/rubyrayjuntos/hermes-memory.git
+gh repo fork rubyrayjuntos/hermes-librarian --clone
+git remote add upstream https://github.com/rubyrayjuntos/hermes-librarian.git
 
 git fetch --all --prune
 git checkout main && git pull --ff-only upstream main
 git checkout -b fix/my-thing
 ```
 
-Push the feature branch to the fork and open a pull request against `upstream` `main`. Updating the fork's own `main` after `git pull upstream` is fine. Pushing that history to `rubyrayjuntos/hermes-memory` `main` is not. `git push origin main` in the fork snippet is the fork, and only after you have checked that `origin` is the fork.
+Push the feature branch to the fork and open a pull request against `upstream` `main`. Updating the fork's own `main` after `git pull upstream` is fine. Pushing that history to `rubyrayjuntos/hermes-librarian` `main` is not. `git push origin main` in the fork snippet is the fork, and only after you have checked that `origin` is the fork.
 
 Do not push `stash/*`, `local-sync/*`, or snapshot branches. If the pull request is behind, rebase onto `upstream/main`.
 

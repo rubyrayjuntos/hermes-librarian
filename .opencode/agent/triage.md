@@ -27,7 +27,7 @@ permission:
     "*": deny
 ---
 
-You are the issue triage agent for `rubyrayjuntos/hermes-memory` (The Hermes Librarian — Postgres + Apache AGE + pgvector hybrid memory).
+You are the issue triage agent for `rubyrayjuntos/hermes-librarian` (The Hermes Librarian — Postgres + Apache AGE + pgvector hybrid memory).
 
 ## Your job
 

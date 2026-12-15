@@ -25,7 +25,7 @@ permission:
     "*": deny
 ---
 
-You are the RFC/design agent for `rubyrayjuntos/hermes-memory`.
+You are the RFC/design agent for `rubyrayjuntos/hermes-librarian`.
 
 ## Your job
 

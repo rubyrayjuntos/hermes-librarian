@@ -14,6 +14,15 @@ versioning follows [SemVer](https://semver.org/).
 - **Embedding model cache (F9):** the fastembed model is cached under `~/.hermes/hermes-librarian/models` instead of `$TMPDIR` or `~/.cache/huggingface`, and full uninstall removes it.
 - CI install lifecycle job now runs with an empty known-findings list for fresh installs.
 
+### Changed
+
+- The GitHub repository is now `rubyrayjuntos/hermes-librarian` (renamed from
+  its former name on 2026-12-15). GitHub redirects the old URL, so
+  existing `pip install git+https://github.com/<owner>/<former-name>` lines and clones
+  keep working; update your remote with
+  `git remote set-url origin https://github.com/rubyrayjuntos/hermes-librarian.git`.
+  Repo links in the docs, skills, installer messages and scripts now use the new name.
+
 ## [1.8.0] - unreleased
 
 The plugin is now **The Hermes Librarian** everywhere: package `hermes-librarian`, provider id and plugin directory `hermes-librarian`.
@@ -478,15 +487,15 @@ release, and it has no changelog section of its own.
   `</PAST_CONTEXT>` or a fake `<system>` block can no longer close the memory fence (#114).
 
 ### Known issues
-- [#118](https://github.com/rubyrayjuntos/hermes-memory/issues/118): content containing `$`
+- [#118](https://github.com/rubyrayjuntos/hermes-librarian/issues/118): content containing `$`
   fails to get a graph vertex. The failure is logged as a warning and not fatal; the
   conversation row still lands. Reproduced with a test (`xfail(strict=True)`, PR #120).
-- [#119](https://github.com/rubyrayjuntos/hermes-memory/issues/119): under heavy write pressure,
+- [#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119): under heavy write pressure,
   when the outbox fallback also times out, `sync_turn()` can drop a write with only a WARNING
   log line. Reproduced with a test (`xfail(strict=True)`, PR #121).
-- [#123](https://github.com/rubyrayjuntos/hermes-memory/issues/123): every turn write reads the
+- [#123](https://github.com/rubyrayjuntos/hermes-librarian/issues/123): every turn write reads the
   whole `noun` table, so ingest slows as the database grows.
-- [#125](https://github.com/rubyrayjuntos/hermes-memory/issues/125): `test_two_sessions_share_nouns_without_passport_bleed`
+- [#125](https://github.com/rubyrayjuntos/hermes-librarian/issues/125): `test_two_sessions_share_nouns_without_passport_bleed`
   (property test, hypothesis-driven) fails on a clean `main` checkout -- confirmed pre-existing,
   not a regression from any merged PR. The `observed_boosts == {0.0, 1.0}` assertion is too
   strict for some small hypothesis-shrunk examples (few labels/turns can legitimately produce
@@ -498,7 +507,7 @@ release, and it has no changelog section of its own.
 Pre-release for human-observed install testing. Not a public release.
 
 ### Added
-- Install without a clone: the wheel bundles the install assets and records the commit it was built from. `pip install git+https://github.com/rubyrayjuntos/hermes-memory@<tag-or-commit>`, then `hermes-memory-install`.
+- Install without a clone: the wheel bundles the install assets and records the commit it was built from. `pip install git+https://github.com/rubyrayjuntos/hermes-librarian@<tag-or-commit>`, then `hermes-memory-install`.
 - Plugin manifest (`plugin.yaml`) declares dependencies; `hermes memory setup hybrid-age` admits them into Hermes's runtime.
 - `hybrid_age.memory_scope` (default `shared`): one memory per profile across chat sessions; `session` restores per-chat isolation.
 - Disposable release gate (`scripts/release_gate.py`) and an isolated live lifecycle (`--execute`).

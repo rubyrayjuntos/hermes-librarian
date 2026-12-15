@@ -3,7 +3,7 @@
 ## Supported versions
 
 This project is stable for a **single local operator** from v1.0.0 on. Only the
-latest tagged release (see [Releases](https://github.com/rubyrayjuntos/hermes-memory/releases)
+latest tagged release (see [Releases](https://github.com/rubyrayjuntos/hermes-librarian/releases)
 and [`CHANGELOG.md`](CHANGELOG.md)) and the latest commit on `main` are supported. Earlier version
 tags are not supported unless a release announcement says otherwise.
 In particular, `v0.9.0` was an install-testing pre-release and is not a public
@@ -13,7 +13,7 @@ supported release.
 
 Do **not** open a public GitHub issue for security reports.
 
-- Prefer [GitHub private vulnerability reporting](https://github.com/rubyrayjuntos/hermes-memory/security/advisories/new) (enabled for this repository)
+- Prefer [GitHub private vulnerability reporting](https://github.com/rubyrayjuntos/hermes-librarian/security/advisories/new) (enabled for this repository)
 - Or email **rswan@rswan.org** (same contact as the Code of Conduct)
 
 Include: affected version or commit, what you did, and what you observed. We will acknowledge reports and coordinate a fix before any public disclosure.

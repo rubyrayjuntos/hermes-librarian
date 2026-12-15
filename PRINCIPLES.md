@@ -43,4 +43,4 @@ A claim about accuracy, speed, cost, or hardware is measured, reproducible, and 
 
 ## 7. The community has a voice
 
-Design talk happens in [GitHub Discussions](https://github.com/rubyrayjuntos/hermes-memory/discussions). Bugs and tasks happen in [issues](https://github.com/rubyrayjuntos/hermes-memory/issues). That is the whole channel for now. RFCs come later, once there are contributors. There is no governance board.
+Design talk happens in [GitHub Discussions](https://github.com/rubyrayjuntos/hermes-librarian/discussions). Bugs and tasks happen in [issues](https://github.com/rubyrayjuntos/hermes-librarian/issues). That is the whole channel for now. RFCs come later, once there are contributors. There is no governance board.

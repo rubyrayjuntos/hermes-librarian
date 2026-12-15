@@ -58,8 +58,8 @@ def test_front_door_accepts_the_documented_git_pin():
     from hermes_librarian.librarian_install import _spec_from_direct_url
 
     direct_url = json.dumps({
-        "url": "https://github.com/rubyrayjuntos/hermes-memory",
+        "url": "https://github.com/rubyrayjuntos/hermes-librarian",
         "vcs_info": {"vcs": "git", "commit_id": "8" * 40, "requested_revision": "v1.7.0"},
     })
     assert _spec_from_direct_url(direct_url) == (
-        "git+https://github.com/rubyrayjuntos/hermes-memory@" + "8" * 40)
+        "git+https://github.com/rubyrayjuntos/hermes-librarian@" + "8" * 40)

@@ -49,7 +49,7 @@ Excluded with `--exclude-pr` (blank if none):
 ## README pin
 
 - [ ] `hermes-librarian-install` is the front door
-- [ ] The pin is `git+https://github.com/rubyrayjuntos/hermes-memory@v<version>`
+- [ ] The pin is `git+https://github.com/rubyrayjuntos/hermes-librarian@v<version>`
 
 ## Tag protection
 

@@ -25,7 +25,7 @@ sets of names, so the upgrade scenario can start from a pre-rename release.
 The supported path (README "Quick start", `skills/hermes-librarian-setup/SKILL.md`):
 
 ```bash
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.7.0"
 hermes-memory-install --yes
 # ...
 hermes-memory-uninstall --force --keep-db   # keep memories
@@ -99,11 +99,11 @@ installer names and port 5452, and refuses to start if they exist):
 
 ```bash
 python scripts/ci_install_lifecycle.py \
-  --spec "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0" \
+  --spec "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.7.0" \
   --log-dir /tmp/lifecycle-logs --i-understand-this-uses-the-installed-ports
 python scripts/ci_install_lifecycle.py --scenario upgrade \
-  --previous-spec "git+https://github.com/rubyrayjuntos/hermes-memory@v1.6.0" \
-  --spec "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0" \
+  --previous-spec "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.6.0" \
+  --spec "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.7.0" \
   --i-understand-this-uses-the-installed-ports
 ```
 

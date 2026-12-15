@@ -30,7 +30,7 @@ def read_build_info(bundle: Path = BUNDLE_DIR) -> dict:
         raise SystemExit(
             "install: this hermes-memory package has no bundled build information. "
             "Install a release built from a Git checkout (pip install git+https://github.com/"
-            "rubyrayjuntos/hermes-memory@<tag>)."
+            "rubyrayjuntos/hermes-librarian@<tag>)."
         ) from None
     if not isinstance(info, dict):
         raise SystemExit("install: bundled build information is malformed.")
