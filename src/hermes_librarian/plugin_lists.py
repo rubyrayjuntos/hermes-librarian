@@ -22,6 +22,16 @@ LIST_KEYS = ("enabled", "disabled")
 OUR_ENABLED = "hermes-librarian"
 LEGACY_ENABLED = "hybrid-age"
 OUR_DISABLED = "pgvector"
+OUR_PROVIDERS = ("hermes-librarian", "hybrid-age")
+
+
+class _NotRecorded:
+    def __repr__(self) -> str:
+        return "NOT_RECORDED"
+
+
+# No snapshot, or a snapshot written before the provider was recorded (F1).
+NOT_RECORDED = _NotRecorded()
 
 
 def snapshot_path(home: Path) -> Path:
@@ -153,6 +163,10 @@ def record_preinstall_plugins(home: Path, config_paths, *, installed_before: boo
         entry: dict[str, list[str] | None] = {}
         for key in LIST_KEYS:
             entry[key] = _names(plugins.get(key)) if isinstance(plugins, dict) else None
+        memory = (config or {}).get("memory")
+        provider = memory.get("provider") if isinstance(memory, dict) else None
+        # None means the key was absent before the install (F1).
+        entry["memory_provider"] = provider if isinstance(provider, str) else None
         configs[str(cfg_path)] = entry
     fd, temporary = tempfile.mkstemp(prefix="." + SNAPSHOT_NAME + ".", dir=path.parent)
     try:
@@ -256,3 +270,19 @@ def restore_plugins(home: Path, config_paths) -> bool:
         if path.is_file() and not path.is_symlink():
             path.unlink()
     return snapshot is not None
+
+
+def recorded_provider(home: Path, config_path: Path):
+    """The ``memory.provider`` saved before the first install for ``config_path``.
+
+    Returns the provider name, None when the key was absent, or NOT_RECORDED
+    when there is no snapshot or it predates provider recording.
+    """
+    snapshot = _read_snapshot(Path(home))
+    if snapshot is None:
+        return NOT_RECORDED
+    entry = snapshot.get(str(config_path))
+    if not isinstance(entry, dict) or "memory_provider" not in entry:
+        return NOT_RECORDED
+    value = entry["memory_provider"]
+    return value if isinstance(value, str) or value is None else NOT_RECORDED

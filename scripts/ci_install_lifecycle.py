@@ -93,8 +93,6 @@ NEEDS_VERIFY = frozenset({"path:.cache/huggingface", "path:" + GATEWAY_STATE.rep
 # Known defects found by this harness on v1.7.0. Each needs a fix; the fix
 # deletes its entry. Patterns are fnmatch globs over finding ids.
 KNOWN_FINDINGS: dict[str, str] = {
-    "config:.hermes/config.yaml:memory.provider":
-        "uninstall sets memory.provider to built-in instead of restoring the user's provider",
     "config-comments:.hermes/config.yaml":
         "config.yaml is rewritten with yaml.safe_dump, so the user's comments are lost",
     "path:.hermes/profiles":
@@ -105,10 +103,6 @@ KNOWN_FINDINGS: dict[str, str] = {
         "the graph API pid directory ~/.hermes/run is left behind",
     "path:.cache/huggingface":
         "the embedder download leaves a Hugging Face cache in ~/.cache/huggingface (F9)",
-    "path:" + GATEWAY_STATE.replace("|", "|path:"):
-        "after verify PASS the installer runs `hermes gateway restart`; on a home with no gateway "
-        "running, Hermes starts one, which writes its state under ~/.hermes and keeps running "
-        "after uninstall (F10)",
     "docker:image:" + IMAGE:
         "the locally built Postgres image (several hundred MB) is never removed",
 }

@@ -199,6 +199,12 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
                         for name in ("hermes-librarian-setup", "librarian-setup"))
     artifact_paths = plugin_paths + skill_paths
     steps = []
+    from hermes_librarian.plugin_lists import recorded_provider
+
+    def restore_config(path: Path) -> None:
+        # F1: put back the memory.provider recorded before the first install.
+        remove_hybrid_age_config(path, previous_provider=recorded_provider(home, path))
+
     if state:
         # --keep-db retains the Postgres volume, which only the retained password can open.
         kept_env = {k: v for k, v in state.owned_env_fingerprints.items()
@@ -213,7 +219,7 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         steps = [(state.env_paths, tuple(root / ".env" for root in roots),
                   lambda p: remove_owned_env_values(p, kept_env)),
                  (state.config_paths, tuple(root / "config.yaml" for root in roots),
-                  remove_hybrid_age_config)]
+                  restore_config)]
     if not args.keep_plugin:
         # Every plugin and skill directory this plugin ever used, new or
         # pre-1.8.0, recorded or not (a hybrid-age compatibility copy, for example).

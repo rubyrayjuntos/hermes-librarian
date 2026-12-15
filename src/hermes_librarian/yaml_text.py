@@ -110,6 +110,39 @@ def set_memory_provider(text: str, provider: str, *, only_if_in: Optional[set[st
     return _join(lines, text)
 
 
+
+def remove_memory_provider(text: str, *, only_if_in: Optional[set[str]] = None) -> str:
+    """Remove the ``memory.provider`` line, keeping comments. Unusual layouts fall back to a rewrite."""
+    lines = _split(text)
+    span = top_level_block(lines, "memory")
+    if span is not None:
+        start, end = span
+        header_rest = _TOP_KEY.match(lines[start]).group("rest").strip()
+        if not header_rest or header_rest.startswith("#"):
+            for i in range(start + 1, end):
+                m = re.match(r"^(?P<indent>\s+)provider:(?P<value>[^#]*?)(?P<comment>\s+#.*)?$", lines[i])
+                if m:
+                    current = m.group("value").strip().strip("'\"")
+                    if only_if_in is not None and current not in only_if_in:
+                        return text
+                    if m.group("comment"):
+                        lines[i] = f"{m.group('indent')}{m.group('comment').strip()}\n"
+                    else:
+                        del lines[i]
+                    return _join(lines, text)
+            return text
+    doc = _load(text)
+    if isinstance(doc, dict) and isinstance(doc.get("memory"), dict):
+        memory = dict(doc["memory"])
+        if only_if_in is not None and memory.get("provider") not in only_if_in:
+            return text
+        memory.pop("provider", None)
+        doc = dict(doc)
+        doc["memory"] = memory
+        return yaml.safe_dump(doc, sort_keys=False)
+    return text
+
+
 def get_memory_provider(text: str) -> Optional[str]:
     doc = _load(text)
     if isinstance(doc, dict) and isinstance(doc.get("memory"), dict):

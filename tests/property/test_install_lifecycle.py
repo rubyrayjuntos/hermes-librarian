@@ -161,16 +161,18 @@ def test_uninstall_keeps_every_user_key_except_the_provider(tmp_path, cfg):
     assert {k: v for k, v in after.items() if k != "memory"} == cfg
 
 
-@pytest.mark.xfail(strict=True, reason="v1.7.0: uninstall sets memory.provider to built-in "
-                   "instead of the user's previous provider (docs/ops/install-lifecycle.md, F1)")
 @TMP
 @given(user_config, other_provider)
-def test_uninstall_restores_the_users_memory_provider(tmp_path, cfg, provider):
+def test_uninstall_restores_the_users_memory_provider(tmp_path_factory, cfg, provider):
+    from hermes_librarian import plugin_lists
+
+    tmp_path = tmp_path_factory.mktemp("provider")
     path = tmp_path / "config.yaml"
     original = {**cfg, "memory": {"provider": provider}}
     path.write_text(yaml.safe_dump(original, sort_keys=False), encoding="utf-8")
+    plugin_lists.record_preinstall_plugins(tmp_path, [path])
     write_hybrid_age_block(path, "nomic-embed-text", "hermes_knowledge")
-    remove_hybrid_age_config(path)
+    remove_hybrid_age_config(path, previous_provider=plugin_lists.recorded_provider(tmp_path, path))
     assert yaml.safe_load(path.read_text(encoding="utf-8")) == original
 
 
