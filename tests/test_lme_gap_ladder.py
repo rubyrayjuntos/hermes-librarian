@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "docs/evals/longmemeval/500_run/scripts"
@@ -167,6 +167,7 @@ def _dataset(counts):
 @given(st.dictionaries(st.sampled_from(["multi-session", "temporal-reasoning", "knowledge-update",
                                         "single-session-user"]), st.integers(1, 60), min_size=1),
        st.integers(0, 200), st.integers(0, 200))
+@example({"multi-session": 8, "temporal-reasoning": 42, "knowledge-update": 6, "single-session-user": 8}, 29, 29)
 @settings(max_examples=150, deadline=None)
 def test_subset_is_exact_nested_and_stratified(counts, n, m):
     ds = _dataset(counts)
@@ -174,9 +175,14 @@ def test_subset_is_exact_nested_and_stratified(counts, n, m):
     a, b = gl.subset_ids(ds, min(n, m)), gl.subset_ids(ds, max(n, m))
     assert len(a) == min(min(n, m), total) and len(b) == min(max(n, m), total)
     assert a <= b
-    for t, c in counts.items():  # each type within 1 of its proportional share
+    # Each type's count is within 0.5 of c*x for the cut quantile x, so its gap from the
+    # proportional share n*w (w = c/total, k types) is at most 0.5 + 0.5*w*(k - 2).
+    # A flat "within 1" is not guaranteed once k >= 3 (CI found counts 8/42/6/8, n=29: 1.03).
+    k = len(counts)
+    for t, c in counts.items():
         got = sum(1 for q in ds if q["question_type"] == t and q["question_id"] in b)
-        assert abs(got - len(b) * c / total) <= 1 + 1e-9
+        w = c / total
+        assert abs(got - len(b) * w) <= 0.5 + 0.5 * w * (k - 2) + 1e-9
     assert gl.subset_ids(ds, None) == {q["question_id"] for q in ds}
 
 
