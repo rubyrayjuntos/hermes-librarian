@@ -86,6 +86,13 @@ GATEWAY_STATE = (".hermes/gateway.pid|.hermes/gateway.lock|.hermes/gateway_state
 LEGACY_UPGRADE_FINDINGS: dict[str, str] = {
     "config:.hermes/config.yaml:plugins.enabled":
         "installed by v1.6.0 before the pre-install plugin lists were saved; the original list is lost",
+    "config:.hermes/config.yaml:memory.provider":
+        "installed by v1.6.0 before the pre-install memory.provider was saved (F1 fix); "
+        "uninstall falls back to built-in because the original provider was never recorded",
+    "path:" + GATEWAY_STATE.replace("|", "|path:"):
+        "the v1.6.0 install ran `hermes gateway restart` and started a gateway, which wrote its "
+        "state under ~/.hermes (F10); the new installer does not start one, but files left by "
+        "v1.6.0 stay",
 }
 # Known findings that only appear when verify passes and the gateway restart runs.
 NEEDS_VERIFY = frozenset({"path:.cache/huggingface", "path:" + GATEWAY_STATE.replace("|", "|path:")})
