@@ -1,0 +1,130 @@
+"""Decision-log hash chain (feasibility report §9/§14): pure functions, no database.
+
+Properties:
+- any batch sequence chained onto any head verifies;
+- editing any field, dropping a row or swapping two rows is caught;
+- a JSON round trip of the rows (what JSONB storage does) keeps every hash;
+- clean_meta only ever keeps flat scalars, and is idempotent.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+
+from hypothesis import given, settings
+from hypothesis import strategies as st
+
+from hermes_librarian.decision_log import ACTIONS, Decision, chain_rows, clean_meta, verify_chain
+
+UTC = datetime.timezone.utc
+
+scalars = st.one_of(
+    st.none(), st.booleans(), st.integers(min_value=-(2**53), max_value=2**53),
+    st.floats(allow_nan=True, allow_infinity=True), st.text(max_size=200),
+    st.lists(st.integers(), max_size=3), st.dictionaries(st.text(max_size=5), st.integers(), max_size=2),
+)
+metas = st.dictionaries(st.text(max_size=70), scalars, max_size=6)
+times = st.datetimes(
+    min_value=datetime.datetime(2020, 1, 1), max_value=datetime.datetime(2040, 1, 1),
+    timezones=st.just(UTC),
+)
+decisions = st.builds(
+    lambda action, target, meta, at: Decision(
+        owner="o", action=action, target_ref=target, meta=clean_meta(meta),
+        created_at=at, enqueued_mono=0.0,
+    ),
+    st.sampled_from(sorted(ACTIONS)),
+    st.one_of(st.none(), st.text(max_size=40)),
+    metas,
+    times,
+)
+batches = st.lists(st.lists(decisions, min_size=1, max_size=6), min_size=1, max_size=5)
+
+
+def _build(owner: str, batch_list):
+    rows: list = []
+    for batch in batch_list:
+        head = (rows[-1]["seq"], rows[-1]["entry_hash"]) if rows else None
+        rows.extend(chain_rows(owner, head, batch, "hermes", "allow_all/1"))
+    return rows
+
+
+@given(batches, st.text(min_size=1, max_size=30))
+@settings(max_examples=150)
+def test_any_chain_built_in_batches_verifies(batch_list, owner):
+    rows = _build(owner, batch_list)
+    result = verify_chain(rows)
+    assert result["ok"], result
+    assert result["checked"] == len(rows)
+    assert [r["seq"] for r in rows] == list(range(1, len(rows) + 1))
+    assert result["head"] == rows[-1]["entry_hash"]
+
+
+@given(batches)
+@settings(max_examples=100)
+def test_json_round_trip_keeps_hashes(batch_list):
+    rows = _build("owner", batch_list)
+    reloaded = []
+    for r in rows:
+        d = dict(r)
+        d["meta"] = json.loads(json.dumps(d["meta"]))
+        # Postgres hands timestamptz back as an aware datetime, possibly in another zone.
+        d["created_at"] = r["created_at"].astimezone(datetime.timezone(datetime.timedelta(hours=-6)))
+        reloaded.append(d)
+    assert verify_chain(reloaded)["ok"]
+
+
+FIELDS = ["owner", "principal", "action", "target_ref", "policy_id", "payload_hash",
+          "meta", "created_at", "prev_hash", "entry_hash", "seq"]
+
+
+@given(batches, st.data())
+@settings(max_examples=200)
+def test_editing_any_field_of_any_row_is_caught(batch_list, data):
+    rows = _build("owner", batch_list)
+    i = data.draw(st.integers(0, len(rows) - 1))
+    field = data.draw(st.sampled_from(FIELDS))
+    row = dict(rows[i])
+    before = row[field]
+    if field == "seq":
+        row[field] = before + data.draw(st.integers(1, 5))
+    elif field == "created_at":
+        row[field] = before + datetime.timedelta(microseconds=data.draw(st.integers(1, 10**9)))
+    elif field == "meta":
+        row[field] = {**before, "tampered": True}
+    elif field == "prev_hash" and before is None:
+        row[field] = "0" * 64
+    else:
+        row[field] = (before or "") + "x"
+    tampered = rows[:i] + [row] + rows[i + 1:]
+    result = verify_chain(tampered)
+    assert not result["ok"]
+    assert result["bad_seq"] is not None
+
+
+@given(batches, st.data())
+@settings(max_examples=150)
+def test_dropping_or_swapping_rows_is_caught(batch_list, data):
+    rows = _build("owner", batch_list)
+    if len(rows) < 2:
+        return
+    i = data.draw(st.integers(0, len(rows) - 2))
+    dropped = rows[:i] + rows[i + 1:]
+    assert not verify_chain(dropped)["ok"]
+    swapped = list(rows)
+    swapped[i], swapped[i + 1] = swapped[i + 1], swapped[i]
+    assert not verify_chain(swapped)["ok"]
+
+
+@given(metas)
+def test_clean_meta_keeps_only_flat_scalars(meta):
+    cleaned = clean_meta(meta)
+    for key, value in cleaned.items():
+        assert isinstance(key, str) and len(key) <= 64
+        assert value is None or isinstance(value, (bool, int, float, str))
+        if isinstance(value, str):
+            assert len(value) <= 128
+        if isinstance(value, float):
+            assert value == value and abs(value) < 1e15
+    assert clean_meta(cleaned) == cleaned
+    assert json.loads(json.dumps(cleaned)) == cleaned

@@ -6,6 +6,9 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Decision log stub (off by default).** V28 adds `decision_log`, an append-only, hash-chained, per-owner record of what was stored, recalled, dropped, corrected and deleted: ids, counts and reason codes only, never memory content or query text. Turn it on with `decision_log: true` (or `HERMES_LIBRARIAN_DECISION_LOG=on`); turn it off the same way. When on, hooks never block or fail recall: they drop entries into a bounded queue, a background writer appends them on its own connection, and a circuit breaker switches logging off for the process if drops, writer errors, lag, hook time or table size cross their limits. Recall output is identical with the log on, off or broken. V28 is additive only: older releases still start on an upgraded database, and rollback is dropping the one table. This is plumbing for later audit, sync and opt-in research features, which are not built yet (`OC-PROD-3`).
+
 ## [1.8.0] - 2026-12-17
 
 **The rename release.** The plugin is now **The Hermes Librarian** everywhere: package `hermes-librarian`, provider id and plugin directory `hermes-librarian`, and the GitHub repository `rubyrayjuntos/hermes-librarian`. This release also fixes all ten findings (F1 to F10) from the automated install/uninstall lifecycle test, adds a working upgrade command, and hardens the CI supply chain. Retrieval, ranking and defaults are unchanged from v1.7.2, so the published LongMemEval-S scores still apply.

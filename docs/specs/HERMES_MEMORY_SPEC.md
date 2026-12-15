@@ -197,6 +197,45 @@ site (`schema_guard`, V11 header, `bench.load_golden_set`) plus a test
 
 This is application-level isolation, not Postgres row-level security.
 
+### Decision log (v1.9 stub, off by default)
+
+`decision_log.py` + V28 keep a local, append-only, hash-chained record of memory
+decisions: `retain_admit`, `retain_drop`, `recall_expose`, `delete`, `correct`
+(`recall_withhold` and `audit` are reserved). Config `decision_log` (env
+`HERMES_LIBRARIAN_DECISION_LOG`), default **off**; off means no sink is built and every
+hook is a no-op.
+
+- **Scope is the owner.** Each owner has one chain (`seq` 1, 2, 3 ...). There is no
+  separate `scope_id`. `principal` (`initialize(principal=...)`, default `hermes`) labels
+  the harness for attribution only; it is not an isolation key.
+- **Metadata only.** Rows hold ids, counts, tool names and reason codes. No memory
+  content, query text or content hash. `payload_hash` is reserved for a later keyed hash.
+- **Plain chain links.** `entry_hash` is SHA-256 over the canonical row plus `prev_hash`,
+  so anyone holding the rows can verify them (`verify_chain`) without a key. Appends for
+  one owner serialize on `pg_advisory_xact_lock(hashtextextended('hermes_librarian:decision:' || owner, 0))`;
+  `UNIQUE (owner, seq)` makes a fork fail loudly. UPDATE, DELETE and TRUNCATE are refused
+  by trigger; DROP still works.
+- **Fail-open.** Hooks run after the result is built and only do a non-blocking put into a
+  bounded queue; a background writer on its own connection appends batches. Recall and the
+  write drain never wait on it or see its errors. Retain decisions are logged through the
+  same queue, not inside the row's transaction, so a log failure can never roll back a
+  memory write.
+- **Circuit breaker.** Queue drops over 1% (last 1,000), 5 writer errors in a row, writer
+  lag over 30 s, `emit` p95 over 1 ms, or the table over 1 GB turns the log off for the
+  rest of the process with one warning. `decision_log_status()` returns the counters and
+  the reason.
+- **Policy seam.** Entries carry `policy_id` (`allow_all/1`). The policy is never
+  consulted on the recall path, so recall output is identical with the log on, off or
+  broken (tested). Withhold/redact is a later release with its own eval arm.
+- **Rollback.** V28 is additive; releases before it still pass their head check on a V28
+  database (`ci_schema_rehearsal.py upgrade-rollback`). Removing it is
+  `DROP TABLE decision_log` plus its `migration_history` row.
+
+Not built yet: on-by-default (needs a soak run), a `verify`/evidence-pack command,
+content hashes, atomic retain logging, sync to a server, opt-in research sharing
+(feasibility report §§7, 11, 14). Docs and graph tables stay shared across owners, as
+documented limits. Tracked as `OC-PROD-3` in `RELEASE_CRITERIA.md`.
+
 ---
 
 ## 3. NOW Contract — Recall Path
