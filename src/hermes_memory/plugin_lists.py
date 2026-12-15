@@ -47,6 +47,15 @@ def _names(value: object) -> list[str] | None:
     return None
 
 
+def _string_list(value: str) -> list[str] | None:
+    import ast
+    try:
+        parsed = ast.literal_eval(value)
+    except (ValueError, SyntaxError):
+        return None
+    return _names(parsed)
+
+
 def _read_snapshot(home: Path) -> dict[str, dict] | None:
     path = snapshot_path(home)
     try:
@@ -130,6 +139,12 @@ def _fallback(config_path: Path) -> None:
         return
     plugins = dict(plugins)
     changed = False
+    # Older Hermes stored the installer's "['hybrid-age']" as a string.
+    for key in LIST_KEYS:
+        value = plugins.get(key)
+        if isinstance(value, str) and _string_list(value) is not None:
+            plugins[key] = _string_list(value)
+            changed = True
     enabled = plugins.get("enabled")
     if isinstance(enabled, list) and OUR_ENABLED in enabled:
         remaining = [item for item in enabled if item != OUR_ENABLED]

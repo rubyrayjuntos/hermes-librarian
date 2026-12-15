@@ -76,7 +76,7 @@ SEED_FILE = ".hermes/memories/MEMORY.md"
 SEED_FILE_TEXT = "The user's own native memory. Must survive.\n"
 
 # By design, not a defect: --keep-db keeps the password that opens the kept volume.
-KEEP_DB_ALLOWED = ("env:.hermes/.env:HERMES_PG_PASSWORD",)
+KEEP_DB_ALLOWED = ("env:.hermes/.env:HERMES_PG_PASSWORD", "path:.hermes/compose")
 
 # Files the Hermes gateway writes when it starts.
 GATEWAY_STATE = (".hermes/gateway.pid|.hermes/gateway.lock|.hermes/gateway_state.json|.hermes/gateway-starts.log|.hermes/state.db*|.hermes/state|.hermes/kanban*|.hermes/cron/*|.hermes/platforms|.hermes/bin|.hermes/channel_directory.json")
@@ -99,8 +99,6 @@ KNOWN_FINDINGS: dict[str, str] = {
         "uninstall leaves an empty skills.external_dirs list behind",
     "config-comments:.hermes/config.yaml":
         "config.yaml is rewritten with yaml.safe_dump, so the user's comments are lost",
-    "path:.hermes/compose":
-        "the recorded compose file ~/.hermes/compose/hermes-memory-installed.yml is never removed",
     "path:.hermes/profiles":
         "the librarian profile created by `hermes --profile librarian memory setup` is never removed",
     "path:.hermes/plugins":

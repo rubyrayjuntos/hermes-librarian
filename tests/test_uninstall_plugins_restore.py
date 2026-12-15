@@ -194,3 +194,11 @@ def test_upgrade_from_install_without_snapshot_uses_fallback(tmp_path, calls):
     assert main(["--force"], home=tmp_path, runner=calls) == 0
     assert "hybrid-age" not in plugins(cfg).get("enabled", [])
     assert "pgvector" not in plugins(cfg).get("disabled", [])
+
+
+def test_fallback_handles_lists_stored_as_strings_by_older_hermes(tmp_path):
+    cfg = tmp_path / "config.yaml"
+    cfg.write_text("plugins:\n  enabled: \"['hybrid-age']\"\n  disabled: \"['pgvector']\"\n")
+    plugin_lists.restore_plugins(tmp_path, (cfg,))
+    assert "enabled" not in plugins(cfg)
+    assert plugins(cfg)["disabled"] == []
