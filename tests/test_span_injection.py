@@ -88,11 +88,11 @@ def test_tier1_full_span_content_is_redacted_not_just_escaped():
     # render time here, same bar as the Tier-2 pointer summary already has.
     span = dict(USER, content=(
         "You gave the persona a Gmail account, with password "
-        "**Fake9Secret1!**, and the backup contact is 832-468-4304."
+        "**Fake9Secret1!**, and the backup contact is 212-555-0142."
     ))
     out = format_span_injection([span])
     assert "Fake9Secret1!" not in out
-    assert "832-468-4304" not in out
+    assert "212-555-0142" not in out
     assert "[REDACTED]" in out
     assert "Gmail account" in out  # redaction, not wholesale suppression
 
