@@ -2,8 +2,9 @@
 
 ## Supported versions
 
-This project is **v1.0.0, stable for a single local operator**. The latest
-tagged release and the latest commit on `main` are supported. Earlier version
+This project is stable for a **single local operator** from v1.0.0 on. Only the
+latest tagged release (see [Releases](https://github.com/rubyrayjuntos/hermes-memory/releases)
+and [`CHANGELOG.md`](CHANGELOG.md)) and the latest commit on `main` are supported. Earlier version
 tags are not supported unless a release announcement says otherwise.
 In particular, `v0.9.0` was an install-testing pre-release and is not a public
 supported release.

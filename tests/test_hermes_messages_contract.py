@@ -43,7 +43,9 @@ def hermes_identity():
             resolve_tool_call_uid,
             tool_call_uid_from_history,
         )
-        from agent.message_sanitization import coalesce_tool_call_id  # type: ignore[import-not-found]
+        from agent.message_sanitization import (  # type: ignore[import-not-found]
+            coalesce_tool_call_id,
+        )
     except ImportError as exc:
         # hermes-agent's own transitive deps (e.g. ruamel.yaml) aren't part of
         # hermes-memory's venv -- that is expected, not a reason to fail this

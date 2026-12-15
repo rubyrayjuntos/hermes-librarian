@@ -37,15 +37,15 @@ Assumptions to validate in Task 0.2:
 ### PHASE 0 - Scaffolding
 
 #### Task 0.1: Create research dir
-Files: /home/rswan/Documents/hermes-memory/docs/research/swarm-2026-09-08/.gitkeep and README.md
+Files: <repo>/docs/research/swarm-2026-09-08/.gitkeep and README.md
 Commands:
-  mkdir -p /home/rswan/Documents/hermes-memory/docs/research/swarm-2026-09-08
-  touch /home/rswan/Documents/hermes-memory/docs/research/swarm-2026-09-08/.gitkeep
+  mkdir -p <repo>/docs/research/swarm-2026-09-08
+  touch <repo>/docs/research/swarm-2026-09-08/.gitkeep
 Verify: ls -la ... Expected .gitkeep, README.md
-Commit: git -C /home/rswan/Documents/hermes-memory add docs/research/swarm-2026-09-08/.gitkeep && git commit -m "docs: scaffold swarm-2026-09-08"
+Commit: git -C <repo> add docs/research/swarm-2026-09-08/.gitkeep && git commit -m "docs: scaffold swarm-2026-09-08"
 
 #### Task 0.2: Snapshot live metrics (read-only)
-File: /home/rswan/Documents/hermes-memory/docs/research/swarm-2026-09-08/live-snapshot.md
+File: <repo>/docs/research/swarm-2026-09-08/live-snapshot.md
 Commands:
   psql "postgresql://postgres:***@127.0.0.1:5450/hermes_memory" -c "SELECT 'memory_entries', count(*) FROM memory_entries UNION ALL SELECT 'memory_chunk_nodes', count(*) FROM memory_chunk_nodes;"
   psql ... -c "LOAD 'age'; SET search_path=ag_catalog,public; SELECT * FROM cypher('hermes_knowledge', \$\$ MATCH (n) RETURN labels(n)[0], count(*) \$\$) AS (label agtype, cnt agtype);"
