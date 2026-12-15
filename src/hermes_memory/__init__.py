@@ -3,7 +3,7 @@
 Package layout per docs/plans/v0.1.md §2.
 """
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"
 
 
 def register(ctx):
