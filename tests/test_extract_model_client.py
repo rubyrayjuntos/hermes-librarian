@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_memory.extract_model_client import ModelBatchInput, OpenAIChatModelExtractor
+from hermes_librarian.extract_model_client import ModelBatchInput, OpenAIChatModelExtractor
 
 
 def _batch() -> ModelBatchInput:
@@ -117,7 +117,7 @@ async def test_extractor_rejects_malformed_claims() -> None:
 
 
 def test_response_format_json_object_vs_json_schema() -> None:
-    from hermes_memory.extract_model_client import response_format_for
+    from hermes_librarian.extract_model_client import response_format_for
 
     assert response_format_for("json_object", {"uses", "lives_in"}) == {"type": "json_object"}
     schema = response_format_for("json_schema", {"uses", "lives_in"})

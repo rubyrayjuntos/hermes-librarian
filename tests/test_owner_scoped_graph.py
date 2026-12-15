@@ -1,8 +1,8 @@
 """Graph expansion must never surface another memory owner's turns or labels."""
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.walk import WalkRow
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.walk import WalkRow
 
 
 def _row(src, dst, provenance):
@@ -31,9 +31,9 @@ class Store:
 
 
 def _provider(owner):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.store = Store()
-    p.config = HybridAgeConfig(embed_dim=2, vector_k=8)
+    p.config = HermesLibrarianConfig(embed_dim=2, vector_k=8)
     p._agent_identity = owner
     return p
 

@@ -38,18 +38,18 @@
 
 | File | Responsibility |
 |---|---|
-| `src/hermes_memory/entities.py` (new) | Pure surface rules: normalization, abstention, first person, object kind |
-| `src/hermes_memory/timeline.py` (new) | Pure timeline rebuild: events → planned rows |
+| `src/hermes_librarian/entities.py` (new) | Pure surface rules: normalization, abstention, first person, object kind |
+| `src/hermes_librarian/timeline.py` (new) | Pure timeline rebuild: events → planned rows |
 | `sql/migrations/V18__claims_evidence.sql` (new) | Entities, aliases, verbs, evidence, new claim columns, mirror trigger, data_migrations |
 | `sql/migrations/V19__durable_job.sql` (new) | `durable_job`, copy of pending `write_outbox` rows |
-| `src/hermes_memory/store_claims.py` (new) | Conn-level claim functions (resolve, evidence, rebuild, repair, aliases, merges, delete, drift) and `StoreClaimsMixin` |
-| `src/hermes_memory/store_jobs.py` (new) | `StoreJobsMixin`: generic durable jobs plus the `outbox_*` capture facade |
-| `src/hermes_memory/claims_migration.py` (new) | One-shot legacy data migration and its §7.2 check |
-| `src/hermes_memory/store.py` | Mix in the two new mixins; remove the old claim and alias writers and the `write_outbox` methods; new `span_overlays` |
-| `src/hermes_memory/reception.py` | New `ReceptionStore` protocol |
-| `src/hermes_memory/provider.py` | `_reception_stage` writes evidence; `_ainit` runs the data migration |
-| `src/hermes_memory/schema_guard.py` | Head versions add V18, V19 |
-| `src/hermes_memory/verify.py`, `graph_runtime.py` | Cleanup through `delete_spans`; claims and jobs counts; drift repair |
+| `src/hermes_librarian/store_claims.py` (new) | Conn-level claim functions (resolve, evidence, rebuild, repair, aliases, merges, delete, drift) and `StoreClaimsMixin` |
+| `src/hermes_librarian/store_jobs.py` (new) | `StoreJobsMixin`: generic durable jobs plus the `outbox_*` capture facade |
+| `src/hermes_librarian/claims_migration.py` (new) | One-shot legacy data migration and its §7.2 check |
+| `src/hermes_librarian/store.py` | Mix in the two new mixins; remove the old claim and alias writers and the `write_outbox` methods; new `span_overlays` |
+| `src/hermes_librarian/reception.py` | New `ReceptionStore` protocol |
+| `src/hermes_librarian/provider.py` | `_reception_stage` writes evidence; `_ainit` runs the data migration |
+| `src/hermes_librarian/schema_guard.py` | Head versions add V18, V19 |
+| `src/hermes_librarian/verify.py`, `graph_runtime.py` | Cleanup through `delete_spans`; claims and jobs counts; drift repair |
 | `scripts/eval_memory.py` | Durability check reads `durable_job` |
 | `tests/conftest.py` | Truncate the new tables |
 | Tests | `tests/test_entities.py`, `tests/test_timeline.py`, `tests/property/test_timeline_properties.py`, `tests/integration/claims_helpers.py`, `tests/integration/test_entities_db.py`, `tests/integration/test_claims_timeline.py`, `tests/integration/test_claims_repair.py`, `tests/integration/test_claims_aliases.py`, `tests/integration/test_delete_spans.py`, `tests/integration/test_claims_migration.py`, `tests/integration/test_durable_job.py`, plus updates to `tests/test_reception_stage.py`, `tests/integration/test_outbox.py`, `tests/test_schema_guard.py`, `tests/test_graph_api.py` |
@@ -61,11 +61,11 @@
 Spec §4.1 "Abstention", §4.2 (literal vs entity objects).
 
 **Files:**
-- Create: `src/hermes_memory/entities.py`
+- Create: `src/hermes_librarian/entities.py`
 - Test: `tests/test_entities.py`
 
 **Interfaces:**
-- Consumes: `hermes_memory.reception.normalize_surface(text: str) -> str`
+- Consumes: `hermes_librarian.reception.normalize_surface(text: str) -> str`
 - Produces:
   - `normalize_name(surface: str) -> str`
   - `is_first_person(surface: str) -> bool`
@@ -80,7 +80,7 @@ Spec §4.1 "Abstention", §4.2 (literal vs entity objects).
 """Surface rules for entities (graph layer spec §4.1)."""
 import pytest
 
-from hermes_memory.entities import (
+from hermes_librarian.entities import (
     classify_object,
     is_abstained,
     is_first_person,
@@ -130,12 +130,12 @@ def test_classify_object(surface, kind):
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `pytest tests/test_entities.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'hermes_memory.entities'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'hermes_librarian.entities'`
 
 - [ ] **Step 3: Write the implementation**
 
 ```python
-# src/hermes_memory/entities.py
+# src/hermes_librarian/entities.py
 """Which surfaces may name an entity (graph layer spec §4.1).
 
 Pure. Pronouns, demonstratives, indefinites and generic nouns never create
@@ -221,7 +221,7 @@ Expected: PASS (all parametrized cases)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/entities.py tests/test_entities.py
+git add src/hermes_librarian/entities.py tests/test_entities.py
 git commit -m "feat(claims): entity surface rules with pronoun and generic abstention
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -234,7 +234,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §4.2 "Timelines" steps 1–5 and "Claim status".
 
 **Files:**
-- Create: `src/hermes_memory/timeline.py`
+- Create: `src/hermes_librarian/timeline.py`
 - Test: `tests/test_timeline.py`, `tests/property/test_timeline_properties.py`
 
 **Interfaces:**
@@ -254,7 +254,7 @@ import itertools
 import time
 from datetime import datetime, timedelta, timezone
 
-from hermes_memory.timeline import Event, rebuild
+from hermes_librarian.timeline import Event, rebuild
 
 _ids = itertools.count(1)
 
@@ -365,7 +365,7 @@ from datetime import datetime, timedelta, timezone
 
 from hypothesis import given, settings, strategies as st
 
-from hermes_memory.timeline import Event, rebuild
+from hermes_librarian.timeline import Event, rebuild
 
 CLAIMS = [101, 102, 103, 104]
 
@@ -453,12 +453,12 @@ def test_applying_a_plan_and_rebuilding_changes_nothing(evs, functional):
 - [ ] **Step 3: Run the tests to verify they fail**
 
 Run: `pytest tests/test_timeline.py tests/property/test_timeline_properties.py -q`
-Expected: FAIL with `ModuleNotFoundError: No module named 'hermes_memory.timeline'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'hermes_librarian.timeline'`
 
 - [ ] **Step 4: Write the implementation**
 
 ```python
-# src/hermes_memory/timeline.py
+# src/hermes_librarian/timeline.py
 """Timeline rebuild for one claim key (graph layer spec §4.2, "Timelines").
 
 Pure and deterministic. The store loads a key's live evidence events, calls
@@ -615,7 +615,7 @@ Expected: PASS. If a property fails, hypothesis prints the minimal event list; f
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/hermes_memory/timeline.py tests/test_timeline.py tests/property/test_timeline_properties.py
+git add src/hermes_librarian/timeline.py tests/test_timeline.py tests/property/test_timeline_properties.py
 git commit -m "feat(claims): pure event-time timeline rebuild
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -629,7 +629,7 @@ Spec §4.1 tables, §4.2 claims columns, verb table, evidence, current key, lega
 
 **Files:**
 - Create: `sql/migrations/V18__claims_evidence.sql`
-- Modify: `src/hermes_memory/schema_guard.py:84` (`CONSUMER_HEAD_VERSIONS`)
+- Modify: `src/hermes_librarian/schema_guard.py:84` (`CONSUMER_HEAD_VERSIONS`)
 - Modify: `tests/conftest.py` (`clean_hermes_test_db`)
 - Test: `tests/test_schema_guard.py`, `tests/integration/test_entities_db.py` (schema smoke)
 
@@ -894,7 +894,7 @@ CREATE TABLE IF NOT EXISTS data_migrations (
 
 - [ ] **Step 4: Update the head versions and the truncate fixture**
 
-In `src/hermes_memory/schema_guard.py` change line 84 to:
+In `src/hermes_librarian/schema_guard.py` change line 84 to:
 
 ```python
 CONSUMER_HEAD_VERSIONS = ("V1", "V9", "V10", "V11", "V16", "V17", "V18")
@@ -922,7 +922,7 @@ Expected: PASS (the idempotent re-run applies 0 migrations without error)
 - [ ] **Step 6: Commit**
 
 ```bash
-git add sql/migrations/V18__claims_evidence.sql src/hermes_memory/schema_guard.py tests/conftest.py tests/test_schema_guard.py tests/integration/test_entities_db.py
+git add sql/migrations/V18__claims_evidence.sql src/hermes_librarian/schema_guard.py tests/conftest.py tests/test_schema_guard.py tests/integration/test_entities_db.py
 git commit -m "feat(claims): V18 entities, verbs, evidence and owner-scoped claims
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -935,8 +935,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §4.1 (self entity, merges followed on resolution, concurrent creation).
 
 **Files:**
-- Create: `src/hermes_memory/store_claims.py`
-- Modify: `src/hermes_memory/store.py:271` (class bases)
+- Create: `src/hermes_librarian/store_claims.py`
+- Modify: `src/hermes_librarian/store.py:271` (class bases)
 - Test: `tests/integration/test_entities_db.py`
 
 **Interfaces:**
@@ -1000,7 +1000,7 @@ Expected: FAIL with `AttributeError: 'Store' object has no attribute 'ensure_ent
 - [ ] **Step 3: Write the implementation**
 
 ```python
-# src/hermes_memory/store_claims.py
+# src/hermes_librarian/store_claims.py
 """Owner-scoped entities, claim evidence and timelines (graph layer spec §4, §5.3).
 
 Module functions take an asyncpg connection so one transaction can compose
@@ -1016,7 +1016,7 @@ from typing import Optional
 
 from .entities import SELF_NAME, SELF_NORM, is_abstained, is_first_person, normalize_name
 
-logger = logging.getLogger("hermes_memory.store_claims")
+logger = logging.getLogger("hermes_librarian.store_claims")
 
 
 @dataclass(frozen=True)
@@ -1100,7 +1100,7 @@ class StoreClaimsMixin:
             return await resolve_entity(conn, owner, surface)
 ```
 
-In `src/hermes_memory/store.py`, import the mixin next to the other mixin imports (line 38–40) and add it to the class bases:
+In `src/hermes_librarian/store.py`, import the mixin next to the other mixin imports (line 38–40) and add it to the class bases:
 
 ```python
 from .store_claims import StoreClaimsMixin
@@ -1116,7 +1116,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/store_claims.py src/hermes_memory/store.py tests/integration/test_entities_db.py
+git add src/hermes_librarian/store_claims.py src/hermes_librarian/store.py tests/integration/test_entities_db.py
 git commit -m "feat(claims): owner-scoped entity resolution with race-safe creation
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -1129,7 +1129,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §4.2 (evidence, idempotency key, timelines, placeholder rows, `fact_text`), §5.2 step 3 in its Phase 1 inline form.
 
 **Files:**
-- Modify: `src/hermes_memory/store_claims.py`
+- Modify: `src/hermes_librarian/store_claims.py`
 - Create: `tests/integration/claims_helpers.py`, `tests/integration/test_claims_timeline.py`
 
 **Interfaces:**
@@ -1285,7 +1285,7 @@ async def test_concurrent_writers_leave_one_current_row(db_pool, store, clean_he
 Run: `pytest tests/integration/test_claims_timeline.py -q -m integration --override-ini="addopts=" --migrate`
 Expected: FAIL with `AttributeError: 'Store' object has no attribute 'record_rule_claims'`
 
-- [ ] **Step 4: Write the implementation** (append to `src/hermes_memory/store_claims.py`; add `import asyncpg`, `from typing import Iterable, Sequence`, `from .entities import classify_object` and `from .timeline import Event, rebuild` to the imports)
+- [ ] **Step 4: Write the implementation** (append to `src/hermes_librarian/store_claims.py`; add `import asyncpg`, `from typing import Iterable, Sequence`, `from .entities import classify_object` and `from .timeline import Event, rebuild` to the imports)
 
 ```python
 RULES_EXTRACTOR = "rules"
@@ -1531,7 +1531,7 @@ Expected: PASS (8 tests). If `test_concurrent_writers_leave_one_current_row` fai
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/hermes_memory/store_claims.py tests/integration/claims_helpers.py tests/integration/test_claims_timeline.py
+git add src/hermes_librarian/store_claims.py tests/integration/claims_helpers.py tests/integration/test_claims_timeline.py
 git commit -m "feat(claims): evidence writes with locked event-time timeline rebuild
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -1544,7 +1544,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §5.3 (repair handling), §4.2 step 2 (corrections).
 
 **Files:**
-- Modify: `src/hermes_memory/store_claims.py`
+- Modify: `src/hermes_librarian/store_claims.py`
 - Create: `tests/integration/test_claims_repair.py`
 
 **Interfaces:**
@@ -1686,7 +1686,7 @@ Expected: PASS (5 tests)
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/store_claims.py tests/integration/test_claims_repair.py
+git add src/hermes_librarian/store_claims.py tests/integration/test_claims_repair.py
 git commit -m "feat(claims): repairs write user retract evidence
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -1699,7 +1699,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §4.1 (`entity_alias`, merges, un-merge), §4.2 (re-resolution from stored surfaces).
 
 **Files:**
-- Modify: `src/hermes_memory/store_claims.py`
+- Modify: `src/hermes_librarian/store_claims.py`
 - Create: `tests/integration/test_claims_aliases.py`
 
 **Interfaces:**
@@ -1876,7 +1876,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/store_claims.py tests/integration/test_claims_aliases.py
+git add src/hermes_librarian/store_claims.py tests/integration/test_claims_aliases.py
 git commit -m "feat(claims): alias equations with justified entity merges
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -1889,7 +1889,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §4.2 "Deletion"; §4.1 un-merge when the justifying span is deleted.
 
 **Files:**
-- Modify: `src/hermes_memory/store_claims.py`, `src/hermes_memory/verify.py:218-240`
+- Modify: `src/hermes_librarian/store_claims.py`, `src/hermes_librarian/verify.py:218-240`
 - Create: `tests/integration/test_delete_spans.py`
 
 **Interfaces:**
@@ -2013,7 +2013,7 @@ Mixin:
                 return await delete_spans_on_conn(conn, owner, span_ids)
 ```
 
-In `src/hermes_memory/verify.py`, replace the block that starts with the comment `# V12 uptakes/claims reference conversations with ON DELETE RESTRICT` and ends with `DELETE FROM conversations WHERE session_id LIKE $1` (the four `conn.execute` calls) with:
+In `src/hermes_librarian/verify.py`, replace the block that starts with the comment `# V12 uptakes/claims reference conversations with ON DELETE RESTRICT` and ends with `DELETE FROM conversations WHERE session_id LIKE $1` (the four `conn.execute` calls) with:
 
 ```python
         # Synthetic verify spans go through the deletion API so their evidence,
@@ -2036,7 +2036,7 @@ Expected: PASS for both. The unit suite covers any verify unit tests.
 - [ ] **Step 6: Commit**
 
 ```bash
-git add src/hermes_memory/store_claims.py src/hermes_memory/verify.py tests/integration/test_delete_spans.py
+git add src/hermes_librarian/store_claims.py src/hermes_librarian/verify.py tests/integration/test_delete_spans.py
 git commit -m "feat(claims): span deletion API that rebuilds timelines and un-merges
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -2049,8 +2049,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §7.2 steps 2–6.
 
 **Files:**
-- Create: `src/hermes_memory/claims_migration.py`, `tests/integration/test_claims_migration.py`
-- Modify: `src/hermes_memory/provider.py:221` (`_ainit`)
+- Create: `src/hermes_librarian/claims_migration.py`, `tests/integration/test_claims_migration.py`
+- Modify: `src/hermes_librarian/provider.py:221` (`_ainit`)
 
 **Interfaces:**
 - Consumes: `Store._graph`, `Store._resolve` (existing alias helpers, kept), Task 4–7 functions
@@ -2068,7 +2068,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.claims_migration import legacy_check, migrate_legacy_claims
+from hermes_librarian.claims_migration import legacy_check, migrate_legacy_claims
 from tests.integration.claims_helpers import current, span
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
@@ -2162,12 +2162,12 @@ async def test_second_run_is_skipped_and_check_is_clean(db_pool, store, clean_he
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `pytest tests/integration/test_claims_migration.py -q -m integration --override-ini="addopts=" --migrate`
-Expected: FAIL with `ModuleNotFoundError: No module named 'hermes_memory.claims_migration'`
+Expected: FAIL with `ModuleNotFoundError: No module named 'hermes_librarian.claims_migration'`
 
 - [ ] **Step 3: Write the implementation**
 
 ```python
-# src/hermes_memory/claims_migration.py
+# src/hermes_librarian/claims_migration.py
 """One-shot legacy claims → evidence migration (graph layer spec §7.2 steps 2–6).
 
 Runs once per database (data_migrations 'claims_evidence_v1') under an
@@ -2191,7 +2191,7 @@ from .store_claims import (
     verb_row,
 )
 
-logger = logging.getLogger("hermes_memory.claims_migration")
+logger = logging.getLogger("hermes_librarian.claims_migration")
 NAME = "claims_evidence_v1"
 LEGACY_VERSION = "legacy"
 
@@ -2244,7 +2244,7 @@ async def _retract_site(conn, r, by_id) -> tuple[int, object]:
 async def migrate_legacy_claims(store) -> dict[str, int]:
     async with store.pool.acquire() as conn:
         async with conn.transaction():
-            await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", f"hermes_memory:data:{NAME}")
+            await conn.execute("SELECT pg_advisory_xact_lock(hashtext($1))", f"hermes_librarian:data:{NAME}")
             if await conn.fetchval("SELECT 1 FROM data_migrations WHERE name = $1", NAME):
                 return {"skipped": 1}
             counts: Counter = Counter()
@@ -2330,7 +2330,7 @@ async def legacy_check(conn) -> dict[str, list[dict]]:
     return out
 ```
 
-In `src/hermes_memory/provider.py` `_ainit`, directly after `await self.store.require_schema_head()`:
+In `src/hermes_librarian/provider.py` `_ainit`, directly after `await self.store.require_schema_head()`:
 
 ```python
         try:
@@ -2351,7 +2351,7 @@ Expected: PASS for both
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/claims_migration.py src/hermes_memory/provider.py tests/integration/test_claims_migration.py
+git add src/hermes_librarian/claims_migration.py src/hermes_librarian/provider.py tests/integration/test_claims_migration.py
 git commit -m "feat(claims): migrate legacy claims to evidence without changing their meaning
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -2364,7 +2364,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §5.3; §4.2 "Legacy columns" (no direct `valid` writers remain).
 
 **Files:**
-- Modify: `src/hermes_memory/reception.py:14-34` (`ReceptionStore`), `src/hermes_memory/provider.py:537-605` (`_reception_stage`), `src/hermes_memory/store.py` (remove `insert_alias`, `alias_map`, `alias_graph`, `_canon`, `insert_claims`, `retract_on_repair`; drop the `UPDATE claims SET uptake` statement in `write_uptake`; rewrite `span_overlays`)
+- Modify: `src/hermes_librarian/reception.py:14-34` (`ReceptionStore`), `src/hermes_librarian/provider.py:537-605` (`_reception_stage`), `src/hermes_librarian/store.py` (remove `insert_alias`, `alias_map`, `alias_graph`, `_canon`, `insert_claims`, `retract_on_repair`; drop the `UPDATE claims SET uptake` statement in `write_uptake`; rewrite `span_overlays`)
 - Test: `tests/test_reception_stage.py`, `tests/integration/test_claims_repair.py` (overlay test)
 
 **Interfaces:**
@@ -2405,7 +2405,7 @@ Expected: FAIL (the provider still calls `insert_claims` / `retract_on_repair`)
 
 - [ ] **Step 3: Rewrite the protocol and the stage**
 
-`src/hermes_memory/reception.py`, replace the `ReceptionStore` body:
+`src/hermes_librarian/reception.py`, replace the `ReceptionStore` body:
 
 ```python
 class ReceptionStore(Protocol):
@@ -2423,7 +2423,7 @@ class ReceptionStore(Protocol):
     async def fetch_pending_reception(self, limit: int) -> list[dict]: ...
 ```
 
-`src/hermes_memory/provider.py` `_reception_stage`: update the import to add `is_deictic_repair`, and replace everything from `wrote = False` to the final `return` with:
+`src/hermes_librarian/provider.py` `_reception_stage`: update the import to add `is_deictic_repair`, and replace everything from `wrote = False` to the final `return` with:
 
 ```python
         wrote = False
@@ -2526,7 +2526,7 @@ Expected: PASS (unit and integration)
 - [ ] **Step 7: Commit**
 
 ```bash
-git add src/hermes_memory/reception.py src/hermes_memory/provider.py src/hermes_memory/store.py tests/test_reception_stage.py tests/integration/test_claims_repair.py
+git add src/hermes_librarian/reception.py src/hermes_librarian/provider.py src/hermes_librarian/store.py tests/test_reception_stage.py tests/integration/test_claims_repair.py
 git commit -m "feat(reception): write claims as evidence; remove direct claim and alias writers
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -2539,8 +2539,8 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §5.1; §7.3 (additive: `write_outbox` stays until Phase 4).
 
 **Files:**
-- Create: `sql/migrations/V19__durable_job.sql`, `src/hermes_memory/store_jobs.py`, `tests/integration/test_durable_job.py`
-- Modify: `src/hermes_memory/store.py` (remove the `outbox_*` methods, lines 726–815, and mix in `StoreJobsMixin`; keep `OUTBOX_MAX_ATTEMPTS`), `src/hermes_memory/schema_guard.py:84`, `tests/conftest.py`, `tests/integration/test_outbox.py`, `scripts/eval_memory.py:275`, `tests/test_schema_guard.py`
+- Create: `sql/migrations/V19__durable_job.sql`, `src/hermes_librarian/store_jobs.py`, `tests/integration/test_durable_job.py`
+- Modify: `src/hermes_librarian/store.py` (remove the `outbox_*` methods, lines 726–815, and mix in `StoreJobsMixin`; keep `OUTBOX_MAX_ATTEMPTS`), `src/hermes_librarian/schema_guard.py:84`, `tests/conftest.py`, `tests/integration/test_outbox.py`, `scripts/eval_memory.py:275`, `tests/test_schema_guard.py`
 
 **Interfaces:**
 - Produces (`StoreJobsMixin`):
@@ -2566,7 +2566,7 @@ import asyncio
 
 import pytest
 
-from hermes_memory.store_jobs import job_fence_check
+from hermes_librarian.store_jobs import job_fence_check
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -2705,7 +2705,7 @@ DELETE FROM write_outbox wo
 - [ ] **Step 4: Write `store_jobs.py`**
 
 ```python
-# src/hermes_memory/store_jobs.py
+# src/hermes_librarian/store_jobs.py
 """Durable jobs: one lease-and-fence lifecycle for capture and extraction (spec §5.1).
 
 The fence increments on every claim; every settle, heartbeat and publish
@@ -2897,7 +2897,7 @@ Expected: PASS. `tests/test_write_outbox.py` (fake store) and `tests/integration
 - [ ] **Step 6: Commit**
 
 ```bash
-git add sql/migrations/V19__durable_job.sql src/hermes_memory/store_jobs.py src/hermes_memory/store.py src/hermes_memory/schema_guard.py tests/conftest.py tests/integration/test_durable_job.py tests/integration/test_outbox.py tests/test_schema_guard.py scripts/eval_memory.py
+git add sql/migrations/V19__durable_job.sql src/hermes_librarian/store_jobs.py src/hermes_librarian/store.py src/hermes_librarian/schema_guard.py tests/conftest.py tests/integration/test_durable_job.py tests/integration/test_outbox.py tests/test_schema_guard.py scripts/eval_memory.py
 git commit -m "feat(jobs): durable_job lifecycle; capture moved off write_outbox
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -2910,7 +2910,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §9 "Observability" (Phase 1 part), §4.2 "Deletion" (verify repairs stale status).
 
 **Files:**
-- Modify: `src/hermes_memory/store_claims.py`, `src/hermes_memory/graph_runtime.py:173-185`, `src/hermes_memory/verify.py:257-269`
+- Modify: `src/hermes_librarian/store_claims.py`, `src/hermes_librarian/graph_runtime.py:173-185`, `src/hermes_librarian/verify.py:257-269`
 - Test: `tests/test_graph_api.py`, `tests/integration/test_delete_spans.py`
 
 **Interfaces:**
@@ -3054,7 +3054,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/store_claims.py src/hermes_memory/graph_runtime.py src/hermes_memory/verify.py tests/test_graph_api.py tests/integration/test_delete_spans.py
+git add src/hermes_librarian/store_claims.py src/hermes_librarian/graph_runtime.py src/hermes_librarian/verify.py tests/test_graph_api.py tests/integration/test_delete_spans.py
 git commit -m "feat(claims): health and verify report claims and jobs; verify repairs drift
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
@@ -3071,8 +3071,8 @@ Spec §10 Phase 1 gate: migration gate, timelines gate, reception unchanged exce
 
 - [ ] **Step 1: Full test run**
 
-Run: `pytest -q && pytest tests/integration -q -m integration --override-ini="addopts=" --migrate && mypy src/hermes_memory`
-Expected: all PASS; mypy clean, or no new errors compared with `git stash && mypy src/hermes_memory`.
+Run: `pytest -q && pytest tests/integration -q -m integration --override-ini="addopts=" --migrate && mypy src/hermes_librarian`
+Expected: all PASS; mypy clean, or no new errors compared with `git stash && mypy src/hermes_librarian`.
 
 - [ ] **Step 2: Eval harness regression** (eval container on 127.0.0.1:5470, password in `~/Documents/Codex/eval-pw.txt`; the harness refuses any database not named `*_eval`)
 
@@ -3097,8 +3097,8 @@ Then run the data migration and the check against the same DSN:
 HYBRID_AGE_DSN="postgresql://hermes:$(cat ~/Documents/Codex/eval-pw.txt)@127.0.0.1:5470/hermes_rehearsal_eval" python - <<'PY'
 import asyncio, json, os
 import asyncpg
-from hermes_memory.claims_migration import legacy_check, migrate_legacy_claims
-from hermes_memory.store import Store
+from hermes_librarian.claims_migration import legacy_check, migrate_legacy_claims
+from hermes_librarian.store import Store
 
 async def main():
     pool = await asyncpg.create_pool(os.environ["HYBRID_AGE_DSN"], min_size=1, max_size=2)

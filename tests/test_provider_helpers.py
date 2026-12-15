@@ -1,4 +1,4 @@
-from hermes_memory.provider_helpers import format_triple, parse_agtype_vertex
+from hermes_librarian.provider_helpers import format_triple, parse_agtype_vertex
 
 
 def test_noun_dict_is_accepted_without_age_vertex_suffix() -> None:
@@ -16,9 +16,9 @@ def test_noun_dict_is_accepted_without_age_vertex_suffix() -> None:
 
 
 async def test_prefetch_expands_only_conversation_passports() -> None:
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.walk import WalkRow
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.walk import WalkRow
 
     class FakeStore:
         def __init__(self) -> None:
@@ -59,9 +59,9 @@ async def test_prefetch_expands_only_conversation_passports() -> None:
                 )
             ]
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = FakeStore()
-    provider.config = HybridAgeConfig(embed_dim=2, vector_k=8)
+    provider.config = HermesLibrarianConfig(embed_dim=2, vector_k=8)
     seeds = [
         {
             "id": "41",
@@ -89,8 +89,8 @@ async def test_prefetch_expands_only_conversation_passports() -> None:
 
 
 async def test_prefetch_omits_debug_dsl_from_prompt() -> None:
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
     class Store:
         async def vector_search(self, _literal, _k, *, agent_identity=None):
@@ -110,11 +110,11 @@ async def test_prefetch_omits_debug_dsl_from_prompt() -> None:
         async def embed_text(self, _text, *, as_query: bool = False):
             return [1.0, 0.0]
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = Store()
     provider.pool = None
     provider.embedder = Embedder()
-    provider.config = HybridAgeConfig(embed_dim=2)
+    provider.config = HermesLibrarianConfig(embed_dim=2)
     provider._agent_identity = "agent-a"
     provider._last_recall_count = 0
     provider._recent_topics = []
@@ -131,9 +131,9 @@ async def test_prefetch_omits_debug_dsl_from_prompt() -> None:
 
 
 async def test_prefetch_injects_provenance_turn_body_not_cypher() -> None:
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.walk import WalkRow
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.walk import WalkRow
 
     class Store:
         async def vector_search(self, _literal, _k, *, agent_identity=None):
@@ -206,11 +206,11 @@ async def test_prefetch_injects_provenance_turn_body_not_cypher() -> None:
         async def embed_text(self, _text, *, as_query: bool = False):
             return [1.0, 0.0]
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = Store()
     provider.pool = None
     provider.embedder = Embedder()
-    provider.config = HybridAgeConfig(embed_dim=2, min_similarity=0.5)
+    provider.config = HermesLibrarianConfig(embed_dim=2, min_similarity=0.5)
     provider._agent_identity = "agent-a"
     provider._last_recall_count = 0
     provider._recent_topics = []
@@ -229,11 +229,11 @@ async def test_prefetch_injects_provenance_turn_body_not_cypher() -> None:
 
 
 def test_initialize_failed_ainit_leaves_uninitialized() -> None:
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
-    provider = HybridAgeMemoryProvider(
-        config=HybridAgeConfig(dsn="postgres://hermes@localhost/none"),
+    provider = HermesLibrarianMemoryProvider(
+        config=HermesLibrarianConfig(dsn="postgres://hermes@localhost/none"),
     )
 
     def boom(coro, timeout=3.0):
@@ -255,9 +255,9 @@ def test_initialize_failed_ainit_leaves_uninitialized() -> None:
 
 
 def test_sync_turn_snapshots_agent_identity_before_enqueue() -> None:
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider._session_id = "session-a"
     provider._agent_identity = "agent-a"
     provider._last_turn_id = {}
@@ -278,9 +278,9 @@ def test_sync_turn_snapshots_agent_identity_before_enqueue() -> None:
 
 
 def test_memory_write_snapshots_agent_identity_before_enqueue() -> None:
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider._session_id = "session-a"
     provider._agent_identity = "agent-a"
     queued: list[dict] = []
@@ -298,11 +298,11 @@ def test_sync_turn_drops_messages_when_work_capture_is_off() -> None:
     extra reference held in the queued item, no memory growth on a long
     session from a caller that always passes a (possibly large)
     messages transcript."""
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
-    provider.config = HybridAgeConfig(dsn="unused", work_capture=False)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
+    provider.config = HermesLibrarianConfig(dsn="unused", work_capture=False)
     provider._session_id = "session-a"
     provider._agent_identity = "agent-a"
     provider._last_turn_id = {}
@@ -330,11 +330,11 @@ def test_sync_turn_attaches_messages_only_to_the_assistant_item_when_on() -> Non
     """With work_capture on, only the assistant item needs the messages
     snapshot (that's the only item _capture_work_events reads it from) --
     the user item carrying the same reference would be pure waste."""
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
-    provider.config = HybridAgeConfig(dsn="unused", work_capture=True)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
+    provider.config = HermesLibrarianConfig(dsn="unused", work_capture=True)
     provider._session_id = "session-a"
     provider._agent_identity = "agent-a"
     provider._last_turn_id = {}
@@ -360,8 +360,8 @@ def test_sync_turn_attaches_messages_only_to_the_assistant_item_when_on() -> Non
 
 async def test_prefetch_does_not_run_the_unrendered_graph_walk() -> None:
     """The walk's paths never reached the prompt; prefetch must not pay for it."""
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
     class Store:
         async def vector_search(self, _literal, _k, *, agent_identity=None):
@@ -378,11 +378,11 @@ async def test_prefetch_does_not_run_the_unrendered_graph_walk() -> None:
         async def embed_text(self, _text, *, as_query: bool = False):
             return [1.0, 0.0]
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = Store()
     provider.pool = None
     provider.embedder = Embedder()
-    provider.config = HybridAgeConfig(embed_dim=2, min_similarity=0.5)
+    provider.config = HermesLibrarianConfig(embed_dim=2, min_similarity=0.5)
     provider._agent_identity = "agent-a"
     provider._last_recall_count = 0
     provider._recent_topics = []

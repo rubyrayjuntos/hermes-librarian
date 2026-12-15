@@ -5,7 +5,7 @@ import hashlib
 
 import pytest
 
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -67,8 +67,8 @@ def _parse_vec(raw) -> list[float]:
     return [float(x) for x in s.split(",") if x.strip()]
 
 
-def _make_provider(store, embedder) -> HybridAgeMemoryProvider:
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+def _make_provider(store, embedder) -> HermesLibrarianMemoryProvider:
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.config = None
     p.pool = store.pool
     p.store = store
@@ -588,7 +588,7 @@ async def test_batched_mention_vectors_match_individual_calls_real_embedder():
     Uses the REAL in-process fastembed Embedder (no DB needed), isolated
     from the provider/store entirely.
     """
-    from hermes_memory.embed import Embedder
+    from hermes_librarian.embed import Embedder
 
     embedder = Embedder(url="", model="nomic-embed-text")
     labels = ["RateLimiter", "ConnectionPool", "DatabasePool", "CacheManager"]

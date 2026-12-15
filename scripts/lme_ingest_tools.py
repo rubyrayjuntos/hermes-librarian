@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Sequence, Tuple
 
-JOB_MAX_ATTEMPTS = 5  # mirrors hermes_memory.store_jobs.JOB_MAX_ATTEMPTS
+JOB_MAX_ATTEMPTS = 5  # mirrors hermes_librarian.store_jobs.JOB_MAX_ATTEMPTS
 
 # A leased job on its last attempt is still running until its lease expires
 # (job_claim increments attempts when it leases), so it counts as pending.
@@ -230,7 +230,7 @@ def install_ingest_profiler(provider: Any, profiler: StageProfiler) -> None:
     if emb is not None:
         profiler.wrap_async(emb, "embed_text", "embed_single", group="embed")
         profiler.wrap_async(emb, "embed_texts", "embed_batch", group="embed")
-    from hermes_memory import extraction_worker
+    from hermes_librarian import extraction_worker
 
     profiler.wrap_async(extraction_worker, "run_extraction_once", "extraction_iteration",
                         only_if=bool)

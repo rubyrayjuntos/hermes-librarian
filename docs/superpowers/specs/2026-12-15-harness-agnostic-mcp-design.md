@@ -199,7 +199,7 @@ escaping and redaction in `format_injection` stay the only formatter (rule 1).
   `tests/test_bundled_install.py` requires those to equal `plugin.yaml`'s
   `pip_dependencies`, and Hermes users should not pull the MCP SDK.
 - New console scripts: `hermes-memory-mcp` (server), `hermes-memory-drain` (Phase B).
-- New module `src/hermes_memory/mcp_server.py`; no edits to `provider.py` in the MVP.
+- New module `src/hermes_librarian/mcp_server.py`; no edits to `provider.py` in the MVP.
 
 ## 6. Installer changes (`hermes-memory-install`, `-uninstall`, `-upgrade`)
 
@@ -219,7 +219,7 @@ Prompts (all skipped by `--yes`): database password (or generated), `HYBRID_AGE_
 | 5 / 5b / 5c | Docker Postgres on `:5452/hermes_memory_installed`, wait, migrate | No |
 | front door | `install_plugin_skill_config` (librarian profile) | **Yes** |
 | 6 / 6b | Start the graph API on 7890; warm the embedder | No |
-| 7 | `hermes_memory.verify` (drives the provider directly, no Hermes) | No |
+| 7 | `hermes_librarian.verify` (drives the provider directly, no Hermes) | No |
 | 7b | Restart the Hermes gateway | **Yes** |
 
 State goes to `~/.hermes/hermes-memory-install.json` (`InstallState`, `schema_version` 1,

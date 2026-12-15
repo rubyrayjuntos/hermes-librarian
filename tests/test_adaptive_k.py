@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import re
 
-from hermes_memory.adaptive import gap_depth, sessions_depth
-from hermes_memory.config import CONFIG_SCHEMA_FIELDS, HybridAgeConfig, load_config
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.provider_helpers import format_span_injection
-from hermes_memory.tokens import count_tokens, injection_token_cap
+from hermes_librarian.adaptive import gap_depth, sessions_depth
+from hermes_librarian.config import CONFIG_SCHEMA_FIELDS, HermesLibrarianConfig, load_config
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.provider_helpers import format_span_injection
+from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 SPAN = re.compile(r'<span[^>]*\bid="(\d+)"')
 PTR = re.compile(r'<pointer[^>]*\bid="(\d+)"')
@@ -72,13 +72,13 @@ class _Embedder:
 
 
 def _provider(store, **cfg):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.store = store
     p.pool = None
     p.embedder = _Embedder()
     cfg.setdefault("min_similarity", 0.75)
     cfg.setdefault("tiered_injection", True)
-    p.config = HybridAgeConfig(embed_dim=2, **cfg)
+    p.config = HermesLibrarianConfig(embed_dim=2, **cfg)
     p._agent_identity = "agent-a"
     p._last_recall_count = 0
     p._recent_topics = []
@@ -89,7 +89,7 @@ def _provider(store, **cfg):
 # ---- config ---------------------------------------------------------------
 
 def test_defaults_off_and_core_defaults_unchanged():
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     assert cfg.adaptive_k is False
     assert cfg.adaptive_k_max == 48
     assert cfg.adaptive_k_rule == "gap"

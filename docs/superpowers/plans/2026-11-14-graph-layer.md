@@ -58,14 +58,14 @@ Also correct the harness: names shared by both owners' corpora are excluded from
 | File | Responsibility |
 |---|---|
 | `sql/migrations/V17__entity_fact.sql` | `entity`, `entity_alias`, `fact` tables; `conversations.extract_status` |
-| `src/hermes_memory/extract_facts.py` | Extraction contract: types, schema, parsing/validation, relation normalization |
-| `src/hermes_memory/extractor.py` | `ModelExtractor` (Ollama structured output), `RuleExtractor` fallback, factory |
-| `src/hermes_memory/entity_resolve.py` | Name normalization and the pure merge decision |
-| `src/hermes_memory/store_facts.py` | `StoreFactsMixin`: entity/alias/fact SQL, extraction queue, fact search, traversal |
-| `src/hermes_memory/fusion.py` | RRF fusion and MMR-style dedupe |
-| `src/hermes_memory/provider.py` | Extraction worker loop; prefetch integration |
-| `src/hermes_memory/provider_helpers.py` | `format_fact_block` |
-| `src/hermes_memory/config.py` | Extraction settings |
+| `src/hermes_librarian/extract_facts.py` | Extraction contract: types, schema, parsing/validation, relation normalization |
+| `src/hermes_librarian/extractor.py` | `ModelExtractor` (Ollama structured output), `RuleExtractor` fallback, factory |
+| `src/hermes_librarian/entity_resolve.py` | Name normalization and the pure merge decision |
+| `src/hermes_librarian/store_facts.py` | `StoreFactsMixin`: entity/alias/fact SQL, extraction queue, fact search, traversal |
+| `src/hermes_librarian/fusion.py` | RRF fusion and MMR-style dedupe |
+| `src/hermes_librarian/provider.py` | Extraction worker loop; prefetch integration |
+| `src/hermes_librarian/provider_helpers.py` | `format_fact_block` |
+| `src/hermes_librarian/config.py` | Extraction settings |
 | `scripts/eval_memory.py` | Fact recall and gate reporting |
 
 ---
@@ -74,7 +74,7 @@ Also correct the harness: names shared by both owners' corpora are excluded from
 
 **Files:**
 - Create: `sql/migrations/V17__entity_fact.sql`
-- Modify: `src/hermes_memory/schema_guard.py` (`CONSUMER_HEAD_VERSIONS`)
+- Modify: `src/hermes_librarian/schema_guard.py` (`CONSUMER_HEAD_VERSIONS`)
 - Test: `tests/test_migration_v17.py`
 
 **Interfaces:**
@@ -86,7 +86,7 @@ Also correct the harness: names shared by both owners' corpora are excluded from
 # tests/test_migration_v17.py
 from pathlib import Path
 
-from hermes_memory.schema_guard import CONSUMER_HEAD_VERSIONS
+from hermes_librarian.schema_guard import CONSUMER_HEAD_VERSIONS
 
 SQL = Path(__file__).resolve().parents[1] / "sql" / "migrations" / "V17__entity_fact.sql"
 
@@ -177,7 +177,7 @@ CREATE INDEX IF NOT EXISTS idx_conversations_extract_pending
     ON conversations (id) WHERE extract_status = 'pending';
 ```
 
-In `src/hermes_memory/schema_guard.py`:
+In `src/hermes_librarian/schema_guard.py`:
 
 ```python
 CONSUMER_HEAD_VERSIONS = ("V1", "V9", "V10", "V11", "V16", "V17")
@@ -191,7 +191,7 @@ Run: `python scripts/migrate.py --dsn "$EVAL_DSN"` twice → second run reports 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add sql/migrations/V17__entity_fact.sql src/hermes_memory/schema_guard.py tests/test_migration_v17.py
+git add sql/migrations/V17__entity_fact.sql src/hermes_librarian/schema_guard.py tests/test_migration_v17.py
 git commit -m "feat(graph): V17 owner-scoped entity, alias and fact tables"
 ```
 
@@ -200,7 +200,7 @@ git commit -m "feat(graph): V17 owner-scoped entity, alias and fact tables"
 ### Task 2: Extraction contract (types, parsing, relation normalization)
 
 **Files:**
-- Create: `src/hermes_memory/extract_facts.py`
+- Create: `src/hermes_librarian/extract_facts.py`
 - Test: `tests/test_extract_facts.py`
 
 **Interfaces:**
@@ -224,7 +224,7 @@ import json
 import pytest
 from hypothesis import given, strategies as st
 
-from hermes_memory.extract_facts import (
+from hermes_librarian.extract_facts import (
     ENTITY_TYPES, Extraction, build_messages, normalize_relation, parse_extraction,
 )
 
@@ -280,12 +280,12 @@ def test_messages_carry_context_then_the_turn():
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/test_extract_facts.py -v`
-Expected: FAIL (`ModuleNotFoundError: hermes_memory.extract_facts`).
+Expected: FAIL (`ModuleNotFoundError: hermes_librarian.extract_facts`).
 
 - [ ] **Step 3: Implement**
 
 ```python
-# src/hermes_memory/extract_facts.py
+# src/hermes_librarian/extract_facts.py
 """Extraction contract: what a model must return for one turn, and how it is validated."""
 from __future__ import annotations
 
@@ -390,7 +390,7 @@ Run: `pytest tests/test_extract_facts.py -v` → PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/extract_facts.py tests/test_extract_facts.py
+git add src/hermes_librarian/extract_facts.py tests/test_extract_facts.py
 git commit -m "feat(graph): extraction contract with relation normalization"
 ```
 
@@ -399,8 +399,8 @@ git commit -m "feat(graph): extraction contract with relation normalization"
 ### Task 3: Model extractor, rule fallback, and configuration
 
 **Files:**
-- Create: `src/hermes_memory/extractor.py`
-- Modify: `src/hermes_memory/config.py` (fields `extract_enabled: bool = True`, `extract_model: str = "llama3.2:3b"`, `extract_context_turns: int = 2`, `extract_timeout_s: float = 60.0`, `extract_max_attempts: int = 3`; add each name to the YAML copy loop alongside `vector_k`)
+- Create: `src/hermes_librarian/extractor.py`
+- Modify: `src/hermes_librarian/config.py` (fields `extract_enabled: bool = True`, `extract_model: str = "llama3.2:3b"`, `extract_context_turns: int = 2`, `extract_timeout_s: float = 60.0`, `extract_max_attempts: int = 3`; add each name to the YAML copy loop alongside `vector_k`)
 - Test: `tests/test_extractor.py`
 
 **Interfaces:**
@@ -408,7 +408,7 @@ git commit -m "feat(graph): extraction contract with relation normalization"
 - Produces:
   - `class ModelExtractor: name: str; async def extract(self, text: str, context: list[str]) -> Extraction`
   - `class RuleExtractor: name = "rules"; async def extract(self, text: str, context: list[str]) -> Extraction` (entities only, no facts)
-  - `def extractor_from_config(cfg: HybridAgeConfig) -> ModelExtractor | RuleExtractor`
+  - `def extractor_from_config(cfg: HermesLibrarianConfig) -> ModelExtractor | RuleExtractor`
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -419,8 +419,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.extractor import ModelExtractor, RuleExtractor, extractor_from_config
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.extractor import ModelExtractor, RuleExtractor, extractor_from_config
 
 
 class FakeCompletions:
@@ -459,19 +459,19 @@ async def test_rule_extractor_returns_entities_without_facts():
 
 
 def test_factory_honors_extract_enabled():
-    assert isinstance(extractor_from_config(HybridAgeConfig(extract_enabled=False)), RuleExtractor)
-    assert isinstance(extractor_from_config(HybridAgeConfig()), ModelExtractor)
+    assert isinstance(extractor_from_config(HermesLibrarianConfig(extract_enabled=False)), RuleExtractor)
+    assert isinstance(extractor_from_config(HermesLibrarianConfig()), ModelExtractor)
 ```
 
 - [ ] **Step 2: Run tests to verify they fail**
 
 Run: `pytest tests/test_extractor.py -v`
-Expected: FAIL (`ModuleNotFoundError: hermes_memory.extractor`).
+Expected: FAIL (`ModuleNotFoundError: hermes_librarian.extractor`).
 
 - [ ] **Step 3: Implement**
 
 ```python
-# src/hermes_memory/extractor.py
+# src/hermes_librarian/extractor.py
 """Entity/relation extractors. The model extractor runs in the extraction stage only."""
 from __future__ import annotations
 
@@ -520,7 +520,7 @@ def extractor_from_config(cfg) -> ModelExtractor | RuleExtractor:
     return ModelExtractor(client, cfg.extract_model, timeout_s=cfg.extract_timeout_s)
 ```
 
-Before implementing `RuleExtractor`, confirm the attribute name returned by `extract_nouns` (`grep -n "class .*Noun\|def extract_nouns" src/hermes_memory/extract_nouns.py`) and use it in place of `n.label` if it differs.
+Before implementing `RuleExtractor`, confirm the attribute name returned by `extract_nouns` (`grep -n "class .*Noun\|def extract_nouns" src/hermes_librarian/extract_nouns.py`) and use it in place of `n.label` if it differs.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -529,7 +529,7 @@ Run: `pytest tests/test_extractor.py tests/test_config*.py -v` → PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/extractor.py src/hermes_memory/config.py tests/test_extractor.py
+git add src/hermes_librarian/extractor.py src/hermes_librarian/config.py tests/test_extractor.py
 git commit -m "feat(graph): model extractor with structured output and rule fallback"
 ```
 
@@ -538,8 +538,8 @@ git commit -m "feat(graph): model extractor with structured output and rule fall
 ### Task 4: Entity resolution and fact storage
 
 **Files:**
-- Create: `src/hermes_memory/entity_resolve.py`, `src/hermes_memory/store_facts.py`
-- Modify: `src/hermes_memory/store.py` (`class Store(StoreFactsMixin, StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin)`)
+- Create: `src/hermes_librarian/entity_resolve.py`, `src/hermes_librarian/store_facts.py`
+- Modify: `src/hermes_librarian/store.py` (`class Store(StoreFactsMixin, StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin)`)
 - Test: `tests/test_entity_resolve.py`, `tests/integration/test_store_facts.py`
 
 **Interfaces:**
@@ -557,7 +557,7 @@ git commit -m "feat(graph): model extractor with structured output and rule fall
 
 ```python
 # tests/test_entity_resolve.py
-from hermes_memory.entity_resolve import choose_entity, norm_name
+from hermes_librarian.entity_resolve import choose_entity, norm_name
 
 
 def test_norm_name_folds_case_space_and_punctuation():
@@ -587,7 +587,7 @@ Run: `pytest tests/test_entity_resolve.py -v` → FAIL (module missing).
 - [ ] **Step 3: Implement the decision and the store mixin**
 
 ```python
-# src/hermes_memory/entity_resolve.py
+# src/hermes_librarian/entity_resolve.py
 """Entity resolution: exact alias, else strong trigram + vector agreement within one type."""
 from __future__ import annotations
 
@@ -616,7 +616,7 @@ def choose_entity(name_norm: str, etype: str, candidates: list[dict]) -> int | N
 ```
 
 ```python
-# src/hermes_memory/store_facts.py
+# src/hermes_librarian/store_facts.py
 """Owner-scoped entities, aliases and typed facts (V17). Every query filters on owner."""
 from __future__ import annotations
 
@@ -754,7 +754,7 @@ Run: `pytest tests/test_entity_resolve.py -v` → PASS
 Run: `EVAL_DSN=... pytest -m integration tests/integration/test_store_facts.py -v` → PASS
 
 ```bash
-git add src/hermes_memory/entity_resolve.py src/hermes_memory/store_facts.py src/hermes_memory/store.py \
+git add src/hermes_librarian/entity_resolve.py src/hermes_librarian/store_facts.py src/hermes_librarian/store.py \
         tests/test_entity_resolve.py tests/integration/test_store_facts.py tests/integration/conftest.py
 git commit -m "feat(graph): owner-scoped entity resolution and fact storage with supersession"
 ```
@@ -764,7 +764,7 @@ git commit -m "feat(graph): owner-scoped entity resolution and fact storage with
 ### Task 5: Mark turns for extraction on write
 
 **Files:**
-- Modify: `src/hermes_memory/provider.py` (`_awrite_turn`), `src/hermes_memory/store.py` (`insert_turn`)
+- Modify: `src/hermes_librarian/provider.py` (`_awrite_turn`), `src/hermes_librarian/store.py` (`insert_turn`)
 - Test: `tests/test_extract_marking.py`
 
 **Interfaces:**
@@ -775,7 +775,7 @@ git commit -m "feat(graph): owner-scoped entity resolution and fact storage with
 
 ```python
 # tests/test_extract_marking.py
-from hermes_memory.store import extract_status_for
+from hermes_librarian.store import extract_status_for
 
 
 def test_substantive_turns_are_pending_and_noise_is_skipped():
@@ -789,7 +789,7 @@ Run: `pytest tests/test_extract_marking.py -v` → FAIL (`ImportError`).
 
 - [ ] **Step 3: Implement**
 
-In `src/hermes_memory/store.py`, module level:
+In `src/hermes_librarian/store.py`, module level:
 
 ```python
 def extract_status_for(content: str) -> str:
@@ -807,7 +807,7 @@ Run: `pytest tests/test_extract_marking.py tests/test_store.py -v` → PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/store.py tests/test_extract_marking.py
+git add src/hermes_librarian/store.py tests/test_extract_marking.py
 git commit -m "feat(graph): queue substantive turns for extraction"
 ```
 
@@ -816,7 +816,7 @@ git commit -m "feat(graph): queue substantive turns for extraction"
 ### Task 6: Durable extraction worker
 
 **Files:**
-- Modify: `src/hermes_memory/store_facts.py`, `src/hermes_memory/provider.py`
+- Modify: `src/hermes_librarian/store_facts.py`, `src/hermes_librarian/provider.py`
 - Test: `tests/test_extraction_worker.py`
 
 **Interfaces:**
@@ -825,16 +825,16 @@ git commit -m "feat(graph): queue substantive turns for extraction"
   - `StoreFactsMixin.claim_extraction_batch(self, limit: int, max_attempts: int) -> list[dict]` — rows `id, agent_identity, role, content, session_id`; `FOR UPDATE SKIP LOCKED`, increments `extract_attempts`.
   - `StoreFactsMixin.recent_turns(self, owner: str, session_id: str, before_id: int, n: int) -> list[str]`
   - `StoreFactsMixin.mark_extraction(self, conv_id: int, status: str) -> None`
-  - `HybridAgeMemoryProvider._extract_one(self, row: dict) -> str` (returns the status written)
-  - `HybridAgeMemoryProvider._extraction_loop(self) -> None` started in `_ainit`, cancelled in `shutdown` like `_outbox_task`.
+  - `HermesLibrarianMemoryProvider._extract_one(self, row: dict) -> str` (returns the status written)
+  - `HermesLibrarianMemoryProvider._extraction_loop(self) -> None` started in `_ainit`, cancelled in `shutdown` like `_outbox_task`.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
 # tests/test_extraction_worker.py
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.extract_facts import ExtractedEntity, ExtractedFact, Extraction
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.extract_facts import ExtractedEntity, ExtractedFact, Extraction
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 
 class Store:
@@ -882,9 +882,9 @@ class Embedder:
 
 
 def _provider(extractor, attempts_limit=3):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.store, p.embedder, p._extractor = Store(), Embedder(), extractor
-    p.config = HybridAgeConfig(embed_dim=2, extract_max_attempts=attempts_limit)
+    p.config = HermesLibrarianConfig(embed_dim=2, extract_max_attempts=attempts_limit)
     return p
 
 
@@ -923,7 +923,7 @@ Run: `pytest tests/test_extraction_worker.py -v` → FAIL (`_extract_one` missin
 - [ ] **Step 3: Implement the store queue methods**
 
 ```python
-# append to StoreFactsMixin in src/hermes_memory/store_facts.py
+# append to StoreFactsMixin in src/hermes_librarian/store_facts.py
     async def claim_extraction_batch(self, limit: int, max_attempts: int) -> list[dict]:
         async with self.pool.acquire() as conn:
             rows = await conn.fetch(
@@ -1024,7 +1024,7 @@ Add `EXTRACT_IDLE_S = 5.0` beside `OUTBOX_REPLAY_INTERVAL_S`. In `_ainit`, after
 Run: `pytest tests/test_extraction_worker.py tests/test_write_outbox.py -v` → PASS
 
 ```bash
-git add src/hermes_memory/provider.py src/hermes_memory/store_facts.py tests/test_extraction_worker.py
+git add src/hermes_librarian/provider.py src/hermes_librarian/store_facts.py tests/test_extraction_worker.py
 git commit -m "feat(graph): durable extraction worker with retry and rule fallback"
 ```
 
@@ -1033,8 +1033,8 @@ git commit -m "feat(graph): durable extraction worker with retry and rule fallba
 ### Task 7: Hybrid retrieval — fact search, entity linking, bounded traversal, fusion, packing
 
 **Files:**
-- Create: `src/hermes_memory/fusion.py`
-- Modify: `src/hermes_memory/store_facts.py`, `src/hermes_memory/provider.py` (`_aprefetch`), `src/hermes_memory/provider_helpers.py`
+- Create: `src/hermes_librarian/fusion.py`
+- Modify: `src/hermes_librarian/store_facts.py`, `src/hermes_librarian/provider.py` (`_aprefetch`), `src/hermes_librarian/provider_helpers.py`
 - Test: `tests/test_fusion.py`, `tests/test_fact_prefetch.py`, `tests/integration/test_traverse_facts.py`
 
 **Interfaces:**
@@ -1051,7 +1051,7 @@ git commit -m "feat(graph): durable extraction worker with retry and rule fallba
 
 ```python
 # tests/test_fusion.py
-from hermes_memory.fusion import dedupe_by_text, rrf
+from hermes_librarian.fusion import dedupe_by_text, rrf
 
 
 def test_rrf_rewards_items_found_by_several_lists():
@@ -1066,7 +1066,7 @@ def test_dedupe_drops_near_identical_text():
 
 ```python
 # tests/test_fact_prefetch.py
-from hermes_memory.provider_helpers import format_fact_block
+from hermes_librarian.provider_helpers import format_fact_block
 
 
 def test_fact_block_lists_grounded_facts_with_span_ids_and_never_unconfirmed():
@@ -1088,7 +1088,7 @@ Run: `pytest tests/test_fusion.py tests/test_fact_prefetch.py -v` → FAIL (impo
 - [ ] **Step 3: Implement fusion and the block formatter**
 
 ```python
-# src/hermes_memory/fusion.py
+# src/hermes_librarian/fusion.py
 """Reciprocal rank fusion and near-duplicate removal for prefetch candidates."""
 from __future__ import annotations
 
@@ -1115,7 +1115,7 @@ def dedupe_by_text(items: list[dict], key: str = "text", threshold: float = 0.9)
 ```
 
 ```python
-# add to src/hermes_memory/provider_helpers.py
+# add to src/hermes_librarian/provider_helpers.py
 def format_fact_block(facts: list[dict]) -> str:
     """Grounded facts only, each with the span it came from. The header lists every span
     id in the block so an agent's citation can be checked against what it was given."""
@@ -1224,8 +1224,8 @@ Run: `pytest tests/test_fusion.py tests/test_fact_prefetch.py tests/test_provide
 Run: `EVAL_DSN=... pytest -m integration tests/integration/test_traverse_facts.py -v` → PASS
 
 ```bash
-git add src/hermes_memory/fusion.py src/hermes_memory/store_facts.py src/hermes_memory/provider.py \
-        src/hermes_memory/provider_helpers.py tests/test_fusion.py tests/test_fact_prefetch.py \
+git add src/hermes_librarian/fusion.py src/hermes_librarian/store_facts.py src/hermes_librarian/provider.py \
+        src/hermes_librarian/provider_helpers.py tests/test_fusion.py tests/test_fact_prefetch.py \
         tests/integration/test_traverse_facts.py
 git commit -m "feat(graph): hybrid prefetch with fact search, entity linking and bounded traversal"
 ```

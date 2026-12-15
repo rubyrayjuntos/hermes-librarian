@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.age_cypher import cypher_statement, edge_merge_body, vertex_merge_body
+from hermes_librarian.age_cypher import cypher_statement, edge_merge_body, vertex_merge_body
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -58,7 +58,7 @@ async def test_hot_path_indexes_exist_after_migrate(migrated_db, db_pool):
 
 @pytest.mark.asyncio
 async def test_per_turn_lookups_use_indexes_on_seeded_rows(migrated_db, db_pool):
-    from hermes_memory.store import Store
+    from hermes_librarian.store import Store
 
     await Store(db_pool, graph_name=GRAPH).ensure_flower_labels()  # as every turn write does
     async with db_pool.acquire() as conn:

@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from hermes_memory import shadow
-from hermes_memory.shadow import query_key, record_shadow, schedule_shadow
+from hermes_librarian import shadow
+from hermes_librarian.shadow import query_key, record_shadow, schedule_shadow
 
 # -- query_key ---------------------------------------------------------------
 
@@ -111,9 +111,9 @@ class FakeStore:
 
 
 def make_provider(hook=None):
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.config = SimpleNamespace(
         prefetch_timeout_s=5.0, vector_k=5, min_similarity=0.1, max_tokens=2000,
     )
@@ -201,7 +201,7 @@ async def test_hybrid_retrieval_shares_prefetch_deadline(monkeypatch):
         finally:
             cancelled.set()
 
-    monkeypatch.setattr("hermes_memory.retrieve_hybrid.retrieve_hybrid", slow_hybrid)
+    monkeypatch.setattr("hermes_librarian.retrieve_hybrid.retrieve_hybrid", slow_hybrid)
     p.embedder = SlowEmbedder()
     p.store = SlowStore()
 

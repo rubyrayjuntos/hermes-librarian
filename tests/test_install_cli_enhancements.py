@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from hermes_memory import install_cli
+from hermes_librarian import install_cli
 
 
 class TestInstallCliEnhancements(unittest.TestCase):
@@ -31,7 +31,7 @@ class TestInstallCliEnhancements(unittest.TestCase):
 
     def test_ensure_local_embed_model_warms(self):
         captured = io.StringIO()
-        with patch("hermes_memory.embed.warm_local_embedder") as warm, \
+        with patch("hermes_librarian.embed.warm_local_embedder") as warm, \
              patch("sys.stdout", captured):
             install_cli.ensure_local_embed_model("nomic-embed-text")
         warm.assert_called_once_with("nomic-embed-text")
@@ -60,7 +60,7 @@ class TestInstallCliEnhancements(unittest.TestCase):
 
     def test_ensure_local_embed_model_warns_on_failure(self):
         captured_err = io.StringIO()
-        with patch("hermes_memory.embed.warm_local_embedder", side_effect=RuntimeError("no net")), \
+        with patch("hermes_librarian.embed.warm_local_embedder", side_effect=RuntimeError("no net")), \
              patch("sys.stderr", captured_err), \
              patch("sys.stdout", io.StringIO()):
             install_cli.ensure_local_embed_model("nomic-embed-text")

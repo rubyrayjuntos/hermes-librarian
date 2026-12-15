@@ -50,8 +50,8 @@ def test_fixture_expected_claims_use_seeded_verbs_and_separate_evidence():
 
 
 def _authored_claims(text: str) -> list[dict]:
-    from hermes_memory.reception import extract_assertions, extract_self_assertions
-    from hermes_memory.turn_filter import segment_turn
+    from hermes_librarian.reception import extract_assertions, extract_self_assertions
+    from hermes_librarian.turn_filter import segment_turn
 
     out: list[dict] = []
     for seg in segment_turn(text):

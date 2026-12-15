@@ -15,7 +15,7 @@ Spec: docs/PANE_INTERACTION_SPEC.md §§1-3 (hover identity String-ID);
       docs/CORRECTIONS.md #14; swarm-2026-09-08-B/pane-spec-conversational.md
 """
 
-from hermes_memory.graph_view import (
+from hermes_librarian.graph_view import (
     humanize_node,
     pack_search,
     parse_vertex,

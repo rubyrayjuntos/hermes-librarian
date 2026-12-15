@@ -16,15 +16,15 @@ import asyncpg
 import psycopg
 import pytest
 
-from hermes_memory.module_doctor import (
+from hermes_librarian.module_doctor import (
     conversation_count,
     install_module,
     open_eval_database,
     prepare_eval_database,
     set_module_enabled,
 )
-from hermes_memory.module_manifest import load_manifest
-from hermes_memory.module_view import acount_module_rows, enabled_module_panels, modules_snapshot
+from hermes_librarian.module_manifest import load_manifest
+from hermes_librarian.module_view import acount_module_rows, enabled_module_panels, modules_snapshot
 
 REPO = Path(__file__).resolve().parents[1]
 EVAL_NAME = "modules_view_eval"

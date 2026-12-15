@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import math
 
-from hermes_memory.walk import (
+from hermes_librarian.walk import (
     beam_score,
     clamp_cos,
     consensus_decay,

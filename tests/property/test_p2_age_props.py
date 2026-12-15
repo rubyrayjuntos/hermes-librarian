@@ -10,7 +10,7 @@ from strategies import (  # noqa: E402
     safe_identifier,
 )
 
-from hermes_memory.store import _SAFE_IDENT, age_props, age_str  # noqa: E402
+from hermes_librarian.store import _SAFE_IDENT, age_props, age_str  # noqa: E402
 
 
 @settings(max_examples=300)
@@ -63,6 +63,6 @@ def test_p2_unsafe_keys_rejected(props):
 @settings(max_examples=100)
 @given(safe_identifier)
 def test_p2_check_label_roundtrip(label):
-    from hermes_memory.store import check_label
+    from hermes_librarian.store import check_label
 
     assert check_label(label) == label

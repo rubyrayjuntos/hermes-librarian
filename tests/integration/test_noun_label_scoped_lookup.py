@@ -21,7 +21,7 @@ async def test_fetch_noun_labels_for_slugs_returns_only_matching_rows(
             [(f"unrelated-noun-{i}",) for i in range(10_000)],
         )
 
-    from hermes_memory.extract_nouns import _slug
+    from hermes_librarian.extract_nouns import _slug
 
     wanted = [_slug("RateLimiter"), _slug("nomic-embed-text"), _slug("totally-absent")]
     result = await store.fetch_noun_labels_for_slugs(wanted)
@@ -110,7 +110,7 @@ async def test_upsert_noun_slug_matches_python_slug_for_unicode_and_case_folding
     str.lower() and Postgres's lower() diverge -- e.g. Turkish dotted capital
     I (U+0130), which Python expands to two codepoints ('i' + a combining
     dot above) and Postgres collapses to a plain ASCII 'i'."""
-    from hermes_memory.extract_nouns import _slug
+    from hermes_librarian.extract_nouns import _slug
 
     labels = [
         "CAFÉ", "ÀÉÎÕÜ", "ПРИВЕТ", "İstanbul", "STRASSE", "ß",

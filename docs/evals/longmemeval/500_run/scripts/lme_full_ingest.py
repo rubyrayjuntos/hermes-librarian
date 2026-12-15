@@ -22,7 +22,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-# Before hermes_memory imports the embedder. An empty string hides every GPU.
+# Before hermes_librarian imports the embedder. An empty string hides every GPU.
 if "--cpu-only" in sys.argv:
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     os.environ["LME_MACHINE"] = "CPU-only on T1000 host"
@@ -88,10 +88,10 @@ from scripts.lme_ingest_tools import (  # noqa: E402
     wait_for_extraction_drain,
 )
 
-from hermes_memory.config import load_config  # noqa: E402
-from hermes_memory.embed import Embedder  # noqa: E402
-from hermes_memory.provider import HybridAgeMemoryProvider  # noqa: E402
-from hermes_memory.turn_filter import _is_noise  # noqa: E402
+from hermes_librarian.config import load_config  # noqa: E402
+from hermes_librarian.embed import Embedder  # noqa: E402
+from hermes_librarian.provider import HermesLibrarianMemoryProvider  # noqa: E402
+from hermes_librarian.turn_filter import _is_noise  # noqa: E402
 
 CHECKPOINT_PATH = lme_paths.CHECKPOINT_PATH
 EXTRACTION_MAX_WAIT_S = float(os.environ.get("LME_EXTRACTION_MAX_WAIT_S", "1800"))
@@ -124,7 +124,7 @@ def parse_haystack_date(raw: str, *, turn_offset_s: int = 0) -> str:
     return dt.isoformat()
 
 
-def queue_full_guard(provider: HybridAgeMemoryProvider, high_water: float = 0.6) -> None:
+def queue_full_guard(provider: HermesLibrarianMemoryProvider, high_water: float = 0.6) -> None:
     q = provider._write_queue
     if q is None:
         return
@@ -147,7 +147,7 @@ def count_landable_turns(sessions: list) -> int:
 
 
 def wait_for_drain(
-    provider: HybridAgeMemoryProvider,
+    provider: HermesLibrarianMemoryProvider,
     owner: str,
     expected_count: int,
     *,
@@ -209,7 +209,7 @@ async def delete_owner_rows_on_pool(pool, owner: str) -> None:
         )
 
 
-def delete_owner_rows(provider: HybridAgeMemoryProvider, owner: str) -> None:
+def delete_owner_rows(provider: HermesLibrarianMemoryProvider, owner: str) -> None:
     """Delete any existing rows for this owner before (re-)ingesting.
 
     Makes partially ingested questions idempotent across restarts: a
@@ -298,14 +298,14 @@ def validate_args(args: argparse.Namespace) -> None:
         )
 
 
-def build_provider(cfg, args: argparse.Namespace) -> HybridAgeMemoryProvider:
+def build_provider(cfg, args: argparse.Namespace) -> HermesLibrarianMemoryProvider:
     """Create the provider after the live embedder is pinned to its device."""
     device = effective_live_device(args)
     apply_live_embed_env(device, os.environ)
     prepare_live_embedder(cfg.embed_url, cfg.embed_model, cfg.embed_dim, device=device,
                           server_url=args.embed_server,
                           server_fallback=args.embed_server_fallback)
-    return HybridAgeMemoryProvider(config=cfg)
+    return HermesLibrarianMemoryProvider(config=cfg)
 
 
 def _server_client(embedder):
@@ -353,7 +353,7 @@ def pick_questions(dataset: list, args: argparse.Namespace) -> list:
     return [row for _, row in select_shard(rows, args.shards, args.shard_index)]
 
 
-def wait_for_extraction(provider: HybridAgeMemoryProvider, owner: str, *,
+def wait_for_extraction(provider: HermesLibrarianMemoryProvider, owner: str, *,
                         max_wait_s: float = EXTRACTION_MAX_WAIT_S) -> dict:
     """Fail-closed gate: no live extraction jobs and no grounded claim without fact_vec."""
 
@@ -367,7 +367,7 @@ def wait_for_extraction(provider: HybridAgeMemoryProvider, owner: str, *,
     return provider._run(_gate(), timeout=max_wait_s + 10)
 
 
-def wait_for_write_queue(provider: HybridAgeMemoryProvider, *, max_wait_s: float = 1800.0) -> None:
+def wait_for_write_queue(provider: HermesLibrarianMemoryProvider, *, max_wait_s: float = 1800.0) -> None:
     """Every enqueued turn finished _awrite_turn (reception, job enqueue, graph)."""
     q = provider._write_queue
     if q is None:
@@ -375,7 +375,7 @@ def wait_for_write_queue(provider: HybridAgeMemoryProvider, *, max_wait_s: float
     provider._run(await_queue_idle(q, timeout_s=max_wait_s), timeout=max_wait_s + 5)
 
 
-def owner_conversation_count(provider: HybridAgeMemoryProvider, owner: str) -> int:
+def owner_conversation_count(provider: HermesLibrarianMemoryProvider, owner: str) -> int:
     async def _count() -> int:
         async with provider.pool.acquire() as conn:
             return int(await conn.fetchval(
@@ -384,7 +384,7 @@ def owner_conversation_count(provider: HybridAgeMemoryProvider, owner: str) -> i
     return provider._run(_count(), timeout=30)
 
 
-def reconcile_checkpoint(provider: HybridAgeMemoryProvider, done: dict, qids: set) -> list:
+def reconcile_checkpoint(provider: HermesLibrarianMemoryProvider, done: dict, qids: set) -> list:
     """Drop checkpointed questions whose rows or extraction state are not in the DB.
 
     Needed because synchronous_commit = off can lose acknowledged commits on a
@@ -412,7 +412,7 @@ def reconcile_checkpoint(provider: HybridAgeMemoryProvider, done: dict, qids: se
     return stale
 
 
-def read_synchronous_commit(provider: HybridAgeMemoryProvider) -> str:
+def read_synchronous_commit(provider: HermesLibrarianMemoryProvider) -> str:
     async def _show() -> str:
         async with provider.pool.acquire() as conn:
             return str(await conn.fetchval("SHOW synchronous_commit"))
@@ -424,7 +424,7 @@ def read_synchronous_commit(provider: HybridAgeMemoryProvider) -> str:
 
 
 def feed_question(
-    provider: HybridAgeMemoryProvider,
+    provider: HermesLibrarianMemoryProvider,
     q: dict,
     owner: str,
 ) -> int:

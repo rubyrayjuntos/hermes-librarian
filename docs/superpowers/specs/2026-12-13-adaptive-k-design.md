@@ -113,7 +113,7 @@ Runner [`lme_adaptive_exit.py`](../../evals/longmemeval/500_run/scripts/lme_adap
 | Changed span-id sets vs off (`changed_full_span_id_sets`) | — | 0 | 0 | 202 |
 | Turn recall (spans or pointers) up / down vs off | — | 0 / 0 | 3 / 0 | 37 / 0 |
 
-- Flag off is byte-identical to the Sprint 6 flag-off trace on 500/500 (`phases.off.main_trace_identical`; that code, 75870d0, differs from main dcf44df in `src/hermes_memory` only in the version string). Against the older v25 reference trace it is 495/500 (`reference_identical`), the same 5 blocks the #168 fit repacks, as in Sprint 6.
+- Flag off is byte-identical to the Sprint 6 flag-off trace on 500/500 (`phases.off.main_trace_identical`; that code, 75870d0, differs from main dcf44df in `src/hermes_librarian` only in the version string). Against the older v25 reference trace it is 495/500 (`reference_identical`), the same 5 blocks the #168 fit repacks, as in Sprint 6.
 - One question per adaptive arm lists the same span ids in another order (`changed_full_span_id_order` 1): two duplicate turns with identical embeddings tie exactly, and the k=48 ANN query returns the tie in the other order.
 - Depth chosen (`adaptive_depth_histogram`): gap stops at 12 on 130 questions and reaches 48 on 140; sessions reaches 48 on 463.
 - p95 for the adaptive phases was measured while a local integration run shared the machine for part of the time; off was rerun alone. Treat the latency differences as indicative.

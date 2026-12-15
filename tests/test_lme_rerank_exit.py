@@ -116,10 +116,10 @@ def test_committed_output_is_aggregate_only(tmp_path, monkeypatch):
 
 
 def test_rerank_refuses_a_non_eval_database_before_connecting(monkeypatch):
-    import hermes_memory.config as hc
-    from hermes_memory.config import HybridAgeConfig
+    import hermes_librarian.config as hc
+    from hermes_librarian.config import HermesLibrarianConfig
 
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     cfg.dsn = "postgresql://u@127.0.0.1:5432/hermes_memory"
     monkeypatch.setattr(hc, "load_config", lambda *a, **k: cfg)
     with pytest.raises(SystemExit, match="refusing"):

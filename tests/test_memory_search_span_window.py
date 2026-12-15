@@ -6,10 +6,10 @@ import re
 
 import pytest
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.provider_helpers import format_span_injection
-from hermes_memory.tokens import injection_token_cap
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.provider_helpers import format_span_injection
+from hermes_librarian.tokens import injection_token_cap
 
 QUERY = "Lisbon tram Alfama"
 # The match sits well past the first 600 characters of the turn.
@@ -37,11 +37,11 @@ class _Embedder:
 
 
 def _provider(**cfg):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.store = _Store()
     p.pool = None
     p.embedder = _Embedder()
-    p.config = HybridAgeConfig(embed_dim=2, tiered_injection=True, **cfg)
+    p.config = HermesLibrarianConfig(embed_dim=2, tiered_injection=True, **cfg)
     p._agent_identity = "agent-a"
     p._last_recall_count = 0
     p._recent_topics = []
@@ -61,7 +61,7 @@ def _search(**cfg):
 
 def _prefetch_style(query, **cfg):
     """What the prefetch path passes for the same config (provider.py render_excerpts)."""
-    c = HybridAgeConfig(embed_dim=2, tiered_injection=True, **cfg)
+    c = HermesLibrarianConfig(embed_dim=2, tiered_injection=True, **cfg)
     items = [
         {"turn_id": t, "id": str(t), "src": "conversation", "score": s, "speaker": "user",
          "uptake": "unknown", "content": body, "created_at": ts}
@@ -80,7 +80,7 @@ def _prefetch_style(query, **cfg):
 
 
 def test_defaults_are_eight_spans_of_400_with_match_window():
-    c = HybridAgeConfig()
+    c = HermesLibrarianConfig()
     assert (c.full_span_cap, c.span_chars, c.span_window) == (8, 400, "match")
 
 

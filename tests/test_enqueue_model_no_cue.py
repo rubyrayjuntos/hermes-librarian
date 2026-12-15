@@ -7,7 +7,7 @@ i.e. almost always. This sent meta-instructions and pasted-doc preambles
 (with the quoted block stripped out) to the model, diluting the batch
 sent for turns that actually needed model extraction.
 """
-from hermes_memory.extraction_jobs import should_enqueue_model
+from hermes_librarian.extraction_jobs import should_enqueue_model
 
 
 def test_pasted_doc_preamble_not_enqueued():

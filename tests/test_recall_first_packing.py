@@ -5,9 +5,9 @@ Hybrid mode is unchanged (its seeds keep the floor).
 """
 import json
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.tokens import count_tokens, injection_token_cap
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 OWNER = "agent-a"
 
@@ -37,11 +37,11 @@ class _Embedder:
 
 
 def _provider(rows, **cfg):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.store = _Store(rows)
     p.pool = None
     p.embedder = _Embedder()
-    p.config = HybridAgeConfig(embed_dim=2, **cfg)
+    p.config = HermesLibrarianConfig(embed_dim=2, **cfg)
     p._agent_identity = OWNER
     p._last_recall_count = 0
     p._recent_topics = []
@@ -114,7 +114,7 @@ async def test_hybrid_mode_keeps_the_floor_on_its_seeds(monkeypatch):
         seen["ids"] = [s["id"] for s in kept_seeds]
         return {"facts": [], "paths": []}
 
-    import hermes_memory.retrieve_hybrid as rh
+    import hermes_librarian.retrieve_hybrid as rh
     monkeypatch.setattr(rh, "retrieve_hybrid", fake_retrieve_hybrid)
     p = _provider([_row(1, 0.90), _row(2, 0.40)], retrieval_mode="hybrid")
     await p._aprefetch("Lisbon trip")

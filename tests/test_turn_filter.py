@@ -1,4 +1,4 @@
-from hermes_memory.turn_filter import _is_noise, _noise_reason
+from hermes_librarian.turn_filter import _is_noise, _noise_reason
 
 
 def test_short_user_assertions_are_retained():

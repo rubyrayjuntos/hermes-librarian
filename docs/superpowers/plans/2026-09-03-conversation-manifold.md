@@ -30,14 +30,14 @@
 
 | File | Responsibility |
 |---|---|
-| `src/hermes_memory/extract_nouns.py` | Mention-order extractor (new). Provider imports it. |
-| `src/hermes_memory/walk.py` | Pure pole clamp, `prov_boost`, decay, composite score (new). |
+| `src/hermes_librarian/extract_nouns.py` | Mention-order extractor (new). Provider imports it. |
+| `src/hermes_librarian/walk.py` | Pure pole clamp, `prov_boost`, decay, composite score (new). |
 | `sql/migrations/V9__noun_passport_semantic_edge.sql` | Schema cutover. |
 | `sql/init/02_schema.sql`, `sql/init/03_indexes.sql` | Fresh-volume mirror of V9. |
-| `src/hermes_memory/store.py` | Noun/passport/edge writes; `expand_graph` beam. |
-| `src/hermes_memory/provider.py` | Stages A–F; stop ABOUT; queue `previous_conversation_id`. |
-| `src/hermes_memory/provider_helpers.py` | `format_triple` accepts noun records. |
-| `src/hermes_memory/graph_api.py` | `/search` + catalog use walker + prefixes. |
+| `src/hermes_librarian/store.py` | Noun/passport/edge writes; `expand_graph` beam. |
+| `src/hermes_librarian/provider.py` | Stages A–F; stop ABOUT; queue `previous_conversation_id`. |
+| `src/hermes_librarian/provider_helpers.py` | `format_triple` accepts noun records. |
+| `src/hermes_librarian/graph_api.py` | `/search` + catalog use walker + prefixes. |
 | `docs/graph/fountain.html` | Garden-only; `mentions` caption; prefixed ids. |
 | `README.md` | Copy matches cutover. |
 | Tests in §10 of the spec | Extractor, walk, V9, write contract, P0, pack_search. |
@@ -49,7 +49,7 @@ Copy `CANONICAL_NAMES` from `legacy/scripts/graph_taxonomy.py` into `extract_nou
 ### Task 1: Noun extractor (no DB)
 
 **Files:**
-- Create: `src/hermes_memory/extract_nouns.py`
+- Create: `src/hermes_librarian/extract_nouns.py`
 - Create: `tests/test_extract_nouns.py`
 - Modify: `tests/test_extract_concepts.py` (re-export or delete Title-Case-only tests that contradict the spec)
 - Delete or un-skip: `tests/property/test_p3_p4_phrase_extraction.py` (must not remain skipped as “v0.2 graph_extractor”)
@@ -61,7 +61,7 @@ Copy `CANONICAL_NAMES` from `legacy/scripts/graph_taxonomy.py` into `extract_nou
 - [x] **Step 1: Write the failing tests**
 
 ```python
-from hermes_memory.extract_nouns import extract_nouns
+from hermes_librarian.extract_nouns import extract_nouns
 
 def test_pascal_and_aliases():
     labels = [n.label for n in extract_nouns(
@@ -116,7 +116,7 @@ Expected: PASS (or P3/P4 file deleted)
 - [x] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/extract_nouns.py tests/test_extract_nouns.py tests/test_extract_concepts.py tests/property/test_p3_p4_phrase_extraction.py
+git add src/hermes_librarian/extract_nouns.py tests/test_extract_nouns.py tests/test_extract_concepts.py tests/property/test_p3_p4_phrase_extraction.py
 git commit -m "$(cat <<'EOF'
 feat: mention-order noun extractor for conversation ingest
 
@@ -130,7 +130,7 @@ EOF
 ### Task 2: Pure walker scoring
 
 **Files:**
-- Create: `src/hermes_memory/walk.py`
+- Create: `src/hermes_librarian/walk.py`
 - Create: `tests/test_walk.py`
 
 **Interfaces:**
@@ -144,7 +144,7 @@ EOF
 - [x] **Step 1: Write the failing tests**
 
 ```python
-from hermes_memory.walk import beam_score, consensus_decay, provenance_boost, clamp_cos
+from hermes_librarian.walk import beam_score, consensus_decay, provenance_boost, clamp_cos
 
 def test_clamp_negative_pole():
     assert clamp_cos(-0.4) == 0.0
@@ -186,7 +186,7 @@ Expected: PASS
 - [x] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/walk.py tests/test_walk.py
+git add src/hermes_librarian/walk.py tests/test_walk.py
 git commit -m "$(cat <<'EOF'
 feat: bounded mentions-beam score helpers
 
@@ -324,7 +324,7 @@ EOF
 ### Task 4: Store writes (noun, passport, mentions)
 
 **Files:**
-- Modify: `src/hermes_memory/store.py`
+- Modify: `src/hermes_librarian/store.py`
 - Create: `tests/integration/test_manifold_writes.py`
 
 **Interfaces:**
@@ -356,7 +356,7 @@ Expected: PASS
 - [x] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/store.py tests/integration/test_manifold_writes.py
+git add src/hermes_librarian/store.py tests/integration/test_manifold_writes.py
 git commit -m "$(cat <<'EOF'
 feat: store upserts for nouns, passports, and mentions edges
 
@@ -370,7 +370,7 @@ EOF
 ### Task 5: Provider A–F cutover
 
 **Files:**
-- Modify: `src/hermes_memory/provider.py` (`sync_turn`, `_awrite_item`, remove `_link_turn_concepts` ABOUT path, `ensure_*` labels)
+- Modify: `src/hermes_librarian/provider.py` (`sync_turn`, `_awrite_item`, remove `_link_turn_concepts` ABOUT path, `ensure_*` labels)
 - Modify: `tests/integration/test_turn_write_contract.py` (create)
 
 **Interfaces:**
@@ -410,7 +410,7 @@ Expected: PASS
 - [x] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/provider.py tests/integration/test_turn_write_contract.py
+git add src/hermes_librarian/provider.py tests/integration/test_turn_write_contract.py
 git commit -m "$(cat <<'EOF'
 feat: conversation drain writes nouns and mentions, not ABOUT
 
@@ -424,8 +424,8 @@ EOF
 ### Task 6: `expand_graph` mentions beam + prefetch
 
 **Files:**
-- Modify: `src/hermes_memory/store.py` (`expand_graph`)
-- Modify: `src/hermes_memory/provider.py` (`_expand_paths`, `_aprefetch` stats)
+- Modify: `src/hermes_librarian/store.py` (`expand_graph`)
+- Modify: `src/hermes_librarian/provider.py` (`_expand_paths`, `_aprefetch` stats)
 - Modify: `tests/test_store.py` (AGE-hop tests that assume Concept/ABOUT — skip or retarget)
 - Create: `tests/integration/test_expand_mentions.py`
 
@@ -456,7 +456,7 @@ Expected: PASS (old expand tests updated to empty-int → `[]`)
 - [x] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/store.py src/hermes_memory/provider.py tests/integration/test_expand_mentions.py tests/test_store.py
+git add src/hermes_librarian/store.py src/hermes_librarian/provider.py tests/integration/test_expand_mentions.py tests/test_store.py
 git commit -m "$(cat <<'EOF'
 feat: expand_graph walks mentions poles instead of Cypher ABOUT
 
@@ -472,8 +472,8 @@ EOF
 > **Partial:** the catalog does not load the latest Turns from AGE; /search is not owner-scoped and embeds a different query than prefetch. See design §13.
 
 **Files:**
-- Modify: `src/hermes_memory/graph_api.py` (`pack_search`, `_asearch`, `_agraph_3d` / catalog)
-- Modify: `src/hermes_memory/provider_helpers.py` (`format_triple`)
+- Modify: `src/hermes_librarian/graph_api.py` (`pack_search`, `_asearch`, `_agraph_3d` / catalog)
+- Modify: `src/hermes_librarian/provider_helpers.py` (`format_triple`)
 - Modify: `tests/test_graph_api.py`
 
 **Interfaces:**
@@ -518,7 +518,7 @@ Expected: PASS
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/hermes_memory/graph_api.py src/hermes_memory/provider_helpers.py tests/test_graph_api.py
+git add src/hermes_librarian/graph_api.py src/hermes_librarian/provider_helpers.py tests/test_graph_api.py
 git commit -m "$(cat <<'EOF'
 feat: search and catalog emit noun mentions with namespaced ids
 
@@ -614,7 +614,7 @@ Expected: PASS
 - [x] **Step 5: Commit**
 
 ```bash
-git add tests/property/test_passport_isolation.py src/hermes_memory/store.py
+git add tests/property/test_passport_isolation.py src/hermes_librarian/store.py
 git commit -m "$(cat <<'EOF'
 test: two sessions share a noun and do not share passports
 

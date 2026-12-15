@@ -9,9 +9,9 @@ from dataclasses import replace
 import pytest
 import yaml
 
-from hermes_memory import plugin_lists
-from hermes_memory.install_state import InstallState, install_state_path, write_install_state
-from hermes_memory.uninstall_cli import main
+from hermes_librarian import plugin_lists
+from hermes_librarian.install_state import InstallState, install_state_path, write_install_state
+from hermes_librarian.uninstall_cli import main
 
 PRE_INSTALL = """\
 # Hermes Agent CLI Configuration
@@ -40,7 +40,7 @@ hybrid_age:
 
 @pytest.fixture
 def calls(monkeypatch):
-    monkeypatch.setitem(sys.modules, "hermes_memory.graph_api", types.SimpleNamespace(stop_daemon=lambda: None))
+    monkeypatch.setitem(sys.modules, "hermes_librarian.graph_api", types.SimpleNamespace(stop_daemon=lambda: None))
 
     def runner(command, **kwargs):
         return subprocess.CompletedProcess(command, 0, "", "")

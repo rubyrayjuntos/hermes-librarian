@@ -149,7 +149,7 @@ async def test_run_work_verifies_artifacts_for_the_item_it_just_processed(
     has no artifact-origination pathway yet -- a work item can exist
     with zero artifacts until some future task populates them from
     work_event.refs."""
-    from hermes_memory import extraction_worker
+    from hermes_librarian import extraction_worker
 
     session_id = "s4"
     repo_root = str(tmp_path)
@@ -207,7 +207,7 @@ async def test_run_work_never_verifies_when_no_repo_roots_configured(
 ):
     """repo_roots defaults to an empty list -- _run_work must not even
     query work_artifact when nothing is allowlisted."""
-    from hermes_memory import extraction_worker
+    from hermes_librarian import extraction_worker
 
     session_id = "s5"
     repo_root = str(tmp_path)

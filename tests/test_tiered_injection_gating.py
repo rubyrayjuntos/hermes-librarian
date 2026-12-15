@@ -5,8 +5,8 @@ format_span_injection's own defaults (full_span_cap=4 etc.) are now always
 tiered when called directly. The provider's call site must pass explicit
 "no cap" values when the flag is off, so Spec 8 ships genuinely dormant.
 """
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 
 class _Store:
@@ -31,11 +31,11 @@ class _Embedder:
 
 
 def _provider(**cfg_kwargs):
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = _Store()
     provider.pool = None
     provider.embedder = _Embedder()
-    provider.config = HybridAgeConfig(embed_dim=2, min_similarity=0.5, **cfg_kwargs)
+    provider.config = HermesLibrarianConfig(embed_dim=2, min_similarity=0.5, **cfg_kwargs)
     provider._agent_identity = "agent-a"
     provider._last_recall_count = 0
     provider._recent_topics = []

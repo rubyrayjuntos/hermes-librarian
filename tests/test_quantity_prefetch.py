@@ -5,10 +5,10 @@ from decimal import Decimal
 
 import pytest
 
-from hermes_memory.config import HybridAgeConfig, load_config
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.quantities import AggregateResult
-from hermes_memory.tokens import count_tokens, injection_token_cap
+from hermes_librarian.config import HermesLibrarianConfig, load_config
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.quantities import AggregateResult
+from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 
 class _Store:
@@ -48,11 +48,11 @@ class _Embedder:
 
 
 def _provider(store=None, **cfg_kwargs):
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = store or _Store()
     provider.pool = None
     provider.embedder = _Embedder()
-    provider.config = HybridAgeConfig(embed_dim=2, min_similarity=0.5, **cfg_kwargs)
+    provider.config = HermesLibrarianConfig(embed_dim=2, min_similarity=0.5, **cfg_kwargs)
     provider._agent_identity = "agent-a"
     provider._last_recall_count = 0
     provider._recent_topics = []
@@ -61,7 +61,7 @@ def _provider(store=None, **cfg_kwargs):
 
 
 def test_quantity_aggregate_defaults_off():
-    assert HybridAgeConfig().quantity_aggregate is False
+    assert HermesLibrarianConfig().quantity_aggregate is False
 
 
 def test_quantity_aggregate_reads_from_yaml_block(tmp_path, monkeypatch):
@@ -158,16 +158,16 @@ DEFAULT_ROUTES = ["date_diff", "count", "sum_money", "sum_duration", "latest"]
 
 def test_quantity_aggregate_routes_default_to_the_4c_routes_with_latest():
     # Sprint 4c decision 34: latest passed decision 30 and joins the default routes.
-    assert list(HybridAgeConfig().quantity_aggregate_routes) == DEFAULT_ROUTES
-    assert "latest" in HybridAgeConfig().quantity_aggregate_routes
+    assert list(HermesLibrarianConfig().quantity_aggregate_routes) == DEFAULT_ROUTES
+    assert "latest" in HermesLibrarianConfig().quantity_aggregate_routes
 
 
 def test_quantity_aggregate_stays_off_by_default_with_the_new_routes():
-    assert HybridAgeConfig().quantity_aggregate is False
+    assert HermesLibrarianConfig().quantity_aggregate is False
 
 
 def test_quantity_aggregate_routes_schema_default_matches_the_config_default():
-    from hermes_memory.config import CONFIG_SCHEMA_FIELDS
+    from hermes_librarian.config import CONFIG_SCHEMA_FIELDS
 
     field = next(f for f in CONFIG_SCHEMA_FIELDS if f["key"] == "quantity_aggregate_routes")
     assert field["default"] == DEFAULT_ROUTES

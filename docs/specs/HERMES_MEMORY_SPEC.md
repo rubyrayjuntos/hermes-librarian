@@ -42,7 +42,7 @@ A claim in §6 is a **proposal**, not a requirement, until it has a row in
   a stamp are treated as nomic/768 by explicit policy (`trust_nomic_768`), not backfilled,
   not excluded — documented in `schema_guard`, the `vector_search` docstring, README, and
   AGENTS.md.
-- Package: `hermes_memory`. Key modules: `provider.py` (Hermes `MemoryProvider` ABC),
+- Package: `hermes_librarian`. Key modules: `provider.py` (Hermes `MemoryProvider` ABC),
   `store.py` (+ mixins, `store_claims.py`, `store_jobs.py`, SQL/Cypher access),
   `walk.py` (`beam_score`, graph expansion), `claim_walk.py` (bounded 2-hop typed facts traversal),
   `fusion.py` (Reciprocal Rank Fusion + MMR diversification), `shadow.py` (shadow retrieval log),
@@ -181,7 +181,7 @@ site (`schema_guard`, V11 header, `bench.load_golden_set`) plus a test
 - A pip-installed package (wheel) installs from its bundled build (`bundled.py`); `--ref` is
   refused there. A Git checkout keeps the Git-pinned path (`require_git_checkout`,
   `default_release_ref` in `install_cli.py`).
-- `src/hermes_memory/plugin.yaml` declares `pip_dependencies`, which `hermes memory setup
+- `src/hermes_librarian/plugin.yaml` declares `pip_dependencies`, which `hermes memory setup
   hybrid-age` admits into Hermes's runtime. The list must match `[project].dependencies` in
   `pyproject.toml` (`tests/test_bundled_install.py`).
 

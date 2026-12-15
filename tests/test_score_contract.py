@@ -10,11 +10,11 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-from hermes_memory.graph_api import unpack_expand_row
-from hermes_memory.provider_helpers import internal_rank
-from hermes_memory.walk import beam_score
+from hermes_librarian.graph_api import unpack_expand_row
+from hermes_librarian.provider_helpers import internal_rank
+from hermes_librarian.walk import beam_score
 
-_SRC = Path(__file__).resolve().parents[1] / "src" / "hermes_memory"
+_SRC = Path(__file__).resolve().parents[1] / "src" / "hermes_librarian"
 
 
 def test_beam_score_is_the_only_weighted_sum() -> None:

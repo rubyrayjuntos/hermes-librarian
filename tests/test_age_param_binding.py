@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from hermes_memory.age_cypher import (
+from hermes_librarian.age_cypher import (
     cypher_statement,
     edge_merge_body,
     vertex_merge_body,

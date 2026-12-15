@@ -1,4 +1,4 @@
-from hermes_memory.fusion import mmr, rrf
+from hermes_librarian.fusion import mmr, rrf
 
 
 def test_rrf_promotes_an_id_that_appears_in_two_lists():

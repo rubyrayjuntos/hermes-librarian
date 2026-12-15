@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from hermes_memory.schema_guard import (
+from hermes_librarian.schema_guard import (
     CONSUMER_HEAD_VERSIONS,
     DEPLOY_TOPOLOGY,
     LEGACY_NULL_EMBED_POLICY,
@@ -29,7 +29,7 @@ def test_expected_versions_include_every_on_disk_migration() -> None:
 
 
 def test_installed_plugin_head_reads_consumer_versions_not_disk(monkeypatch) -> None:
-    import hermes_memory.schema_guard as sg
+    import hermes_librarian.schema_guard as sg
 
     monkeypatch.setattr(sg, "try_find_migrations_dir", lambda: None)
     assert expected_versions_for_head_check() == list(CONSUMER_HEAD_VERSIONS)
@@ -67,16 +67,16 @@ def test_github_release_workflow_does_not_migrate_live() -> None:
     assert DEPLOY_TOPOLOGY["rolling_deploy"] is False
     assert DEPLOY_TOPOLOGY["head_check"] == "expected_not_applied_only"
     block = Path(
-        __import__("hermes_memory.schema_guard", fromlist=["schema_guard"]).__file__
+        __import__("hermes_librarian.schema_guard", fromlist=["schema_guard"]).__file__
     ).read_text(encoding="utf-8")
     topo = block[block.find("DEPLOY_TOPOLOGY"): block.find("LIVE_EVAL_POLICY")]
     assert topo.index('"rolling_deploy"') < topo.index('"head_check"')
 
 
 def test_provider_applies_migrations_before_schema_head() -> None:
-    from hermes_memory import graph_runtime as graph_mod
-    from hermes_memory import ingest as ingest_mod
-    from hermes_memory import provider as provider_mod
+    from hermes_librarian import graph_runtime as graph_mod
+    from hermes_librarian import ingest as ingest_mod
+    from hermes_librarian import provider as provider_mod
 
     for mod in (provider_mod, graph_mod, ingest_mod):
         src = Path(mod.__file__).read_text(encoding="utf-8")
@@ -111,7 +111,7 @@ def test_live_eval_waits_for_v9_gap_backfill() -> None:
 
 
 def test_live_shaped_golden_is_refused_until_backfill() -> None:
-    from hermes_memory.schema_guard import assert_live_shaped_eval_allowed
+    from hermes_librarian.schema_guard import assert_live_shaped_eval_allowed
 
     assert_live_shaped_eval_allowed("synthetic", unpassported_count=257)
     assert_live_shaped_eval_allowed("live_shaped", unpassported_count=0)
@@ -130,7 +130,7 @@ def test_live_shaped_golden_is_refused_until_backfill() -> None:
 
 
 def test_bench_load_golden_set_refuses_live_shaped(tmp_path) -> None:
-    from hermes_memory.bench.cli import load_golden_set
+    from hermes_librarian.bench.cli import load_golden_set
 
     path = tmp_path / "live.json"
     path.write_text(
@@ -151,14 +151,14 @@ def test_legacy_null_embed_policy_is_an_explicit_decision() -> None:
     assert LEGACY_NULL_EMBED_POLICY["ann_excludes_null"] is False
     assert LEGACY_NULL_EMBED_POLICY["backfill"] is False
     store_src = (
-        Path(__file__).resolve().parents[1] / "src" / "hermes_memory" / "store.py"
+        Path(__file__).resolve().parents[1] / "src" / "hermes_librarian" / "store.py"
     ).read_text(encoding="utf-8")
     assert "trust_nomic_768" in store_src
     assert "Do not treat NULL as the live config default" in store_src
 
 
 def test_tokenizer_slack_is_documented_as_hedge_not_measurement() -> None:
-    src = (Path(__file__).resolve().parents[1] / "src" / "hermes_memory" / "tokens.py").read_text(
+    src = (Path(__file__).resolve().parents[1] / "src" / "hermes_librarian" / "tokens.py").read_text(
         encoding="utf-8"
     )
     assert "hedge" in src.lower()
@@ -166,7 +166,7 @@ def test_tokenizer_slack_is_documented_as_hedge_not_measurement() -> None:
 
 
 def test_provider_init_checks_schema_head() -> None:
-    from hermes_memory import provider as provider_mod
+    from hermes_librarian import provider as provider_mod
 
     src = Path(provider_mod.__file__).read_text(encoding="utf-8")
     assert "require_schema_head" in src

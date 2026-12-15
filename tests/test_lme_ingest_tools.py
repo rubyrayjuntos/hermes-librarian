@@ -139,7 +139,7 @@ def test_install_ingest_profiler_wraps_the_write_path_stages(monkeypatch):
         async def _link_turn_flower(self, *a, **k):
             return None
 
-    import hermes_memory.extraction_worker as ew
+    import hermes_librarian.extraction_worker as ew
 
     async def fake_once(*a, **k):
         return 1

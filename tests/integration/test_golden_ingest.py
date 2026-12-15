@@ -15,8 +15,8 @@ async def test_golden_provider_ingest_drains_and_is_owner_scoped(
 ):
     import asyncpg
 
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
     report = await run(
         hermes_test_dsn,
@@ -46,8 +46,8 @@ async def test_golden_provider_ingest_drains_and_is_owner_scoped(
 
     other_owner = f"{report['owner_id']}-other"
     other_session = f"{other_owner}-session"
-    other_provider = HybridAgeMemoryProvider(
-        config=HybridAgeConfig(dsn=hermes_test_dsn, prefetch_timeout_s=30.0)
+    other_provider = HermesLibrarianMemoryProvider(
+        config=HermesLibrarianConfig(dsn=hermes_test_dsn, prefetch_timeout_s=30.0)
     )
     other_provider.initialize(
         other_session, agent_identity=other_owner, agent_context="primary"

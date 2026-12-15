@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from hermes_memory.store import clamp_hnsw_ef_search
+from hermes_librarian.store import clamp_hnsw_ef_search
 
 GOLDEN_PATH = Path(__file__).parent / "data" / "ann_golden_turn_ids.json"
 
 
 def _load_cases() -> list[dict]:
-    from hermes_memory.schema_guard import assert_live_shaped_eval_allowed, parse_eval_kind
+    from hermes_librarian.schema_guard import assert_live_shaped_eval_allowed, parse_eval_kind
 
     payload = json.loads(GOLDEN_PATH.read_text(encoding="utf-8"))
     kind = parse_eval_kind(payload)

@@ -10,7 +10,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 V25 = REPO / "sql" / "migrations" / "V25__age_hot_path_indexes.sql"
-BUNDLE = REPO / "src" / "hermes_memory" / "_bundle" / "sql" / "migrations" / V25.name
+BUNDLE = REPO / "src" / "hermes_librarian" / "_bundle" / "sql" / "migrations" / V25.name
 
 
 def _sql() -> str:

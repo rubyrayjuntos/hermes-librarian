@@ -35,5 +35,5 @@ def test_floor_arm_changes_only_min_similarity_and_is_off_by_default():
     for field in FIELDS:
         if field != "min_similarity":
             assert getattr(arm, field) == getattr(arms.BASELINE_ARM, field), field
-    from hermes_memory.config import HybridAgeConfig
-    assert HybridAgeConfig().min_similarity == 0.58 and HybridAgeConfig().vector_k == 12
+    from hermes_librarian.config import HermesLibrarianConfig
+    assert HermesLibrarianConfig().min_similarity == 0.58 and HermesLibrarianConfig().vector_k == 12

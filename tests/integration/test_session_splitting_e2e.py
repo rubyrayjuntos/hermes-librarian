@@ -6,9 +6,9 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory import extraction_worker
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian import extraction_worker
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -16,9 +16,9 @@ OWNER = "spec7-session-splitting-e2e"
 WORKER = "test-worker"
 
 
-def _make_provider(store) -> HybridAgeMemoryProvider:
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
-    p.config = HybridAgeConfig(dsn="unused", work_capture=True)
+def _make_provider(store) -> HermesLibrarianMemoryProvider:
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
+    p.config = HermesLibrarianConfig(dsn="unused", work_capture=True)
     p.store = store
     return p
 

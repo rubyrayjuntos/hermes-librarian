@@ -1,5 +1,5 @@
 """Unit tests for reception-side pure functions (aliases, repair, assertions)."""
-from hermes_memory.reception import (
+from hermes_librarian.reception import (
     classify_repair,
     extract_alias_equations,
     extract_assertions,

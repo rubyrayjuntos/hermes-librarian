@@ -1,6 +1,6 @@
 import datetime
 
-from hermes_memory.extraction_jobs import job_specs, should_enqueue_model
+from hermes_librarian.extraction_jobs import job_specs, should_enqueue_model
 
 
 def test_default_job_specs_only_enqueue_rules():
@@ -89,9 +89,9 @@ class _JobStore:
 
 
 def _provider():
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p._agent_identity = "me"
     return p
 
@@ -230,15 +230,15 @@ async def test_enqueue_starts_standalone_batch_for_unpaired_reply():
 
 
 def test_session_end_hook_logs_observation(caplog):
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = None
     provider._loop = None
     provider._agent_identity = ""
     provider._session_id = ""
 
-    with caplog.at_level("INFO", logger="hybrid_age"):
+    with caplog.at_level("INFO", logger="hermes_librarian"):
         provider.on_session_end([])
 
     assert provider._session_end_callbacks == 1
@@ -255,13 +255,13 @@ def _run_session_end_with_real_loop(*, work_capture: bool):
     import threading
     from types import SimpleNamespace
 
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
     loop = asyncio.new_event_loop()
     thread = threading.Thread(target=loop.run_forever, daemon=True)
     thread.start()
     try:
-        provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+        provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
         provider.store = _JobStore()  # type: ignore[assignment]
         provider._loop = loop
         provider._write_queue = None

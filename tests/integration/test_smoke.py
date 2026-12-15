@@ -101,7 +101,7 @@ def live_dsn(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFa
 
 def test_verify_pipeline(live_dsn: str) -> None:
     """The verify CLI passes end-to-end against the reachable DSN."""
-    from hermes_memory.verify import main as verify_main
+    from hermes_librarian.verify import main as verify_main
 
     rc = verify_main(["--dsn", live_dsn])
     assert rc == 0, "verify.py failed against the live database"
@@ -113,7 +113,7 @@ def test_bridge_symmetry(live_dsn: str) -> None:
 
     import asyncpg
 
-    from hermes_memory.store import Store
+    from hermes_librarian.store import Store
 
     async def run() -> None:
         conn = await asyncpg.connect(live_dsn)

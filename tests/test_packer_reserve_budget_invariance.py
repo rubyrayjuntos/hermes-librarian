@@ -7,7 +7,7 @@ won a slot at 1080 became pointers at bigger caps
 """
 import re
 
-from hermes_memory.provider_helpers import _pack_span_injection
+from hermes_librarian.provider_helpers import _pack_span_injection
 
 FULL = re.compile(r'<span id="(\d+)"(?![^>]*neighbor="true")')
 

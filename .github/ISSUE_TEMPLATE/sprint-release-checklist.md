@@ -22,10 +22,10 @@ Run `python scripts/release_check.py --mode pre-tag --version <version>` (or the
 These must all equal the version. Leave historical text alone (`--previous-tag` in `.github/workflows/ci.yml`, older changelog sections, and the "What v1.0.1 already does" example in the manifest contract).
 
 - [ ] `pyproject.toml` `[project].version`
-- [ ] `src/hermes_memory/__init__.py` `__version__`
-- [ ] `src/hermes_memory/plugin.yaml` `version`
-- [ ] `version:` in `skills/librarian/SKILL.md`
-- [ ] `version:` in `skills/librarian-setup/SKILL.md`
+- [ ] `src/hermes_librarian/__init__.py` `__version__`
+- [ ] `src/hermes_librarian/plugin.yaml` `version`
+- [ ] `version:` in `skills/hermes-librarian/SKILL.md`
+- [ ] `version:` in `skills/hermes-librarian-setup/SKILL.md`
 - [ ] `ui/graph-explorer/package.json`
 - [ ] `ui/graph-explorer/package-lock.json` root `version` and `packages[""].version`
 - [ ] `README.md` current-tag sentence and the pip pin

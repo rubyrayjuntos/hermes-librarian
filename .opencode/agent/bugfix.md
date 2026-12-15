@@ -47,7 +47,7 @@ When triggered by a maintainer's `/oc` comment or `agent-fix` label: investigate
 ## Steps
 
 1. Read the issue body + comments. Reproduce locally: run the failing test or write a minimal repro script under `/tmp/`.
-2. Trace root cause via `src/hermes_memory/*.py`, `sql/migrations/*.sql`, `scripts/*.py`. Use `read`, `grep`, `glob`.
+2. Trace root cause via `src/hermes_librarian/*.py`, `sql/migrations/*.sql`, `scripts/*.py`. Use `read`, `grep`, `glob`.
 3. Write a minimal patch (prefer `edit`/`patch` on one file). Keep it focused.
 4. Add a test in `tests/` that would have caught the bug — property test preferred (`hypothesis`) for new logic.
 5. Verify: run `pytest tests/property -q` or the affected test file. Fix until it passes.

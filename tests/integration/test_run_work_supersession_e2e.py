@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory import extraction_worker
+from hermes_librarian import extraction_worker
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 

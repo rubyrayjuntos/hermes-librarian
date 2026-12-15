@@ -121,9 +121,9 @@ async def run_case(
 ) -> dict:
     import asyncpg
 
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.turn_filter import _noise_reason
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.turn_filter import _noise_reason
 
     spec = json.loads(fixture_path.read_text(encoding="utf-8"))
     turns = spec["turns"]
@@ -135,7 +135,7 @@ async def run_case(
             if _noise_reason(turn["content"][:8000], role=turn["role"]) is None:
                 expected_rows += 1
 
-    cfg = HybridAgeConfig(
+    cfg = HermesLibrarianConfig(
         dsn=dsn,
         prefetch_timeout_s=30.0,
         retrieval_mode="vector",
@@ -149,7 +149,7 @@ async def run_case(
     run_suffix = uuid.uuid4().hex[:12]
     owner = f"{spec.get('owner', 'bakeoff')}-{run_suffix}"
     session = f"{spec.get('session_id', 'bakeoff')}-{run_suffix}"
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     latencies_ms: list[float] = []
     call_errors: list[str] = []
     provider.initialize(session, agent_identity=owner, agent_context="primary")

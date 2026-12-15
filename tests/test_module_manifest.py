@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from hermes_memory.module_manifest import (
+from hermes_librarian.module_manifest import (
     MEMORY_TYPES,
     SLOTS,
     ManifestError,
@@ -378,9 +378,9 @@ def test_shipped_reference_module_is_default_off_and_uses_no_external_inference(
 
 
 def test_wheel_bundle_is_a_manifest_root_when_the_checkout_is_absent(tmp_path: Path, monkeypatch):
-    import hermes_memory.module_manifest as manifest_mod
+    import hermes_librarian.module_manifest as manifest_mod
 
-    package = tmp_path / "hermes_memory"
+    package = tmp_path / "hermes_librarian"
     bundle = package / "_bundle"
     (bundle / "modules" / "reference").mkdir(parents=True)
     (bundle / "sql" / "migrations").mkdir(parents=True)
@@ -393,14 +393,14 @@ def test_wheel_bundle_is_a_manifest_root_when_the_checkout_is_absent(tmp_path: P
 
 
 def test_installer_seam_loads_the_same_reference_module():
-    from hermes_memory.librarian_install import load_manifest as install_load
+    from hermes_librarian.librarian_install import load_manifest as install_load
 
     modules = install_load().modules()
     assert any(module.name == "reference" and module.enabled is False for module in modules)
 
 
 def test_front_door_prints_ram_vram_and_data_exposure_from_the_manifest(capsys):
-    from hermes_memory.librarian_install import _print_manifest_resources
+    from hermes_librarian.librarian_install import _print_manifest_resources
 
     _print_manifest_resources()
     printed = capsys.readouterr().out

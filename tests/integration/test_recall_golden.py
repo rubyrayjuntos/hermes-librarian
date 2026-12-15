@@ -16,9 +16,9 @@ from pathlib import Path
 
 import pytest
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.embed import vec_to_literal
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.embed import vec_to_literal
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -38,9 +38,9 @@ class FakeEmbedder:
         return vec
 
 
-def _make_provider(store, min_similarity: float) -> HybridAgeMemoryProvider:
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
-    p.config = HybridAgeConfig(min_similarity=min_similarity)
+def _make_provider(store, min_similarity: float) -> HermesLibrarianMemoryProvider:
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
+    p.config = HermesLibrarianConfig(min_similarity=min_similarity)
     p.pool = store.pool
     p.store = store
     p.embedder = FakeEmbedder()
@@ -83,7 +83,7 @@ async def test_recall_golden_contract(store) -> None:
 
     provider._expand_paths = _no_walk  # type: ignore[method-assign]
     for case in GOLDEN["cases"]:
-        provider.config = HybridAgeConfig(
+        provider.config = HermesLibrarianConfig(
             min_similarity=case.get("min_similarity", 0.0))
         block = await provider._aprefetch(case["query"])
         if case.get("expect_empty"):

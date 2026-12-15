@@ -1,5 +1,5 @@
 """Old console script name must not silently run ABOUT backfill (#73)."""
-from hermes_memory.backfill import deprecated_main
+from hermes_librarian.backfill import deprecated_main
 
 
 def test_deprecated_backfill_name_exits_2(capsys):

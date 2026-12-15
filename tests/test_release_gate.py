@@ -19,23 +19,23 @@ def load_gate():
     return module
 
 
-def write_wheel(path, *, provider="hermes_memory:register", scripts=True):
+def write_wheel(path, *, provider="hermes_librarian:register", scripts=True):
     path.mkdir(parents=True, exist_ok=True)
-    wheel = path / "hermes_memory-0.1.0-py3-none-any.whl"
+    wheel = path / "hermes_librarian-0.1.0-py3-none-any.whl"
     entries = "[hermes_agent.memory_providers]\nhybrid-age = " + provider + "\n"
     if scripts:
         entries += "[console_scripts]\n"
         for name in ("install", "uninstall", "verify"):
-            entries += f"hermes-memory-{name} = hermes_memory.{name}:main\n"
+            entries += f"hermes-memory-{name} = hermes_librarian.{name}:main\n"
     with ZipFile(wheel, "w") as archive:
-        archive.writestr("hermes_memory-0.1.0.dist-info/entry_points.txt", entries)
-        archive.writestr("hermes_memory/__init__.py", "def register(ctx): pass\n")
+        archive.writestr("hermes_librarian-0.1.0.dist-info/entry_points.txt", entries)
+        archive.writestr("hermes_librarian/__init__.py", "def register(ctx): pass\n")
         for name in (
-            "hermes_memory/_bundle/build_info.json", "hermes_memory/_bundle/docker/Dockerfile",
-            "hermes_memory/_bundle/sql/migrations/V1__vector_age.sql",
-            "hermes_memory/_bundle/scripts/migrate.py",
-            "hermes_memory/_bundle/skills/librarian-setup/SKILL.md",
-            "hermes_memory/_bundle/modules/reference/manifest.yaml",
+            "hermes_librarian/_bundle/build_info.json", "hermes_librarian/_bundle/docker/Dockerfile",
+            "hermes_librarian/_bundle/sql/migrations/V1__vector_age.sql",
+            "hermes_librarian/_bundle/scripts/migrate.py",
+            "hermes_librarian/_bundle/skills/hermes-librarian-setup/SKILL.md",
+            "hermes_librarian/_bundle/modules/reference/manifest.yaml",
         ):
             archive.writestr(name, "")
     return wheel

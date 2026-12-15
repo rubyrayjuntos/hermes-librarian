@@ -14,15 +14,15 @@ import time
 
 import pytest
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 STORED = "The atlas lives in Card Nine."
 # Throwaway DSN. Port 9 is discard; never 5450 or 5452, never hermes_memory.
 _DSN = "postgres://hermes:throwaway@127.0.0.1:9/hermes_test_warmup"
 
 
-def _config(**overrides) -> HybridAgeConfig:
+def _config(**overrides) -> HermesLibrarianConfig:
     fields = dict(
         dsn=_DSN,
         prefetch_timeout_s=0.15,
@@ -34,10 +34,10 @@ def _config(**overrides) -> HybridAgeConfig:
         tiered_injection=False,
     )
     fields.update(overrides)
-    return HybridAgeConfig(**fields)
+    return HermesLibrarianConfig(**fields)
 
 
-def _stop(provider: HybridAgeMemoryProvider) -> None:
+def _stop(provider: HermesLibrarianMemoryProvider) -> None:
     try:
         provider.shutdown()
     finally:
@@ -59,8 +59,8 @@ def _pay_prefetch_import_cost() -> None:
     ``_aprefetch`` imports the renderer and the token counter on first use.
     That cost is outside the cold-search budget this test is measuring.
     """
-    from hermes_memory.provider_helpers import format_span_injection
-    from hermes_memory.tokens import count_tokens, injection_token_cap
+    from hermes_librarian.provider_helpers import format_span_injection
+    from hermes_librarian.tokens import count_tokens, injection_token_cap
 
     count_tokens("warmup")
     injection_token_cap(1200)
@@ -90,7 +90,7 @@ class _Pool:
 
 
 def test_prefetch_timeout_default_stays_two_seconds() -> None:
-    assert HybridAgeConfig().prefetch_timeout_s == 2.0
+    assert HermesLibrarianConfig().prefetch_timeout_s == 2.0
 
 
 def test_embed_warm_overlaps_database_init(monkeypatch) -> None:
@@ -118,10 +118,10 @@ def test_embed_warm_overlaps_database_init(monkeypatch) -> None:
         _arm(self, _Pool(), Store())
 
     monkeypatch.setattr(
-        "hermes_memory.provider.get_shared_embedder", lambda **_kwargs: Emb()
+        "hermes_librarian.provider.get_shared_embedder", lambda **_kwargs: Emb()
     )
-    monkeypatch.setattr(HybridAgeMemoryProvider, "_ainit", slow_ainit)
-    provider = HybridAgeMemoryProvider(config=_config(prefetch_timeout_s=2.0))
+    monkeypatch.setattr(HermesLibrarianMemoryProvider, "_ainit", slow_ainit)
+    provider = HermesLibrarianMemoryProvider(config=_config(prefetch_timeout_s=2.0))
     try:
         provider.initialize("sess-overlap")
         assert provider._initialized is True
@@ -175,11 +175,11 @@ def test_first_prefetch_after_cold_init_returns_stored_context_within_timeout(
         _arm(self, _Pool(pings), Store())
 
     monkeypatch.setattr(
-        "hermes_memory.provider.get_shared_embedder", lambda **_kwargs: emb
+        "hermes_librarian.provider.get_shared_embedder", lambda **_kwargs: emb
     )
-    monkeypatch.setattr(HybridAgeMemoryProvider, "_ainit", fake_ainit)
+    monkeypatch.setattr(HermesLibrarianMemoryProvider, "_ainit", fake_ainit)
     cfg = _config()
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     try:
         provider.initialize("sess-cold")
         assert provider._initialized is True
@@ -222,11 +222,11 @@ def test_sync_prefetch_timeout_is_logged_and_counted(monkeypatch, caplog) -> Non
         _arm(self, _Pool(), Store())
 
     monkeypatch.setattr(
-        "hermes_memory.provider.get_shared_embedder",
+        "hermes_librarian.provider.get_shared_embedder",
         lambda **_kwargs: AlwaysSlow(),
     )
-    monkeypatch.setattr(HybridAgeMemoryProvider, "_ainit", fake_ainit)
-    provider = HybridAgeMemoryProvider(config=_config(prefetch_timeout_s=0.1))
+    monkeypatch.setattr(HermesLibrarianMemoryProvider, "_ainit", fake_ainit)
+    provider = HermesLibrarianMemoryProvider(config=_config(prefetch_timeout_s=0.1))
     try:
         provider.initialize("sess-timeout")
         with caplog.at_level(logging.WARNING, logger="hybrid_age"):
@@ -262,10 +262,10 @@ def test_warm_prefetch_block_is_unchanged_and_not_a_timeout(monkeypatch) -> None
         _arm(self, _Pool(), Store())
 
     monkeypatch.setattr(
-        "hermes_memory.provider.get_shared_embedder", lambda **_kwargs: Emb()
+        "hermes_librarian.provider.get_shared_embedder", lambda **_kwargs: Emb()
     )
-    monkeypatch.setattr(HybridAgeMemoryProvider, "_ainit", fake_ainit)
-    provider = HybridAgeMemoryProvider(config=_config(prefetch_timeout_s=2.0))
+    monkeypatch.setattr(HermesLibrarianMemoryProvider, "_ainit", fake_ainit)
+    provider = HermesLibrarianMemoryProvider(config=_config(prefetch_timeout_s=2.0))
     try:
         provider.initialize("sess-warm")
         first = provider.prefetch("what does Acme use?")
@@ -291,7 +291,7 @@ async def test_empty_recall_is_not_counted_as_a_timeout() -> None:
         async def vector_search(self, _lit, _k, agent_identity=None):
             return []
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.config = _config(prefetch_timeout_s=2.0)
     provider.embedder = Emb()
     provider.store = Store()
@@ -308,7 +308,7 @@ async def test_empty_recall_is_not_counted_as_a_timeout() -> None:
 
 
 def test_concurrent_first_embeds_share_one_model_load(monkeypatch) -> None:
-    from hermes_memory.embed import Embedder
+    from hermes_librarian.embed import Embedder
 
     calls: list[str] = []
     release = threading.Event()

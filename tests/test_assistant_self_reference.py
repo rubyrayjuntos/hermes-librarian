@@ -6,7 +6,7 @@ are EXPECTED TO FAIL until that task lands -- this file documents the two
 gaps flagged in the Spec 4 review and is the RED half of tests-first for
 that follow-up task, not for T4.1.
 """
-from hermes_memory.model_extract import grounded_claims
+from hermes_librarian.model_extract import grounded_claims
 
 
 def test_assistant_self_reference_produces_no_user_claim():

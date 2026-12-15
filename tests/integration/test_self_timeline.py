@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.extract_publish import publish_rules
-from hermes_memory.extraction_jobs import job_specs
-from hermes_memory.reception import extract_assertions, extract_self_assertions
+from hermes_librarian.extract_publish import publish_rules
+from hermes_librarian.extraction_jobs import job_specs
+from hermes_librarian.reception import extract_assertions, extract_self_assertions
 from tests.integration.claims_helpers import current, span, t
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]

@@ -132,7 +132,7 @@ was aggregate-only from the start. Every number on this page is still in those f
 
 The T8.4c rubric was frozen before the run. It still describes the pre-decision default
 (`tiered_injection: false`). The flip is recorded in the v1.0.0 changelog and in
-`src/hermes_memory/config.py`, not by editing that frozen rubric.
+`src/hermes_librarian/config.py`, not by editing that frozen rubric.
 
 ## G5 live eval: work-memory extraction (Spec 5 + Spec 7)
 

@@ -2,7 +2,7 @@
   "what": "Sprint 6 route agreement recomputed on route label file v2 (rubric sprint6-route-rubric-v2, v1 plus Ray's 9 rulings of 2026-12-13)",
   "label_file": "docs/evals/longmemeval/500_run/route_labels_500_v2.json",
   "rubric_version": "sprint6-route-rubric-v2",
-  "router": "hermes_memory.quantities.classify_aggregate",
+  "router": "hermes_librarian.quantities.classify_aggregate",
   "router_source_sha256": "001bf7665d47b2d0a14c9f264a9270dad78ba5b2aebe2ed3dc135d8d4f229c58",
   "questions": 500,
   "agree": 362,

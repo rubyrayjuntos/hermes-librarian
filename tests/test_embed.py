@@ -5,7 +5,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from hermes_memory.embed import (
+from hermes_librarian.embed import (
     LOCAL_MODEL_ID,
     Embedder,
     get_shared_embedder,
@@ -78,7 +78,7 @@ async def test_http_backend_skips_nomic_prefix_and_uses_openai_client():
 
 
 def test_get_shared_embedder_reuses_local_instance_for_same_key():
-    """Every HybridAgeMemoryProvider.initialize() constructed its own
+    """Every HermesLibrarianMemoryProvider.initialize() constructed its own
     Embedder(), each lazily loading a full separate copy of the fastembed
     ONNX model. Anything creating more than one provider in a process
     (multiple Hermes profiles, a bulk-ingest benchmark) pays that memory

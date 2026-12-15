@@ -108,7 +108,7 @@ def answer_in(answer, text: str) -> bool:
 
 
 def rendered_window(content: str, query: str, match: bool) -> str:
-    from hermes_memory.provider_helpers import match_window
+    from hermes_librarian.provider_helpers import match_window
 
     body = (content or "").strip()
     return match_window(body, query, WINDOW)[1] if match else body[:WINDOW]
@@ -134,9 +134,9 @@ def run(phase: str, limit: int | None, *, flags: dict | None = None, path: Path 
     exit script (lme_span_width_exit.py) passes its own so the trace rows stay comparable."""
     from scripts.eval_answer_only import apply_baseline
 
-    from hermes_memory.config import load_config
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.tokens import count_tokens, injection_token_cap
+    from hermes_librarian.config import load_config
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.tokens import count_tokens, injection_token_cap
 
     flags = phase_config(phase) if flags is None else dict(flags)
     dataset = json.load(open(lme_paths.dataset_path()))
@@ -152,7 +152,7 @@ def run(phase: str, limit: int | None, *, flags: dict | None = None, path: Path 
     cfg.tiered_injection = True
     for key, value in flags.items():
         setattr(cfg, key, value)
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     print(f"{phase}: {len(done)} done, {len(todo)} to run", flush=True)
     for q in todo:
         qid = q["question_id"]
@@ -387,7 +387,7 @@ def cypher_probe(seeds: int, timeout_ms: int) -> dict:
 
     import asyncpg
 
-    from hermes_memory.store import Store
+    from hermes_librarian.store import Store
 
     base = ax._load_jsonl(trace_path("base"))
     tids = [r["full_span_ids"][0] for r in base.values() if r.get("full_span_ids")][:seeds]

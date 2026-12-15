@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.extract_publish import publish_rules
-from hermes_memory.extraction_jobs import job_specs
+from hermes_librarian.extract_publish import publish_rules
+from hermes_librarian.extraction_jobs import job_specs
 
 from .claims_helpers import current, span
 

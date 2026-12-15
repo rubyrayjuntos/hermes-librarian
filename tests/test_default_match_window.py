@@ -5,11 +5,11 @@ span_window: head in config restores the old first-600-chars rendering.
 """
 from test_sprint9_packer_flower import _items, _s9_yaml
 
-from hermes_memory.config import HybridAgeConfig
+from hermes_librarian.config import HermesLibrarianConfig
 
 
 def test_span_window_defaults_to_match_and_other_sprint9_flags_stay_off():
-    c = HybridAgeConfig()
+    c = HermesLibrarianConfig()
     assert c.span_window == "match"
     assert (c.neighbor_radius, c.neighbor_source, c.pointer_promote) == (1, "sql", False)
 
@@ -25,9 +25,9 @@ def test_yaml_without_span_window_gets_match(tmp_path, monkeypatch):
 
 
 def test_default_config_renders_the_matched_window_through_the_provider_rule():
-    from hermes_memory.provider_helpers import format_span_injection
+    from hermes_librarian.provider_helpers import format_span_injection
 
-    c = HybridAgeConfig()
+    c = HermesLibrarianConfig()
     query = "Lisbon tram Alfama"
     block = format_span_injection(_items(), token_budget=1080,
                                   match_query=(query if c.span_window == "match" else None))

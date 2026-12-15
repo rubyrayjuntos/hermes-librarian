@@ -84,7 +84,7 @@ def session_diverse_order(sessions: list, *, k: int, per_session: int) -> list[i
 
 
 def budget_seeds(est_tokens: list[int], cap: int = CAP) -> list[int]:
-    """Indices kept by HybridAgeMemoryProvider._budget_seeds (used starts at 40; an item whose
+    """Indices kept by HermesLibrarianMemoryProvider._budget_seeds (used starts at 40; an item whose
     estimate would pass the cap is skipped, later smaller ones may still fit)."""
     out, used = [], 40
     for i, est in enumerate(est_tokens):
@@ -223,10 +223,10 @@ def _skey(sid) -> str | None:
 def probe(pool: int, limit: int | None) -> None:
     from scripts.eval_answer_only import apply_baseline, validate_harness_dsn
 
-    from hermes_memory.config import load_config
-    from hermes_memory.embed import vec_to_literal
-    from hermes_memory.provider import SECRET_RE, HybridAgeMemoryProvider
-    from hermes_memory.tokens import QUERY_TOKEN_CAP, count_tokens, truncate_tokens
+    from hermes_librarian.config import load_config
+    from hermes_librarian.embed import vec_to_literal
+    from hermes_librarian.provider import SECRET_RE, HermesLibrarianMemoryProvider
+    from hermes_librarian.tokens import QUERY_TOKEN_CAP, count_tokens, truncate_tokens
 
     cfg = load_config()
     # Provider init applies migrations: refuse anything but an *_eval database before connecting.
@@ -241,7 +241,7 @@ def probe(pool: int, limit: int | None) -> None:
     if limit is not None:
         todo = todo[:limit]
     apply_baseline(cfg)
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     print(f"probe: {len(done)} done, {len(todo)} to run (pool {pool})", flush=True)
     for q in todo:
         qid = q["question_id"]

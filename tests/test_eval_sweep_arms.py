@@ -30,12 +30,12 @@ from scripts.eval_sweep_arms import (
     skip_filename,
 )
 
-from hermes_memory import tokens as real_tokens
-from hermes_memory.config import HybridAgeConfig
+from hermes_librarian import tokens as real_tokens
+from hermes_librarian.config import HermesLibrarianConfig
 
 
 def _cfg():
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     apply_baseline(cfg)
     return cfg
 
@@ -156,7 +156,7 @@ def test_apply_arm_for_a_1080_cap_does_not_touch_the_token_module():
 
 
 def test_apply_baseline_is_unchanged_by_this_module():
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     cfg.retrieval_mode = "hybrid"
     cfg.min_similarity = 0.55
     apply_baseline(cfg)

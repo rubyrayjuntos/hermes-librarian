@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 from tests.integration.claims_helpers import current, span, t
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
@@ -23,7 +23,7 @@ LOG = "\n".join(f"2026-01-01 00:{i:02d}:00 INFO Worker uses 4GB" for i in range(
 
 
 def _provider():
-    return HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    return HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
 
 
 async def _insert(store, owner: str, minute: int, content: str, role: str = "user", session: str = "s1") -> int:

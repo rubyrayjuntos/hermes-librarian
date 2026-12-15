@@ -53,7 +53,7 @@ Before the parent accepts a wave:
 - mypy files list includes `write_outcome.py` plus at least `schema_guard.py`, `walk.py`, `tokens.py` (and any other module that typechecks without `ignore_errors`).
 - CONTRIBUTING says live DDL is `sql/migrations/V*.sql`. Provider module docstring is flower + `extract_nouns`, not ABOUT.
 - Recency ABOUT skip is gone (rewritten or deleted + Unreleased changelog waiver).
-- `HybridAgeMemoryProvider` does not subclass `AboutConceptLinker`; tests still import `_extract_concepts` from `about_concepts` or `provider` re-exports.
+- `HermesLibrarianMemoryProvider` does not subclass `AboutConceptLinker`; tests still import `_extract_concepts` from `about_concepts` or `provider` re-exports.
 
 ---
 
@@ -61,7 +61,7 @@ Before the parent accepts a wave:
 
 | Wave | Agent id | Owns (exclusive) | Must not touch |
 |------|----------|------------------|----------------|
-| 1 | **contract** | `src/hermes_memory/write_outcome.py` (create), `provider.py`, `tests/test_write_outcome.py` (create), `tests/test_provider_helpers.py` (only if enqueue/init tests need a ledger assertion) | store*, graph_*, docs, CI, ingest |
+| 1 | **contract** | `src/hermes_librarian/write_outcome.py` (create), `provider.py`, `tests/test_write_outcome.py` (create), `tests/test_provider_helpers.py` (only if enqueue/init tests need a ledger assertion) | store*, graph_*, docs, CI, ingest |
 | 1b | **types** | read-only review of `write_outcome.py` | any write |
 | 2a | **store-l4** | `store.py` (log levels + narrow MERGE catches only), `store_merge.py`, `store_concepts.py` | `librarian_health` body/keys, provider, graph_* |
 | 2b | **health** | `graph_runtime.py` (`health` / `librarian_health` merge only), `verify.py` (print ledger line), `tests/test_graph_api.py` (health payload keys) | provider, store.py |
@@ -99,9 +99,9 @@ Do not promote L5 to warning-as-failure.
 **Agent:** `generalPurpose` (implementation). After green tests, parent dispatches `type-design-analyzer` read-only.
 
 **Files:**
-- Create: `src/hermes_memory/write_outcome.py`
+- Create: `src/hermes_librarian/write_outcome.py`
 - Create: `tests/test_write_outcome.py`
-- Modify: `src/hermes_memory/provider.py` (`_enqueue_write`, `_awrite_drain`, `_awrite_turn`, `_awrite_item`)
+- Modify: `src/hermes_librarian/provider.py` (`_enqueue_write`, `_awrite_drain`, `_awrite_turn`, `_awrite_item`)
 
 **Interfaces:**
 
@@ -150,7 +150,7 @@ LEDGER = WriteLedger()  # process singleton
 - [x] **Step 1: Failing tests** in `tests/test_write_outcome.py`:
 
 ```python
-from hermes_memory.write_outcome import Kind, Stage, WriteOutcome, WriteLedger
+from hermes_librarian.write_outcome import Kind, Stage, WriteOutcome, WriteLedger
 
 def test_failed_sql_increments_writes_failed():
     led = WriteLedger()
@@ -206,7 +206,7 @@ Also add provider-level tests (new functions in the same file or `test_provider_
 - [x] Narrow L4 MERGE inner catches to `asyncpg.PostgresError` where the block only exists to ROLLBACK TO SAVEPOINT; keep a trailing `Exception` at warning if AGE wraps errors as generic.
 - [x] `pytest -q -m "not integration"` plus `tests/test_store.py` if present.
 
-**DoD:** `rg 'logger.debug\\(.*exc_info' src/hermes_memory/store.py src/hermes_memory/store_merge.py` shows only purge/teardown or none. No health key changes.
+**DoD:** `rg 'logger.debug\\(.*exc_info' src/hermes_librarian/store.py src/hermes_librarian/store_merge.py` shows only purge/teardown or none. No health key changes.
 
 ---
 
@@ -290,7 +290,7 @@ Keep `follow_imports = skip`, `ignore_missing_imports = true`, `python_version =
 **Files:** `provider.py` (bases + import), `tests/test_extract_concepts.py`
 
 ```python
-class HybridAgeMemoryProvider(MemoryProvider):
+class HermesLibrarianMemoryProvider(MemoryProvider):
     ...
 # Keep re-exports:
 from .about_concepts import SNAP_COSINE, _extract_concepts, _slug, ...
@@ -314,9 +314,9 @@ Add a step after ruff:
 ```bash
 # Live write modules: Exception handlers must not hide at debug.
 if rg -n 'logger\.debug\([^)]*exc_info' \
-     src/hermes_memory/provider.py \
-     src/hermes_memory/store.py \
-     src/hermes_memory/store_merge.py \
+     src/hermes_librarian/provider.py \
+     src/hermes_librarian/store.py \
+     src/hermes_librarian/store_merge.py \
    | rg -v 'purge_verify|shutdown|loop stop|pool close|incomplete init'; then
   echo "write-path Exception logged at debug"; exit 1
 fi

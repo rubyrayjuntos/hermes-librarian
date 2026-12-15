@@ -1,6 +1,6 @@
 """Spec 8, T8.3: the memory_get/memory_search provider tool surface.
 
-HybridAgeMemoryProvider.get_tool_schemas()/handle_tool_call() -- the base
+HermesLibrarianMemoryProvider.get_tool_schemas()/handle_tool_call() -- the base
 MemoryProvider extension point, previously stubbed to [] / "pure context
 mode". Both tools are gated behind config.tiered_injection, scoped to the
 calling instance's own (agent_identity, profile), capped per-call and
@@ -9,8 +9,8 @@ fetch can never become a way around the existing fence/escaping guarantees.
 """
 import json
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 
 class _Store:
@@ -42,7 +42,7 @@ class _Embedder:
 
 
 def _provider(**cfg_kwargs):
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     rows = [
         {"id": "1", "content": "my own memory row", "role": "user",
          "ts": "2026-09-02T16:00:00+00:00", "agent_identity": "agent-a"},
@@ -57,7 +57,7 @@ def _provider(**cfg_kwargs):
     provider.store = _Store(rows=rows)
     provider.pool = None
     provider.embedder = _Embedder()
-    provider.config = HybridAgeConfig(embed_dim=2, tiered_injection=True, **cfg_kwargs)
+    provider.config = HermesLibrarianConfig(embed_dim=2, tiered_injection=True, **cfg_kwargs)
     provider._agent_identity = "agent-a"
     provider._last_recall_count = 0
     provider._recent_topics = []

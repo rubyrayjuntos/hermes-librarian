@@ -121,9 +121,9 @@ def _load_jsonl(path: Path) -> dict:
 def run(phase: str, limit: int | None, routes: tuple[str, ...] | None = None) -> None:
     from scripts.eval_answer_only import apply_baseline
 
-    from hermes_memory.config import load_config
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.quantities import classify_aggregate
+    from hermes_librarian.config import load_config
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.quantities import classify_aggregate
 
     dataset = json.load(open(lme_paths.dataset_path()))
     ckpt = json.load(open(lme_paths.CHECKPOINT_PATH))
@@ -139,7 +139,7 @@ def run(phase: str, limit: int | None, routes: tuple[str, ...] | None = None) ->
     cfg.quantity_aggregate = phase == "on"
     if routes is not None:
         cfg.quantity_aggregate_routes = tuple(routes)
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     timings: list[float] = []
     print(f"{phase}: {len(done)} done, {len(todo)} to run", flush=True)
     for q in todo:

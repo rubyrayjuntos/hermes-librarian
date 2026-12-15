@@ -1,5 +1,5 @@
 """First-person functional rules (Spec 2)."""
-from hermes_memory.reception import extract_self_assertions
+from hermes_librarian.reception import extract_self_assertions
 
 
 def test_i_live_in_nyc():
@@ -123,7 +123,7 @@ def test_abstain_questions_hypotheticals_reported_speech():
 
 
 def test_home_is_nyc_stays_nonfunctional_is():
-    from hermes_memory.reception import extract_assertions
+    from hermes_librarian.reception import extract_assertions
 
     claims = extract_assertions("Home is NYC")
     assert claims == [{
@@ -160,7 +160,7 @@ def test_reject_object_over_six_tokens():
 
 
 def test_format_facts_renders_self_as_you():
-    from hermes_memory.provider_helpers import format_facts
+    from hermes_librarian.provider_helpers import format_facts
 
     out = format_facts([{
         "claim_id": 1,

@@ -1,4 +1,4 @@
-from hermes_memory.extraction_diff import diff_claims
+from hermes_librarian.extraction_diff import diff_claims
 
 
 def test_diff_reports_claims_lost_and_added():

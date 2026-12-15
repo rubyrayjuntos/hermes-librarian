@@ -430,7 +430,7 @@ def answer(rung: str, max_usd: float, confirm: bool, limit: int | None, question
     from scripts.eval_answer_only import NOT_MEASURED, reported_cost
     from scripts.eval_sweep_arms import answer_failure_fields
 
-    from hermes_memory.tokens import count_tokens
+    from hermes_librarian.tokens import count_tokens
 
     spec = RUNGS[rung]
     dataset = json.load(open(lme_paths.dataset_path()))
@@ -532,8 +532,8 @@ def _hermes_provider(arm_name: str):
     from scripts.eval_answer_only import apply_baseline, validate_harness_dsn
     from scripts.eval_sweep_arms import BASELINE_ARM, SWEEP_ARMS, apply_arm
 
-    from hermes_memory.config import load_config
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.config import load_config
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
     cfg = load_config()
     validate_harness_dsn(cfg.dsn)  # before provider init, which applies migrations
@@ -541,7 +541,7 @@ def _hermes_provider(arm_name: str):
     apply_baseline(cfg)
     apply_arm(cfg, BASELINE_ARM if arm_name == "baseline" else SWEEP_ARMS[arm_name])  # process exits after
     cfg.tiered_injection = True
-    provider = HybridAgeMemoryProvider(config=cfg)
+    provider = HermesLibrarianMemoryProvider(config=cfg)
     return provider, ckpt["owner_map"], set(ckpt["done"])
 
 
@@ -597,7 +597,7 @@ def output_limit_report(rows: dict, judged: dict | None = None, *, split: bool =
     """Counts only: answers at the output limit or empty. With split (diagnose-output only, never the
     committed summary): judged accuracy among capped and uncapped answers. The uncapped figure is not a
     score: capped answers skew to harder questions, so dropping them inflates accuracy."""
-    from hermes_memory.tokens import count_tokens
+    from hermes_librarian.tokens import count_tokens
 
     capped = {q for q, r in rows.items() if output_capped(r)}
     hidden = [int(r.get("completion_tokens") or 0) - count_tokens(str(r.get("hypothesis") or ""))

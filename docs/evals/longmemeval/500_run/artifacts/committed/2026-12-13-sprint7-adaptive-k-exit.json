@@ -8,7 +8,7 @@
     "A2": "gap and sessions rules reported side by side, no primary",
     "A3": "free exit only; judged accuracy not run"
   },
-  "main_trace": "Sprint 6 flag-off trace, code 75870d0; src/hermes_memory differs from main dcf44df only in the version string",
+  "main_trace": "Sprint 6 flag-off trace, code 75870d0; src/hermes_librarian differs from main dcf44df only in the version string",
   "phases": {
     "off": {
       "role": "baseline",

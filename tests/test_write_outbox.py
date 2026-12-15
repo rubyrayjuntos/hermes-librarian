@@ -2,8 +2,8 @@
 
 import asyncio
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 
 class FakeStore:
@@ -30,9 +30,9 @@ class FakeStore:
 
 
 def _provider(store, maxsize=4):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.store = store
-    p.config = HybridAgeConfig(embed_dim=2, queue_maxsize=maxsize)
+    p.config = HermesLibrarianConfig(embed_dim=2, queue_maxsize=maxsize)
     p._agent_identity = "alice"
     p._outbox_owner = "host:1:abc"
     p._loop = None

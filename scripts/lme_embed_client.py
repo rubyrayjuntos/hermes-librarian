@@ -28,7 +28,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from hermes_memory.embed import Embedder  # noqa: E402
+from hermes_librarian.embed import Embedder  # noqa: E402
 
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 _MAX_SAMPLES = 200_000

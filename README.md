@@ -5,7 +5,7 @@
 **Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
 Unofficial community plugin, provider name `hybrid-age`. Package `hermes-memory`. License MIT.
 
-**v1.7.2** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+**v1.7.2** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
 ## What it is
 
@@ -54,7 +54,7 @@ hermes-memory-install --yes
 
 The virtual environment keeps the install clear of the "externally managed" error (PEP 668) that Debian, Ubuntu and other distributions raise for `pip install` into the system Python. Keep it active (`~/hermes-memory-cli/bin` on `PATH`) for every later `hermes-memory-*` command, including uninstall; in a new shell, run `. ~/hermes-memory-cli/bin/activate` again.
 
-`pip install git+…` builds a wheel. From that install, `hermes-memory-install` is the bundled path (`src/hermes_memory/bundled.py`): it does not need a clone, and it does not symlink the plugin at a checkout. With `--yes` it:
+`pip install git+…` builds a wheel. From that install, `hermes-memory-install` is the bundled path (`src/hermes_librarian/bundled.py`): it does not need a clone, and it does not symlink the plugin at a checkout. With `--yes` it:
 
 1. Pins the commit recorded when the wheel was built.
 2. Writes `~/.hermes/.env`. The database is `127.0.0.1:5452` / `hermes_memory_installed`. If `HERMES_PG_PASSWORD` is unset, it generates a password and stores it there.
@@ -79,7 +79,7 @@ Exit code 0 from verify means the layers it checks passed. Say a few concrete fa
 
 ### Uninstall
 
-These are alternatives. Run one of them. `--force` only skips the confirmation prompt. Without `--keep-db`, uninstall appends `--volumes` to the installed Compose shutdown (`src/hermes_memory/uninstall_cli.py`) and the database volume is deleted with the memories in it.
+These are alternatives. Run one of them. `--force` only skips the confirmation prompt. Without `--keep-db`, uninstall appends `--volumes` to the installed Compose shutdown (`src/hermes_librarian/uninstall_cli.py`) and the database volume is deleted with the memories in it.
 
 Keep the database:
 
@@ -117,15 +117,15 @@ Issues that are a good first change use the label `good first issue`. Broader he
 
 Answering is vector retrieval. The graph is not on the prompt path.
 
-Before Hermes answers, prefetch embeds the query and runs a pgvector search (`HybridAgeMemoryProvider._aprefetch` in `src/hermes_memory/provider.py`). The rendered block is built from those hits. The same function sets the graph-path list to empty, because the renderer does not read graph paths. Apache AGE is still written (session and turn structure, nouns, mentions) and you can browse it, but a graph walk does not choose the text in the prompt.
+Before Hermes answers, prefetch embeds the query and runs a pgvector search (`HermesLibrarianMemoryProvider._aprefetch` in `src/hermes_librarian/provider.py`). The rendered block is built from those hits. The same function sets the graph-path list to empty, because the renderer does not read graph paths. Apache AGE is still written (session and turn structure, nouns, mentions) and you can browse it, but a graph walk does not choose the text in the prompt.
 
-The default prompt block is a `<memory>` fence with `<grounded>` and `<unconfirmed>` bins, plus short `<pointer>` lines when tiered injection is on (`format_span_injection` in `src/hermes_memory/provider_helpers.py`). Claim rows in Postgres can annotate a hit that vector search already returned (a superseded note, or a live-claim count used while packing). That annotation is a SQL overlay on the vector hits (`Store.span_overlays`). It does not pull extra turns in from the graph.
+The default prompt block is a `<memory>` fence with `<grounded>` and `<unconfirmed>` bins, plus short `<pointer>` lines when tiered injection is on (`format_span_injection` in `src/hermes_librarian/provider_helpers.py`). Claim rows in Postgres can annotate a hit that vector search already returned (a superseded note, or a live-claim count used while packing). That annotation is a SQL overlay on the vector hits (`Store.span_overlays`). It does not pull extra turns in from the graph.
 
 `retrieval_mode: hybrid` is the switch that puts grounded claim facts on the prompt. `retrieval_mode: shadow` computes that comparison in the background and leaves the prompt on the vector block. The default is `vector`.
 
 ### On by default in v1.7.0
 
-These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `hermes-memory-install` writes `vector_k`, `min_similarity`, `max_tokens`, the embed model, and the graph name. It does not write the flags below, so a normal install keeps these defaults.
+These are the `HermesLibrarianConfig` defaults in `src/hermes_librarian/config.py`. `hermes-memory-install` writes `vector_k`, `min_similarity`, `max_tokens`, the embed model, and the graph name. It does not write the flags below, so a normal install keeps these defaults.
 
 | Behavior | Default |
 |---|---|
@@ -134,7 +134,7 @@ These are the `HybridAgeConfig` defaults in `src/hermes_memory/config.py`. `herm
 | Agent tools | `memory_get` and `memory_search`, registered only while tiered injection is on. Per-turn cap `memory_tool_calls_per_turn` 5 |
 | Span window | `span_window: match` — a full span in the prefetch block and in `memory_search` results (since v1.7.1) is the window around the best query match, not the start of the turn (#179). `span_window: head` restores the earlier rendering |
 | Recall-first packing | In vector mode, prefetch and `memory_search` keep the top `vector_k` hits by score instead of dropping hits under `min_similarity` (#176) |
-| Embeddings | In-process fastembed / ONNX, stamp `nomic-embed-text`, 768-d (`src/hermes_memory/embed.py`). Ollama is not required |
+| Embeddings | In-process fastembed / ONNX, stamp `nomic-embed-text`, 768-d (`src/hermes_librarian/embed.py`). Ollama is not required |
 | Claim extraction | `extract_mode: rules_only`. Rules run on a background worker, off the prompt path |
 | Whose memory | `memory_scope: shared` — one memory per Hermes profile. `session` isolates each chat |
 | Where it listens | Installed database `127.0.0.1:5452` / `hermes_memory_installed`. Inspector API `127.0.0.1:7890` |
@@ -143,11 +143,11 @@ Stored text is redacted before it enters the memory block (passwords, tokens, ph
 
 The setup schema field for `tiered_injection` still says default false and "Off until Gate G8" (`CONFIG_SCHEMA_FIELDS` in `config.py`). The running default when the key is absent is true, and `tests/test_tiered_injection_gating.py` locks that. Set `tiered_injection: false` in `~/.hermes/config.yaml` for the old unlimited full-span block and no memory tools.
 
-There is one walker score, in `src/hermes_memory/walk.py`:
+There is one walker score, in `src/hermes_librarian/walk.py`:
 
 `beam_score = (0.4 * sim + 0.4 * (src_align * tgt_align) * prov_boost + 0.2 * decay) * (magnitude / 8)`
 
-Default answering does not call it. The pane's mention-edge view calls the same function with similarity and alignment at zero, so the drawn weight is the decay and magnitude term (`src/hermes_memory/graph_view.py`). That is the same function, used for display.
+Default answering does not call it. The pane's mention-edge view calls the same function with similarity and alignment at zero, so the drawn weight is the decay and magnitude term (`src/hermes_librarian/graph_view.py`). That is the same function, used for display.
 
 ### Opt-in, off by default
 
@@ -155,10 +155,10 @@ Default answering does not call it. The pane's mention-edge view calls the same 
 |---|---|
 | `retrieval_mode: shadow` | Background hybrid comparison, logged, prompt unchanged. Needs `HYBRID_AGE_SHADOW_HMAC_KEY` (the installer writes one). Sample rate `shadow_sample_rate` 0.2 |
 | `retrieval_mode: hybrid` | Serves grounded claim facts in the prompt |
-| `extract_mode: rules_then_model` | Model fallback for eligible user turns the rules did not cover. Needs `HYBRID_AGE_EXTRACT_URL` and `HYBRID_AGE_EXTRACT_MODEL`. Batches of 8, or after 600 s idle, or 1800 s from the batch's first turn, or when the session closes (`src/hermes_memory/store_jobs.py`). The worker does not block the reply |
+| `extract_mode: rules_then_model` | Model fallback for eligible user turns the rules did not cover. Needs `HYBRID_AGE_EXTRACT_URL` and `HYBRID_AGE_EXTRACT_MODEL`. Batches of 8, or after 600 s idle, or 1800 s from the batch's first turn, or when the session closes (`src/hermes_librarian/store_jobs.py`). The worker does not block the reply |
 | `extract_assistant_replies: true` | Assistant replies may add claims. Those claims stay unconfirmed |
 | `HYBRID_AGE_EMBED_URL` | HTTP embeddings instead of the in-process model. Same 768-d stamp |
-| `hermes-memory-ingest <path>` | Index a source tree. Unchanged files are skipped on a re-run (`src/hermes_memory/ingest.py`) |
+| `hermes-memory-ingest <path>` | Index a source tree. Unchanged files are skipped on a re-run (`src/hermes_librarian/ingest.py`) |
 
 `extract_key` is optional for a local endpoint. The installer's `--yes` path leaves the embed URL empty so a leftover Ollama URL in the environment is not kept.
 
@@ -167,7 +167,7 @@ Default answering does not call it. The pane's mention-edge view calls the same 
 | Piece | State in v1.7.0 |
 |---|---|
 | Work capture | `work_capture: false`. Tables exist for work items and events. Gate G5 has not flipped the default (`config.py`). Leave it off unless you are ready to inspect the rows |
-| Visualizer | Install still starts a read-only inspector on `http://127.0.0.1:7890/api/librarian/pane` (fountain page) and `http://127.0.0.1:7890/api/librarian/explorer` (claims explorer). Open those in a browser. Do not attach them with `@url`. The in-Hermes Graph page is experimental and off by default. `GRAPH_EXPLORER_EXPERIMENTAL` is false (`desktop-plugins/graph-explorer/plugin.js` and `src/hermes_memory/graph_explorer_page.py`). The page embeds only after `localStorage.setItem('hermes.graphExplorerExperimental', '1')` and a reload. With the flag off, pinning `desktop-plugins/graph-explorer/` shows a notice and does not embed the inspector. Hermes blocks `127.0.0.1` on the `@url` accessor, and the plugin does not bypass that guard. The embed stays experimental. Neither page is on the path that answers. |
+| Visualizer | Install still starts a read-only inspector on `http://127.0.0.1:7890/api/librarian/pane` (fountain page) and `http://127.0.0.1:7890/api/librarian/explorer` (claims explorer). Open those in a browser. Do not attach them with `@url`. The in-Hermes Graph page is experimental and off by default. `GRAPH_EXPLORER_EXPERIMENTAL` is false (`desktop-plugins/graph-explorer/plugin.js` and `src/hermes_librarian/graph_explorer_page.py`). The page embeds only after `localStorage.setItem('hermes.graphExplorerExperimental', '1')` and a reload. With the flag off, pinning `desktop-plugins/graph-explorer/` shows a notice and does not embed the inspector. Hermes blocks `127.0.0.1` on the `@url` accessor, and the plugin does not bypass that guard. The embed stays experimental. Neither page is on the path that answers. |
 
 Recall works with the inspector closed.
 
@@ -189,7 +189,7 @@ That split is [principle 2](PRINCIPLES.md) (computational proportionality). Acce
 | `graph` | `hermes_knowledge` | AGE graph name |
 | `vector_k` | `12` | Nearest neighbors fetched per prefetch |
 | `min_similarity` | `0.58` | Cosine floor for hybrid-mode seeds. Vector-mode prefetch and `memory_search` do not drop hits under it: the top `vector_k` hits are packed by score into the cap (recall-first packing, 2026-12-14) |
-| `max_tokens` | `1200` | Budget input. The injection cap is `int(min(max_tokens, 1200) * 0.9)` (`src/hermes_memory/tokens.py`), so 1080 at the default |
+| `max_tokens` | `1200` | Budget input. The injection cap is `int(min(max_tokens, 1200) * 0.9)` (`src/hermes_librarian/tokens.py`), so 1080 at the default |
 | `prefetch_timeout_s` | `2` | Prefetch deadline, seconds. A timeout returns an empty block |
 | `retrieval_mode` | `vector` | `vector`, `shadow`, or `hybrid` |
 | `extract_mode` | `rules_only` | or `rules_then_model` |
@@ -235,7 +235,7 @@ Checked against the issue tracker on 2026-12-03:
 - [#118](https://github.com/rubyrayjuntos/hermes-memory/issues/118) is fixed in #133. Graph string values are bound as an agtype map. The issue is closed.
 - [#119](https://github.com/rubyrayjuntos/hermes-memory/issues/119) (open): under a heavy write burst, a memory write can be dropped with a WARNING when the queue and the durable outbox fallback are both saturated.
 - [#125](https://github.com/rubyrayjuntos/hermes-memory/issues/125) (open): a passport-isolation property test fails on a clean `main` checkout. The changelog records no known user-facing impact.
-- [#123](https://github.com/rubyrayjuntos/hermes-memory/issues/123) is fixed in v1.0.1. The per-turn noun lookup is scoped to the current turn's slugs (`candidate_label_slugs` in `src/hermes_memory/extract_nouns.py`, `Store.fetch_noun_labels_for_slugs`).
+- [#123](https://github.com/rubyrayjuntos/hermes-memory/issues/123) is fixed in v1.0.1. The per-turn noun lookup is scoped to the current turn's slugs (`candidate_label_slugs` in `src/hermes_librarian/extract_nouns.py`, `Store.fetch_noun_labels_for_slugs`).
 
 ## Measured so far
 

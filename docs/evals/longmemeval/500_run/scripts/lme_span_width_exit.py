@@ -110,7 +110,7 @@ def span_width(width: int):
     every other caller keep their own width. Restores the original renderer and the s9 window."""
     import lme_sprint9_exit as s9
 
-    import hermes_memory.provider_helpers as ph
+    import hermes_librarian.provider_helpers as ph
 
     original, old_window = ph._span_tag, s9.WINDOW
 
@@ -132,7 +132,7 @@ def run(phase: str, limit: int | None) -> None:
     import lme_sprint9_exit as s9
     from scripts.eval_answer_only import validate_harness_dsn
 
-    from hermes_memory.config import load_config
+    from hermes_librarian.config import load_config
 
     validate_harness_dsn(load_config().dsn)  # before provider init, which applies migrations
     with span_width(ARMS[phase]["width"]):
@@ -152,12 +152,12 @@ def default_check(limit: int | None) -> dict:
     import lme_sprint9_exit as s9
     from scripts.eval_answer_only import validate_harness_dsn
 
-    from hermes_memory.config import HybridAgeConfig, load_config
+    from hermes_librarian.config import HermesLibrarianConfig, load_config
 
     cfg = load_config()
     validate_harness_dsn(cfg.dsn)  # before provider init, which applies migrations
     print(f"default_check: config full_span_cap {cfg.full_span_cap}, span_chars {cfg.span_chars} "
-          f"(code defaults {HybridAgeConfig().full_span_cap}, {HybridAgeConfig().span_chars})", flush=True)
+          f"(code defaults {HermesLibrarianConfig().full_span_cap}, {HermesLibrarianConfig().span_chars})", flush=True)
     old_window = s9.WINDOW
     s9.WINDOW = int(cfg.span_chars)
     try:

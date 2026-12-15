@@ -27,8 +27,8 @@ import asyncpg
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(REPO, "src"))
 
-from hermes_memory.config import load_config  # noqa: E402
-from hermes_memory.embed import Embedder  # noqa: E402
+from hermes_librarian.config import load_config  # noqa: E402
+from hermes_librarian.embed import Embedder  # noqa: E402
 
 
 def cosine(a: list[float], b: list[float]) -> float:

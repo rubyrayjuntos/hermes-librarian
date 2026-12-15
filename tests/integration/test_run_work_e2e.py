@@ -24,8 +24,8 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory import extraction_worker
-from hermes_memory.config import HybridAgeConfig
+from hermes_librarian import extraction_worker
+from hermes_librarian.config import HermesLibrarianConfig
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -66,7 +66,7 @@ async def _enqueue_extract_work(store, session_id: str, first_id: int, last_id: 
 def _fake_provider(*, work_capture: bool):
     from types import SimpleNamespace
     return SimpleNamespace(
-        _outbox_owner="w", config=HybridAgeConfig(dsn="unused", work_capture=work_capture),
+        _outbox_owner="w", config=HermesLibrarianConfig(dsn="unused", work_capture=work_capture),
     )
 
 

@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.config import CONFIG_SCHEMA_FIELDS, HybridAgeConfig, load_config
-from hermes_memory.fusion import rrf
-from hermes_memory.lexical import fuse_seeds
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.tokens import count_tokens, injection_token_cap
+from hermes_librarian.config import CONFIG_SCHEMA_FIELDS, HermesLibrarianConfig, load_config
+from hermes_librarian.fusion import rrf
+from hermes_librarian.lexical import fuse_seeds
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 RARE = "Zyzzogeton"
 
@@ -58,12 +58,12 @@ class _Embedder:
 
 
 def _provider(store, **cfg_kwargs):
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = store
     provider.pool = None
     provider.embedder = _Embedder()
     cfg_kwargs.setdefault("min_similarity", 0.5)
-    provider.config = HybridAgeConfig(embed_dim=2, **cfg_kwargs)
+    provider.config = HermesLibrarianConfig(embed_dim=2, **cfg_kwargs)
     provider._agent_identity = "agent-a"
     provider._last_recall_count = 0
     provider._recent_topics = []
@@ -79,7 +79,7 @@ def _lex_row(i, sim, body, ts="2026-09-03T10:00:00+00:00"):
 # ---- config ---------------------------------------------------------------
 
 def test_lexical_and_recency_flags_default_off():
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     assert cfg.lexical_arm is False
     assert cfg.recency_rrf is False
     assert cfg.lexical_match == "all"
@@ -176,7 +176,7 @@ def test_fusion_is_reciprocal_rank_only_no_weighted_sum():
     import ast
     from pathlib import Path
 
-    src = (Path(__file__).resolve().parents[1] / "src" / "hermes_memory" / "lexical.py").read_text()
+    src = (Path(__file__).resolve().parents[1] / "src" / "hermes_librarian" / "lexical.py").read_text()
     for node in ast.walk(ast.parse(src)):
         if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
             raise AssertionError("lexical.py must not weight scores (CORRECTIONS #8)")

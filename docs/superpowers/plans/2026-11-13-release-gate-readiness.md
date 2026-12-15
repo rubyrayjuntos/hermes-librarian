@@ -37,8 +37,8 @@
 ### Task 1: Installation state and clone-first preflight
 
 **Files:**
-- Create: `src/hermes_memory/install_state.py`
-- Modify: `src/hermes_memory/install_cli.py`
+- Create: `src/hermes_librarian/install_state.py`
+- Modify: `src/hermes_librarian/install_cli.py`
 - Create: `tests/test_install_state.py`
 - Modify: `tests/test_install_pin.py`
 
@@ -55,7 +55,7 @@
 ### Task 2: Fail-closed uninstall target and ownership resolution
 
 **Files:**
-- Modify: `src/hermes_memory/uninstall_cli.py`
+- Modify: `src/hermes_librarian/uninstall_cli.py`
 - Create: `tests/test_uninstall_cli.py`
 
 **Interfaces:**
@@ -71,9 +71,9 @@
 ### Task 3: Owned cleanup, preservation, and truthful failure status
 
 **Files:**
-- Create: `src/hermes_memory/config_cleanup.py`
-- Modify: `src/hermes_memory/uninstall_cli.py`
-- Modify: `src/hermes_memory/install_cli.py`
+- Create: `src/hermes_librarian/config_cleanup.py`
+- Modify: `src/hermes_librarian/uninstall_cli.py`
+- Modify: `src/hermes_librarian/install_cli.py`
 - Modify: `tests/test_uninstall_cli.py`
 - Create: `tests/test_config_cleanup.py`
 
@@ -96,7 +96,7 @@
 - Modify: `CHANGELOG.md`
 
 **Interfaces:**
-- Consumes: `hermes_memory.register`, project entry-point metadata, and clone-first preflight.
+- Consumes: `hermes_librarian.register`, project entry-point metadata, and clone-first preflight.
 - Produces: tested discovery contract and documented distribution boundary.
 
 - [x] Write failing/characterization tests loading the entry point, registering exactly one provider, checking wheel metadata, and confirming non-checkout guidance.

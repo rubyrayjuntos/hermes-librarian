@@ -39,14 +39,14 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from hermes_memory.embed import (  # noqa: E402
+from hermes_librarian.embed import (  # noqa: E402
     Embedder,
     _shared_embedder_cache,
     get_shared_embedder,
     is_local_embed_url,
     resolve_local_model_id,
 )
-from hermes_memory.turn_filter import _is_noise  # noqa: E402
+from hermes_librarian.turn_filter import _is_noise  # noqa: E402
 
 CACHE_FORMAT = 1
 # provider.sync_turn stores and embeds content[:8000].

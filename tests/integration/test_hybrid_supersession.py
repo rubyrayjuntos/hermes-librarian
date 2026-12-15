@@ -3,10 +3,10 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.embed import vec_to_literal
-from hermes_memory.provider_helpers import format_facts
-from hermes_memory.retrieve_hybrid import retrieve_hybrid
-from hermes_memory.store_claims import write_fact_vectors
+from hermes_librarian.embed import vec_to_literal
+from hermes_librarian.provider_helpers import format_facts
+from hermes_librarian.retrieve_hybrid import retrieve_hybrid
+from hermes_librarian.store_claims import write_fact_vectors
 from tests.integration.claims_helpers import current, history, span
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]

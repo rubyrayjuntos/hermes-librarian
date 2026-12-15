@@ -15,8 +15,8 @@
 import json
 import re
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 OWNER = "agent-a"
 
@@ -76,11 +76,11 @@ class _Embedder:
 
 
 def _provider(**cfg_kwargs):
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = _Store()
     provider.pool = None
     provider.embedder = _Embedder()
-    provider.config = HybridAgeConfig(embed_dim=2, tiered_injection=True, **cfg_kwargs)
+    provider.config = HermesLibrarianConfig(embed_dim=2, tiered_injection=True, **cfg_kwargs)
     provider._agent_identity = OWNER
     provider._last_recall_count = 0
     provider._recent_topics = []

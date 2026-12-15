@@ -29,13 +29,13 @@ jobs:
           # Live write modules: Exception handlers must not hide at debug.
           # Use grep (preinstalled on ubuntu-latest). ripgrep is not on the runner.
           if grep -REn 'logger\.debug\([^)]*exc_info' \
-               src/hermes_memory/provider.py \
-               src/hermes_memory/store.py \
-               src/hermes_memory/store_merge.py \
-               src/hermes_memory/store_concepts.py \
-               src/hermes_memory/about_concepts.py \
-               src/hermes_memory/ingest.py \
-               src/hermes_memory/graph_runtime.py \
+               src/hermes_librarian/provider.py \
+               src/hermes_librarian/store.py \
+               src/hermes_librarian/store_merge.py \
+               src/hermes_librarian/store_concepts.py \
+               src/hermes_librarian/about_concepts.py \
+               src/hermes_librarian/ingest.py \
+               src/hermes_librarian/graph_runtime.py \
              | grep -Ev 'purge_verify|purge verify|shutdown|loop stop|pool close|incomplete init|purge_concept|prune_orphan|prune orphan|fetch_concept|loop close|embedder init|optional SQL count|count cypher|Garden noun|ghost knn|node fetch|taxonomy backfill|ensure_about|Turn vertex|Session vertex|NEXT edge|Concept vertex|turn edge|bridge_turn'; then
             echo "write-path Exception logged at debug"; exit 1
           fi
@@ -120,7 +120,7 @@ jobs:
           pytest -q --migrate --override-ini="addopts=" -m "integration or store or idempotent"
       - name: Isolated fixture guard (no prod DB touched)
         run: |
-          if grep -E 'postgres.*hermes_memory' tests/test_store.py tests/test_migrate_idempotent.py 2>/dev/null | grep -v 'not in dsn' | grep -v 'import hermes_memory' | grep -q .; then
+          if grep -E 'postgres.*hermes_memory' tests/test_store.py tests/test_migrate_idempotent.py 2>/dev/null | grep -v 'not in dsn' | grep -v 'import hermes_librarian' | grep -q .; then
             echo "Guard: tests must use hermes_test DSN, not hermes_memory prod DB"; exit 1; fi
           echo "Isolation guard passed — tests use hermes_test"
       - name: Unit + property (no integration) still green

@@ -64,9 +64,9 @@ async def run_compaction(
 ) -> Dict:
     import asyncpg
 
-    from hermes_memory.config import load_config
-    from hermes_memory.embed import Embedder
-    from hermes_memory.store import Store, compaction_keepers
+    from hermes_librarian.config import load_config
+    from hermes_librarian.embed import Embedder
+    from hermes_librarian.store import Store, compaction_keepers
 
     cfg = load_config()
     pool = await asyncpg.create_pool(dsn, min_size=1, max_size=2)

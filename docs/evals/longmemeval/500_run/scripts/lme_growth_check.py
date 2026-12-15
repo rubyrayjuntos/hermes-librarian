@@ -28,15 +28,15 @@ import lme_paths
 
 lme_paths.ensure_import_paths()
 
-from hermes_memory.config import load_config  # noqa: E402
-from hermes_memory.provider import HybridAgeMemoryProvider  # noqa: E402
+from hermes_librarian.config import load_config  # noqa: E402
+from hermes_librarian.provider import HermesLibrarianMemoryProvider  # noqa: E402
 
 FROZEN_PATH = lme_paths.FROZEN_PATH
 DATASET_PATH = lme_paths.dataset_path()
 OUTPUT_PATH = lme_paths.GROWTH_RESULTS_PATH
 
 
-def queue_full_guard(provider: HybridAgeMemoryProvider, high_water: float = 0.6) -> None:
+def queue_full_guard(provider: HermesLibrarianMemoryProvider, high_water: float = 0.6) -> None:
     """Issue #119: sync_turn()'s enqueue is non-blocking and silently drops
     on QueueFull under bulk-ingest speeds (confirmed in a first attempt at
     this very script -- 'enqueue failed ... QueueFull' in the log). Pace
@@ -51,7 +51,7 @@ def queue_full_guard(provider: HybridAgeMemoryProvider, high_water: float = 0.6)
         time.sleep(0.02)
 
 
-def wait_for_drain(provider: HybridAgeMemoryProvider, stable_for_s: float = 2.0,
+def wait_for_drain(provider: HermesLibrarianMemoryProvider, stable_for_s: float = 2.0,
                     max_wait_s: float = 300.0) -> int:
     """The real signal for 'this question's writes are actually done,
     including whatever noun-table work ran'. Requires BOTH: the in-process
@@ -95,7 +95,7 @@ def main():
         print(f"ERROR: {len(missing)} frozen question_ids not found in dataset: {missing}")
         sys.exit(1)
 
-    provider = HybridAgeMemoryProvider(config=load_config())
+    provider = HermesLibrarianMemoryProvider(config=load_config())
     provider.config.queue_maxsize = 4096
     provider.initialize(session_id="growth-check-session")
 

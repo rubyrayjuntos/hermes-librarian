@@ -28,7 +28,7 @@ The module flag is `enabled` in the module manifest, default `false`. Tests that
 
 ## Rules for every change
 
-- **Module flag defaults off.** The flag is `enabled` on the manifest entry. `ManifestModule.enabled` defaults to `False` in `src/hermes_memory/librarian_install.py`. New behavior merges dark. Turning it on waits for that module's benchmark file, and the flip is its own commit. If the manifest loader renames the field, that pull request updates this paragraph.
+- **Module flag defaults off.** The flag is `enabled` on the manifest entry. `ManifestModule.enabled` defaults to `False` in `src/hermes_librarian/librarian_install.py`. New behavior merges dark. Turning it on waits for that module's benchmark file, and the flip is its own commit. If the manifest loader renames the field, that pull request updates this paragraph.
 - **`*_eval` for evals. `hermes_test` for integration tests.** Do not use port 5450. Do not write `hermes_memory_installed` on port 5452, and do not point pytest or an eval at it. Do not pass `--reuse-dsn`.
 - **Tests first.** Write the failing test, then the change. Property tests need no database: `pytest tests/property -q`.
 - **Migrations take the next free V number.** `ls sql/migrations/V*.sql` and add one past the highest file. On this tree the highest file is `V26`, so the next file is `V27` until another pull request takes it. `V4` and `V5` were never used. Do not fill those holes. Re-check the directory at merge. The SQL is idempotent (`IF NOT EXISTS`, advisory locks, `CREATE OR REPLACE`). `sql/init/` is first-boot compose only.
@@ -138,12 +138,12 @@ Beyond the next-free-V rule above:
 
 | Path | Purpose |
 |------|---------|
-| `src/hermes_memory/provider.py` | `HybridAgeMemoryProvider` |
-| `src/hermes_memory/config.py` | Config resolution: yaml, then env, then defaults |
-| `src/hermes_memory/librarian_install.py` | Install front door, including `ManifestModule` |
-| `src/hermes_memory/embed.py` | Embeddings. In-process fastembed by default. 768 dimensions. |
-| `src/hermes_memory/store.py` | SQL and Cypher. Savepoints on Cypher writes. |
-| `src/hermes_memory/ingest.py` | Document and codebase indexing |
+| `src/hermes_librarian/provider.py` | `HermesLibrarianMemoryProvider` |
+| `src/hermes_librarian/config.py` | Config resolution: yaml, then env, then defaults |
+| `src/hermes_librarian/librarian_install.py` | Install front door, including `ManifestModule` |
+| `src/hermes_librarian/embed.py` | Embeddings. In-process fastembed by default. 768 dimensions. |
+| `src/hermes_librarian/store.py` | SQL and Cypher. Savepoints on Cypher writes. |
+| `src/hermes_librarian/ingest.py` | Document and codebase indexing |
 | `sql/migrations/V*.sql` | Live schema. Idempotent. |
 | `sql/init/` | First-boot compose only. |
 | `docker/Dockerfile` | AGE PG17 1.6 plus pgvector. Tests and the installer use this image. |

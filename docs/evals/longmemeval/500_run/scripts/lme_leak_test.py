@@ -15,8 +15,8 @@ import lme_paths
 
 lme_paths.ensure_import_paths()
 
-from hermes_memory.config import load_config  # noqa: E402
-from hermes_memory.provider import HybridAgeMemoryProvider  # noqa: E402
+from hermes_librarian.config import load_config  # noqa: E402
+from hermes_librarian.provider import HermesLibrarianMemoryProvider  # noqa: E402
 
 DATASET_PATH = lme_paths.dataset_path()
 CHECKPOINT_PATH = lme_paths.CHECKPOINT_PATH
@@ -31,7 +31,7 @@ def main():
     qids = list(ckpt["done"].keys())[:3]
     print(f"Testing cross-question leaks among: {qids}")
 
-    provider = HybridAgeMemoryProvider(config=load_config())
+    provider = HermesLibrarianMemoryProvider(config=load_config())
     provider.config.queue_maxsize = 4096
 
     results = []

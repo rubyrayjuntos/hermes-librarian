@@ -11,8 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs/evals/longmem
 
 import lme_span_width_exit as sw  # noqa: E402
 
-import hermes_memory.provider_helpers as ph  # noqa: E402
-from hermes_memory.config import HybridAgeConfig  # noqa: E402
+import hermes_librarian.provider_helpers as ph  # noqa: E402
+from hermes_librarian.config import HermesLibrarianConfig  # noqa: E402
 
 Q = "Which bike shop did I visit after the lake trip?"
 BODY = re.compile(r'<span id="(\d+)"[^>]*>(.*?)</span>', re.S)
@@ -53,7 +53,7 @@ def test_width_shortens_full_spans_only_and_restores(width):
 
 
 def test_width_300_fits_more_full_spans_under_the_cap():
-    from hermes_memory.tokens import count_tokens
+    from hermes_librarian.tokens import count_tokens
 
     base = _render(cap=4)
     with sw.span_width(300):
@@ -73,8 +73,8 @@ def test_phase_flags_are_main_plus_full_span_cap():
         assert sw.phase_flags(arm) == {**base, "full_span_cap": spec["full_span_cap"]}
     # Defaults since 2026-12-15 (Ray): 8 spans of 400. The exit pins every arm's width and full_span_cap,
     # so its arms do not depend on the defaults.
-    assert HybridAgeConfig().full_span_cap == 8 and HybridAgeConfig().span_chars == 400
-    assert HybridAgeConfig().span_window == "match"
+    assert HermesLibrarianConfig().full_span_cap == 8 and HermesLibrarianConfig().span_chars == 400
+    assert HermesLibrarianConfig().span_window == "match"
 
 
 def _row(qid, qtype, recall, win=1, tokens=900, lat=0.1, ptr_recall=None):
@@ -152,9 +152,9 @@ def test_committed_session_diversity_file_passes_the_guard():
 
 
 def test_run_refuses_a_non_eval_dsn_before_connecting(monkeypatch):
-    import hermes_memory.config as hc
+    import hermes_librarian.config as hc
 
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     cfg.dsn = "postgresql://u@127.0.0.1:5432/hermes_memory"
     monkeypatch.setattr(hc, "load_config", lambda *a, **k: cfg)
     with pytest.raises(SystemExit, match="refusing"):
@@ -197,9 +197,9 @@ def test_compare_sha_counts_identical_and_differing_blocks():
 
 
 def test_default_check_refuses_a_non_eval_dsn(monkeypatch):
-    import hermes_memory.config as hc
+    import hermes_librarian.config as hc
 
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     cfg.dsn = "postgresql://u@127.0.0.1:5432/hermes_memory"
     monkeypatch.setattr(hc, "load_config", lambda *a, **k: cfg)
     with pytest.raises(SystemExit, match="refusing"):

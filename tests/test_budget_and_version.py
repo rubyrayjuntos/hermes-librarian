@@ -6,12 +6,12 @@ import logging
 
 import pytest
 
-from hermes_memory.provider import (
-    HybridAgeMemoryProvider,
+from hermes_librarian.provider import (
+    HermesLibrarianMemoryProvider,
     _is_missing_embed_version_schema,
 )
-from hermes_memory.store import Store, clamp_hnsw_ef_search, embedding_dim_of, hnsw_ef_search_sql
-from hermes_memory.tokens import count_tokens, injection_token_cap
+from hermes_librarian.store import Store, clamp_hnsw_ef_search, embedding_dim_of, hnsw_ef_search_sql
+from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 GOSP_DENSE = (
     "MENTIONS EMA e_tgt_vec passport provenance_turns chunk_id conv_41 noun_id "
@@ -27,7 +27,7 @@ def test_count_tokens_exceeds_char_div_4_on_code_like_text() -> None:
 
 
 def test_budget_seeds_uses_tokens_not_char_div_4() -> None:
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
 
     class Cfg:
         max_tokens = 80
@@ -58,7 +58,7 @@ def test_insert_sql_names_embed_version_columns() -> None:
     assert "embed_model" in src and "embed_dim" in src
     upsert = inspect.getsource(Store.upsert_memory_entry)
     assert "embed_model" in upsert and "embed_dim" in upsert
-    from hermes_memory.ingest import Ingestor
+    from hermes_librarian.ingest import Ingestor
     ingest_src = inspect.getsource(Ingestor._index_file)
     assert "embed_model" in ingest_src and "embed_dim" in ingest_src
 
@@ -84,7 +84,7 @@ async def test_missing_embed_columns_log_error_not_debug(caplog) -> None:
         async def embed_text(self, text, *, as_query: bool = False):
             return [0.0] * 768
 
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider._agent_identity = "default"
     provider._last_turn_id = {}
     with caplog.at_level(logging.ERROR, logger="hybrid_age"):
@@ -128,7 +128,7 @@ def test_cl100k_vs_o200k_margin_on_gosp_and_code() -> None:
 
 
 def test_wrong_embedding_dim_is_rejected() -> None:
-    from hermes_memory.store import assert_embedding_compatible
+    from hermes_librarian.store import assert_embedding_compatible
 
     assert_embedding_compatible("[1,0,0]", 3)
     try:
@@ -142,7 +142,7 @@ def test_wrong_embedding_dim_is_rejected() -> None:
 
 
 def test_recall_frozen_turn_ids_survive_injection() -> None:
-    from hermes_memory.provider_helpers import format_injection
+    from hermes_librarian.provider_helpers import format_injection
 
     block = format_injection([
         {

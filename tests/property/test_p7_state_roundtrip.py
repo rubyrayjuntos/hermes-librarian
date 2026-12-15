@@ -10,7 +10,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from strategies import any_text  # noqa: E402
 
-from hermes_memory.ingest import (  # noqa: E402
+from hermes_librarian.ingest import (  # noqa: E402
     MAX_CHUNK_CHARS,
     chunk_text,
     file_hash,

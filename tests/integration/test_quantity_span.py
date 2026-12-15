@@ -10,11 +10,11 @@ from decimal import Decimal
 
 import pytest
 
-from hermes_memory.extract_publish import publish_rules
-from hermes_memory.extraction_jobs import job_specs
-from hermes_memory.quantities import QUANTITY_EXTRACTOR, classify_aggregate, extract_quantities
-from hermes_memory.store_quantities import write_quantities_on_conn
-from hermes_memory.versions import QUANTITY_RULES_VERSION
+from hermes_librarian.extract_publish import publish_rules
+from hermes_librarian.extraction_jobs import job_specs
+from hermes_librarian.quantities import QUANTITY_EXTRACTOR, classify_aggregate, extract_quantities
+from hermes_librarian.store_quantities import write_quantities_on_conn
+from hermes_librarian.versions import QUANTITY_RULES_VERSION
 
 from . import latency_gate
 from .claims_helpers import current, span

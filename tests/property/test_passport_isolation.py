@@ -7,9 +7,9 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from hermes_memory.graph_api import pack_search
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.walk import WalkHypothesis, parse_embedding
+from hermes_librarian.graph_api import pack_search
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.walk import WalkHypothesis, parse_embedding
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -29,8 +29,8 @@ class FakeEmbedder:
         return vector
 
 
-def _make_provider(store) -> HybridAgeMemoryProvider:
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+def _make_provider(store) -> HermesLibrarianMemoryProvider:
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.config = None
     provider.pool = store.pool
     provider.store = store
@@ -75,7 +75,7 @@ async def _reset_property_example(db_pool) -> None:
 
 
 async def _write_session(
-    provider: HybridAgeMemoryProvider,
+    provider: HermesLibrarianMemoryProvider,
     session_id: str,
     labels: list[str],
     turn_count: int,

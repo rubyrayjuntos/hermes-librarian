@@ -5,8 +5,8 @@ import json
 
 import pytest
 
-import hermes_memory.graph_api as graph_api
-from hermes_memory.graph_api import (
+import hermes_librarian.graph_api as graph_api
+from hermes_librarian.graph_api import (
     GHOST_MAX_K,
     GHOST_MAX_LIMIT,
     catalog_where_clause,
@@ -26,7 +26,7 @@ from hermes_memory.graph_api import (
     unpack_expand_row,
     validate_bind_host,
 )
-from hermes_memory.store import bridge_keys_for_seed
+from hermes_librarian.store import bridge_keys_for_seed
 
 
 def test_stringify_id_preserves_bigint_decimal():
@@ -58,10 +58,10 @@ def test_parse_vertex_strips_age_suffix():
 
 def test_parse_vertex_file_path_name():
     v = parse_vertex(
-        {"id": 1, "label": "File", "properties": {"path": "src/hermes_memory/store.py"}}
+        {"id": 1, "label": "File", "properties": {"path": "src/hermes_librarian/store.py"}}
     )
     assert v is not None
-    assert v["name"] == "src/hermes_memory/store.py"
+    assert v["name"] == "src/hermes_librarian/store.py"
 
 
 def test_safe_label_all_and_injection():
@@ -110,7 +110,7 @@ def test_human_turn_title():
 
 
 def test_humanize_node_turn():
-    from hermes_memory.graph_api import humanize_node
+    from hermes_librarian.graph_api import humanize_node
     n = humanize_node({
         "id": "1", "label": "Turn", "name": "turn_9",
         "props": {"content": "<img src=x onerror=alert(1)>\nmore", "session_id": "s"},
@@ -249,7 +249,7 @@ def test_attach_passport_anchors_stamps_provenance_without_flower_gems():
 
 @pytest.mark.asyncio
 async def test_default_graph_catalog_uses_pack_search_manifold():
-    from hermes_memory.graph_api import Runtime
+    from hermes_librarian.graph_api import Runtime
 
     class Acquire:
         async def __aenter__(self):
@@ -303,8 +303,8 @@ async def test_default_graph_catalog_uses_pack_search_manifold():
 
 @pytest.mark.asyncio
 async def test_stats_reports_sql_turns_nouns_and_mentions():
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.graph_api import Runtime
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.graph_api import Runtime
 
     class Conn:
         async def fetchval(self, query):
@@ -340,7 +340,7 @@ async def test_stats_reports_sql_turns_nouns_and_mentions():
     runtime = Runtime.__new__(Runtime)
     runtime.pool = Pool()
     runtime.store = Store()
-    runtime.cfg = HybridAgeConfig()
+    runtime.cfg = HermesLibrarianConfig()
 
     async def count_cypher(_conn, _graph, _body):
         return 0
@@ -352,8 +352,8 @@ async def test_stats_reports_sql_turns_nouns_and_mentions():
 
 
 def test_runtime_health_includes_ledger_keys():
-    from hermes_memory.graph_api import Runtime
-    from hermes_memory.write_outcome import LEDGER
+    from hermes_librarian.graph_api import Runtime
+    from hermes_librarian.write_outcome import LEDGER
 
     LEDGER.reset()
     runtime = Runtime.__new__(Runtime)
@@ -373,8 +373,8 @@ def test_runtime_health_includes_ledger_keys():
 def test_runtime_health_includes_delivery_sql_facts():
     import asyncio
 
-    from hermes_memory.graph_api import Runtime
-    from hermes_memory.write_outcome import LEDGER
+    from hermes_librarian.graph_api import Runtime
+    from hermes_librarian.write_outcome import LEDGER
 
     class Loop:
         def call(self, coro, timeout=30.0):
@@ -454,8 +454,8 @@ def test_runtime_health_includes_delivery_sql_facts():
 
 
 def test_runtime_librarian_health_merges_ledger_counts():
-    from hermes_memory.graph_api import Runtime
-    from hermes_memory.write_outcome import LEDGER
+    from hermes_librarian.graph_api import Runtime
+    from hermes_librarian.write_outcome import LEDGER
 
     class Loop:
         def call(self, coro, timeout=30.0):
@@ -597,7 +597,7 @@ def test_pack_search_7tuple_plus_hop_keeps_hop():
 
 
 def test_pack_search_accepts_noun_dicts_and_audit_ids():
-    from hermes_memory.walk import WalkRow
+    from hermes_librarian.walk import WalkRow
 
     row = WalkRow(
         (
@@ -660,9 +660,9 @@ def test_pack_search_omits_legacy_concept_about_rows():
 
 @pytest.mark.asyncio
 async def test_search_builds_hypotheses_only_from_conversation_passports():
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.graph_api import Runtime
-    from hermes_memory.walk import WalkRow
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.graph_api import Runtime
+    from hermes_librarian.walk import WalkRow
 
     class FakeEmbedder:
         async def embed_text(self, _text, *, as_query: bool = False):
@@ -736,7 +736,7 @@ async def test_search_builds_hypotheses_only_from_conversation_passports():
     runtime = Runtime.__new__(Runtime)
     runtime.store = FakeStore()
     runtime.embedder = FakeEmbedder()
-    runtime.cfg = HybridAgeConfig(embed_dim=2)
+    runtime.cfg = HermesLibrarianConfig(embed_dim=2)
 
     out = await runtime._asearch("noun", 4, 2)
 
@@ -756,8 +756,8 @@ async def test_search_builds_hypotheses_only_from_conversation_passports():
 
 @pytest.mark.asyncio
 async def test_search_thresholds_before_expand_and_funnel():
-    from hermes_memory.config import HybridAgeConfig
-    from hermes_memory.graph_api import Runtime
+    from hermes_librarian.config import HermesLibrarianConfig
+    from hermes_librarian.graph_api import Runtime
 
     class FakeEmbedder:
         async def embed_text(self, _text, *, as_query: bool = False):
@@ -799,7 +799,7 @@ async def test_search_thresholds_before_expand_and_funnel():
     runtime = Runtime.__new__(Runtime)
     runtime.store = FakeStore()
     runtime.embedder = FakeEmbedder()
-    runtime.cfg = HybridAgeConfig(embed_dim=2, min_similarity=0.55)
+    runtime.cfg = HermesLibrarianConfig(embed_dim=2, min_similarity=0.55)
 
     out = await runtime._asearch("noun", 4, 2)
     contents = {r["content"] for r in out["results"]}
@@ -824,7 +824,7 @@ def test_undirected_knn_emits_pair_selected_by_one_side_only():
 
 
 def test_pack_retrieval_funnel_line_uses_pipeline_counts():
-    from hermes_memory.graph_view import pack_retrieval_funnel
+    from hermes_librarian.graph_view import pack_retrieval_funnel
 
     funnel = pack_retrieval_funnel(
         ann_candidates=12,
@@ -843,7 +843,7 @@ def test_pack_retrieval_funnel_line_uses_pipeline_counts():
 
 
 def test_pack_neighborhood_empty_and_missing_turn_reasons():
-    from hermes_memory.graph_view import (
+    from hermes_librarian.graph_view import (
         EMBED_UNSTAMPED,
         NO_CONNECTIONS,
         TURN_GRAPH_DEGRADED,
@@ -878,7 +878,7 @@ def test_pack_neighborhood_empty_and_missing_turn_reasons():
 
 
 def test_embed_stamps_null_row_keeps_hop_unconfirmed():
-    from hermes_memory.graph_view import embed_stamps_from_turns
+    from hermes_librarian.graph_view import embed_stamps_from_turns
 
     mixed = embed_stamps_from_turns([
         {"embed_model": None, "embed_dim": None},
@@ -895,7 +895,7 @@ def test_embed_stamps_null_row_keeps_hop_unconfirmed():
 def test_runtime_health_reports_outbox_pending_and_parked():
     import asyncio
 
-    from hermes_memory.graph_api import Runtime
+    from hermes_librarian.graph_api import Runtime
 
     class Loop:
         def call(self, coro, timeout=30.0):
@@ -923,7 +923,7 @@ def test_runtime_health_reports_outbox_pending_and_parked():
 
 
 def test_verify_summary_prints_notes_without_counting_them_as_layers():
-    from hermes_memory.verify import VerifyResult
+    from hermes_librarian.verify import VerifyResult
 
     r = VerifyResult()
     r.add("db-connectivity", True)

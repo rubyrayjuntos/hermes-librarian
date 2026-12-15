@@ -83,7 +83,7 @@ Ticket the prune as its own PR when Documents `:5450` and installed `:5452` both
 
 `insert_turn` stamps version columns:
 
-```354:357:src/hermes_memory/store.py
+```354:357:src/hermes_librarian/store.py
                 INSERT INTO conversations
                     (session_id, agent_identity, role, content, embedding, metadata,
                      embed_model, embed_dim)
@@ -102,7 +102,7 @@ V9 gap (`UNPASSPORTED_TURNS_SQL`) ≠ V11 `drain_status`. LEDGER is process RAM,
 5. `_expand_paths` → `passports_for_conversations` → `expand_graph` (SQL `mentions`, ≤2 hops).
 6. `beam_score` then `_budget_seeds` then `format_injection`.
 
-```76:91:src/hermes_memory/walk.py
+```76:91:src/hermes_librarian/walk.py
 def beam_score(...):
     c = float(src_align) * float(tgt_align)
     composite = (

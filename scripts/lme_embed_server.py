@@ -254,7 +254,7 @@ def build_model_fn(device: str, model: str):
     """(embed_fn, info) for the real in-process model. CUDA never falls back to CPU."""
     from scripts.lme_embed_cache import _cuda_embedder, active_providers
 
-    from hermes_memory.embed import Embedder, resolve_local_model_id
+    from hermes_librarian.embed import Embedder, resolve_local_model_id
 
     if device == "cuda":
         emb = _cuda_embedder(model)

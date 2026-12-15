@@ -11,7 +11,7 @@ from decimal import Decimal
 
 import pytest
 
-from hermes_memory.quantities import (
+from hermes_librarian.quantities import (
     QUANTITY_EXTRACTOR,
     AggregateResult,
     classify_aggregate,
@@ -21,7 +21,7 @@ from hermes_memory.quantities import (
     format_aggregate_line,
     parse_state_measure,
 )
-from hermes_memory.versions import QUANTITY_RULES_VERSION
+from hermes_librarian.versions import QUANTITY_RULES_VERSION
 
 ANCHOR = datetime(2026, 3, 14, 15, 0, tzinfo=timezone.utc)
 
@@ -492,7 +492,7 @@ def test_state_count_skips_units_and_times():
 # --- Sprint 4b (ROADMAP item 5b): precision before injection ------------------------------------
 # Questions and turns below are paraphrases written for these tests, not benchmark text.
 
-from hermes_memory.quantities import select_rows  # noqa: E402
+from hermes_librarian.quantities import select_rows  # noqa: E402
 
 
 def _srow(value, *, unit="usd", item="", summary="", mention="event", event_date=None, t=1, span=None):
@@ -609,7 +609,7 @@ def test_a_dash_starts_a_new_clause_for_the_habit_check():
 
 # --- Sprint 4b follow-up: inflected forms for a one-word item only ---------------------------------
 
-from hermes_memory.quantities import inflections  # noqa: E402
+from hermes_librarian.quantities import inflections  # noqa: E402
 
 
 def test_inflections_of_a_verb_stem():
@@ -660,7 +660,7 @@ def test_the_questions_the_broad_inflection_got_wrong_have_multi_word_items(ques
 
 # --- Sprint 4c: latest respects a newer mention in a later turn (knowledge-update supersession) -----
 
-from hermes_memory.quantities import newer_state_value  # noqa: E402
+from hermes_librarian.quantities import newer_state_value  # noqa: E402
 
 
 def test_a_later_turn_with_a_new_attached_count_replaces_the_stale_claim():
@@ -711,7 +711,7 @@ def test_the_head_noun_of_a_multi_word_subject_is_matched():
 
 from datetime import date as _date  # noqa: E402
 
-from hermes_memory.quantities import date_diff_value  # noqa: E402
+from hermes_librarian.quantities import date_diff_value  # noqa: E402
 
 
 def test_date_diff_value_in_days():

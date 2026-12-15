@@ -22,7 +22,7 @@ The same command is safe locally. It reads check runs from GitHub (the `gh` logi
 - `pytest tests/test_release_wording.py` passes.
 - The `install lifecycle (fresh)` and `install lifecycle (upgrade)` jobs are green; the `release` job needs them. After the release, set `PREVIOUS_RELEASE` in `.github/workflows/ci.yml` to the new tag, and bump `HERMES_AGENT_SPEC` when a new Hermes Agent ships. Plan and known findings: [`docs/ops/install-lifecycle.md`](docs/ops/install-lifecycle.md).
 - The README names `hermes-memory-install` as the front door, and the pip pin is `git+https://github.com/rubyrayjuntos/hermes-memory@v<version>`.
-- Defaults in `DEFAULTS` still match `src/hermes_memory/config.py`, `desktop-plugins/graph-explorer/plugin.js`, and `src/hermes_memory/graph_explorer_page.py`. Changing a default means editing that table in the same change.
+- Defaults in `DEFAULTS` still match `src/hermes_librarian/config.py`, `desktop-plugins/graph-explorer/plugin.js`, and `src/hermes_librarian/graph_explorer_page.py`. Changing a default means editing that table in the same change.
 
 The checklist for a sprint is `.github/ISSUE_TEMPLATE/sprint-release-checklist.md`.
 

@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import datetime as dt
 
-from hermes_memory.config import CONFIG_SCHEMA_FIELDS, HybridAgeConfig, load_config
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.provider_helpers import format_supersession
-from hermes_memory.tokens import count_tokens, injection_token_cap
+from hermes_librarian.config import CONFIG_SCHEMA_FIELDS, HermesLibrarianConfig, load_config
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.provider_helpers import format_supersession
+from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 LOOKUP_Q = "What degree did I graduate with?"
 COUNT_Q = "How many times did I bake cookies last week?"
@@ -90,12 +90,12 @@ class _Embedder:
 
 
 def _provider(store, **cfg):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p.store = store
     p.pool = None
     p.embedder = _Embedder()
     cfg.setdefault("min_similarity", 0.5)
-    p.config = HybridAgeConfig(embed_dim=2, **cfg)
+    p.config = HermesLibrarianConfig(embed_dim=2, **cfg)
     p._agent_identity = "agent-a"
     p._last_recall_count = 0
     p._recent_topics = []
@@ -110,7 +110,7 @@ PREVIOUS = {"kind": "previous", "claim_id": 1, "fact_text": "(self) owns 3 bikes
 # ---- config ---------------------------------------------------------------
 
 def test_new_flags_default_off_and_quantity_aggregate_stays_off():
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     assert cfg.question_routing is False
     assert cfg.hybrid_excerpts is False
     assert cfg.quantity_aggregate is False

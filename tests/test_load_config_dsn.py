@@ -3,20 +3,20 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.config import dotenv_key_from_file, load_config, load_dotenv_files
+from hermes_librarian.config import dotenv_key_from_file, load_config, load_dotenv_files
 
 
 def test_load_config_raises_when_dsn_unset(monkeypatch) -> None:
-    monkeypatch.setattr("hermes_memory.config.load_dotenv_files", lambda: None)
-    monkeypatch.setattr("hermes_memory.config._load_yaml_block", lambda *a, **k: {})
+    monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
+    monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})
     monkeypatch.delenv("HYBRID_AGE_DSN", raising=False)
     with pytest.raises(RuntimeError, match="missing HYBRID_AGE_DSN"):
         load_config("/nonexistent/config.yaml")
 
 
 def test_load_config_uses_explicit_env(monkeypatch) -> None:
-    monkeypatch.setattr("hermes_memory.config.load_dotenv_files", lambda: None)
-    monkeypatch.setattr("hermes_memory.config._load_yaml_block", lambda *a, **k: {})
+    monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
+    monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})
     monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://hermes:x@127.0.0.1:5450/hermes_memory")
     monkeypatch.setenv("HYBRID_AGE_EXTRACT_URL", "http://127.0.0.1:11434/v1")
     monkeypatch.setenv("HYBRID_AGE_EXTRACT_MODEL", "llama3.2:3b")
@@ -31,8 +31,8 @@ def test_load_config_uses_explicit_env(monkeypatch) -> None:
 
 
 def test_load_config_defaults_to_rules_only_and_rejects_unknown_mode(monkeypatch) -> None:
-    monkeypatch.setattr("hermes_memory.config.load_dotenv_files", lambda: None)
-    monkeypatch.setattr("hermes_memory.config._load_yaml_block", lambda *a, **k: {})
+    monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
+    monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})
     monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://localhost/hermes_memory")
     monkeypatch.delenv("HYBRID_AGE_EXTRACT_MODE", raising=False)
     assert load_config("/nonexistent/config.yaml").extract_mode == "rules_only"
@@ -43,8 +43,8 @@ def test_load_config_defaults_to_rules_only_and_rejects_unknown_mode(monkeypatch
 
 
 def test_extract_model_schema_defaults_to_json_object(monkeypatch) -> None:
-    monkeypatch.setattr("hermes_memory.config.load_dotenv_files", lambda: None)
-    monkeypatch.setattr("hermes_memory.config._load_yaml_block", lambda *a, **k: {})
+    monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
+    monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})
     monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://localhost/hermes_memory")
     monkeypatch.delenv("HYBRID_AGE_EXTRACT_MODEL_SCHEMA", raising=False)
     assert load_config("/nonexistent/config.yaml").extract_model_schema == "json_object"
@@ -56,8 +56,8 @@ def test_extract_model_schema_defaults_to_json_object(monkeypatch) -> None:
 
 
 def test_retrieval_mode_defaults_to_vector_and_validates_settings(monkeypatch) -> None:
-    monkeypatch.setattr("hermes_memory.config.load_dotenv_files", lambda: None)
-    monkeypatch.setattr("hermes_memory.config._load_yaml_block", lambda *a, **k: {})
+    monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
+    monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})
     monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://localhost/hermes_memory")
     monkeypatch.delenv("HYBRID_AGE_RETRIEVAL_MODE", raising=False)
     monkeypatch.delenv("HYBRID_AGE_SHADOW_SAMPLE_RATE", raising=False)
@@ -96,7 +96,7 @@ def test_load_dotenv_files_clone_wins_over_hermes_home(tmp_path, monkeypatch) ->
         encoding="utf-8",
     )
     monkeypatch.chdir(clone)
-    monkeypatch.setattr("hermes_memory.config.Path.home", lambda: tmp_path / "home")
+    monkeypatch.setattr("hermes_librarian.config.Path.home", lambda: tmp_path / "home")
     monkeypatch.delenv("HYBRID_AGE_DSN", raising=False)
     load_dotenv_files()
     import os
@@ -126,7 +126,7 @@ def test_dotenv_key_from_file_export_and_whitespace(tmp_path) -> None:
 # tests pin a `redacted_dsn()` helper (never prints a password) and that
 # `load_config` logs the resolved host/db through it exactly once.
 def test_apply_pg_password_fills_placeholder_from_the_environment(monkeypatch) -> None:
-    from hermes_memory.config import apply_pg_password
+    from hermes_librarian.config import apply_pg_password
 
     monkeypatch.setenv("HERMES_PG_PASSWORD", "test-pw")
     filled = apply_pg_password("postgres://hermes:{pg_password}@127.0.0.1:5432/hermes_test")
@@ -148,7 +148,7 @@ def test_apply_pg_password_fills_placeholder_from_the_environment(monkeypatch) -
 
 
 def test_redacted_dsn_strips_password_and_keeps_host_db() -> None:
-    from hermes_memory.config import redacted_dsn
+    from hermes_librarian.config import redacted_dsn
 
     assert redacted_dsn("postgres://hermes:s3cr3t@127.0.0.1:5452/hermes_memory_installed") == (
         "postgres://hermes:***@127.0.0.1:5452/hermes_memory_installed"
@@ -163,10 +163,10 @@ def test_redacted_dsn_strips_password_and_keeps_host_db() -> None:
 def test_load_config_logs_resolved_dsn_without_password(monkeypatch, caplog) -> None:
     import logging
 
-    monkeypatch.setattr("hermes_memory.config.load_dotenv_files", lambda: None)
-    monkeypatch.setattr("hermes_memory.config._load_yaml_block", lambda *a, **k: {})
+    monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
+    monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})
     monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://hermes:s3cr3t@127.0.0.1:5452/hermes_memory_installed")
-    with caplog.at_level(logging.INFO, logger="hermes_memory.config"):
+    with caplog.at_level(logging.INFO, logger="hermes_librarian.config"):
         load_config("/nonexistent/config.yaml")
     messages = "\n".join(r.message for r in caplog.records)
     assert "127.0.0.1:5452" in messages

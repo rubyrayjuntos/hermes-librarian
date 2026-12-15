@@ -7,7 +7,7 @@ import json
 import pytest
 from scripts.lme_embed_cache import CacheFirstEmbedder, EmbedCache, LiveMemo, build_cache
 
-from hermes_memory.embed import Embedder
+from hermes_librarian.embed import Embedder
 
 
 def _inner(counter):

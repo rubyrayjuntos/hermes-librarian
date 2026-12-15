@@ -1,8 +1,8 @@
 """Concept identity: no single-word hubs, slug snap."""
-from hermes_memory.about_concepts import AboutConceptLinker
-from hermes_memory.provider import (
+from hermes_librarian.about_concepts import AboutConceptLinker
+from hermes_librarian.provider import (
     SNAP_COSINE,
-    HybridAgeMemoryProvider,
+    HermesLibrarianMemoryProvider,
     _extract_concepts,
     _slug,
     is_one_word_concept,
@@ -34,4 +34,4 @@ def test_is_one_word_concept():
 
 
 def test_provider_mro_excludes_about_concept_linker():
-    assert AboutConceptLinker not in HybridAgeMemoryProvider.__mro__
+    assert AboutConceptLinker not in HermesLibrarianMemoryProvider.__mro__

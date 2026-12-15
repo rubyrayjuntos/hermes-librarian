@@ -29,7 +29,7 @@ from scripts.lme_embed_cache import (
     resolve_live_embed_device,
 )
 
-from hermes_memory.embed import Embedder, get_shared_embedder
+from hermes_librarian.embed import Embedder, get_shared_embedder
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "docs/evals/longmemeval/500_run/scripts"
 
@@ -229,7 +229,7 @@ def test_build_provider_forces_cpu_before_the_provider_exists(monkeypatch, tmp_p
             order.append("provider")
             self.config = config
 
-    monkeypatch.setattr(ingest, "HybridAgeMemoryProvider", FakeProvider)
+    monkeypatch.setattr(ingest, "HermesLibrarianMemoryProvider", FakeProvider)
     real_prepare = ingest.prepare_live_embedder
 
     def spy(*a, **k):
@@ -355,7 +355,7 @@ def test_build_provider_in_server_mode_keeps_cuda_hidden_and_loads_no_shard_mode
         def __init__(self, config):
             self.config = config
 
-    monkeypatch.setattr(ingest, "HybridAgeMemoryProvider", FakeProvider)
+    monkeypatch.setattr(ingest, "HermesLibrarianMemoryProvider", FakeProvider)
     cfg = types.SimpleNamespace(embed_url="", embed_model="nomic-embed-text", embed_dim=768)
     args = ingest.parse_args(["--shards", "2", "--shard-index", "1", "--embed-cache", "x",
                               "--live-embed-device", "server", "--embed-server", embed_server])

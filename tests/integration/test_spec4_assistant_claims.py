@@ -14,9 +14,9 @@ import asyncio
 
 import pytest
 
-from hermes_memory import extraction_worker
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian import extraction_worker
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -30,9 +30,9 @@ class _FakeEmbedder:
         return vec
 
 
-def _make_provider(store, embedder, *, extract_assistant_replies: bool) -> HybridAgeMemoryProvider:
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
-    p.config = HybridAgeConfig(
+def _make_provider(store, embedder, *, extract_assistant_replies: bool) -> HermesLibrarianMemoryProvider:
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
+    p.config = HermesLibrarianConfig(
         dsn="unused",
         extract_mode="rules_then_model",
         extract_url="http://fake-model/v1",

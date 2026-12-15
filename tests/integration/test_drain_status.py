@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.provider import HybridAgeMemoryProvider
-from hermes_memory.write_outcome import DRAIN_COMPLETE, LEDGER, Kind
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from hermes_librarian.write_outcome import DRAIN_COMPLETE, LEDGER, Kind
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -46,7 +46,7 @@ async def test_l1_insert_failure_leaves_no_row(
                 )
 
     LEDGER.reset()
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider._agent_identity = "test-agent"
     provider._last_turn_id = {}
     session_id = "session-l1-absent"
@@ -73,7 +73,7 @@ async def test_l3_flower_failure_stamps_graph_degraded(
     db_pool, store, clean_hermes_test_db,
 ) -> None:
     LEDGER.reset()
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider._agent_identity = "test-agent"
     provider._last_turn_id = {}
 
@@ -115,7 +115,7 @@ async def test_unpassported_count_ignores_drain_status(
     A complete row without a passport is the same V9-shaped fact.
     drain_status must not change the anti-join.
     """
-    from hermes_memory.embed import vec_to_literal
+    from hermes_librarian.embed import vec_to_literal
 
     vec = vec_to_literal([0.0] * 768)
     degraded = await store.insert_turn(
@@ -129,7 +129,7 @@ async def test_unpassported_count_ignores_drain_status(
     await store.set_drain_status(int(complete), DRAIN_COMPLETE)
     assert await store.count_unpassported_turns() == 2
     # Adding a passport for only the degraded row drops the anti-join by one.
-    from hermes_memory.extract_nouns import NounMention
+    from hermes_librarian.extract_nouns import NounMention
 
     await store.write_noun_passports(
         [NounMention(label="RateLimiter", type="thing", conf=0.5, mention_index=0)],

@@ -12,8 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs/evals/longmem
 
 import lme_session_diversity as sd  # noqa: E402
 
-from hermes_memory.config import HybridAgeConfig  # noqa: E402
-from hermes_memory.provider import HybridAgeMemoryProvider  # noqa: E402
+from hermes_librarian.config import HermesLibrarianConfig  # noqa: E402
+from hermes_librarian.provider import HermesLibrarianMemoryProvider  # noqa: E402
 
 
 def _cands(sessions, top=0.9, step=0.01, est=50):
@@ -24,11 +24,11 @@ def _cands(sessions, top=0.9, step=0.01, est=50):
 @settings(max_examples=300)
 @given(st.lists(st.integers(min_value=1, max_value=400), max_size=40))
 def test_budget_replay_matches_the_provider(ests):
-    """The replay keeps exactly the seeds HybridAgeMemoryProvider._budget_seeds keeps."""
-    from hermes_memory.tokens import count_tokens
+    """The replay keeps exactly the seeds HermesLibrarianMemoryProvider._budget_seeds keeps."""
+    from hermes_librarian.tokens import count_tokens
 
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
-    p.config = HybridAgeConfig()
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
+    p.config = HermesLibrarianConfig()
     # Build contents whose provider estimate (count_tokens(content[:400]) + 8) is known.
     seeds = [{"content": "x " * 0, "i": i} for i in range(len(ests))]
     real = []
@@ -118,9 +118,9 @@ def test_probe_shallower_than_vector_k_is_an_error():
 
 
 def _non_eval_config(monkeypatch):
-    import hermes_memory.config as hc
+    import hermes_librarian.config as hc
 
-    cfg = HybridAgeConfig()
+    cfg = HermesLibrarianConfig()
     cfg.dsn = "postgresql://u@127.0.0.1:5432/hermes_memory"
     monkeypatch.setattr(hc, "load_config", lambda *a, **k: cfg)
 

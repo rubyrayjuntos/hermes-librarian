@@ -23,9 +23,9 @@ import yaml
 from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
-from hermes_memory.config_cleanup import remove_hybrid_age_config, remove_owned_env_values
-from hermes_memory.install_cli import merge_env_file, write_hybrid_age_block
-from hermes_memory.install_state import OWNED_ENV_KEYS
+from hermes_librarian.config_cleanup import remove_hybrid_age_config, remove_owned_env_values
+from hermes_librarian.install_cli import merge_env_file, write_hybrid_age_block
+from hermes_librarian.install_state import OWNED_ENV_KEYS
 
 pytestmark = pytest.mark.property
 

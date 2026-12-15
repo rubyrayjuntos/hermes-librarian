@@ -17,7 +17,7 @@ The reference module is the fixture contributors copy. It is not in this tree ye
 
 Until that branch is on `main`, the shape to follow is the [reference module section](../superpowers/specs/2026-12-04-module-manifest-contract.md#reference-module) of the contract: its own `capability`, a short `memory_types` list, `external_inference.uses: no`, and `evaluation.results` empty until a run exists. The benefit line says **not measured yet**.
 
-Do not invent a second manifest shape. `src/hermes_memory/plugin.yaml` is the Hermes plugin entry. It is not a memory-module manifest. `load_manifest()` in `src/hermes_memory/librarian_install.py` still returns an empty `Sprint0Manifest`. The loader does not read a module file yet. That is the parallel PR's job.
+Do not invent a second manifest shape. `src/hermes_librarian/plugin.yaml` is the Hermes plugin entry. It is not a memory-module manifest. `load_manifest()` in `src/hermes_librarian/librarian_install.py` still returns an empty `Sprint0Manifest`. The loader does not read a module file yet. That is the parallel PR's job.
 
 ## Do not edit the core to special-case the module
 
@@ -30,7 +30,7 @@ Leave these defaults alone unless the module's own benchmark file says otherwise
 - `work_capture: false`
 - `ManifestModule.enabled` default `False`
 
-`enabled` is the module flag. It defaults off (`src/hermes_memory/librarian_install.py`, `ManifestModule`). New behavior merges dark. Turning the flag on is not part of the pull request that adds the module. If the manifest loader renames that field, the loader PR updates this paragraph.
+`enabled` is the module flag. It defaults off (`src/hermes_librarian/librarian_install.py`, `ManifestModule`). New behavior merges dark. Turning the flag on is not part of the pull request that adds the module. If the manifest loader renames that field, the loader PR updates this paragraph.
 
 `lifecycle.disable` keeps stored conversations. `lifecycle.remove` drops only that module's rows. One owner's delete still does not remove another owner's rows. The test that locks this is `tests/integration/test_owner_delete_isolation.py`.
 

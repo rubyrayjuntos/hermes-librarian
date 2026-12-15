@@ -42,9 +42,9 @@ class FakeStore:
 
 
 def make_provider():
-    from hermes_memory.provider import HybridAgeMemoryProvider
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
-    return HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    return HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
 
 
 async def test_assistant_turn_writes_nothing():

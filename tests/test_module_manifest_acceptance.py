@@ -17,7 +17,7 @@ from urllib.parse import urlsplit, urlunsplit
 import psycopg
 import pytest
 
-from hermes_memory.module_doctor import (
+from hermes_librarian.module_doctor import (
     conversation_count,
     doctor_connection,
     install_module,
@@ -26,7 +26,7 @@ from hermes_memory.module_doctor import (
     prepare_eval_database,
     set_module_enabled,
 )
-from hermes_memory.module_manifest import ManifestError, load_manifest, load_manifest_text
+from hermes_librarian.module_manifest import ManifestError, load_manifest, load_manifest_text
 
 REPO = Path(__file__).resolve().parents[1]
 EVAL_NAME = "manifest_module_eval"
@@ -191,7 +191,7 @@ def test_core_migrate_with_module_off_creates_no_reference_note(hermes_test_dsn:
 
 
 def test_doctor_cli_refuses_forbidden_ports_without_printing_a_secret(capsys):
-    from hermes_memory.module_doctor import main
+    from hermes_librarian.module_doctor import main
 
     code = main(["--dsn", "postgres://hermes:supersecret@127.0.0.1:5452/manifest_module_eval"])
     assert code == 2
@@ -208,7 +208,7 @@ def test_doctor_cli_refuses_forbidden_ports_without_printing_a_secret(capsys):
 
 
 def test_doctor_cli_refuses_a_database_that_is_not_throwaway_eval(capsys):
-    from hermes_memory.module_doctor import main
+    from hermes_librarian.module_doctor import main
 
     code = main(["--dsn", "postgres://hermes@127.0.0.1:5432/hermes_memory"])
     assert code == 2

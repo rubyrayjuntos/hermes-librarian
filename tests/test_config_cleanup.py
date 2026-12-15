@@ -2,7 +2,7 @@ import hashlib
 
 import yaml
 
-from hermes_memory.config_cleanup import remove_hybrid_age_config, remove_owned_env_values
+from hermes_librarian.config_cleanup import remove_hybrid_age_config, remove_owned_env_values
 
 
 def fingerprint(value):

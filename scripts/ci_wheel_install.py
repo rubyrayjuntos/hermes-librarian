@@ -27,9 +27,9 @@ import os
 import sys
 from pathlib import Path
 
-import hermes_memory
+import hermes_librarian
 
-installed = Path(hermes_memory.__file__).resolve()
+installed = Path(hermes_librarian.__file__).resolve()
 if "site-packages" not in installed.parts:
     raise SystemExit("import is not the installed wheel: " + str(installed))
 
@@ -39,14 +39,14 @@ class Context:
     def register_memory_provider(self, provider):
         providers.append(provider)
 
-hermes_memory.register(Context())
-if len(providers) != 1 or type(providers[0]).__name__ != "HybridAgeMemoryProvider":
+hermes_librarian.register(Context())
+if len(providers) != 1 or type(providers[0]).__name__ != "HermesLibrarianMemoryProvider":
     raise SystemExit("provider registration failed")
 
 import importlib.metadata as md
 
 entry_points = {ep.name: ep.value for ep in md.entry_points(group="hermes_agent.memory_providers")}
-if entry_points.get("hybrid-age") != "hermes_memory:register":
+if entry_points.get("hybrid-age") != "hermes_librarian:register":
     raise SystemExit("provider entry point mismatch")
 scripts = {ep.name for ep in md.entry_points(group="console_scripts")}
 needed = {"hermes-memory-install", "hermes-memory-uninstall", "hermes-memory-verify", "hermes-memory-migrate"}
@@ -61,7 +61,7 @@ if sha in ("", "unknown"):
     raise SystemExit("wheel has no commit id")
 if os.environ.get("CI") == "true" and info.get("dirty"):
     raise SystemExit("refusing a dirty wheel on CI")
-print("PASS wheel install", hermes_memory.__version__, "sha=" + sha[:12], "dirty=" + str(bool(info.get("dirty"))))
+print("PASS wheel install", hermes_librarian.__version__, "sha=" + sha[:12], "dirty=" + str(bool(info.get("dirty"))))
 """
 
 
@@ -127,7 +127,7 @@ def build_and_install(root: Path = ROOT, *, runner=_run) -> Path:
         return dest
     finally:
         shutil.rmtree(work, ignore_errors=True)
-        for rel in ("src/hermes_memory/_bundle", "hermes_memory.egg-info", "src/hermes_memory.egg-info"):
+        for rel in ("src/hermes_librarian/_bundle", "hermes_librarian.egg-info", "src/hermes_librarian.egg-info"):
             generated = root / rel
             if generated.is_dir():
                 shutil.rmtree(generated, ignore_errors=True)

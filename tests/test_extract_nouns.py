@@ -1,4 +1,4 @@
-from hermes_memory.extract_nouns import extract_nouns
+from hermes_librarian.extract_nouns import extract_nouns
 
 
 def test_pascal_and_aliases():
@@ -70,7 +70,7 @@ def test_synthetics_non_session_mints_title_case():
 
 
 def test_issue79_rejects_contraction_and_aux_fragments():
-    from hermes_memory.extract_nouns import is_junk_fragment_label
+    from hermes_librarian.extract_nouns import is_junk_fragment_label
 
     text = (
         "i am thinking about this in terms of tokyo eye protein topology "
@@ -86,7 +86,7 @@ def test_issue79_rejects_contraction_and_aux_fragments():
     assert is_junk_fragment_label("ll keep")
     assert not is_junk_fragment_label("Tokyo Eye")
     assert not is_junk_fragment_label("as-is")
-    assert not is_junk_fragment_label("M src/hermes_memory/graph_api.py")
+    assert not is_junk_fragment_label("M src/hermes_librarian/graph_api.py")
     assert not is_junk_fragment_label("Model T")
     assert not is_junk_fragment_label("Vitamin D")
     assert not is_junk_fragment_label("tin can")
@@ -102,7 +102,7 @@ def test_issue79_rejects_contraction_and_aux_fragments():
 
 
 def test_candidate_label_slugs_matches_slug_of_every_resolvable_surface():
-    from hermes_memory.extract_nouns import _slug, candidate_label_slugs
+    from hermes_librarian.extract_nouns import _slug, candidate_label_slugs
 
     text = "RateLimiter talks to nomic-embed-text via `token1` and the rate limiter"
     slugs = candidate_label_slugs(text)
@@ -116,7 +116,7 @@ def test_candidate_label_slugs_matches_slug_of_every_resolvable_surface():
 
 
 def test_candidate_label_slugs_empty_for_noise_text():
-    from hermes_memory.extract_nouns import candidate_label_slugs
+    from hermes_librarian.extract_nouns import candidate_label_slugs
 
     assert candidate_label_slugs("") == []
     assert candidate_label_slugs("Got it. Perfect.") == []
@@ -126,7 +126,7 @@ def test_scoped_existing_labels_give_identical_results_to_full_table():
     """The whole point of #123: filtering existing_labels down to only the
     rows whose slug is in candidate_label_slugs(text) must never change what
     extract_nouns() returns, compared to passing every label in the table."""
-    from hermes_memory.extract_nouns import _slug, candidate_label_slugs
+    from hermes_librarian.extract_nouns import _slug, candidate_label_slugs
 
     # A simulated "whole table" -- including labels with a different surface
     # but same canonical slug as a candidate (this is exactly the case the

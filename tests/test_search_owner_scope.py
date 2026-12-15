@@ -2,9 +2,9 @@
 
 from types import SimpleNamespace
 
-from hermes_memory.graph_runtime import Runtime
-from hermes_memory.tokens import QUERY_TOKEN_CAP, truncate_tokens
-from hermes_memory.walk import WalkRow
+from hermes_librarian.graph_runtime import Runtime
+from hermes_librarian.tokens import QUERY_TOKEN_CAP, truncate_tokens
+from hermes_librarian.walk import WalkRow
 
 
 class Store:

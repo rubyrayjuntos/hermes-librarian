@@ -5,7 +5,7 @@ import asyncio
 
 import pytest
 
-from hermes_memory.store_jobs import job_fence_check
+from hermes_librarian.store_jobs import job_fence_check
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 

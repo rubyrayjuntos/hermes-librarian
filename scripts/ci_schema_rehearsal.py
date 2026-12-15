@@ -176,7 +176,7 @@ def export_tag(repo: Path, tag: str, dest: Path) -> None:
 
 
 def load_guard(tree: Path):
-    path = tree / "src" / "hermes_memory" / "schema_guard.py"
+    path = tree / "src" / "hermes_librarian" / "schema_guard.py"
     if not path.is_file():
         raise RuntimeError("schema_guard.py is missing from the tree under rehearsal")
     name = "schema_guard_" + hashlib.sha256(str(path).encode()).hexdigest()[:12]

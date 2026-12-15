@@ -13,7 +13,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from strategies import adversarial_text  # noqa: E402
 
-from hermes_memory.store import (  # noqa: E402
+from hermes_librarian.store import (  # noqa: E402
     _pick_cypher_dollar_tag,
     age_str,
     cypher_call,

@@ -11,9 +11,9 @@ from pathlib import Path
 
 import yaml
 
-from hermes_memory.graph_view import match_route
-from hermes_memory.module_manifest import ModuleDeclaration
-from hermes_memory.module_view import (
+from hermes_librarian.graph_view import match_route
+from hermes_librarian.module_manifest import ModuleDeclaration
+from hermes_librarian.module_view import (
     enabled_module_panels,
     fixture_modules_snapshot,
     modules_snapshot,
@@ -168,7 +168,7 @@ def test_fixture_env_still_serves_labelled_fixture(monkeypatch):
 def test_runtime_modules_counts_only_enabled_tables_through_its_pool(monkeypatch, tmp_path):
     import asyncio
 
-    from hermes_memory import graph_runtime, module_view
+    from hermes_librarian import graph_runtime, module_view
 
     root = _two_module_root(tmp_path)
     real = module_view.load_manifest
@@ -212,7 +212,7 @@ def test_runtime_modules_counts_only_enabled_tables_through_its_pool(monkeypatch
 def test_count_sql_rejects_unsafe_table_names():
     import pytest
 
-    from hermes_memory.module_view import module_count_sql
+    from hermes_librarian.module_view import module_count_sql
 
     assert module_count_sql("reference_note") == 'SELECT count(*)::bigint FROM public."reference_note"'
     for bad in ("", 'x"; drop table conversations; --', "Upper", "1abc", "a-b"):

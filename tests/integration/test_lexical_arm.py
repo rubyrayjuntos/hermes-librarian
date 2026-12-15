@@ -7,9 +7,9 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_memory.config import HybridAgeConfig
-from hermes_memory.embed import vec_to_literal
-from hermes_memory.provider import HybridAgeMemoryProvider
+from hermes_librarian.config import HermesLibrarianConfig
+from hermes_librarian.embed import vec_to_literal
+from hermes_librarian.provider import HermesLibrarianMemoryProvider
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -39,8 +39,8 @@ async def _turn(store, owner, content, axis, session=SESSION):
 
 
 def _provider(store, owner, **cfg):
-    p = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
-    p.config = HybridAgeConfig(min_similarity=0.5, **cfg)
+    p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
+    p.config = HermesLibrarianConfig(min_similarity=0.5, **cfg)
     p.pool = store.pool
     p.store = store
     p.embedder = _AxisEmbedder()
@@ -122,7 +122,7 @@ async def test_rare_token_under_min_similarity_returned_for_that_owner_only(stor
 
 
 async def test_lexical_query_uses_the_v27_index(store, clean_hermes_test_db):
-    from hermes_memory.lexical import TSV_EXPR
+    from hermes_librarian.lexical import TSV_EXPR
 
     async with store.pool.acquire() as conn:
         async with conn.transaction():

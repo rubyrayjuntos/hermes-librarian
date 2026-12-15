@@ -1,4 +1,4 @@
-from hermes_memory.write_outcome import Kind, Stage, WriteLedger, WriteOutcome
+from hermes_librarian.write_outcome import Kind, Stage, WriteLedger, WriteOutcome
 
 
 def test_record_clips_password_in_detail():
@@ -74,8 +74,8 @@ def test_last_failed_only_updates_on_failed():
 
 
 async def test_awrite_turn_insert_failure_records_writes_failed():
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.write_outcome import LEDGER
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.write_outcome import LEDGER
 
     class BoomStore:
         async def insert_turn(self, *args, **kwargs):
@@ -86,7 +86,7 @@ async def test_awrite_turn_insert_failure_records_writes_failed():
             return [0.0] * 768
 
     LEDGER.reset()
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider._agent_identity = "test-agent"
     provider._last_turn_id = {}
     await provider._awrite_turn(
@@ -99,8 +99,8 @@ async def test_awrite_turn_insert_failure_records_writes_failed():
 
 
 async def test_awrite_turn_flower_failure_is_graph_degraded():
-    from hermes_memory.provider import HybridAgeMemoryProvider
-    from hermes_memory.write_outcome import LEDGER
+    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from hermes_librarian.write_outcome import LEDGER
 
     class OkStore:
         async def insert_turn(self, *args, **kwargs):
@@ -120,7 +120,7 @@ async def test_awrite_turn_flower_failure_is_graph_degraded():
             return [0.0] * 768
 
     LEDGER.reset()
-    provider = HybridAgeMemoryProvider.__new__(HybridAgeMemoryProvider)
+    provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider._agent_identity = "test-agent"
     provider._last_turn_id = {}
 

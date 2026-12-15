@@ -8,7 +8,7 @@ import pytest
 from scripts.lme_embed_cache import build_cache
 from scripts.lme_embed_parity import compare_cache_to_live, cosine_stats, sample_texts
 
-from hermes_memory.embed import Embedder
+from hermes_librarian.embed import Embedder
 
 
 def test_cosine_stats_of_identical_and_perturbed_vectors():

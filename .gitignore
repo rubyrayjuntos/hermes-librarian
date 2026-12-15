@@ -6,7 +6,7 @@ __pycache__/
 venv/
 .env
 *.egg-info/
-src/hermes_memory/_bundle/
+src/hermes_librarian/_bundle/
 dist/
 build/
 

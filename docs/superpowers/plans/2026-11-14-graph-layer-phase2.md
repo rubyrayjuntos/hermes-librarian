@@ -45,8 +45,8 @@
 Spec §5.2 opening paragraph and §5.1 payloads.
 
 **Files:**
-- Create: `src/hermes_memory/extraction_jobs.py`
-- Modify: `src/hermes_memory/provider.py` (after a new turn is inserted, before the flower link)
+- Create: `src/hermes_librarian/extraction_jobs.py`
+- Modify: `src/hermes_librarian/provider.py` (after a new turn is inserted, before the flower link)
 - Test: `tests/test_extraction_jobs.py`
 
 **Interfaces:**
@@ -57,7 +57,7 @@ Spec §5.2 opening paragraph and §5.1 payloads.
 
 ```python
 # tests/test_extraction_jobs.py
-from hermes_memory.extraction_jobs import job_specs
+from hermes_librarian.extraction_jobs import job_specs
 
 
 def test_a_new_span_enqueues_rules_then_model_with_ids_only():
@@ -78,7 +78,7 @@ Expected: FAIL with `ModuleNotFoundError`
 - [ ] **Step 3: Write the implementation and call it from the drain**
 
 ```python
-# src/hermes_memory/extraction_jobs.py
+# src/hermes_librarian/extraction_jobs.py
 """Id-only extraction jobs for one stored turn (spec §5.2)."""
 from __future__ import annotations
 
@@ -118,7 +118,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §5.2 step 3 (embed) and step 6 (stamp `embed_model`).
 
 **Files:**
-- Modify: `src/hermes_memory/store_claims.py`
+- Modify: `src/hermes_librarian/store_claims.py`
 - Test: `tests/integration/test_fact_embed.py`
 
 **Interfaces:**
@@ -158,7 +158,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §5.1 publish and §5.2 steps 1–3 for the rules tier.
 
 **Files:**
-- Create: `src/hermes_memory/extract_publish.py`
+- Create: `src/hermes_librarian/extract_publish.py`
 - Test: `tests/integration/test_extract_publish.py`
 
 **Interfaces:**
@@ -204,7 +204,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §4.1 last paragraph and §5.2 step 2.
 
 **Files:**
-- Create: `src/hermes_memory/model_extract.py`
+- Create: `src/hermes_librarian/model_extract.py`
 - Test: `tests/test_model_extract.py`
 
 **Interfaces:**
@@ -216,7 +216,7 @@ Spec §4.1 last paragraph and §5.2 step 2.
 - [ ] **Step 1: Write the failing tests**
 
 ```python
-from hermes_memory.model_extract import grounded_claims
+from hermes_librarian.model_extract import grounded_claims
 
 VERBS = {"uses", "lives_in"}
 
@@ -265,7 +265,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §5.2 steps 3–4.
 
 **Files:**
-- Modify: `src/hermes_memory/extract_publish.py`
+- Modify: `src/hermes_librarian/extract_publish.py`
 - Test: `tests/integration/test_model_publish.py`
 
 **Interfaces:**
@@ -308,7 +308,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §5.2 step 5.
 
 **Files:**
-- Create: `src/hermes_memory/extraction_diff.py`
+- Create: `src/hermes_librarian/extraction_diff.py`
 - Test: `tests/test_extraction_diff.py`
 
 **Interfaces:**
@@ -319,7 +319,7 @@ Spec §5.2 step 5.
 - [ ] **Step 1: Write the failing test**
 
 ```python
-from hermes_memory.extraction_diff import diff_claims
+from hermes_librarian.extraction_diff import diff_claims
 
 
 def test_diff_reports_claims_lost_and_added():
@@ -356,7 +356,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §5.1 priority.
 
 **Files:**
-- Modify: `src/hermes_memory/store_jobs.py` (`job_claim`)
+- Modify: `src/hermes_librarian/store_jobs.py` (`job_claim`)
 - Test: `tests/integration/test_durable_job.py` (append)
 
 **Interfaces:**
@@ -394,7 +394,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §5.2 "Extraction is a backlog, never on the prompt path."
 
 **Files:**
-- Modify: `src/hermes_memory/provider.py`
+- Modify: `src/hermes_librarian/provider.py`
 - Test: `tests/test_extraction_worker.py`
 
 **Interfaces:**

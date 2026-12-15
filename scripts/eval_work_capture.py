@@ -30,16 +30,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from hermes_memory import extraction_worker  # noqa: E402
-from hermes_memory.config import HybridAgeConfig  # noqa: E402
-from hermes_memory.store import Store  # noqa: E402
-from hermes_memory.turn_boundaries import find_segment_boundaries  # noqa: E402
+from hermes_librarian import extraction_worker  # noqa: E402
+from hermes_librarian.config import HermesLibrarianConfig  # noqa: E402
+from hermes_librarian.store import Store  # noqa: E402
+from hermes_librarian.turn_boundaries import find_segment_boundaries  # noqa: E402
 
 
 class _FakeProvider:
     def __init__(self, dsn: str):
         self._outbox_owner = "g5-eval-worker"
-        self.config = HybridAgeConfig(
+        self.config = HermesLibrarianConfig(
             dsn=dsn, work_capture=True, extract_mode="rules_only",
             work_verify_repo_roots=[],
         )

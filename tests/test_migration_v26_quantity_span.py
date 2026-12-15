@@ -11,7 +11,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 V26 = REPO / "sql" / "migrations" / "V26__quantity_span.sql"
-BUNDLE = REPO / "src" / "hermes_memory" / "_bundle" / "sql" / "migrations" / V26.name
+BUNDLE = REPO / "src" / "hermes_librarian" / "_bundle" / "sql" / "migrations" / V26.name
 
 
 def _sql() -> str:

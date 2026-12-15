@@ -18,7 +18,7 @@ def _package_version() -> str:
 def test_upgrade_cli_help_targets_package_version():
     version = _package_version()
     proc = subprocess.run(
-        [sys.executable, "-m", "hermes_memory.upgrade_cli", "--help"],
+        [sys.executable, "-m", "hermes_librarian.upgrade_cli", "--help"],
         cwd=_ROOT,
         capture_output=True,
         text=True,
@@ -31,7 +31,7 @@ def test_upgrade_cli_help_targets_package_version():
 
 def test_librarian_skills_and_graph_explorer_match_package_version():
     version = _package_version()
-    for rel in ("skills/librarian/SKILL.md", "skills/librarian-setup/SKILL.md"):
+    for rel in ("skills/hermes-librarian/SKILL.md", "skills/hermes-librarian-setup/SKILL.md"):
         front = (_ROOT / rel).read_text().split("---", 2)[1]
         assert f"\nversion: {version}\n" in front, rel
     pkg = json.loads((_ROOT / "ui/graph-explorer/package.json").read_text())
