@@ -1,0 +1,1620 @@
+{
+  "what": "Gap ladder: LongMemEval-S accuracy by rung, one architecture decision per step",
+  "git_sha": "4685d39",
+  "judge": "openai/gpt-4o-2024-08-06",
+  "result": {
+    "rungs": {
+      "no_memory": {
+        "spec": {
+          "context": "none",
+          "reader": "anthropic/claude-sonnet-5"
+        },
+        "answered": 500,
+        "judged": 500,
+        "accuracy": 0.098,
+        "correct": 49,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 6,
+            "accuracy": 0.0769
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 12,
+            "accuracy": 0.0902
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 16,
+            "accuracy": 0.2857
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 2,
+            "accuracy": 0.0667
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 7,
+            "accuracy": 0.1
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 6,
+            "accuracy": 0.0451
+          }
+        },
+        "abstention": 1.0,
+        "answer_failed": 0,
+        "derived_from_reused_rung": 0,
+        "mean_context_tokens": 0.0,
+        "mean_prompt_tokens": 32.6,
+        "answer_usd_total": 1.1313,
+        "judge_usd_total": 0.3807,
+        "answer_usd_per_question": 0.002263,
+        "answer_usd_reported_for": 500,
+        "retrieval_latency_s": {
+          "p50": null,
+          "p95": null
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 500,
+          "capped_or_empty": 23,
+          "empty_or_failed": 0,
+          "max_completion_tokens": 500,
+          "median_completion_tokens": 191,
+          "capped_median_tokens_not_in_reply": 180
+        }
+      },
+      "main": {
+        "spec": {
+          "context": "hermes",
+          "arm": "baseline",
+          "reader": "anthropic/claude-sonnet-5",
+          "span": {
+            "width": 600,
+            "full_span_cap": 4
+          },
+          "reference_trace": "span_width_base.jsonl"
+        },
+        "answered": 500,
+        "judged": 500,
+        "accuracy": 0.716,
+        "correct": 358,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 64,
+            "accuracy": 0.8205
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 81,
+            "accuracy": 0.609
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 45,
+            "accuracy": 0.8036
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 20,
+            "accuracy": 0.6667
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 66,
+            "accuracy": 0.9429
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 82,
+            "accuracy": 0.6165
+          }
+        },
+        "abstention": 1.0,
+        "answer_failed": 1,
+        "derived_from_reused_rung": 0,
+        "mean_context_tokens": 966.6,
+        "mean_prompt_tokens": 1523.3,
+        "answer_usd_total": 2.4283,
+        "judge_usd_total": 0.2999,
+        "answer_usd_per_question": 0.004857,
+        "answer_usd_reported_for": 500,
+        "retrieval_latency_s": {
+          "p50": 0.086,
+          "p95": 0.1086
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 500,
+          "capped_or_empty": 49,
+          "empty_or_failed": 1,
+          "max_completion_tokens": 2500,
+          "median_completion_tokens": 138,
+          "capped_median_tokens_not_in_reply": 404
+        }
+      },
+      "cap_4000": {
+        "spec": {
+          "context": "hermes",
+          "arm": "cap_4000",
+          "reader": "anthropic/claude-sonnet-5",
+          "span": {
+            "width": 600,
+            "full_span_cap": 4
+          }
+        },
+        "answered": 200,
+        "judged": 200,
+        "accuracy": 0.765,
+        "correct": 153,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 31,
+            "correct": 28,
+            "accuracy": 0.9032
+          },
+          "multi-session": {
+            "questions": 53,
+            "correct": 36,
+            "accuracy": 0.6792
+          },
+          "single-session-assistant": {
+            "questions": 23,
+            "correct": 18,
+            "accuracy": 0.7826
+          },
+          "single-session-preference": {
+            "questions": 12,
+            "correct": 8,
+            "accuracy": 0.6667
+          },
+          "single-session-user": {
+            "questions": 28,
+            "correct": 28,
+            "accuracy": 1.0
+          },
+          "temporal-reasoning": {
+            "questions": 53,
+            "correct": 35,
+            "accuracy": 0.6604
+          }
+        },
+        "abstention": 1.0,
+        "answer_failed": 2,
+        "derived_from_reused_rung": 0,
+        "mean_context_tokens": 2757.4,
+        "mean_prompt_tokens": 4334.4,
+        "answer_usd_total": 1.99,
+        "judge_usd_total": 0.1226,
+        "answer_usd_per_question": 0.00995,
+        "answer_usd_reported_for": 200,
+        "retrieval_latency_s": {
+          "p50": 0.0758,
+          "p95": 0.0936
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 200,
+          "capped_or_empty": 20,
+          "empty_or_failed": 2,
+          "max_completion_tokens": 2500,
+          "median_completion_tokens": 129,
+          "capped_median_tokens_not_in_reply": 302
+        }
+      },
+      "oracle": {
+        "spec": {
+          "context": "oracle",
+          "reader": "anthropic/claude-sonnet-5"
+        },
+        "answered": 200,
+        "judged": 200,
+        "accuracy": 0.915,
+        "correct": 183,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 31,
+            "correct": 31,
+            "accuracy": 1.0
+          },
+          "multi-session": {
+            "questions": 53,
+            "correct": 44,
+            "accuracy": 0.8302
+          },
+          "single-session-assistant": {
+            "questions": 23,
+            "correct": 23,
+            "accuracy": 1.0
+          },
+          "single-session-preference": {
+            "questions": 12,
+            "correct": 11,
+            "accuracy": 0.9167
+          },
+          "single-session-user": {
+            "questions": 28,
+            "correct": 28,
+            "accuracy": 1.0
+          },
+          "temporal-reasoning": {
+            "questions": 53,
+            "correct": 46,
+            "accuracy": 0.8679
+          }
+        },
+        "abstention": 0.8571,
+        "answer_failed": 1,
+        "derived_from_reused_rung": 0,
+        "mean_context_tokens": 5866.2,
+        "mean_prompt_tokens": 10319.6,
+        "answer_usd_total": 4.2097,
+        "judge_usd_total": 0.1223,
+        "answer_usd_per_question": 0.021048,
+        "answer_usd_reported_for": 200,
+        "retrieval_latency_s": {
+          "p50": null,
+          "p95": null
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 200,
+          "capped_or_empty": 28,
+          "empty_or_failed": 1,
+          "max_completion_tokens": 2500,
+          "median_completion_tokens": 133,
+          "capped_median_tokens_not_in_reply": 351
+        }
+      },
+      "main_gpt4o": {
+        "spec": {
+          "context": "hermes",
+          "arm": "baseline",
+          "reader": "openai/gpt-4o-2024-08-06",
+          "same_context_as": "main",
+          "span": {
+            "width": 600,
+            "full_span_cap": 4
+          },
+          "reference_trace": "span_width_base.jsonl"
+        },
+        "answered": 500,
+        "judged": 500,
+        "accuracy": 0.69,
+        "correct": 345,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 62,
+            "accuracy": 0.7949
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 77,
+            "accuracy": 0.5789
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 46,
+            "accuracy": 0.8214
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 15,
+            "accuracy": 0.5
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "accuracy": 0.9714
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 77,
+            "accuracy": 0.5789
+          }
+        },
+        "abstention": 0.8333,
+        "answer_failed": 0,
+        "derived_from_reused_rung": 0,
+        "mean_context_tokens": 966.6,
+        "mean_prompt_tokens": 1038.0,
+        "answer_usd_total": 1.5247,
+        "judge_usd_total": 0.2511,
+        "answer_usd_per_question": 0.003049,
+        "answer_usd_reported_for": 500,
+        "retrieval_latency_s": {
+          "p50": 0.0756,
+          "p95": 0.0955
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 500,
+          "capped_or_empty": 0,
+          "empty_or_failed": 0,
+          "max_completion_tokens": 332,
+          "median_completion_tokens": 32,
+          "capped_median_tokens_not_in_reply": null
+        },
+        "same_context_as_twin": {
+          "compared": 500,
+          "identical_context_sha256": 500
+        }
+      },
+      "oracle_gpt4o": {
+        "spec": {
+          "context": "oracle",
+          "reader": "openai/gpt-4o-2024-08-06",
+          "same_context_as": "oracle"
+        },
+        "answered": 200,
+        "judged": 200,
+        "accuracy": 0.795,
+        "correct": 159,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 31,
+            "correct": 29,
+            "accuracy": 0.9355
+          },
+          "multi-session": {
+            "questions": 53,
+            "correct": 36,
+            "accuracy": 0.6792
+          },
+          "single-session-assistant": {
+            "questions": 23,
+            "correct": 23,
+            "accuracy": 1.0
+          },
+          "single-session-preference": {
+            "questions": 12,
+            "correct": 3,
+            "accuracy": 0.25
+          },
+          "single-session-user": {
+            "questions": 28,
+            "correct": 28,
+            "accuracy": 1.0
+          },
+          "temporal-reasoning": {
+            "questions": 53,
+            "correct": 40,
+            "accuracy": 0.7547
+          }
+        },
+        "abstention": 0.8571,
+        "answer_failed": 0,
+        "derived_from_reused_rung": 0,
+        "mean_context_tokens": 5866.2,
+        "mean_prompt_tokens": 5860.9,
+        "answer_usd_total": 3.0524,
+        "judge_usd_total": 0.1083,
+        "answer_usd_per_question": 0.015262,
+        "answer_usd_reported_for": 200,
+        "retrieval_latency_s": {
+          "p50": null,
+          "p95": null
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 200,
+          "capped_or_empty": 0,
+          "empty_or_failed": 0,
+          "max_completion_tokens": 467,
+          "median_completion_tokens": 36,
+          "capped_median_tokens_not_in_reply": null
+        },
+        "same_context_as_twin": {
+          "compared": 200,
+          "identical_context_sha256": 200
+        }
+      },
+      "span_w400_f8": {
+        "spec": {
+          "context": "hermes",
+          "arm": "baseline",
+          "reader": "anthropic/claude-sonnet-5",
+          "span": {
+            "width": 400,
+            "full_span_cap": 8
+          },
+          "reference_trace": "span_width_w400_f8.jsonl"
+        },
+        "answered": 500,
+        "judged": 500,
+        "accuracy": 0.782,
+        "correct": 391,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 74,
+            "accuracy": 0.9487
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 91,
+            "accuracy": 0.6842
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 45,
+            "accuracy": 0.8036
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 22,
+            "accuracy": 0.7333
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "accuracy": 0.9714
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 91,
+            "accuracy": 0.6842
+          }
+        },
+        "abstention": 0.9333,
+        "answer_failed": 2,
+        "derived_from_reused_rung": 0,
+        "mean_context_tokens": 984.8,
+        "mean_prompt_tokens": 1630.7,
+        "answer_usd_total": 2.5451,
+        "judge_usd_total": 0.3025,
+        "answer_usd_per_question": 0.00509,
+        "answer_usd_reported_for": 500,
+        "retrieval_latency_s": {
+          "p50": 0.0749,
+          "p95": 0.0988
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 500,
+          "capped_or_empty": 65,
+          "empty_or_failed": 2,
+          "max_completion_tokens": 2500,
+          "median_completion_tokens": 160,
+          "capped_median_tokens_not_in_reply": 389
+        }
+      },
+      "span_w400_f8_gpt4o": {
+        "spec": {
+          "context": "hermes",
+          "arm": "baseline",
+          "reader": "openai/gpt-4o-2024-08-06",
+          "same_context_as": "span_w400_f8",
+          "span": {
+            "width": 400,
+            "full_span_cap": 8
+          },
+          "reference_trace": "span_width_w400_f8.jsonl"
+        },
+        "answered": 500,
+        "judged": 500,
+        "accuracy": 0.738,
+        "correct": 369,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 67,
+            "accuracy": 0.859
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 89,
+            "accuracy": 0.6692
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 44,
+            "accuracy": 0.7857
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 16,
+            "accuracy": 0.5333
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "accuracy": 0.9714
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 85,
+            "accuracy": 0.6391
+          }
+        },
+        "abstention": 0.8667,
+        "answer_failed": 0,
+        "derived_from_reused_rung": 0,
+        "mean_context_tokens": 984.8,
+        "mean_prompt_tokens": 1056.0,
+        "answer_usd_total": 1.5466,
+        "judge_usd_total": 0.251,
+        "answer_usd_per_question": 0.003093,
+        "answer_usd_reported_for": 500,
+        "retrieval_latency_s": {
+          "p50": 0.0685,
+          "p95": 0.0903
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 500,
+          "capped_or_empty": 0,
+          "empty_or_failed": 0,
+          "max_completion_tokens": 299,
+          "median_completion_tokens": 32,
+          "capped_median_tokens_not_in_reply": null
+        },
+        "same_context_as_twin": {
+          "compared": 500,
+          "identical_context_sha256": 500
+        }
+      },
+      "stack_w400_f8_qa": {
+        "spec": {
+          "context": "hermes",
+          "arm": "baseline",
+          "reader": "anthropic/claude-sonnet-5",
+          "span": {
+            "width": 400,
+            "full_span_cap": 8
+          },
+          "flags": {
+            "quantity_aggregate": true
+          },
+          "reuse_from": "span_w400_f8"
+        },
+        "answered": 500,
+        "judged": 500,
+        "accuracy": 0.784,
+        "correct": 392,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 74,
+            "accuracy": 0.9487
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 91,
+            "accuracy": 0.6842
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 45,
+            "accuracy": 0.8036
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 22,
+            "accuracy": 0.7333
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "accuracy": 0.9714
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 92,
+            "accuracy": 0.6917
+          }
+        },
+        "abstention": 0.9333,
+        "answer_failed": 2,
+        "derived_from_reused_rung": 484,
+        "mean_context_tokens": 984.6,
+        "mean_prompt_tokens": 1627.5,
+        "answer_usd_total": 0.0629,
+        "judge_usd_total": 0.0109,
+        "answer_usd_per_question": 0.000126,
+        "answer_usd_reported_for": 500,
+        "retrieval_latency_s": {
+          "p50": 0.0627,
+          "p95": 0.0907
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 500,
+          "capped_or_empty": 64,
+          "empty_or_failed": 2,
+          "max_completion_tokens": 2500,
+          "median_completion_tokens": 154,
+          "capped_median_tokens_not_in_reply": 384
+        }
+      },
+      "main_uncut": {
+        "spec": {
+          "context": "hermes",
+          "arm": "baseline",
+          "reader": "anthropic/claude-sonnet-5",
+          "span": {
+            "width": 600,
+            "full_span_cap": 4
+          },
+          "max_tokens": 4000,
+          "uncut_of": "main"
+        },
+        "answered": 500,
+        "judged": 500,
+        "accuracy": 0.73,
+        "correct": 365,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 65,
+            "accuracy": 0.8333
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 82,
+            "accuracy": 0.6165
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 47,
+            "accuracy": 0.8393
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 23,
+            "accuracy": 0.7667
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 66,
+            "accuracy": 0.9429
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 82,
+            "accuracy": 0.6165
+          }
+        },
+        "abstention": 1.0,
+        "answer_failed": 0,
+        "derived_from_reused_rung": 451,
+        "mean_context_tokens": 966.6,
+        "mean_prompt_tokens": 1483.7,
+        "answer_usd_total": 0.4496,
+        "judge_usd_total": 0.0495,
+        "answer_usd_per_question": 0.000899,
+        "answer_usd_reported_for": 500,
+        "retrieval_latency_s": {
+          "p50": 0.0848,
+          "p95": 0.1086
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 500,
+          "capped_or_empty": 0,
+          "empty_or_failed": 0,
+          "max_completion_tokens": 1245,
+          "median_completion_tokens": 138,
+          "capped_median_tokens_not_in_reply": null
+        }
+      },
+      "span_w400_f8_uncut": {
+        "spec": {
+          "context": "hermes",
+          "arm": "baseline",
+          "reader": "anthropic/claude-sonnet-5",
+          "span": {
+            "width": 400,
+            "full_span_cap": 8
+          },
+          "max_tokens": 4000,
+          "uncut_of": "span_w400_f8"
+        },
+        "answered": 500,
+        "judged": 500,
+        "accuracy": 0.806,
+        "correct": 403,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 74,
+            "accuracy": 0.9487
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 97,
+            "accuracy": 0.7293
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 45,
+            "accuracy": 0.8036
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 24,
+            "accuracy": 0.8
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "accuracy": 0.9714
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 95,
+            "accuracy": 0.7143
+          }
+        },
+        "abstention": 0.9333,
+        "answer_failed": 0,
+        "derived_from_reused_rung": 435,
+        "mean_context_tokens": 984.8,
+        "mean_prompt_tokens": 1515.5,
+        "answer_usd_total": 0.6345,
+        "judge_usd_total": 0.0667,
+        "answer_usd_per_question": 0.001269,
+        "answer_usd_reported_for": 500,
+        "retrieval_latency_s": {
+          "p50": 0.0744,
+          "p95": 0.0972
+        },
+        "llm_calls_at_ingest": 0,
+        "output_limit": {
+          "answers": 500,
+          "capped_or_empty": 0,
+          "empty_or_failed": 0,
+          "max_completion_tokens": 1650,
+          "median_completion_tokens": 159,
+          "capped_median_tokens_not_in_reply": null
+        }
+      }
+    },
+    "decomposition": {
+      "memory_value": {
+        "rung": "main",
+        "minus": "no_memory",
+        "decision": "what hermes-memory's block adds over no memory",
+        "questions": 500,
+        "delta": 0.618,
+        "ci95": [
+          0.576,
+          0.66
+        ],
+        "gained": 311,
+        "lost": 2,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 64,
+            "correct_minus": 6,
+            "gained": 58,
+            "lost": 0
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 81,
+            "correct_minus": 12,
+            "gained": 69,
+            "lost": 0
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 45,
+            "correct_minus": 16,
+            "gained": 31,
+            "lost": 2
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 20,
+            "correct_minus": 2,
+            "gained": 18,
+            "lost": 0
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 66,
+            "correct_minus": 7,
+            "gained": 59,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 82,
+            "correct_minus": 6,
+            "gained": 76,
+            "lost": 0
+          }
+        }
+      },
+      "token_budget": {
+        "rung": "cap_4000",
+        "minus": "main",
+        "decision": "the ~1k-token injection cap (1080) vs 4000",
+        "questions": 200,
+        "delta": 0.05,
+        "ci95": [
+          0.01,
+          0.095
+        ],
+        "gained": 15,
+        "lost": 5,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 31,
+            "correct": 28,
+            "correct_minus": 25,
+            "gained": 3,
+            "lost": 0
+          },
+          "multi-session": {
+            "questions": 53,
+            "correct": 36,
+            "correct_minus": 34,
+            "gained": 4,
+            "lost": 2
+          },
+          "single-session-assistant": {
+            "questions": 23,
+            "correct": 18,
+            "correct_minus": 18,
+            "gained": 0,
+            "lost": 0
+          },
+          "single-session-preference": {
+            "questions": 12,
+            "correct": 8,
+            "correct_minus": 10,
+            "gained": 0,
+            "lost": 2
+          },
+          "single-session-user": {
+            "questions": 28,
+            "correct": 28,
+            "correct_minus": 27,
+            "gained": 1,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 53,
+            "correct": 35,
+            "correct_minus": 29,
+            "gained": 7,
+            "lost": 1
+          }
+        }
+      },
+      "retrieval_and_format_headroom": {
+        "rung": "oracle",
+        "minus": "main",
+        "decision": "everything between the gold sessions and the shipped block: retrieval, packing, rendering, budget",
+        "questions": 200,
+        "delta": 0.2,
+        "ci95": [
+          0.14,
+          0.26
+        ],
+        "gained": 43,
+        "lost": 3,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 31,
+            "correct": 31,
+            "correct_minus": 25,
+            "gained": 6,
+            "lost": 0
+          },
+          "multi-session": {
+            "questions": 53,
+            "correct": 44,
+            "correct_minus": 34,
+            "gained": 12,
+            "lost": 2
+          },
+          "single-session-assistant": {
+            "questions": 23,
+            "correct": 23,
+            "correct_minus": 18,
+            "gained": 5,
+            "lost": 0
+          },
+          "single-session-preference": {
+            "questions": 12,
+            "correct": 11,
+            "correct_minus": 10,
+            "gained": 2,
+            "lost": 1
+          },
+          "single-session-user": {
+            "questions": 28,
+            "correct": 28,
+            "correct_minus": 27,
+            "gained": 1,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 53,
+            "correct": 46,
+            "correct_minus": 29,
+            "gained": 17,
+            "lost": 0
+          }
+        }
+      },
+      "reader_on_hermes_blocks": {
+        "rung": "main_gpt4o",
+        "minus": "main",
+        "decision": "gpt-4o instead of Sonnet 5 on the same blocks",
+        "questions": 500,
+        "delta": -0.026,
+        "ci95": [
+          -0.052,
+          -0.002
+        ],
+        "gained": 13,
+        "lost": 26,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 62,
+            "correct_minus": 64,
+            "gained": 1,
+            "lost": 3
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 77,
+            "correct_minus": 81,
+            "gained": 2,
+            "lost": 6
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 46,
+            "correct_minus": 45,
+            "gained": 2,
+            "lost": 1
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 15,
+            "correct_minus": 20,
+            "gained": 1,
+            "lost": 6
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "correct_minus": 66,
+            "gained": 2,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 77,
+            "correct_minus": 82,
+            "gained": 5,
+            "lost": 10
+          }
+        }
+      },
+      "reader_on_oracle": {
+        "rung": "oracle_gpt4o",
+        "minus": "oracle",
+        "decision": "gpt-4o instead of Sonnet 5 on the same gold sessions",
+        "questions": 200,
+        "delta": -0.12,
+        "ci95": [
+          -0.17,
+          -0.07
+        ],
+        "gained": 4,
+        "lost": 28,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 31,
+            "correct": 29,
+            "correct_minus": 31,
+            "gained": 0,
+            "lost": 2
+          },
+          "multi-session": {
+            "questions": 53,
+            "correct": 36,
+            "correct_minus": 44,
+            "gained": 2,
+            "lost": 10
+          },
+          "single-session-assistant": {
+            "questions": 23,
+            "correct": 23,
+            "correct_minus": 23,
+            "gained": 0,
+            "lost": 0
+          },
+          "single-session-preference": {
+            "questions": 12,
+            "correct": 3,
+            "correct_minus": 11,
+            "gained": 0,
+            "lost": 8
+          },
+          "single-session-user": {
+            "questions": 28,
+            "correct": 28,
+            "correct_minus": 28,
+            "gained": 0,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 53,
+            "correct": 40,
+            "correct_minus": 46,
+            "gained": 2,
+            "lost": 8
+          }
+        }
+      },
+      "span_w400_f8_vs_main": {
+        "rung": "span_w400_f8",
+        "minus": "main",
+        "decision": "experiment: 8 full spans at 400 characters vs main's 4 at 600, same 1080 cap",
+        "questions": 500,
+        "delta": 0.066,
+        "ci95": [
+          0.036,
+          0.094
+        ],
+        "gained": 46,
+        "lost": 13,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 74,
+            "correct_minus": 64,
+            "gained": 10,
+            "lost": 0
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 91,
+            "correct_minus": 81,
+            "gained": 16,
+            "lost": 6
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 45,
+            "correct_minus": 45,
+            "gained": 3,
+            "lost": 3
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 22,
+            "correct_minus": 20,
+            "gained": 3,
+            "lost": 1
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "correct_minus": 66,
+            "gained": 2,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 91,
+            "correct_minus": 82,
+            "gained": 12,
+            "lost": 3
+          }
+        }
+      },
+      "reader_on_w400_f8_blocks": {
+        "rung": "span_w400_f8_gpt4o",
+        "minus": "span_w400_f8",
+        "decision": "gpt-4o instead of Sonnet 5 on 8 spans of 400",
+        "questions": 500,
+        "delta": -0.044,
+        "ci95": [
+          -0.074,
+          -0.014
+        ],
+        "gained": 18,
+        "lost": 40,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 67,
+            "correct_minus": 74,
+            "gained": 1,
+            "lost": 8
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 89,
+            "correct_minus": 91,
+            "gained": 7,
+            "lost": 9
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 44,
+            "correct_minus": 45,
+            "gained": 1,
+            "lost": 2
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 16,
+            "correct_minus": 22,
+            "gained": 1,
+            "lost": 7
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "correct_minus": 68,
+            "gained": 1,
+            "lost": 1
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 85,
+            "correct_minus": 91,
+            "gained": 7,
+            "lost": 13
+          }
+        }
+      },
+      "quantity_aggregate_on_w400_f8": {
+        "rung": "stack_w400_f8_qa",
+        "minus": "span_w400_f8",
+        "decision": "experiment: the SQL quantity aggregate (roadmap item 5) switched on, on top of 8 spans at 400",
+        "questions": 500,
+        "delta": 0.002,
+        "ci95": [
+          -0.004,
+          0.01
+        ],
+        "gained": 2,
+        "lost": 1,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 74,
+            "correct_minus": 74,
+            "gained": 0,
+            "lost": 0
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 91,
+            "correct_minus": 91,
+            "gained": 0,
+            "lost": 0
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 45,
+            "correct_minus": 45,
+            "gained": 0,
+            "lost": 0
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 22,
+            "correct_minus": 22,
+            "gained": 0,
+            "lost": 0
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "correct_minus": 68,
+            "gained": 0,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 92,
+            "correct_minus": 91,
+            "gained": 2,
+            "lost": 1
+          }
+        }
+      },
+      "output_limit_on_main": {
+        "rung": "main_uncut",
+        "minus": "main",
+        "decision": "Sonnet answers capped at 500 output tokens vs re-answered at 4000",
+        "questions": 500,
+        "delta": 0.014,
+        "ci95": [
+          0.002,
+          0.026
+        ],
+        "gained": 8,
+        "lost": 1,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 65,
+            "correct_minus": 64,
+            "gained": 1,
+            "lost": 0
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 82,
+            "correct_minus": 81,
+            "gained": 1,
+            "lost": 0
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 47,
+            "correct_minus": 45,
+            "gained": 2,
+            "lost": 0
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 23,
+            "correct_minus": 20,
+            "gained": 3,
+            "lost": 0
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 66,
+            "correct_minus": 66,
+            "gained": 0,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 82,
+            "correct_minus": 82,
+            "gained": 1,
+            "lost": 1
+          }
+        }
+      },
+      "span_w400_f8_vs_main_uncut": {
+        "rung": "span_w400_f8_uncut",
+        "minus": "main_uncut",
+        "decision": "the span-width experiment with neither side capped at 500 output tokens",
+        "questions": 500,
+        "delta": 0.076,
+        "ci95": [
+          0.048,
+          0.106
+        ],
+        "gained": 48,
+        "lost": 10,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 74,
+            "correct_minus": 65,
+            "gained": 9,
+            "lost": 0
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 97,
+            "correct_minus": 82,
+            "gained": 20,
+            "lost": 5
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 45,
+            "correct_minus": 47,
+            "gained": 2,
+            "lost": 4
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 24,
+            "correct_minus": 23,
+            "gained": 1,
+            "lost": 0
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "correct_minus": 66,
+            "gained": 2,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 95,
+            "correct_minus": 82,
+            "gained": 14,
+            "lost": 1
+          }
+        }
+      },
+      "output_limit_on_w400_f8": {
+        "rung": "span_w400_f8_uncut",
+        "minus": "span_w400_f8",
+        "decision": "Sonnet answers on 8 spans of 400 capped at 500 output tokens vs re-answered at 4000",
+        "questions": 500,
+        "delta": 0.024,
+        "ci95": [
+          0.01,
+          0.04
+        ],
+        "gained": 14,
+        "lost": 2,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 74,
+            "correct_minus": 74,
+            "gained": 0,
+            "lost": 0
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 97,
+            "correct_minus": 91,
+            "gained": 7,
+            "lost": 1
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 45,
+            "correct_minus": 45,
+            "gained": 1,
+            "lost": 1
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 24,
+            "correct_minus": 22,
+            "gained": 2,
+            "lost": 0
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "correct_minus": 68,
+            "gained": 0,
+            "lost": 0
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 95,
+            "correct_minus": 91,
+            "gained": 4,
+            "lost": 0
+          }
+        }
+      },
+      "reader_on_w400_f8_blocks_uncut": {
+        "rung": "span_w400_f8_gpt4o",
+        "minus": "span_w400_f8_uncut",
+        "decision": "gpt-4o instead of Sonnet 5 on 8 spans of 400, Sonnet not capped at 500 output tokens",
+        "questions": 500,
+        "delta": -0.068,
+        "ci95": [
+          -0.1,
+          -0.038
+        ],
+        "gained": 13,
+        "lost": 47,
+        "by_type": {
+          "knowledge-update": {
+            "questions": 78,
+            "correct": 67,
+            "correct_minus": 74,
+            "gained": 1,
+            "lost": 8
+          },
+          "multi-session": {
+            "questions": 133,
+            "correct": 89,
+            "correct_minus": 97,
+            "gained": 4,
+            "lost": 12
+          },
+          "single-session-assistant": {
+            "questions": 56,
+            "correct": 44,
+            "correct_minus": 45,
+            "gained": 0,
+            "lost": 1
+          },
+          "single-session-preference": {
+            "questions": 30,
+            "correct": 16,
+            "correct_minus": 24,
+            "gained": 1,
+            "lost": 9
+          },
+          "single-session-user": {
+            "questions": 70,
+            "correct": 68,
+            "correct_minus": 68,
+            "gained": 1,
+            "lost": 1
+          },
+          "temporal-reasoning": {
+            "questions": 133,
+            "correct": 85,
+            "correct_minus": 95,
+            "gained": 6,
+            "lost": 16
+          }
+        }
+      }
+    },
+    "external": {
+      "zep_gpt4o_reader": {
+        "accuracy": 0.712,
+        "reader": "gpt-4o",
+        "source": "https://arxiv.org/abs/2501.13956",
+        "status": "self-reported"
+      },
+      "mastra_rag_top20_gpt4o_reader": {
+        "accuracy": 0.8005,
+        "reader": "gpt-4o",
+        "ingest_llm_calls": 0,
+        "source": "https://mastra.ai/research/observational-memory",
+        "status": "self-reported"
+      },
+      "mastra_observational_memory_gpt4o_reader": {
+        "accuracy": 0.8423,
+        "reader": "gpt-4o",
+        "ingest_llm_calls": "yes",
+        "source": "https://mastra.ai/research/observational-memory",
+        "status": "self-reported"
+      },
+      "ingest_llm_estimate": {
+        "delta": 0.0418,
+        "derivation": "Mastra observational memory minus Mastra RAG top-20, same gpt-4o reader and judge (0.8423 - 0.8005); a different system, so an estimate of what LLM calls at ingest buy, not a hermes-memory measurement",
+        "status": "external estimate"
+      }
+    }
+  },
+  "verification": {
+    "blocks_vs_free_traces": {
+      "main": {
+        "reference_trace": "span_width_base.jsonl",
+        "compared": 500,
+        "identical": 500
+      },
+      "main_gpt4o": {
+        "reference_trace": "span_width_base.jsonl",
+        "compared": 500,
+        "identical": 500
+      },
+      "span_w400_f8": {
+        "reference_trace": "span_width_w400_f8.jsonl",
+        "compared": 500,
+        "identical": 500
+      },
+      "span_w400_f8_gpt4o": {
+        "reference_trace": "span_width_w400_f8.jsonl",
+        "compared": 500,
+        "identical": 500
+      }
+    },
+    "shipped_default_vs_judged_w400_f8": {
+      "compared": 500,
+      "identical_injected_sha256": 500,
+      "differ": 0
+    }
+  },
+  "spend": {
+    "ledgers": {
+      "judge_ladder_cap_4000": {
+        "usd": 0.122618,
+        "calls": 198
+      },
+      "judge_ladder_main": {
+        "usd": 0.299895,
+        "calls": 499
+      },
+      "judge_ladder_main_gpt4o": {
+        "usd": 0.251097,
+        "calls": 500
+      },
+      "judge_ladder_main_uncut": {
+        "usd": 0.049492,
+        "calls": 49
+      },
+      "judge_ladder_no_memory": {
+        "usd": 0.380675,
+        "calls": 500
+      },
+      "judge_ladder_oracle": {
+        "usd": 0.122303,
+        "calls": 199
+      },
+      "judge_ladder_oracle_gpt4o": {
+        "usd": 0.108278,
+        "calls": 200
+      },
+      "judge_ladder_span_w400_f8": {
+        "usd": 0.30253,
+        "calls": 498
+      },
+      "judge_ladder_span_w400_f8_gpt4o": {
+        "usd": 0.250972,
+        "calls": 500
+      },
+      "judge_ladder_span_w400_f8_uncut": {
+        "usd": 0.066678,
+        "calls": 65
+      },
+      "judge_ladder_stack_w400_f8_qa": {
+        "usd": 0.010893,
+        "calls": 16
+      },
+      "ladder_cap_4000": {
+        "usd": 1.989964,
+        "calls": 200
+      },
+      "ladder_main": {
+        "usd": 2.428346,
+        "calls": 500
+      },
+      "ladder_main_gpt4o": {
+        "usd": 1.524685,
+        "calls": 500
+      },
+      "ladder_main_uncut": {
+        "usd": 0.449648,
+        "calls": 49
+      },
+      "ladder_no_memory": {
+        "usd": 1.131328,
+        "calls": 500
+      },
+      "ladder_oracle": {
+        "usd": 4.209698,
+        "calls": 200
+      },
+      "ladder_oracle_gpt4o": {
+        "usd": 3.052442,
+        "calls": 200
+      },
+      "ladder_span_w400_f8": {
+        "usd": 2.545084,
+        "calls": 500
+      },
+      "ladder_span_w400_f8_gpt4o": {
+        "usd": 1.546635,
+        "calls": 500
+      },
+      "ladder_span_w400_f8_uncut": {
+        "usd": 0.634464,
+        "calls": 65
+      },
+      "ladder_stack_w400_f8_qa": {
+        "usd": 0.062876,
+        "calls": 16
+      }
+    },
+    "total_usd": 21.540601
+  },
+  "notes": [
+    "Accuracy, counts, costs and latencies only; no question, answer, model reply or turn text.",
+    "Deltas are paired on the questions both rungs judged, with a 95% bootstrap interval.",
+    "EXTERNAL figures are self-reported by their vendors and are not hermes-memory measurements."
+  ]
+}
