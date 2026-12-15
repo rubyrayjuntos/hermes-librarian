@@ -1,7 +1,7 @@
 ---
 name: librarian-setup
 description: "Walks hybrid-age setup; user seeds memory in chat."
-version: 1.7.0
+version: 1.7.1
 author: Ray Swan (rubyrayjuntos)
 license: MIT
 platforms: [linux, macos]
@@ -64,7 +64,7 @@ machine. Ollama is not required. The first warm downloads the model (on the
 order of 100 MB). Completion: `hermes-memory-verify --require-embed` passes.
 
 ④ **Install the package.** Plugin users, in **their** terminal:
-`pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.0"`.
+`pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"`.
 No clone is needed. The installer writes `~/.hermes/.env` and generates
 `HERMES_PG_PASSWORD` if it is unset. Never ask for or echo the password.
 Completion: `hermes-memory-install --help` runs.
