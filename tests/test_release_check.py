@@ -154,6 +154,7 @@ def _tree(repo: Path, *, defect: str | None) -> None:
                 "    question_routing: bool = False",
                 "    hybrid_excerpts: bool = False",
                 "    adaptive_k: bool = False",
+                "    session_diversity: bool = False",
                 "",
             ]
         ),
@@ -503,3 +504,15 @@ def test_adaptive_k_is_pinned_off(checker, tmp_path):
     cfg.write_text(src.replace("    adaptive_k: bool = False\n", "    adaptive_k: bool = True\n"))
     problems = checker.check_defaults(tmp_path)
     assert any("adaptive_k" in str(p) for p in problems)
+
+
+def test_session_diversity_is_pinned_off(checker, tmp_path):
+    """release_check fails a tree whose session_diversity default is on."""
+    assert any(label == "session_diversity false" for _path, _pattern, label in checker.DEFAULTS)
+    cfg = tmp_path / "src" / "hermes_memory" / "config.py"
+    cfg.parent.mkdir(parents=True)
+    src = (ROOT / "src" / "hermes_memory" / "config.py").read_text()
+    assert "    session_diversity: bool = False\n" in src
+    cfg.write_text(src.replace("    session_diversity: bool = False\n", "    session_diversity: bool = True\n"))
+    problems = checker.check_defaults(tmp_path)
+    assert any("session_diversity" in str(p) for p in problems)
