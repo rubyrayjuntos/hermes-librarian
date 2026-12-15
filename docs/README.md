@@ -14,6 +14,7 @@ status lives only in the files below — not on the wiki, not in archived sprint
 | How to add a module | [contributing/adding-a-module.md](contributing/adding-a-module.md) |
 | What a module declares | [module manifest contract](superpowers/specs/2026-12-04-module-manifest-contract.md) |
 | Sprint 2 modules page (reads the module manifest) | [modules visualizer](superpowers/specs/2026-12-04-sprint2-modules-visualizer-design.md) |
+| LongMemEval-S scores (one page) | [evals/longmemeval/RESULTS.md](evals/longmemeval/RESULTS.md) |
 | Tiered-injection measurements | [evals/README.md](evals/README.md) |
 | Accessibility and efficiency (table with each figure's source file; unmeasured: egress and offline behavior for the answer call, the judge call and ingest) | [evals/accessibility-and-efficiency.md](evals/accessibility-and-efficiency.md) |
 | To know what the machine *is* | [HERMES_MEMORY_SPEC.md](specs/HERMES_MEMORY_SPEC.md) §2–4 (NOW). Do not quote §6 as current `main`. |
