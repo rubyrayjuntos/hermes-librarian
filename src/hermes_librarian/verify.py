@@ -14,7 +14,6 @@ Usage:
     python -m hermes_librarian.verify [--dsn DSN] [--require-embed]
 """
 from __future__ import annotations
-from .legacy_names import env_get
 
 import argparse
 import asyncio
@@ -24,6 +23,7 @@ import sys
 import time
 from typing import List, Optional, Tuple
 
+from .legacy_names import env_get
 from .write_outcome import LEDGER
 
 DEFAULT_DSN = (

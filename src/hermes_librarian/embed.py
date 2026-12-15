@@ -9,13 +9,13 @@ dimension (default 768) or ``None``. They NEVER return a wrong-dimension
 vector — callers can rely on ``vec is not None`` implying dimensionality.
 """
 from __future__ import annotations
-from .legacy_names import env_get
 
 import asyncio
 import logging
-import os
 import threading
 from typing import List, Optional, Sequence
+
+from .legacy_names import env_get
 
 logger = logging.getLogger("hermes_librarian.embed")
 

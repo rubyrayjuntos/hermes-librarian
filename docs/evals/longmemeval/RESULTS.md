@@ -1,8 +1,8 @@
 # LongMemEval-S results
 
-hermes-memory is an unofficial community memory-provider plugin for [Hermes Agent](https://github.com/nousresearch/hermes-agent) (provider `hybrid-age`). It supplements Hermes's built-in memory and is not part of Hermes. The scores below are for this plugin only.
+The Hermes Librarian (package and provider `hermes-librarian`; the GitHub repository is still `hermes-memory`) is an unofficial community memory-provider plugin for [Hermes Agent](https://github.com/nousresearch/hermes-agent). It supplements Hermes's built-in memory and is not part of Hermes. The scores below are for this plugin only.
 
-This page is the one place for hermes-memory's LongMemEval-S scores. Every number on it cites a file in this repository. A number with no file is `not measured yet`.
+This page is the one place for The Hermes Librarian's LongMemEval-S scores. Every number on it cites a file in this repository. A number with no file is `not measured yet`.
 
 ## Judged runs
 
@@ -34,7 +34,7 @@ The bootstrap 95% interval on 331/500 is 0.620 to 0.706, about ±4 points ([per-
 ## What these numbers are not
 
 - **The Sprint 3 row is not today's build.** Recall-first packing, `span_window: match` and 8 spans × 400 characters all came after it. The gap-ladder rows are today's build: the shipped defaults render all 500 judged blocks byte for byte (`verification.shipped_default_vs_judged_w400_f8` in [`2026-12-15-gap-ladder.json`](500_run/artifacts/committed/2026-12-15-gap-ladder.json)).
-- **The 500-token answer limit is a harness setting, not part of hermes-memory.** Sonnet 5 on OpenRouter thinks by default, and the harness capped answers at 500 output tokens, thinking included: 49 of 500 answers on the previous default and 65 on today's hit the limit, a median of about 400 billed tokens never reached the reply (`rungs.*.output_limit`). Re-answering only those at 4000 tokens added +0.014 and +0.024 (paired, intervals above zero). The rows show both; the uncapped figure is the fair one. `gpt-4o` never came near the limit (longest answer 332 tokens).
+- **The 500-token answer limit is a harness setting, not part of The Hermes Librarian.** Sonnet 5 on OpenRouter thinks by default, and the harness capped answers at 500 output tokens, thinking included: 49 of 500 answers on the previous default and 65 on today's hit the limit, a median of about 400 billed tokens never reached the reply (`rungs.*.output_limit`). Re-answering only those at 4000 tokens added +0.014 and +0.024 (paired, intervals above zero). The rows show both; the uncapped figure is the fair one. `gpt-4o` never came near the limit (longest answer 332 tokens).
 - **Some baselines use a 200-question subset.** `oracle`, `oracle_gpt4o` and `cap_4000` ran on a fixed, type-stratified 200-question subset to save money; their comparisons are paired on those 200, so their intervals are wider. `no_memory` is all 500 (0.098).
 
 ## Per-question files
@@ -69,13 +69,13 @@ LME_ARTIFACT_DIR=../artifacts/baseline-v25 python3 lme_publish_results.py export
 
 ## Accuracy and efficiency next to other systems
 
-hermes-memory is built to be the local, auditable and cheap option, not the accuracy leader. This table puts accuracy next to what each answer costs to produce. The other rows are memory systems measured on the same benchmark, listed as accuracy reference points; the table does not say whether any of them works with Hermes Agent. Every competitor figure is taken from the linked page; a cell the source does not give is `not published`. "Self-reported" means the vendor ran its own system and no run files are public.
+The Hermes Librarian is built to be the local, auditable and cheap option, not the accuracy leader. This table puts accuracy next to what each answer costs to produce. The other rows are memory systems measured on the same benchmark, listed as accuracy reference points; the table does not say whether any of them works with Hermes Agent. Every competitor figure is taken from the linked page; a cell the source does not give is `not published`. "Self-reported" means the vendor ran its own system and no run files are public.
 
 | System | LongMemEval-S accuracy | Answer model | Judge | LLM calls at ingest | Tokens given to the reader per question | Latency per question | Answer cost per question | Where it runs | Result status |
 |---|---|---|---|---|---|---|---|---|---|
-| **hermes-memory, today's default** ([file](500_run/artifacts/committed/2026-12-15-gap-ladder.json), rung `span_w400_f8_gpt4o`) | 0.738 | `gpt-4o-2024-08-06` | `gpt-4o-2024-08-06` | 0 | 985 (mean) | 0.069 s p50, 0.090 s p95 (retrieval only) | $0.0031 ($1.55 / 500) | Local: Postgres + in-process embeddings, CPU-only works | Measured here |
-| **hermes-memory, today's default** ([file](500_run/artifacts/committed/2026-12-15-gap-ladder.json), rung `span_w400_f8_uncut`) | 0.806 | `claude-sonnet-5` | `gpt-4o-2024-08-06` | 0 | 985 (mean) | 0.074 s p50, 0.097 s p95 (retrieval only) | about $0.005 (capped run: $2.55 / 500) | same | Measured here |
-| hermes-memory, Sprint 3 baseline ([file](500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)) | 0.662 | `claude-sonnet-5` | `gpt-4o-2024-08-06` | 0 | 828 (mean, estimate) | 0.071 s p50, 0.101 s p95 (retrieval only) | $0.0046 (answer model; $2.31 / 500) | same | Measured here; [per-question file](500_run/artifacts/committed/results/2026-12-08-sprint3-baseline.json) |
+| **The Hermes Librarian, today's default** ([file](500_run/artifacts/committed/2026-12-15-gap-ladder.json), rung `span_w400_f8_gpt4o`) | 0.738 | `gpt-4o-2024-08-06` | `gpt-4o-2024-08-06` | 0 | 985 (mean) | 0.069 s p50, 0.090 s p95 (retrieval only) | $0.0031 ($1.55 / 500) | Local: Postgres + in-process embeddings, CPU-only works | Measured here |
+| **The Hermes Librarian, today's default** ([file](500_run/artifacts/committed/2026-12-15-gap-ladder.json), rung `span_w400_f8_uncut`) | 0.806 | `claude-sonnet-5` | `gpt-4o-2024-08-06` | 0 | 985 (mean) | 0.074 s p50, 0.097 s p95 (retrieval only) | about $0.005 (capped run: $2.55 / 500) | same | Measured here |
+| The Hermes Librarian, Sprint 3 baseline ([file](500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)) | 0.662 | `claude-sonnet-5` | `gpt-4o-2024-08-06` | 0 | 828 (mean, estimate) | 0.071 s p50, 0.101 s p95 (retrieval only) | $0.0046 (answer model; $2.31 / 500) | same | Measured here; [per-question file](500_run/artifacts/committed/results/2026-12-08-sprint3-baseline.json) |
 | Zep ([paper](https://arxiv.org/abs/2501.13956)) | 71.2% | `gpt-4o` | `gpt-4o` | Yes (graph extraction) | 1.6k (mean) | 2.58 s (end to end, incl. answer) | not published | Hosted service | Self-reported |
 | Full context, same paper ([paper](https://arxiv.org/abs/2501.13956)) | 60.2% | `gpt-4o` | `gpt-4o` | 0 | ~115k | 28.9 s (end to end) | not published | n/a | Self-reported |
 | Mastra RAG, top-k 20 ([Mastra](https://mastra.ai/research/observational-memory)) | 80.05% | `gpt-4o` | `gpt-4o` | 0 | 20 retrieved chunks (tokens not published) | not published | not published | Open-source framework | Self-reported |
@@ -85,10 +85,10 @@ hermes-memory is built to be the local, auditable and cheap option, not the accu
 
 How to read it:
 
-- Only the `gpt-4o`-reader rows are like for like with each other. With `gpt-4o`, hermes-memory scores 0.738 next to Zep's self-reported 71.2% and Mastra RAG's 80.05%. A single 500-question run carries about ±4 points, and the competitor figures are their own runs, so read this as "close to", not "ahead of" or "behind".
+- Only the `gpt-4o`-reader rows are like for like with each other. With `gpt-4o`, The Hermes Librarian scores 0.738 next to Zep's self-reported 71.2% and Mastra RAG's 80.05%. A single 500-question run carries about ±4 points, and the competitor figures are their own runs, so read 0.738 as close to Zep's self-reported 71.2%, not ahead of it, and not as close to Mastra RAG.
 - The reader matters about as much as the memory on this benchmark: on the same blocks, `gpt-4o` scores 0.068 below uncapped Sonnet 5, and on the gold sessions themselves 0.120 below Sonnet (see the next section). Compare systems only at the same reader.
-- Latency columns measure different things: hermes-memory reports the retrieval call alone; Zep and full context report the whole question including the answer.
-- hermes-memory's misses are mostly retrieval, not the reader: 139 of 169 wrong answers have a gold session or gold turn missing from the block ([failure analysis](500_run/artifacts/committed/2026-12-14-sprint8-failure-analysis.json)).
+- Latency columns measure different things: The Hermes Librarian reports the retrieval call alone; Zep and full context report the whole question including the answer.
+- The Hermes Librarian's misses are mostly retrieval, not the reader: 139 of 169 wrong answers have a gold session or gold turn missing from the block ([failure analysis](500_run/artifacts/committed/2026-12-14-sprint8-failure-analysis.json)).
 
 ## Where the gap comes from
 
@@ -144,4 +144,4 @@ Verification:
 - Shipped defaults (`default-check`): 500 of 500 blocks byte-identical to the judged 8 × 400 arm.
 - Spend recorded by the ladder ledgers: $21.54 (6454 billed calls).
 
-One row is not measured on hermes-memory: **LLM calls at ingest.** hermes-memory makes none. The only estimate of what they buy is another system's self-reported pair, Mastra observational memory minus Mastra RAG top-20, both `gpt-4o`: +0.042 ([Mastra](https://mastra.ai/research/observational-memory)). It is an external estimate, not a hermes-memory measurement.
+One row is not measured on The Hermes Librarian: **LLM calls at ingest.** The Hermes Librarian makes none. The only estimate of what they buy is another system's self-reported pair, Mastra observational memory minus Mastra RAG top-20, both `gpt-4o`: +0.042 ([Mastra](https://mastra.ai/research/observational-memory)). It is an external estimate, not a The Hermes Librarian measurement.

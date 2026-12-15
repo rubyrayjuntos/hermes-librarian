@@ -277,21 +277,21 @@ def main(argv: list[str] | None = None) -> int:
     try:
         checked_target(args.dsn)
     except ManifestError as exc:
-        print(f"Librarian: {exc}", file=sys.stderr)
+        print(f"Hermes Librarian: {exc}", file=sys.stderr)
         return 2
     try:
         connection = open_eval_database(args.dsn)
     except ManifestError as exc:
-        print(f"Librarian: {exc}", file=sys.stderr)
+        print(f"Hermes Librarian: {exc}", file=sys.stderr)
         return 2
     except Exception:
-        print("Librarian: database connection failed.", file=sys.stderr)
+        print("Hermes Librarian: database connection failed.", file=sys.stderr)
         return 2
     try:
         manifest = load_manifest()
         report = doctor_connection(manifest, connection)
     except ManifestError as exc:
-        print(f"Librarian: {exc}", file=sys.stderr)
+        print(f"Hermes Librarian: {exc}", file=sys.stderr)
         return 2
     finally:
         connection.close()

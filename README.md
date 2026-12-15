@@ -182,11 +182,11 @@ Default answering does not call it. The pane's mention-edge view calls the same 
 
 | Switch | What changes |
 |---|---|
-| `retrieval_mode: shadow` | Background hybrid comparison, logged, prompt unchanged. Needs `HYBRID_AGE_SHADOW_HMAC_KEY` (the installer writes one). Sample rate `shadow_sample_rate` 0.2 |
+| `retrieval_mode: shadow` | Background hybrid comparison, logged, prompt unchanged. Needs `HERMES_LIBRARIAN_SHADOW_HMAC_KEY` (or the older `HYBRID_AGE_SHADOW_HMAC_KEY`; the installer writes one). Sample rate `shadow_sample_rate` 0.2 |
 | `retrieval_mode: hybrid` | Serves grounded claim facts in the prompt |
-| `extract_mode: rules_then_model` | Model fallback for eligible user turns the rules did not cover. Needs `HYBRID_AGE_EXTRACT_URL` and `HYBRID_AGE_EXTRACT_MODEL`. Batches of 8, or after 600 s idle, or 1800 s from the batch's first turn, or when the session closes (`src/hermes_librarian/store_jobs.py`). The worker does not block the reply |
+| `extract_mode: rules_then_model` | Model fallback for eligible user turns the rules did not cover. Needs `HERMES_LIBRARIAN_EXTRACT_URL` and `HERMES_LIBRARIAN_EXTRACT_MODEL` (or the older `HYBRID_AGE_*` names). Batches of 8, or after 600 s idle, or 1800 s from the batch's first turn, or when the session closes (`src/hermes_librarian/store_jobs.py`). The worker does not block the reply |
 | `extract_assistant_replies: true` | Assistant replies may add claims. Those claims stay unconfirmed |
-| `HYBRID_AGE_EMBED_URL` | HTTP embeddings instead of the in-process model. Same 768-d stamp |
+| `HERMES_LIBRARIAN_EMBED_URL` (or `HYBRID_AGE_EMBED_URL`) | HTTP embeddings instead of the in-process model. Same 768-d stamp |
 | `hermes-librarian-ingest <path>` | Index a source tree. Unchanged files are skipped on a re-run (`src/hermes_librarian/ingest.py`) |
 
 `extract_key` is optional for a local endpoint. The installer's `--yes` path leaves the embed URL empty so a leftover Ollama URL in the environment is not kept.
@@ -208,13 +208,13 @@ That split is [principle 2](PRINCIPLES.md) (computational proportionality). Acce
 
 ## Configuration
 
-`hermes-librarian-install` writes the `hybrid_age:` block in `~/.hermes/config.yaml`. Knobs it does not write keep the dataclass defaults.
+`hermes-librarian-install` writes the `hermes_librarian:` block in `~/.hermes/config.yaml`. (Older installs that you have not upgraded keep a `hybrid_age:` block, which is still read.) Knobs it does not write keep the dataclass defaults.
 
 | Key | Default when unset | Role |
 |---|---|---|
-| `dsn_env` | `HYBRID_AGE_DSN` | Env var holding the Postgres DSN. Missing after dotenv raises; there is no silent fallback to `:5450` |
+| `dsn_env` | `HERMES_LIBRARIAN_DSN` (older installs: `HYBRID_AGE_DSN`) | Env var holding the Postgres DSN. Missing after dotenv raises; there is no silent fallback to `:5450` |
 | `embed_model` | `nomic-embed-text` | 768-d stamp |
-| `embed_url_env` | `HYBRID_AGE_EMBED_URL` | Empty means in-process fastembed |
+| `embed_url_env` | `HERMES_LIBRARIAN_EMBED_URL` (older installs: `HYBRID_AGE_EMBED_URL`) | Empty means in-process fastembed |
 | `graph` | `hermes_knowledge` | AGE graph name |
 | `vector_k` | `12` | Nearest neighbors fetched per prefetch |
 | `min_similarity` | `0.58` | Cosine floor for hybrid-mode seeds. Vector-mode prefetch and `memory_search` do not drop hits under it: the top `vector_k` hits are packed by score into the cap (recall-first packing, 2026-12-14) |

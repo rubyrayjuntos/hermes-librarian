@@ -5,11 +5,11 @@ import os
 import stat
 import subprocess
 import sys
-import warnings
 from pathlib import Path
 
 import pytest
 import yaml
+
 
 @pytest.fixture
 def isolated_install(tmp_path, monkeypatch):

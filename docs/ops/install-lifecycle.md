@@ -1,12 +1,24 @@
 # Install and uninstall: test plan, automation and findings
 
-This is the one place for how hermes-memory's install, upgrade and uninstall
+This is the one place for how The Hermes Librarian's install, upgrade and uninstall
 are tested before launch, what is automated, what still needs a person at a
 real machine, and what the tests found. Update it when a finding is fixed or a
 new one appears.
 
 Last full run: 2026-12-15, against tag `v1.7.0` (`8061475`), Hermes Agent
 `0.19.0`, Linux, Python 3.12/3.13, Docker 29.
+
+## v1.8.0 rename to hermes-librarian
+
+Since v1.8.0 the commands are `hermes-librarian-install`, `hermes-librarian-upgrade`
+and `hermes-librarian-uninstall`. The old `hermes-memory-*` commands remain as
+aliases that print a rename warning. Fresh installs use the provider id
+`hermes-librarian`, the plugin directory `~/.hermes/plugins/hermes-librarian`,
+the `hermes_librarian:` config block, `HERMES_LIBRARIAN_*` env names and the
+record `~/.hermes/hermes-librarian-install.json`. An install from before v1.8.0
+is moved to these names by `hermes-librarian-upgrade` (or by re-running the
+installer), after backing up `config.yaml`. The lifecycle harness accepts both
+sets of names, so the upgrade scenario can start from a pre-rename release.
 
 ## What a user runs
 
@@ -116,8 +128,8 @@ own setup, **Medium** breaks a path some users will take, **Low** is clutter.
 | F4 | Fixed (gate 2) | `hermes config set plugins.enabled "['hybrid-age']"` (Hermes 0.19.0) stores the **string** `"['hybrid-age']"`, replacing the user's list, so the user's other plugins are no longer enabled. Same for `plugins.disabled`. Uninstall restores neither. `hermes-memory-upgrade` does the same | Lifecycle run: `plugins.enabled: [my-plugin]` became `'[''hybrid-age'']'` and stayed after uninstall | Check whether these two calls are still needed now that `hermes memory setup hybrid-age` selects the provider. If they are, merge into the existing list by editing YAML, record what was added, and remove only that |
 | F5 | Low | Left after a full uninstall: `~/.hermes/compose/hermes-memory-installed.yml`, the whole `~/.hermes/profiles/librarian/` profile the installer created, empty `~/.hermes/hermes-memory/`, `~/.hermes/run/`, `~/.hermes/plugins/`, an empty `skills.external_dirs: []`, and the Docker image `hermes-memory-postgres:local` (about 690 MB here, plus the `apache/age` base image) | Lifecycle run, both variants | Record these in the install record and remove them; remove the image only on full uninstall, and say so |
 | F6 | Low | A value the user had already set for an installer-owned key (for example `HYBRID_AGE_GRAPH=mine`) is overwritten by install and then deleted by uninstall | `test_env_users_own_value_for_an_owned_key_survives` (xfail) | Record pre-existing values of owned keys and restore them |
-| F7 | Low, documented | `config.yaml` is rewritten with `yaml.safe_dump`, so the user's comments are lost (Hermes's own `config set` does this too) | Lifecycle run | Use a round-trip YAML writer (`ruamel.yaml`, which Hermes already depends on), or accept and document |
-| F8 | Medium | `hermes-memory-upgrade` is a console script in every install, but it looks for `scripts/migrate.py` beside the package and fails ("can't open file .../scripts/migrate.py"); it also targets the old `:5440` to `:5450` dev databases. The README has no upgrade section. The path that works (S5, verified 1.6.0 to 1.7.0) is `pip install` the new pin, then `hermes-memory-install --yes` | Ran it from a pip install | Make `hermes-memory-upgrade` print the working two-line upgrade, or drop it; add an "Upgrade" section to the README |
+| F7 | Partly fixed (v1.8.0 rename): install, upgrade and uninstall now edit `config.yaml` line by line and keep comments for the usual block layout; unusual layouts still fall back to `yaml.safe_dump` | `config.yaml` is rewritten with `yaml.safe_dump`, so the user's comments are lost (Hermes's own `config set` does this too) | Lifecycle run | Use a round-trip YAML writer (`ruamel.yaml`, which Hermes already depends on), or accept and document |
+| F8 | Fixed (v1.8.0 rename) | `hermes-memory-upgrade` is a console script in every install, but it looks for `scripts/migrate.py` beside the package and fails ("can't open file .../scripts/migrate.py"); it also targets the old `:5440` to `:5450` dev databases. The README has no upgrade section. The path that works (S5, verified 1.6.0 to 1.7.0) is `pip install` the new pin, then `hermes-memory-install --yes` | Ran it from a pip install | Make `hermes-memory-upgrade` print the working two-line upgrade, or drop it; add an "Upgrade" section to the README |
 | F9 | Low | First-run downloads are not shown as such: fastembed's model (about 100 MB) goes to `$TMPDIR/fastembed_cache` by default, which many systems clear on reboot, so it can download again; tiktoken's encoding downloads on first import. The download also leaves `~/.cache/huggingface` after uninstall | fastembed `define_cache_dir`; run logs; CI lifecycle run | Set `FASTEMBED_CACHE_PATH` under `~/.hermes/hermes-memory/` in the installed env, and list both downloads in the README |
 | F10 | Medium | After verify passes, the installer runs `hermes gateway restart`. On the CI runner, where no gateway was running, a Hermes gateway then wrote `gateway.pid`, `state.db`, `kanban.db`, `cron/` and more under `~/.hermes`, and those stayed after uninstall. So install can start Hermes's messaging gateway for a user who never ran one, and uninstall leaves it running | CI `install lifecycle (upgrade)` on PR 190; to confirm on a real machine (checklist step 4) | Restart the gateway only if `hermes gateway status` says it is running, otherwise print the hint |
 

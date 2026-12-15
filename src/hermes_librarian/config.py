@@ -17,13 +17,14 @@ Secrets/endpoints never live in code or committed yaml — they resolve from the
 environment variables named by ``dsn_env`` / ``embed_url_env``.
 """
 from __future__ import annotations
-from .legacy_names import env_get
 
 import logging
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
+
+from .legacy_names import env_get
 
 logger = logging.getLogger(__name__)
 

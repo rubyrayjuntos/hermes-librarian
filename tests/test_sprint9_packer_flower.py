@@ -4,7 +4,11 @@ import re
 
 from hermes_librarian.config import HermesLibrarianConfig
 from hermes_librarian.provider import HermesLibrarianMemoryProvider
-from hermes_librarian.provider_helpers import _pack_span_injection, format_span_injection, match_window
+from hermes_librarian.provider_helpers import (
+    _pack_span_injection,
+    format_span_injection,
+    match_window,
+)
 
 FULL = re.compile(r'<span id="(\d+)"(?![^>]*neighbor="true")')
 NEIGH = re.compile(r'<span id="(\d+)"[^>]*neighbor="true"')

@@ -4,7 +4,6 @@ Does not run live C–F (no nouns, passports, semantic_edge, drain_status).
 Manifold backfill is: python scripts/replay_conversation_manifold.py --live
 """
 from __future__ import annotations
-from .legacy_names import env_get
 
 import argparse
 import asyncio
@@ -14,6 +13,7 @@ from typing import Optional
 
 from .about_concepts import AboutConceptLinker
 from .graph_api import classify_session_kind, is_synthetic_session
+from .legacy_names import env_get
 from .store import Store
 
 

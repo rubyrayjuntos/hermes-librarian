@@ -19,7 +19,6 @@ the key should expect old hashes to go stale, same as rotating any
 other secret invalidates prior HMACs computed with it.
 """
 from __future__ import annotations
-from .legacy_names import env_get
 
 import os
 from typing import Optional

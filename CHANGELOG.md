@@ -6,6 +6,21 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.8.0] - unreleased
+
+The plugin is now **The Hermes Librarian** everywhere: package `hermes-librarian`, provider id and plugin directory `hermes-librarian`.
+Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Research.
+
+### Changed
+- **One name everywhere:** distribution and import package `hermes-librarian` / `hermes_librarian`; provider id, plugin directory, entry point and `plugin.yaml` name `hermes-librarian`; config block `hermes_librarian:`; env prefix `HERMES_LIBRARIAN_*`; commands `hermes-librarian-*`; skills `hermes-librarian` and `hermes-librarian-setup`; install record `hermes-librarian-install.json`. Docker image, container and volume names, database names and schema are unchanged. The GitHub repository is still `hermes-memory`.
+- **Fresh install** writes only the new names and sets `memory.provider: hermes-librarian`.
+
+### Added
+- **Upgrade (fixes F8, #194):** `hermes-librarian-upgrade` upgrades an existing install and, when it finds a pre-1.8.0 `hybrid-age` install, moves it to the new names. It backs up `config.yaml` first (mode 0600), switches `memory.provider`, renames the config block, adds `HERMES_LIBRARIAN_*` beside the old `HYBRID_AGE_*` lines without printing values, moves the setup skill, install folder and state files, and keeps `plugins/hybrid-age` as a real copy of the new build, never a symlink. Running it again changes nothing more; `--dry-run` shows the migration. Re-running `hermes-librarian-install --yes` does the same. The README has a new Upgrade section.
+- **Compatibility:** `hybrid-age` stays registered as a provider id, `HYBRID_AGE_*` and `hybrid_age:` are still read with a one-time deprecation warning, the old `hermes-memory-*` commands are aliases that print a rename warning, and `import hermes_memory` still works through a shim package.
+- **Uninstall** removes both the new and the pre-1.8.0 plugin and skill directories, config blocks, env names and state files, and restores the saved plugin lists.
+- **Comments in `config.yaml` (F7, partly):** install, upgrade and uninstall edit `config.yaml` line by line, so comments survive for the usual layout.
+
 ### Security
 - **Supply-chain hardening:** every GitHub Action in `.github/workflows` is pinned to a full commit SHA with a version comment, and the Docker images are pinned by multi-arch index digest (`apache/age:release_PG17_1.6.0`, and `edoburu/pgbouncer:v1.23.0-p1`, which replaces the `1.23.0` tag that Docker Hub does not have). The tag release check now installs only pytest from the hash-pinned `.github/requirements/release.txt` (`--require-hashes`) with a read-only token; only the publish job gets `contents: write`. `pr-review-autofix.yml` passes the workflow_run branch name through `env:`. `tests/test_workflow_fork_gates.py` checks all of this. Private vulnerability reporting is enabled.
 

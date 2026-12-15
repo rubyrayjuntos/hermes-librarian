@@ -11,7 +11,6 @@ Installs a *pinned git tree*, not the working clone:
 """
 
 from __future__ import annotations
-from .legacy_names import env_get, legacy_env_name
 
 import argparse
 import datetime
@@ -43,6 +42,8 @@ from hermes_librarian.install_state import (
     load_install_state,
     write_install_state,
 )
+
+from .legacy_names import env_get, legacy_env_name
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HERMES_HOME = Path.home() / ".hermes"

@@ -43,7 +43,11 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     home = Path.home() / ".hermes"
-    from hermes_librarian.rename_migration import format_report, legacy_install_present, run_migration
+    from hermes_librarian.rename_migration import (
+        format_report,
+        legacy_install_present,
+        run_migration,
+    )
 
     if args.dry_run:
         if legacy_install_present(home):

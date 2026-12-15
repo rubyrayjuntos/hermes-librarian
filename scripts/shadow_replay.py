@@ -37,7 +37,12 @@ from hermes_librarian.retrieve_hybrid import retrieve_hybrid
 from hermes_librarian.schema_guard import apply_pending_migrations
 from hermes_librarian.shadow import query_key, record_shadow
 from hermes_librarian.store import Store
-from hermes_librarian.tokens import QUERY_TOKEN_CAP, count_tokens, injection_token_cap, truncate_tokens
+from hermes_librarian.tokens import (
+    QUERY_TOKEN_CAP,
+    count_tokens,
+    injection_token_cap,
+    truncate_tokens,
+)
 
 
 def resolve_dsn(cli_dsn: str | None) -> str:

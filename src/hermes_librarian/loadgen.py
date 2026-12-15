@@ -18,7 +18,6 @@ schema:
   (deterministic chunk keys stored in metadata).
 """
 from __future__ import annotations
-from .legacy_names import env_get
 
 import argparse
 import asyncio
@@ -35,6 +34,7 @@ from typing import Dict, Iterator, List, Optional
 import asyncpg
 
 from .age_cypher import cypher_statement, edge_merge_body, vertex_merge_body
+from .legacy_names import env_get
 from .store import savepoint_name, validate_graph_name
 from .write_outcome import note_graph_write_failed
 

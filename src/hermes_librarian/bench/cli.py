@@ -13,7 +13,6 @@ Injection-Hit Rate (survives into final injected block), Injection MRR
 p50/p95/p99 latency.
 """
 from __future__ import annotations
-from ..legacy_names import env_get
 
 import argparse
 import asyncio
@@ -30,6 +29,7 @@ import asyncpg
 
 from ..config import load_config
 from ..embed import Embedder, vec_to_literal
+from ..legacy_names import env_get
 from ..schema_guard import assert_live_shaped_eval_allowed, parse_eval_kind
 from ..store import Store
 from ..tokens import count_tokens

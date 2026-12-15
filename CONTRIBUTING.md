@@ -1,4 +1,4 @@
-# Contributing to hermes-memory
+# Contributing to The Hermes Librarian
 
 Thanks for your interest in contributing.
 

@@ -238,10 +238,10 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         from hermes_librarian.librarian_install import InstallError, remove_front_door
         remove_front_door(home)
     except InstallError as exc:
-        print(f"Librarian: {exc}")
+        print(f"Hermes Librarian: {exc}")
         failed = True
     except OSError:
-        print("Librarian: front-door cleanup failed.")
+        print("Hermes Librarian: front-door cleanup failed.")
         failed = True
 
     try:

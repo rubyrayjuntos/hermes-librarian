@@ -312,7 +312,7 @@ def _root(home: Path) -> Path:
 
 
 def _fail(message: str) -> int:
-    print(f"Librarian: {message}", file=sys.stderr)
+    print(f"Hermes Librarian: {message}", file=sys.stderr)
     return 2
 
 
@@ -567,7 +567,7 @@ def install_plugin_skill_config(
     try:
         _print_manifest_resources()
     except ManifestError as exc:
-        print(f"Librarian: {exc}", file=sys.stderr)
+        print(f"Hermes Librarian: {exc}", file=sys.stderr)
         return 2
     for key in ("skill", "external_dirs"):
         option = _option(key)
@@ -576,16 +576,16 @@ def install_plugin_skill_config(
     env = os.environ.copy()
     spec = _package_spec(distribution, wheel)
     if spec is None:
-        print("Librarian: no installable package for the dedicated environment.", file=sys.stderr)
+        print("Hermes Librarian: no installable package for the dedicated environment.", file=sys.stderr)
         return 1
     venv = home / _INSTALL_DIR / "venv"
     created = _run(runner, [sys.executable, "-m", "venv", str(venv)], env)
     if created.returncode != 0:
-        print("Librarian: virtual environment failed.", file=sys.stderr)
+        print("Hermes Librarian: virtual environment failed.", file=sys.stderr)
         return created.returncode
     installed = _run(runner, pip_install_command(venv / "bin" / "python", spec), env)
     if installed.returncode != 0:
-        print("Librarian: pip install failed.", file=sys.stderr)
+        print("Hermes Librarian: pip install failed.", file=sys.stderr)
         return installed.returncode
     skill_file = _pinned_skill(distribution)
     if skill_file is not None:

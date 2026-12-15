@@ -6,6 +6,13 @@ import pytest
 from hermes_librarian.config import dotenv_key_from_file, load_config, load_dotenv_files
 
 
+@pytest.fixture(autouse=True)
+def _isolate_dsn_env(monkeypatch):
+    """Installer tests in the same process leave HERMES_LIBRARIAN_* set; start clean."""
+    for suffix in ("DSN", "EXTRACT_URL", "EXTRACT_MODEL", "EXTRACT_MODE", "EXTRACT_KEY", "EXTRACT_MODEL_SCHEMA"):
+        for prefix in ("HYBRID_AGE_", "HERMES_LIBRARIAN_"):
+            monkeypatch.delenv(prefix + suffix, raising=False)
+
 def test_load_config_raises_when_dsn_unset(monkeypatch) -> None:
     monkeypatch.setattr("hermes_librarian.config.load_dotenv_files", lambda: None)
     monkeypatch.setattr("hermes_librarian.config._load_yaml_block", lambda *a, **k: {})

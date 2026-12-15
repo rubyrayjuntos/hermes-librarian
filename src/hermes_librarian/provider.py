@@ -15,7 +15,6 @@ Contract highlights (Session/Turn flower + extract_nouns + SQL mentions):
 - shutdown(): drain queue <= 5s, close pool
 """
 from __future__ import annotations
-from .legacy_names import env_get
 
 import asyncio
 import datetime
@@ -30,6 +29,8 @@ import threading
 import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Sequence
+
+from .legacy_names import env_get
 
 try:
     from agent.memory_provider import MemoryProvider

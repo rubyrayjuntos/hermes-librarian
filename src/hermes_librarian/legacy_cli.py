@@ -43,6 +43,7 @@ def verify(argv=None):
 
 def migrate(argv=None):
     import sys as _sys
+
     from .migrate_cli import main
     _warn("hermes-memory-migrate")
     if argv is not None:
