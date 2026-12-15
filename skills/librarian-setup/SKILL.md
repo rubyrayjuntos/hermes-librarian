@@ -1,7 +1,7 @@
 ---
 name: librarian-setup
 description: "Walks hybrid-age setup; user seeds memory in chat."
-version: 1.7.1
+version: 1.7.2
 author: Ray Swan (rubyrayjuntos)
 license: MIT
 platforms: [linux, macos]
@@ -64,7 +64,7 @@ machine. Ollama is not required. The first warm downloads the model (about
 550 MB, measured on a clean Debian 13 install). Completion: `hermes-memory-verify --require-embed` passes.
 
 ④ **Install the package.** Plugin users, in **their** terminal:
-`python3 -m venv ~/hermes-memory-cli && . ~/hermes-memory-cli/bin/activate && pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"` (the venv avoids the PEP 668 "externally managed" error on Debian and Ubuntu).
+`python3 -m venv ~/hermes-memory-cli && . ~/hermes-memory-cli/bin/activate && pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.2"` (the venv avoids the PEP 668 "externally managed" error on Debian and Ubuntu).
 No clone is needed. The installer writes `~/.hermes/.env` and generates
 `HERMES_PG_PASSWORD` if it is unset. Never ask for or echo the password.
 Completion: `hermes-memory-install --help` runs.
