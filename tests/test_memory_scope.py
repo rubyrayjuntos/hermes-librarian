@@ -43,7 +43,7 @@ def test_profiles_get_separate_owners_on_one_database():
     librarian = {"hermes_home": "/home/u/.hermes/profiles/librarian", "agent_identity": "default"}
     assert resolve_agent_identity("shared", root) == "default"
     assert resolve_agent_identity("shared", librarian) == "librarian"
-    assert resolve_agent_identity("shared", {"hermes_home": "/home/u/.hermes/profiles/linkibinki"}) == "linkibinki"
+    assert resolve_agent_identity("shared", {"hermes_home": "/home/u/.hermes/profiles/researcher"}) == "researcher"
 
 
 def test_profile_owner_handles_trailing_slashes_and_missing_home():

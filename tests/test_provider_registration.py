@@ -26,7 +26,7 @@ def test_built_wheel_entry_point_registers_one_provider(tmp_path: Path, monkeypa
     # happens in-process rather than through a sandboxed subprocess (unlike
     # scripts/release_gate.py's own smoke step, which spawns an isolated
     # HOME/HERMES_HOME). On a dev machine with a real ~/.hermes/config.yaml
-    # that names a profile-scoped dsn_env (e.g. HYBRID_AGE_DSN_LINKIBINKI),
+    # that names a profile-scoped dsn_env (e.g. HYBRID_AGE_DSN_RESEARCHER),
     # this test would fail on missing that var instead of testing what it's
     # meant to test: that the entry point resolves to one provider instance.
     # Point HERMES_HOME at an empty directory and supply a non-listening

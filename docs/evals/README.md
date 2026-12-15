@@ -123,6 +123,13 @@ Rubrics and earlier harness notes live beside the JSON:
 - [`t84b_grading_rubric_addendum.md`](t84b_grading_rubric_addendum.md)
 - [`t84c_grading_rubric_and_decision_criteria.md`](t84c_grading_rubric_and_decision_criteria.md)
 
+The T8.4 rounds were run against the maintainer's own private memory store, so their
+question sets, raw model transcripts and blind-grading transcripts are not published.
+The rubrics above still name those frozen question files; they were removed in December
+2026 for privacy. `t84_final_graded_report.json` and `t84b_final_graded_report.json` keep
+only aggregate figures (each carries a `sanitization_note`), and `t84c_final_report.json`
+was aggregate-only from the start. Every number on this page is still in those files.
+
 The T8.4c rubric was frozen before the run. It still describes the pre-decision default
 (`tiered_injection: false`). The flip is recorded in the v1.0.0 changelog and in
 `src/hermes_memory/config.py`, not by editing that frozen rubric.
