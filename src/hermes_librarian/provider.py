@@ -2584,7 +2584,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         try:
             sink.emit(owner or getattr(self, "_agent_identity", ""), action, target_ref, meta)
         except Exception:
-            logger.debug("decision_log hook failed", exc_info=True)
+            self._warn_decision_hook_once("decision_log hook failed")
 
     def _decide_recall(self, tool: str, result: Any, *, outcome: Optional[str] = None,
                        ids: Any = None, k: Any = None) -> None:
@@ -2603,7 +2603,15 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 meta["k"] = int(k)
             self._decide("recall_expose", meta=meta)
         except Exception:
-            logger.debug("decision_log recall hook failed", exc_info=True)
+            self._warn_decision_hook_once("decision_log recall hook failed")
+
+    def _warn_decision_hook_once(self, what: str) -> None:
+        """Warn on the first hook failure only: a broken hook must be visible, but it
+        runs on the recall path and must not flood the log on every call."""
+        if getattr(self, "_decision_hook_warned", False):
+            return
+        self._decision_hook_warned = True
+        logger.warning("%s (further hook failures are not logged)", what, exc_info=True)
 
     def decision_log_status(self) -> Dict[str, Any]:
         """Health counters for the decision log ({"enabled": False} when off)."""
