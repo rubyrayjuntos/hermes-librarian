@@ -1,6 +1,6 @@
 # LongMemEval-S results
 
-The Hermes Librarian (package and provider `hermes-librarian`; the GitHub repository is still `hermes-memory`) is an unofficial community memory-provider plugin for [Hermes Agent](https://github.com/nousresearch/hermes-agent). It supplements Hermes's built-in memory and is not part of Hermes. The scores below are for this plugin only.
+The Hermes Librarian (package and provider `hermes-librarian`) is an unofficial community memory-provider plugin for [Hermes Agent](https://github.com/nousresearch/hermes-agent). It supplements Hermes's built-in memory and is not part of Hermes. The scores below are for this plugin only.
 
 This page is the one place for The Hermes Librarian's LongMemEval-S scores. Every number on it cites a file in this repository. A number with no file is `not measured yet`.
 
