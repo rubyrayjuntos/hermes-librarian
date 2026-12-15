@@ -6,13 +6,23 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.7.2] - 2026-12-15
+
+Patch release. v1.7.1 was tagged, but its GitHub Release was not published: the release check found pull requests merged after v1.7.0 missing from the v1.7.1 changelog section (#186, #187, #189, #190). The v1.7.1 tag is not moved; v1.7.2 ships the same code plus the changes below.
+
 ### Fixed
-- **Offline tiktoken no longer breaks the import (#196, #197, F3):** when `tiktoken.get_encoding("cl100k_base")` cannot download the encoding (offline or firewalled), `hermes_memory.tokens` logs one warning and uses the character estimate (`len // 4`) instead of raising. `tests/test_install_failure_paths.py::test_tokens_import_survives_an_offline_tiktoken` is no longer `xfail`.
-- **Uninstall restores the Hermes plugin lists:** install saved nothing about `plugins.enabled` and `plugins.disabled`, which `hermes config set` replaces, so after uninstall `plugins.enabled` still listed `hybrid-age` and `plugins.disabled` still listed `pgvector`. Install now saves both lists (plugin names only) to `~/.hermes/hermes-memory-plugins-before.json` before changing them, and both uninstall variants restore them. Without that file, uninstall removes only those two entries. A full uninstall also removes `~/.hermes/compose/hermes-memory-installed.yml`, and both variants remove `~/.hermes/hermes-memory/` when empty.
-- **Postgres image build over HTTPS:** `docker/Dockerfile` installs `ca-certificates` and switches the PGDG apt source to HTTPS, so the build does not need plain HTTP.
+- **Offline tiktoken no longer breaks the import (#196, #197, F3; contributed by @seuthootDev):** when `tiktoken.get_encoding("cl100k_base")` cannot download the encoding (offline or firewalled), `hermes_memory.tokens` logs one warning and uses the character estimate (`len // 4`) instead of raising. `tests/test_install_failure_paths.py::test_tokens_import_survives_an_offline_tiktoken` is no longer `xfail`.
+- **Uninstall restores the Hermes plugin lists (#198):** install saved nothing about `plugins.enabled` and `plugins.disabled`, which `hermes config set` replaces, so after uninstall `plugins.enabled` still listed `hybrid-age` and `plugins.disabled` still listed `pgvector`. Install now saves both lists (plugin names only) to `~/.hermes/hermes-memory-plugins-before.json` before changing them, and both uninstall variants restore them. Without that file, uninstall removes only those two entries. A full uninstall also removes `~/.hermes/compose/hermes-memory-installed.yml`, and both variants remove `~/.hermes/hermes-memory/` when empty.
+- **Postgres image build over HTTPS (#198):** `docker/Dockerfile` installs `ca-certificates` and switches the PGDG apt source to HTTPS, so the build does not need plain HTTP.
 
 ### Changed
-- **README install steps:** install into a virtual environment (`python3 -m venv ~/hermes-memory-cli`) because `pip install` into the system Python fails with PEP 668 on Debian and Ubuntu; prerequisites now name Docker Compose v2, permission to run `docker` without `sudo`, and a chat model with a context window of at least 64K tokens. The first-run embedder download is about 550 MB (measured on a clean Debian 13 install), not about 100 MB; tiktoken's encoding is about 1.7 MB. The uninstall section lists what uninstall leaves (Docker images, model caches, the pip-installed commands, lost `config.yaml` comments) and how to remove the CLI.
+- **README install steps (#198):** install into a virtual environment (`python3 -m venv ~/hermes-memory-cli`) because `pip install` into the system Python fails with PEP 668 on Debian and Ubuntu; prerequisites now name Docker Compose v2, permission to run `docker` without `sudo`, and a chat model with a context window of at least 64K tokens. The first-run embedder download is about 550 MB (measured on a clean Debian 13 install), not about 100 MB; tiktoken's encoding is about 1.7 MB. The uninstall section lists what uninstall leaves (Docker images, model caches, the pip-installed commands, lost `config.yaml` comments) and how to remove the CLI.
+- **Launch hygiene (#192):** `SECURITY.md` notes what old git history holds (no live credential; history is not rewritten, by choice); the README says hermes-memory runs locally after a one-time model download; `tests/test_workflow_fork_gates.py` locks the fork gates on the issue and review workflows. Docs and tests only.
+- **Per-question LongMemEval verdicts (#195):** one result file per gap-ladder rung under `docs/evals/longmemeval/500_run/artifacts/committed/results/`, so the headline scores 0.806 (403/500, `span_w400_f8_uncut`) and 0.738 (369/500, `span_w400_f8_gpt4o`) can be recomputed. Data only.
+
+### Included from v1.7.1 (tagged, no GitHub Release)
+- **`memory_search` follows `span_chars` and `span_window` (#191):** see [1.7.1] below.
+- **Docs and tests merged after v1.7.0 and before v1.7.1:** RESULTS.md says hermes-memory is an unofficial Hermes plugin (#186); harness-agnostic MCP design spec, a proposal and not built (#187); pre-announcement cleanup of the package description, a stale Ollama note and leftover personal strings, plus the autofix fork gate (#189); automated install/uninstall lifecycle test, plan and findings (#190).
 
 ## [1.7.1] - 2026-12-15
 

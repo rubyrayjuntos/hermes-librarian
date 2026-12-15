@@ -5,7 +5,7 @@
 **Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
 Unofficial community plugin, provider name `hybrid-age`. Package `hermes-memory`. License MIT.
 
-**v1.7.1** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+**v1.7.2** (`pyproject.toml`, `src/hermes_memory/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
 ## What it is
 
@@ -16,7 +16,7 @@ You need Python 3.11+, Docker, and Hermes Agent. The installer starts the databa
 ```bash
 python3 -m venv ~/hermes-memory-cli
 . ~/hermes-memory-cli/bin/activate
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.2"
 hermes-memory-install --yes
 hermes-memory-verify --require-embed
 hermes chat
@@ -34,7 +34,7 @@ The accuracy cost of that choice is small. On LongMemEval-S (500 questions, `gpt
 
 <a id="Quick-Start"></a>
 
-Today's install path is the wheel built from the `v1.7.1` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
+Today's install path is the wheel built from the `v1.7.2` tag, then `hermes-memory-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-memory/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
 
 ### Prerequisites
 
@@ -48,7 +48,7 @@ Today's install path is the wheel built from the `v1.7.1` tag, then `hermes-memo
 ```bash
 python3 -m venv ~/hermes-memory-cli
 . ~/hermes-memory-cli/bin/activate
-pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"
+pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.2"
 hermes-memory-install --yes
 ```
 
