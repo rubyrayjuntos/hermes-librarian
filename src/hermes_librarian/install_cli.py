@@ -533,10 +533,24 @@ def check_docker_daemon() -> tuple[bool, str]:
         return False, str(exc)
 
 
+def scope_hf_home() -> None:
+    """Keep the Hugging Face hub's own files (xet chunks, update stamps) beside the
+    model instead of ``~/.cache/huggingface``, so uninstall removes them (F9).
+
+    Only when the user has not chosen ``HF_HOME``, and only for this installer
+    process and the children it starts (graph API, verify).
+    """
+    from .embed import model_cache_dir
+
+    if not os.environ.get("HF_HOME"):
+        os.environ["HF_HOME"] = str(Path(model_cache_dir()) / "huggingface")
+
+
 def ensure_local_embed_model(model_name: str) -> None:
     """Warm the in-process ONNX embedder (downloads ~100 MB on first run)."""
     from .embed import warm_local_embedder
 
+    scope_hf_home()
     print(f"    Warming in-process embedder '{model_name}' (ONNX; first run may download)…")
     try:
         warm_local_embedder(model_name)
@@ -828,6 +842,12 @@ def main(argv: list[str] | None = None) -> int:
             # The record written above may have been renamed by the migration.
             state_path = install_state_path(HERMES_HOME)
             write_install_state(state_path, state)
+        # Before the first change: the user's own values for keys we own, which
+        # folders already existed, and whether the DB image was here (F5, F6).
+        from hermes_librarian.install_state import OWNED_ENV_KEYS
+        from hermes_librarian.preinstall import record as record_preinstall
+        record_preinstall(HERMES_HOME, get_env_files(), OWNED_ENV_KEYS,
+                          installed_before=previous is not None or legacy_found)
         for env_path in get_env_files():
             merge_env_file(env_path, updates)
             state = replace(state, owned_env_fingerprints={
@@ -898,17 +918,11 @@ def main(argv: list[str] | None = None) -> int:
             HERMES_HOME, tuple(path for path in CONFIG_PATHS if path.exists()) or (CONFIG_PATHS[0],),
             installed_before=previous is not None,
         )
-        for cmd, ok in (
-            ([hermes_bin, "config", "set", "plugins.enabled", "['hermes-librarian']"], "plugins.enabled set."),
-            ([hermes_bin, "config", "set", "plugins.disabled", "['pgvector']"], "plugins.disabled set."),
-        ):
-            result = subprocess.run(cmd, capture_output=True, text=True)
-            if result.returncode != 0:
-                print(f"    hermes config set failed: {result.stderr}")
-            else:
-                if CONFIG_PATHS and CONFIG_PATHS[0].exists():
-                    record_owned_path("config_paths", CONFIG_PATHS[0])
-                print(f"    {ok}")
+        # plugins.enabled / plugins.disabled are left alone. Hermes treats a plugin
+        # that registers a memory provider as kind "exclusive" and loads it through
+        # memory.provider, not plugins.enabled. The old ``hermes config set`` calls
+        # replaced the user's lists (F4) and rewrote config.yaml without its
+        # comments (F7).
         for profile_args, label in (
             ([], "default"),
             (["--profile", "librarian"], "librarian"),
@@ -916,12 +930,25 @@ def main(argv: list[str] | None = None) -> int:
             # ``memory setup`` admits the plugin's declared pip_dependencies into
             # Hermes's own runtime, then saves the selection. Setting the key directly
             # skips that step, and the provider then cannot import in the gateway.
+            index = 1 if profile_args else 0
+            setup_config = CONFIG_PATHS[index] if index < len(CONFIG_PATHS) else None
+            before_text = (setup_config.read_text(encoding="utf-8")
+                           if setup_config is not None and setup_config.is_file()
+                           and not setup_config.is_symlink() else None)
             result = subprocess.run(
                 [hermes_bin, *profile_args, "memory", "setup", "hermes-librarian"],
                 capture_output=True,
                 text=True,
                 stdin=subprocess.DEVNULL,
             )
+            if result.returncode == 0 and before_text is not None:
+                # Hermes saves config.yaml from its template and drops the user's
+                # comments (F7). Keep the user's text and apply only what changed.
+                from hermes_librarian.yaml_text import reapply_onto
+                after_text = setup_config.read_text(encoding="utf-8")
+                kept = reapply_onto(before_text, after_text)
+                if kept is not None and kept != after_text:
+                    setup_config.write_text(kept, encoding="utf-8")
             if result.returncode != 0:
                 print(f"    memory setup hermes-librarian ({label}) failed: {result.stderr.strip()[:300]}", file=sys.stderr)
                 return 1
@@ -1035,6 +1062,7 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 from hermes_librarian.graph_api import start_daemon, wait_ready
 
+                scope_hf_home()
                 start_daemon()
                 if wait_ready(timeout=8.0):
                     print("    graph API is up and serving.")
