@@ -550,9 +550,25 @@ def ensure_local_embed_model(model_name: str) -> None:
 
 
 def restart_hermes_gateway(hermes_bin: str) -> None:
-    """Bounce the Hermes gateway so active sessions load the new provider."""
+    """Bounce the Hermes gateway so active sessions load the new provider.
+
+    Only when a gateway is already running (F10): ``hermes gateway restart``
+    starts one when none is running, and install must not start a gateway for
+    a user who never ran one.
+    """
     bin_path = shutil.which(hermes_bin)
     if not bin_path:
+        return
+    try:
+        status = subprocess.run([bin_path, "gateway", "status"], capture_output=True, text=True, timeout=15)
+    except Exception:
+        status = None
+    text = ((status.stdout or "") + (status.stderr or "")) if status is not None else ""
+    running = (status is not None and status.returncode == 0
+               and "is running" in text and "not running" not in text)
+    if not running:
+        print("    Hermes gateway is not running; not starting one. "
+              "Restart it later to load the plugin: hermes gateway restart")
         return
     try:
         res = subprocess.run([bin_path, "gateway", "restart"], capture_output=True, text=True, timeout=10)
@@ -798,6 +814,13 @@ def main(argv: list[str] | None = None) -> int:
         skill_src = export / "skills" / "hermes-librarian-setup"
         # Migrate a pre-1.8.0 install only once the pinned tree is ready, so a
         # failed export leaves it untouched.
+        # F1: save memory.provider before the rename migration or this install
+        # changes it. A snapshot already on disk is kept.
+        from hermes_librarian.plugin_lists import record_preinstall_plugins
+        record_preinstall_plugins(
+            HERMES_HOME, tuple(path for path in CONFIG_PATHS if path.exists()) or (CONFIG_PATHS[0],),
+            installed_before=previous is not None or legacy_found,
+        )
         if legacy_found:
             print("install: found a pre-1.8.0 (hybrid-age) install; moving it to the Hermes Librarian names.")
             print("install: config.yaml is backed up beside itself before it changes.")
