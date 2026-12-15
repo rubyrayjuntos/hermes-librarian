@@ -146,7 +146,10 @@ def _doc_file(tmp_path, rows, run):
     return path
 
 
-@settings(max_examples=100, suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture])
+# deadline=None: each example writes a file and runs main(); shared CI runners
+# exceed the 200 ms default now and then (seen as one-off failures on PR CI).
+@settings(max_examples=100, deadline=None,
+          suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture])
 @given(runs(), st.data())
 def test_duplicate_question_ids_are_refused(tmp_path, run, data):
     traces, judged = run
@@ -164,7 +167,10 @@ def test_duplicate_question_ids_are_refused(tmp_path, run, data):
     assert pub.main(["check", str(path), "--expect-questions", "0"]) == 1
 
 
-@settings(max_examples=100, suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture])
+# deadline=None: each example writes a file and runs main(); shared CI runners
+# exceed the 200 ms default now and then (seen as one-off failures on PR CI).
+@settings(max_examples=100, deadline=None,
+          suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture])
 @given(runs(), st.integers(1, 499))
 def test_partial_files_are_refused(tmp_path, run, expect):
     traces, judged = run
