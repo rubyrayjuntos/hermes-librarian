@@ -129,9 +129,19 @@ def test_rule_fails_on_hygiene_and_latency():
 
 def test_committed_files_refuse_dataset_fields():
     sw.assert_aggregate_only({"phases": {"base": {"summary": {"questions": 3}}}, "ids": ["q1"]})
-    for key in ("gold_sessions", "candidates", "question", "content"):
+    for bad in ({"gold_sessions": ["s1"]}, {"candidates": [{"turn_id": 1}]}, {"question": "what did I"},
+                {"content": "turn text"}, {"owner": "abc"}):
         with pytest.raises(ValueError):
-            sw.assert_aggregate_only({"x": [{key: "something"}]})
+            sw.assert_aggregate_only({"x": [bad]})
+    sw.assert_aggregate_only({"definitions": {"candidates": "the seeds prefetch hands to the packer"}})
+
+
+def test_committed_session_diversity_file_passes_the_guard():
+    import json
+
+    path = (Path(__file__).resolve().parents[1]
+            / "docs/evals/longmemeval/500_run/artifacts/committed/2026-12-15-session-diversity-candidates.json")
+    sw.assert_aggregate_only(json.loads(path.read_text()))
 
 
 def test_run_refuses_a_non_eval_dsn_before_connecting(monkeypatch):

@@ -27,12 +27,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from contextlib import contextmanager
 from pathlib import Path
 
 import lme_paths
 
 lme_paths.ensure_import_paths()
+if str(lme_paths.REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(lme_paths.REPO_ROOT))
 
 ARMS: dict[str, dict] = {
     "base": {"width": 600, "full_span_cap": 4},
@@ -54,18 +57,22 @@ RULE = {
     "after_pass": "a judged run costs money: ask Ray before running it",
 }
 
-# Keys that would carry dataset or owner data; a committed file must not hold any of them.
-_FORBIDDEN_KEYS = {"candidates", "gold_sessions", "gold_turn_ids", "question", "answer", "owner", "agent_identity"}
+# Per-question probe structures (lists or objects under these keys) and text fields (strings under
+# these keys) must not reach a committed file. A string under a structure key (a definition) is fine.
+_FORBIDDEN_STRUCTURES = {"candidates", "gold_sessions", "gold_turn_ids", "owner_map"}
+_FORBIDDEN_TEXT = {"question", "answer", "owner", "agent_identity", "dsn"}
 
 
 def assert_aggregate_only(obj) -> None:
-    """Raise if a committed file would carry raw text or per-question dataset fields."""
+    """Raise if a committed file would carry raw text, owner data or per-question probe fields."""
     from scripts.eval_answer_only import RAW_TEXT_KEYS
 
     if isinstance(obj, dict):
         for key, value in obj.items():
-            if key in _FORBIDDEN_KEYS or (key in RAW_TEXT_KEYS and isinstance(value, str) and value.strip()):
-                raise ValueError(f"refusing non-aggregate field {key!r} in a committed file")
+            if key in _FORBIDDEN_STRUCTURES and isinstance(value, (list, dict)):
+                raise ValueError(f"refusing per-question field {key!r} in a committed file")
+            if key in (RAW_TEXT_KEYS | _FORBIDDEN_TEXT) and isinstance(value, str) and value.strip():
+                raise ValueError(f"refusing text field {key!r} in a committed file")
             assert_aggregate_only(value)
     elif isinstance(obj, list):
         for item in obj:
