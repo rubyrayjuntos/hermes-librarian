@@ -153,7 +153,7 @@ def _stage_source(repo: Path, destination: Path) -> None:
     # by the LongMemEval artifact-exception check.
     allowed = {
         "src", "tests", "scripts", "sql", "docs", ".github", "skills", "docker",
-        "ui", "legacy", "desktop-plugins", "modules",
+        "ui", "legacy", "desktop-plugins", "modules", "launch",
     }
     allowed |= {
         "pyproject.toml", "setup.py", "hermes_build_info.py", "README.md",
