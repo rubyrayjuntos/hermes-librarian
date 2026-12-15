@@ -299,7 +299,7 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     drain_wait = args.drain_wait if args.drain_wait is not None else DRAIN_WAIT_S
 
-    print("hermes-memory verify — starting pipeline check…")
+    print("hermes-librarian verify — starting pipeline check…")
     result = asyncio.run(
         run_verify(
             dsn=args.dsn,
