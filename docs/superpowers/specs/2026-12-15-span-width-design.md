@@ -93,5 +93,7 @@ single-session-assistant 45 → 45, single-session-preference 20 → 22, single-
 temporal-reasoning 82 → 91. Rule 3 (a string-match proxy) had rejected the arm; the judged run overrides it,
 as Ray's budget approval allowed. **Ray chose to make it the default.** Code: `span_chars` (default 400) and
 `full_span_cap` (default 8); `lme_span_width_exit.py default-check` (free) confirms the shipped defaults render
-the judged blocks byte for byte. Merge waits for the committed ladder JSON, its paired interval, and the
-`*_uncut` reruns (Sonnet answers cut at 500 output tokens).
+the judged blocks byte for byte (500/500). Confirmed by the committed
+[`2026-12-15-gap-ladder.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-15-gap-ladder.json): paired
++0.066 [+0.036, +0.094] capped, +0.076 [+0.048, +0.106] with the 500-token answer limit lifted, +0.048 with a
+gpt-4o reader (369 vs 345).

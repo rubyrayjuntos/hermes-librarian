@@ -1,6 +1,6 @@
 # Gap ladder: where the LongMemEval-S gap comes from (design, fixed before any run)
 
-Status: runner built (`docs/evals/longmemeval/500_run/scripts/lme_gap_ladder.py`), **not run**. Budget approved by Ray on 2026-12-15: $14.92 of OpenRouter credit.
+Status: **run 2026-12-15** (Ray, $21.54 total). Results: [`2026-12-15-gap-ladder.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-15-gap-ladder.json), summarized on [RESULTS.md](../../evals/longmemeval/RESULTS.md#where-the-gap-comes-from).
 
 ## Why
 

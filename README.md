@@ -22,6 +22,12 @@ hermes chat
 
 The full steps, including what the installer changes and how to uninstall, are in [Quick start](#Quick-Start). What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
 
+## When to choose it
+
+Choose hermes-memory when cost and privacy matter. Your memory stays in one Postgres database on your own machine, and nothing is sent to an LLM to build it: storing a turn, embedding it, and extracting facts all run locally with no model calls. The only thing that leaves your machine is what any memory does: the few recalled turns go into the prompt for whatever model you already use.
+
+The accuracy cost of that choice is small. On LongMemEval-S (500 questions, `gpt-4o` judge) the current default scores 0.738 with a `gpt-4o` reader and 0.806 with `claude-sonnet-5`. With `gpt-4o`, Zep reports 71.2%, Mastra RAG 80.05%, and Mastra observational memory (which calls an LLM on every conversation) 84.23%; those are their own runs, and one 500-question run carries about ±4 points, so read that as close to them, not ahead. Every number, its cost and how it was measured are in [`docs/evals/longmemeval/RESULTS.md`](docs/evals/longmemeval/RESULTS.md). The cost we report is measured on our side only; we have not measured other systems' costs, so we make no "cheaper than X" claim.
+
 ## Quick start
 
 <a id="Quick-Start"></a>
@@ -209,7 +215,7 @@ Checked against the issue tracker on 2026-12-03:
 
 ## Measured so far
 
-Tiered injection is the default because the T8.4c round met the criteria recorded in [`docs/evals/t84c_final_report.json`](docs/evals/t84c_final_report.json). The tables, the earlier null round, and the LongMemEval dry run live in [`docs/evals/README.md`](docs/evals/README.md). LongMemEval-S (500 questions) on the reused V25 eval database, Sprint 3 baseline: 0.662 (331/500), judged by gpt-4o and by gpt-4o-mini, answer model claude-sonnet-5 ([`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)). The opt-in `quantity_aggregate` exit is in [`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json). Set `tiered_injection: false` to opt out of tiering.
+Tiered injection is the default because the T8.4c round met the criteria recorded in [`docs/evals/t84c_final_report.json`](docs/evals/t84c_final_report.json). The tables, the earlier null round, and the LongMemEval dry run live in [`docs/evals/README.md`](docs/evals/README.md). LongMemEval-S (500 questions) on the reused V25 eval database: today's default (8 spans × 400 chars) scores 0.806 (403/500) with `claude-sonnet-5` and 0.738 (369/500) with `gpt-4o`, judged by gpt-4o ([`2026-12-15-gap-ladder.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-15-gap-ladder.json); all numbers and caveats in [`docs/evals/longmemeval/RESULTS.md`](docs/evals/longmemeval/RESULTS.md)). The earlier Sprint 3 baseline was 0.662 (331/500), judged by gpt-4o and by gpt-4o-mini, answer model claude-sonnet-5 ([`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)). The opt-in `quantity_aggregate` exit is in [`2026-12-12-sprint4c-quantity-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-12-sprint4c-quantity-exit.json). Set `tiered_injection: false` to opt out of tiering.
 
 ## License
 
