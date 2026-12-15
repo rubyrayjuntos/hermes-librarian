@@ -60,11 +60,11 @@ Desktop / engine docs and wait. Completion: compose command exists.
 
 ③ **Embeddings: in-process, no Ollama.** Local 768-dim `nomic-embed-text`
 embeddings run in-process through fastembed (ONNX); recall stays on the
-machine. Ollama is not required. The first warm downloads the model (on the
-order of 100 MB). Completion: `hermes-memory-verify --require-embed` passes.
+machine. Ollama is not required. The first warm downloads the model (about
+550 MB, measured on a clean Debian 13 install). Completion: `hermes-memory-verify --require-embed` passes.
 
 ④ **Install the package.** Plugin users, in **their** terminal:
-`pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"`.
+`python3 -m venv ~/hermes-memory-cli && . ~/hermes-memory-cli/bin/activate && pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"` (the venv avoids the PEP 668 "externally managed" error on Debian and Ubuntu).
 No clone is needed. The installer writes `~/.hermes/.env` and generates
 `HERMES_PG_PASSWORD` if it is unset. Never ask for or echo the password.
 Completion: `hermes-memory-install --help` runs.

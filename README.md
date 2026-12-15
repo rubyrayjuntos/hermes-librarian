@@ -14,6 +14,8 @@ The Hermes Librarian gives Hermes Agent long-term memory that stays on your mach
 You need Python 3.11+, Docker, and Hermes Agent. The installer starts the database container (Postgres + pgvector + AGE) for you. The short version:
 
 ```bash
+python3 -m venv ~/hermes-memory-cli
+. ~/hermes-memory-cli/bin/activate
 pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"
 hermes-memory-install --yes
 hermes-memory-verify --require-embed
@@ -37,27 +39,32 @@ Today's install path is the wheel built from the `v1.7.1` tag, then `hermes-memo
 ### Prerequisites
 
 - Python 3.11+ (`requires-python` in `pyproject.toml`)
-- Docker, with the daemon running
-- Hermes Agent on `PATH` (`hermes`), with a chat model already configured
+- Docker, with the daemon running, and Docker Compose v2 (`docker compose version` works). The Debian/Ubuntu `docker.io` package does not include Compose; install `docker-compose` or the Compose plugin too
+- Permission to run `docker` without `sudo` (on Linux, your user is in the `docker` group)
+- Hermes Agent on `PATH` (`hermes`), with a chat model already configured whose context window is at least 64K tokens (Hermes Agent rejects smaller windows)
 
 ### Install
 
 ```bash
+python3 -m venv ~/hermes-memory-cli
+. ~/hermes-memory-cli/bin/activate
 pip install "git+https://github.com/rubyrayjuntos/hermes-memory@v1.7.1"
 hermes-memory-install --yes
 ```
+
+The virtual environment keeps the install clear of the "externally managed" error (PEP 668) that Debian, Ubuntu and other distributions raise for `pip install` into the system Python. Keep it active (`~/hermes-memory-cli/bin` on `PATH`) for every later `hermes-memory-*` command, including uninstall; in a new shell, run `. ~/hermes-memory-cli/bin/activate` again.
 
 `pip install git+…` builds a wheel. From that install, `hermes-memory-install` is the bundled path (`src/hermes_memory/bundled.py`): it does not need a clone, and it does not symlink the plugin at a checkout. With `--yes` it:
 
 1. Pins the commit recorded when the wheel was built.
 2. Writes `~/.hermes/.env`. The database is `127.0.0.1:5452` / `hermes_memory_installed`. If `HERMES_PG_PASSWORD` is unset, it generates a password and stores it there.
 3. Copies the provider into `~/.hermes/plugins/hybrid-age` and stamps `.hermes-memory-version`.
-4. Enables the `hybrid-age` plugin, disables the `pgvector` plugin, and runs `hermes memory setup hybrid-age` for the default profile and the `librarian` profile.
+4. Saves the current `plugins.enabled` and `plugins.disabled` lists to `~/.hermes/hermes-memory-plugins-before.json` (plugin names only), enables the `hybrid-age` plugin, disables the `pgvector` plugin, and runs `hermes memory setup hybrid-age` for the default profile and the `librarian` profile.
 5. Starts the installed Postgres container from `docker/Dockerfile` (`apache/age:release_PG17_1.6.0` plus pgvector) and applies `sql/migrations`.
 6. After that database is up, installs this package into `~/.hermes/hermes-memory/venv` with the dependencies the wheel declares. `fastembed` has no apt package, and this step does not pass `--break-system-packages`. It copies the setup skill and adds `~/.hermes/hermes-memory/skills` to `skills.external_dirs`. Running the command again does not add that entry twice.
 7. Starts the inspector on `127.0.0.1:7890`, warms the in-process embedder, runs `hermes-memory-verify`, and restarts the Hermes gateway when `hermes` is on `PATH`.
 
-hermes-memory runs locally after a one-time model download: the first warm of the embedder downloads the ONNX model (on the order of 100 MB), and tiktoken downloads its `cl100k_base` encoding (about 1.7 MB) the first time it is imported. The installer prints a warning and continues if that download fails; the first recall retries it.
+hermes-memory runs locally after a one-time model download: the first warm of the embedder downloads the ONNX model (about 550 MB, measured on a clean Debian 13 install; stored in `$TMPDIR/fastembed_cache`, usually `/tmp/fastembed_cache`), and tiktoken downloads its `cl100k_base` encoding (about 1.7 MB) the first time it is imported. The installer prints a warning and continues if that download fails; the first recall retries it.
 
 A clone is a different path. `hermes-memory-install` from a checkout pins `origin/main` (never the implicit `v0.1.0` tag, never your uncommitted tree) and refuses the dev database on `:5450` / `hermes_memory` unless you pass `--reuse-dsn`. Plugin users should use the `pip install` line above.
 
@@ -85,6 +92,15 @@ Delete the database volume as well:
 ```bash
 hermes-memory-uninstall --force
 ```
+
+Both variants put `plugins.enabled` and `plugins.disabled` back to the lists saved before the first install. If there is no saved list (installed before this was recorded), uninstall removes only `hybrid-age` from `plugins.enabled` and `pgvector` from `plugins.disabled`. A full uninstall also removes `~/.hermes/compose/hermes-memory-installed.yml` and the empty `~/.hermes/hermes-memory/` folder; `--keep-db` keeps the compose file with the database.
+
+Uninstall does not remove:
+
+- the Docker images `hermes-memory-postgres:local` and `apache/age:release_PG17_1.6.0` (`docker image rm hermes-memory-postgres:local apache/age:release_PG17_1.6.0`)
+- the downloaded models in `$TMPDIR/fastembed_cache` and tiktoken's encoding in `$TMPDIR/data-gym-cache`
+- the `hermes-memory` package and its commands in the virtual environment you installed them into (`rm -rf ~/hermes-memory-cli`, or `pip uninstall hermes-memory` while it is active)
+- comments in `~/.hermes/config.yaml`: install and uninstall rewrite that file, so its comments are lost
 
 ## Read next
 

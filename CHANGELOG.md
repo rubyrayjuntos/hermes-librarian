@@ -8,6 +8,11 @@ versioning follows [SemVer](https://semver.org/).
 
 ### Fixed
 - **Offline tiktoken no longer breaks the import (#196, #197, F3):** when `tiktoken.get_encoding("cl100k_base")` cannot download the encoding (offline or firewalled), `hermes_memory.tokens` logs one warning and uses the character estimate (`len // 4`) instead of raising. `tests/test_install_failure_paths.py::test_tokens_import_survives_an_offline_tiktoken` is no longer `xfail`.
+- **Uninstall restores the Hermes plugin lists:** install saved nothing about `plugins.enabled` and `plugins.disabled`, which `hermes config set` replaces, so after uninstall `plugins.enabled` still listed `hybrid-age` and `plugins.disabled` still listed `pgvector`. Install now saves both lists (plugin names only) to `~/.hermes/hermes-memory-plugins-before.json` before changing them, and both uninstall variants restore them. Without that file, uninstall removes only those two entries. A full uninstall also removes `~/.hermes/compose/hermes-memory-installed.yml`, and both variants remove `~/.hermes/hermes-memory/` when empty.
+- **Postgres image build over HTTPS:** `docker/Dockerfile` installs `ca-certificates` and switches the PGDG apt source to HTTPS, so the build does not need plain HTTP.
+
+### Changed
+- **README install steps:** install into a virtual environment (`python3 -m venv ~/hermes-memory-cli`) because `pip install` into the system Python fails with PEP 668 on Debian and Ubuntu; prerequisites now name Docker Compose v2, permission to run `docker` without `sudo`, and a chat model with a context window of at least 64K tokens. The first-run embedder download is about 550 MB (measured on a clean Debian 13 install), not about 100 MB; tiktoken's encoding is about 1.7 MB. The uninstall section lists what uninstall leaves (Docker images, model caches, the pip-installed commands, lost `config.yaml` comments) and how to remove the CLI.
 
 ## [1.7.1] - 2026-12-15
 
