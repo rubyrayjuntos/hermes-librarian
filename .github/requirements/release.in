@@ -1,0 +1,2 @@
+# Release job only: scripts/release_check.py needs pytest (stdlib otherwise).
+pytest
