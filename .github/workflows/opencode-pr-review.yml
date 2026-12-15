@@ -24,7 +24,7 @@ jobs:
         with:
           fetch-depth: 0          # full history so the review agent can diff against base
           persist-credentials: true
-      - uses: anomalyco/opencode/github@a3b97d9090ccf4aa9ac32268486283e3131e36b4 # github-v1.2.25
+      - uses: anomalyco/opencode/github@17b79f4e0c16dcff200b0417567ed22aeb2d7166 # github-v1.2.28
         if: ${{ env.MODEL_API_KEY != '' }}
         continue-on-error: true
         env:

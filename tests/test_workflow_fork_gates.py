@@ -158,3 +158,25 @@ def test_container_images_are_pinned_by_digest():
         if image.endswith(":local"):
             continue  # built locally from docker/Dockerfile
         assert re.search(r"@sha256:[0-9a-f]{64}$", image), f"{svc}: {image}"
+
+
+# Composite actions run their own nested `uses:`. With "require SHA pinning" on,
+# one unpinned nested action fails the whole job, so only composites whose
+# action.yml was checked for SHA-pinned nested uses are allowed here.
+_AUDITED_COMPOSITES = {
+    # anomalyco/opencode github-v1.2.28: nested actions/cache@0057852... # v4.3.0
+    "anomalyco/opencode/github": {"17b79f4e0c16dcff200b0417567ed22aeb2d7166"},
+}
+# github-v1.2.25 nests actions/cache@v4 (a tag), which SHA pinning rejects.
+_REJECTED = {"a3b97d9090ccf4aa9ac32268486283e3131e36b4"}
+
+
+def test_composite_actions_are_audited_for_pinned_nested_uses():
+    seen = 0
+    for name, n, ref, _rest in _uses_lines():
+        action, _, sha = ref.partition("@")
+        assert sha not in _REJECTED, f"{name}:{n} {ref}"
+        if action in _AUDITED_COMPOSITES:
+            seen += 1
+            assert sha in _AUDITED_COMPOSITES[action], f"{name}:{n} {ref} not audited"
+    assert seen
