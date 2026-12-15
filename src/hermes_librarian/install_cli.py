@@ -162,6 +162,26 @@ def read_version_stamp(plugin_dir: Path) -> dict[str, str]:
     return out
 
 
+def _name_shim_manifest(shim: Path) -> None:
+    """Keep the compatibility copy registered under its old directory name.
+
+    Hermes keys a flat plugin by its manifest ``name:``. If the copy in
+    ``plugins/hybrid-age`` declared ``hermes-librarian``, a profile whose
+    ``memory.provider`` is still ``hybrid-age`` would not get the plugin's
+    Python dependencies admitted and the provider could not import.
+    """
+    manifest = shim / "plugin.yaml"
+    if not manifest.is_file():
+        return
+    lines = manifest.read_text(encoding="utf-8").splitlines(keepends=True)
+    for i, line in enumerate(lines):
+        if line.startswith("name:"):
+            ending = line[len(line.rstrip("\r\n")):]
+            lines[i] = f"name: {shim.name}{ending}"
+            break
+    manifest.write_text("".join(lines), encoding="utf-8")
+
+
 def copy_plugin_tree(src_pkg: Path, plugin_dir: Path) -> None:
     """Copy a pinned package tree. Never symlink to a clone."""
     if not src_pkg.is_dir():
@@ -818,6 +838,7 @@ def main(argv: list[str] | None = None) -> int:
             if shim.is_symlink():
                 shim.unlink()
             copy_plugin_tree(src_pkg, shim)
+            _name_shim_manifest(shim)
             write_version_stamp(shim, sha=sha, ref=ref)
             print(f"    kept compatibility copy {shim} (hybrid-age shim) sha={sha[:12]}")
 

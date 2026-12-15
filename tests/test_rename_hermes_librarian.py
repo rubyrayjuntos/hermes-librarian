@@ -344,6 +344,10 @@ def test_upgrade_from_v172_migrates_and_keeps_real_copy_shim(isolated_install):
     # The old directory stays as a real copy of the new build, never a symlink (#198).
     assert shim.is_dir() and not shim.is_symlink()
     assert (shim / "provider.py").read_bytes() == (new_plugin / "provider.py").read_bytes()
+    # Hermes keys a flat plugin by its manifest name, so the compatibility copy must
+    # keep the old name or a profile that still says hybrid-age loses its dependencies.
+    assert yaml.safe_load((shim / "plugin.yaml").read_text(encoding="utf-8"))["name"] == "hybrid-age"
+    assert yaml.safe_load((new_plugin / "plugin.yaml").read_text(encoding="utf-8"))["name"] == "hermes-librarian"
     assert (home / "skills" / "hermes-librarian-setup").is_dir()
 
     # Running the upgrade again changes nothing that matters.
