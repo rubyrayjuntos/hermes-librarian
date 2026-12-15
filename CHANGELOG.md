@@ -6,41 +6,61 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-### Fixed
-- **Install from a Release wheel (F2):** the installer's front door now accepts a `.whl` file recorded by pip as a `file:` URL, and says what to do when that file is gone.
-- **Uninstall restores your own values (F6):** before the first install, the installer records any values you already had for the keys it manages (mode 0600 file `hermes-librarian-preinstall.json`); uninstall puts them back.
-- **Full uninstall removes what install created (F5):** the `librarian` profile (unless you put your own data in it), empty `profiles/`, `plugins/` and `run/` folders it created, and the Postgres image if it was not there before. `--keep-db` keeps the image and profile.
-- **Config comments survive install (F7):** comments and layout in `config.yaml` are put back after `hermes memory setup` rewrites the file; the installer no longer runs `hermes config set plugins.enabled` (memory providers load through `memory.provider`).
-- **Embedding model cache (F9):** the fastembed model is cached under `~/.hermes/hermes-librarian/models` instead of `$TMPDIR` or `~/.cache/huggingface`, and full uninstall removes it.
-- CI install lifecycle job now runs with an empty known-findings list for fresh installs.
+## [1.8.0] - 2026-12-17
 
-### Changed
+**The rename release.** The plugin is now **The Hermes Librarian** everywhere: package `hermes-librarian`, provider id and plugin directory `hermes-librarian`, and the GitHub repository `rubyrayjuntos/hermes-librarian`. This release also fixes all ten findings (F1 to F10) from the automated install/uninstall lifecycle test, adds a working upgrade command, and hardens the CI supply chain. Retrieval, ranking and defaults are unchanged from v1.7.2, so the published LongMemEval-S scores still apply.
 
-- The GitHub repository is now `rubyrayjuntos/hermes-librarian` (renamed from
-  its former name on 2026-12-15). GitHub redirects the old URL, so
-  existing `pip install git+https://github.com/<owner>/<former-name>` lines and clones
-  keep working; update your remote with
-  `git remote set-url origin https://github.com/rubyrayjuntos/hermes-librarian.git`.
-  Repo links in the docs, skills, installer messages and scripts now use the new name.
-
-## [1.8.0] - unreleased
-
-The plugin is now **The Hermes Librarian** everywhere: package `hermes-librarian`, provider id and plugin directory `hermes-librarian`.
 Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Research.
 
+Release scope: #200, #201, #202, #203, #205, #206, #207, #208, #209 and #210, merged after v1.7.2.
+
+### Upgrading from v1.7.x or earlier (read this first)
+- **Back up the database first** (#206). The upgrade backs up `config.yaml` but not your memories: `docker exec hermes-memory-postgres-installed pg_dump -U hermes -Fc hermes_memory_installed > ~/hermes-librarian-backup-$(date +%Y%m%d-%H%M%S).dump`. Restoring is manual; see the README Upgrade section.
+- **Then upgrade with one command.** Activate the virtual environment you installed the CLI into (the v1.7.2 README used `~/hermes-memory-cli`), then:
+  ```bash
+  pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.8.0"
+  hermes-librarian-upgrade          # --dry-run shows the name migration first
+  hermes gateway restart            # if you run the Hermes gateway
+  ```
+  `hermes-librarian-install --yes` does the same. Running either again changes nothing more.
+- **What the upgrade renames.** `memory.provider: hybrid-age` becomes `hermes-librarian`; the `hybrid_age:` config block becomes `hermes_librarian:`; `HERMES_LIBRARIAN_*` variables are added beside your `HYBRID_AGE_*` ones with the same values; the plugin moves to `~/.hermes/plugins/hermes-librarian`; the setup skill, install folder and install record move to their new names. Each `config.yaml` is backed up beside itself first (mode 0600).
+- **What does not change.** Your memories stay in the same database (`hermes_memory_installed` on `127.0.0.1:5452`). Docker image, container and volume names, database names and the schema are unchanged. No new migration (latest is still V27, byte-identical to v1.7.2).
+- **Old names keep working, with a warning.** `hybrid-age` is still a registered provider id, `HYBRID_AGE_*` and `hybrid_age:` are still read with a one-time deprecation warning, the `hermes-memory-*` commands are aliases that print a rename warning, `import hermes_memory` works through a shim package, and `~/.hermes/plugins/hybrid-age` is kept as a real copy of the new build so a profile that still names it keeps loading. These aliases are deprecated; plan to switch to the new names.
+- **Old GitHub URLs redirect.** Existing `pip install git+https://...` lines and clones that use the old repository name keep working; update a clone with `git remote set-url origin https://github.com/rubyrayjuntos/hermes-librarian.git`.
+- **Breaking: `hermes-librarian-upgrade` no longer moves data between databases.** The old `hermes-memory-upgrade --from-dsn/--to-dsn` failed from a `pip install` anyway (F8, #194); it now exits with a pointer to `hermes-librarian-migrate`.
+- **Known limit for older installs:** uninstall can restore your previous `memory.provider` (F1) and your own values for installer-managed keys (F6) only if the install recorded them, which starts with this release. An install made before v1.8.0 that you uninstall without re-running the v1.8.0 installer still gets `memory.provider: built-in`.
+
 ### Changed
-- **One name everywhere:** distribution and import package `hermes-librarian` / `hermes_librarian`; provider id, plugin directory, entry point and `plugin.yaml` name `hermes-librarian`; config block `hermes_librarian:`; env prefix `HERMES_LIBRARIAN_*`; commands `hermes-librarian-*`; skills `hermes-librarian` and `hermes-librarian-setup`; install record `hermes-librarian-install.json`. Docker image, container and volume names, database names and schema are unchanged. The GitHub repository is still `hermes-memory`.
-- **Fresh install** writes only the new names and sets `memory.provider: hermes-librarian`.
+- **One name everywhere (#202):** distribution and import package `hermes-librarian` / `hermes_librarian`; provider id, plugin directory, entry point and `plugin.yaml` name `hermes-librarian`; config block `hermes_librarian:`; env prefix `HERMES_LIBRARIAN_*`; commands `hermes-librarian-*`; skills `hermes-librarian` and `hermes-librarian-setup`; install record `hermes-librarian-install.json`. A fresh install writes only the new names and sets `memory.provider: hermes-librarian`.
+- **GitHub repository renamed (#207):** now `rubyrayjuntos/hermes-librarian`. Repo links in the docs, skills, installer messages and scripts use the new name. The README and RESULTS.md no longer say the repository is still `hermes-memory` (#210), and the README's developer setup now changes into the `hermes-librarian` clone folder.
+- **README Upgrade section (#202, #206):** the upgrade route above, with the database backup step first.
 
 ### Added
-- **Upgrade (fixes F8, #194):** `hermes-librarian-upgrade` upgrades an existing install and, when it finds a pre-1.8.0 `hybrid-age` install, moves it to the new names. It backs up `config.yaml` first (mode 0600), switches `memory.provider`, renames the config block, adds `HERMES_LIBRARIAN_*` beside the old `HYBRID_AGE_*` lines without printing values, moves the setup skill, install folder and state files, and keeps `plugins/hybrid-age` as a real copy of the new build, never a symlink. Running it again changes nothing more; `--dry-run` shows the migration. Re-running `hermes-librarian-install --yes` does the same. The README has a new Upgrade section.
-- **Compatibility:** `hybrid-age` stays registered as a provider id, `HYBRID_AGE_*` and `hybrid_age:` are still read with a one-time deprecation warning, the old `hermes-memory-*` commands are aliases that print a rename warning, and `import hermes_memory` still works through a shim package.
-- **Uninstall** removes both the new and the pre-1.8.0 plugin and skill directories, config blocks, env names and state files, and restores the saved plugin lists.
-- **Comments in `config.yaml` (F7, partly):** install, upgrade and uninstall edit `config.yaml` line by line, so comments survive for the usual layout.
+- **`hermes-librarian-upgrade` (#202; fixes F8, #194):** upgrades an existing install and, when it finds a pre-1.8.0 `hybrid-age` install, moves it to the new names as described above. `--dry-run` shows the migration without changing anything.
+- **Compatibility layer (#202):** the provider id, env, config, command and import aliases listed above.
+- **Launch posting workflow (#201):** `.github/workflows/launch.yml` and `scripts/launch/launch_post.py` render and, only when the repository variable `LAUNCH_LIVE` is `true`, post announcement copy from `launch/`. Dry run by default; every file in `launch/` ships with `enabled: false`. Maintainer tooling only; it does not change the plugin.
+
+### Fixed
+- **Uninstall restores your `memory.provider` (F1, #205):** before the first install (and before the rename migration) the installer records each config's `memory.provider`. Uninstall restores it while the value is still ours, removes the key if it was absent, and leaves a provider you changed later alone.
+- **Install no longer starts a gateway you never ran (F10, #205):** install runs `hermes gateway status` and restarts the gateway only if one is running; otherwise it prints a hint to restart later.
+- **Install from a Release wheel (F2, #209):** the installer accepts a `.whl` that pip recorded as a `file:` URL, and says what to do when that file is gone.
+- **Full uninstall removes what install created (F5, #209):** the `librarian` profile (kept if you edited its `SOUL.md` or `config.yaml` or put your own data in it), the empty `profiles/`, `plugins/` and `run/` folders it created, and the Postgres image if it was not there before. `--keep-db` keeps the image and profile.
+- **Uninstall restores your own values (F6, #209):** before the first install, the installer records any values you already had for the keys it manages (mode 0600 `hermes-librarian-preinstall.json`); uninstall puts them back.
+- **Config comments survive (F7, #202, #209):** install, upgrade and uninstall edit `config.yaml` line by line, and comments and layout are put back after `hermes memory setup` rewrites the file. The installer no longer runs `hermes config set plugins.enabled` (memory providers load through `memory.provider`).
+- **Embedding model cache (F9, #209):** the fastembed model is cached under `~/.hermes/hermes-librarian/models` instead of `$TMPDIR` or `~/.cache/huggingface`, so a reboot does not trigger a new download, and full uninstall removes it.
+- **Uninstall cleans up after the rename (#202):** removes both the new and the pre-1.8.0 plugin and skill directories, config blocks, env names, state files and the config backups written by the rename migration, and restores the saved plugin lists.
+- **LongMemEval export accepts new runs (#208):** `lme_publish_results.py export` refused every run made since #184 because the harness writes `quantity_aggregate_routes` as a list. The manifest check now accepts short lists of short one-line scalars; nested objects, long strings and long lists are still refused. Eval tooling only.
+
+### Tests and CI
+- **Install lifecycle CI with no known findings (#205, #209):** the `install lifecycle (fresh)` and `install lifecycle (upgrade)` jobs install the way a user does, uninstall, and compare `~/.hermes` with the baseline. `KNOWN_FINDINGS` in `scripts/ci_install_lifecycle.py` is now empty; any new difference fails CI. The upgrade scenario starts from a v1.6.0 install.
+- **Migration immutability (#202):** a test keeps V27 byte-identical to v1.7.2 so upgrades pass the checksum check.
 
 ### Security
-- **Supply-chain hardening:** every GitHub Action in `.github/workflows` is pinned to a full commit SHA with a version comment, and the Docker images are pinned by multi-arch index digest (`apache/age:release_PG17_1.6.0`, and `edoburu/pgbouncer:v1.23.0-p1`, which replaces the `1.23.0` tag that Docker Hub does not have). The tag release check now installs only pytest from the hash-pinned `.github/requirements/release.txt` (`--require-hashes`) with a read-only token; only the publish job gets `contents: write`. `pr-review-autofix.yml` passes the workflow_run branch name through `env:`. `tests/test_workflow_fork_gates.py` checks all of this. Private vulnerability reporting is enabled.
-- **opencode action pinned to github-v1.2.28** (`17b79f4`): v1.2.25 nested `actions/cache@v4` by tag, so the `review` and autofix jobs failed once SHA pinning was required. v1.2.28 nests `actions/cache@0057852` (v4.3.0) and is otherwise identical. `tests/test_workflow_fork_gates.py` allows only composites whose nested actions were checked.
+- **Supply-chain hardening (#200):** every GitHub Action in `.github/workflows` is pinned to a full commit SHA with a version comment, and the Docker images are pinned by multi-arch index digest (`apache/age:release_PG17_1.6.0`, and `edoburu/pgbouncer:v1.23.0-p1`, which replaces the `1.23.0` tag that Docker Hub does not have). The tag release check installs only pytest from the hash-pinned `.github/requirements/release.txt` (`--require-hashes`) with a read-only token; only the publish job gets `contents: write`. `pr-review-autofix.yml` passes the workflow_run branch name through `env:`. `tests/test_workflow_fork_gates.py` checks all of this. Private vulnerability reporting is enabled.
+- **opencode action pinned to github-v1.2.28 (#203)** (`17b79f4`): v1.2.25 nested `actions/cache@v4` by tag, so the `review` and autofix jobs failed once SHA pinning was required. v1.2.28 nests `actions/cache@0057852` (v4.3.0) and is otherwise identical. `tests/test_workflow_fork_gates.py` allows only composites whose nested actions were checked.
+
+### Not in this release
+- The decision log, scopes and evidence pack are design work only; they are not built and will come in a later release.
 
 ## [1.7.2] - 2026-12-15
 

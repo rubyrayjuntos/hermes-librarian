@@ -94,7 +94,7 @@ Restoring that file is manual, and no automated test covers a restore of the ins
 Upgrade with one command, whether you installed v1.8.0 or an earlier release that used the `hybrid-age` name:
 
 ```bash
-. ~/hermes-librarian-cli/bin/activate
+. ~/hermes-librarian-cli/bin/activate   # installed with v1.7.x? use ~/hermes-memory-cli
 pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.8.0"
 hermes-librarian-upgrade
 ```
@@ -245,7 +245,7 @@ That split is [principle 2](PRINCIPLES.md) (computational proportionality). Acce
 
 ```bash
 git clone https://github.com/rubyrayjuntos/hermes-librarian.git
-cd hermes-memory
+cd hermes-librarian
 cp .env.example .env   # set HERMES_PG_PASSWORD
 docker compose up -d   # 127.0.0.1:5450 / hermes_memory
 pip install -e '.[dev]'
