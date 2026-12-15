@@ -78,3 +78,18 @@ How to read it:
 - Only the `gpt-4o`-reader rows are like for like with each other. hermes-memory's row uses a different reader, so its gap to Zep and Mastra is not yet measured on equal terms. A `gpt-4o`-reader run of hermes-memory is `not measured yet`.
 - Latency columns measure different things: hermes-memory reports the retrieval call alone; Zep and full context report the whole question including the answer.
 - hermes-memory's misses are mostly retrieval, not the reader: 139 of 169 wrong answers have a gold session or gold turn missing from the block ([failure analysis](500_run/artifacts/committed/2026-12-14-sprint8-failure-analysis.json)).
+
+## Where the gap comes from
+
+The gap ladder (`500_run/scripts/lme_gap_ladder.py`, design in [2026-12-15 gap ladder](../../superpowers/specs/2026-12-15-gap-ladder-design.md)) measures one architecture decision per row, paired on the same 500 questions and the same `gpt-4o-2024-08-06` judge. The rows were fixed before any run. Rows are not additive, so there is no "total" line.
+
+| Decision | Measured as | Delta (95% CI) | Status |
+|---|---|---|---|
+| Memory at all | `main` − `no_memory` | `not measured yet` | ladder |
+| ~1k-token injection cap (1080) vs 4000 | `cap_4000` − `main` | `not measured yet` | ladder |
+| Retrieval, packing and rendering vs the gold sessions | `oracle` − `main` | `not measured yet` | ladder |
+| Sonnet 5 vs `gpt-4o` reader on hermes blocks | `main_gpt4o` − `main` | `not measured yet` | ladder |
+| Sonnet 5 vs `gpt-4o` reader on gold sessions | `oracle_gpt4o` − `oracle` | `not measured yet` | ladder |
+| No LLM calls at ingest | Mastra observational memory − Mastra RAG top-20, both `gpt-4o` | +0.042 | **External estimate**, another system's self-reported figures ([Mastra](https://mastra.ai/research/observational-memory)); not measured on hermes-memory |
+
+`main_gpt4o` alone is the like-for-like hermes-memory number next to Zep and Mastra in the table above. Until it exists, that comparison stays `not measured yet`.
