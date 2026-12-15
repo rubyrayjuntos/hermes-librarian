@@ -1,5 +1,7 @@
 # LongMemEval-S results
 
+hermes-memory is an unofficial community memory-provider plugin for [Hermes Agent](https://github.com/nousresearch/hermes-agent) (provider `hybrid-age`). It supplements Hermes's built-in memory and is not part of Hermes. The scores below are for this plugin only.
+
 This page is the one place for hermes-memory's LongMemEval-S scores. Every number on it cites a file in this repository. A number with no file is `not measured yet`.
 
 ## Judged runs
@@ -65,7 +67,7 @@ LME_ARTIFACT_DIR=../artifacts/baseline-v25 python3 lme_publish_results.py export
 
 ## Accuracy and efficiency next to other systems
 
-hermes-memory is built to be the local, auditable and cheap option, not the accuracy leader. This table puts accuracy next to what each answer costs to produce. Every competitor figure is taken from the linked page; a cell the source does not give is `not published`. "Self-reported" means the vendor ran its own system and no run files are public.
+hermes-memory is built to be the local, auditable and cheap option, not the accuracy leader. This table puts accuracy next to what each answer costs to produce. The other rows are memory systems measured on the same benchmark, listed as accuracy reference points; the table does not say whether any of them works with Hermes Agent. Every competitor figure is taken from the linked page; a cell the source does not give is `not published`. "Self-reported" means the vendor ran its own system and no run files are public.
 
 | System | LongMemEval-S accuracy | Answer model | Judge | LLM calls at ingest | Tokens given to the reader per question | Latency per question | Answer cost per question | Where it runs | Result status |
 |---|---|---|---|---|---|---|---|---|---|
