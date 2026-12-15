@@ -408,6 +408,8 @@ hyperbolic-specific Hermes plugin.
 2. **MCP release** — standardize external memory interaction/context retrieval via Model
    Context Protocol. Not scoped in this document; scope when Phase 1 is Production-complete
    per `RELEASE_CRITERIA.md`, not before.
+   A draft design (proposal only, not built, §10 still applies) is
+   [2026-12-15-harness-agnostic-mcp-design.md](../superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md).
 3. **Hyperbolic graph embedding / Poincaré disc traversal** — speculative, gated on evidence,
    not a committed build.
 
