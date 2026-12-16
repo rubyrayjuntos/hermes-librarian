@@ -23,6 +23,8 @@ Start each new feature with a [vision outcome](VISION.md#what-people-should-be-a
 | Preserve meaning in context | K9 | Distinguish a temporary exception from a permanent change. | HM-12–13 |
 | Support interchangeable extensions | K10 | Run two implementations against one contract. | HM-14 |
 
+For each memory behavior change, pair the intended KPI gain with a [stewardship check](docs/evals/guardian-baselines.md). Identify one action the system should take and one it should decline. Preserve both findings in the issue and tracker.
+
 For example, a request to carry a project exception into a second editor starts with freedom to change tools. K3 measures whether the exception and sources survive. The portability objective leads to a fixture that writes a project default and a demo exception in one client, then checks both scopes in another. The issue records the expected evidence, and the resulting PR links the measured outcome back to K3.
 
 ## How to use this file

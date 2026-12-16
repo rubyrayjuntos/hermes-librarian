@@ -20,3 +20,7 @@ What would change? Could a simpler approach solve the problem?
 
 Give the baseline or measurement plan, expected result, test case and evidence location.
 Describe effects on cost, privacy, provenance and failure behavior. Omit private conversation logs.
+
+## Stewardship and performance
+
+For memory behavior changes, give one example where the system should help and one where it should exercise restraint. How could the owner check or correct the result? Compare speed and resource use with the simplest credible alternative. See docs/evals/guardian-baselines.md.

@@ -6,6 +6,12 @@
 
 The current product is a Hermes Agent provider for one local operator. Standalone Python use and a local MCP experiment are proposed. The [decision register](docs/decisions/README.md) records their status. Separate stores remain appropriate for independent trust domains while graph influence persists.
 
+## Two questions for every baseline
+
+**How well did the system work?** Report task success, latency and resources alongside the simplest credible alternative. **Did it handle the memory responsibly?** Test what it should retain, withhold, disclose and correct. These questions apply across all six outcomes and ten KPIs.
+
+Use the [baseline review](docs/evals/guardian-baselines.md) to record both findings side by side. K8 counts generative calls only. K6 measures source resolution only. Neither establishes overall efficiency or trustworthiness. Record qualitative judgments with the scenario, evidence and reviewer rationale. No combined trust score.
+
 ## Scorecard
 
 The six [vision outcomes](VISION.md#what-people-should-be-able-to-count-on) map to K1–K3 (freedom to change tools), K4–K5 (control), K6–K7 (evidence), K9 (context), K8 (computation) and K10 (contribution).
@@ -39,6 +45,18 @@ Each KPI measures one aspect of a vision outcome. Targets are proposals for cont
 | K8 | [Rules are the default](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/config.py#L59-L69). The [benchmark field](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/evals/longmemeval/500_run/scripts/lme_gap_ladder.py#L354) is a constant. Instrument calls and report embedding cost and retrieval quality separately. | HM-09/10/11 |
 | K9 | [Claim handling](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/specs/HERMES_MEMORY_SPEC.md#L352-L369) provides a starting point. Score scoped corrections separately from reader accuracy. | HM-12/13 |
 | K10 | The [module contract](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/CONTRIBUTING.md) defines a starting point. Verify substitution and disabled behavior. | HM-14 |
+
+## Stewardship and performance baseline
+
+These companion observations qualify every relevant KPI. No paired baseline has been recorded here yet. Existing measurements retain their original scope.
+
+| Question | Evidence to record | Related KPIs | Paired result |
+|---|---|---|---|
+| Fast and useful? | Correct outcomes, p50 and p95 latency, failures and timeouts | K1–K3, K8 | Pending |
+| Efficient and simple? | Resource use per correct outcome and review of a simpler alternative | K8, K10 | Pending |
+| Cautious and helpful? | Inappropriate retention, inappropriate exposure and unnecessary withholding counted separately | K3–K5, K9 | Pending |
+| Transparent? | Can a person verify the source, scope and uncertainty, including an unsupported claim? | K6, K7 | Pending |
+| Responsive to correction? | Independent check after correction, restart and deletion, with residual effects disclosed | K3–K5, K9 | Pending |
 
 ## Recording a measurement
 

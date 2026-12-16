@@ -6,6 +6,12 @@ People should be able to change applications, agents and models without losing t
 
 Our aim is an open, local-first memory core that lets people carry knowledge across tools, trace it to its sources and correct it wherever it is used. Developers should be able to build on that core with the simplest computation that serves the task.
 
+## A trustworthy guardian of memory
+
+People should be able to trust a memory system with the limits of what they tell it. A fact may be accurate, relevant and still inappropriate to keep or share. A careful system honors those boundaries, makes uncertainty visible and gives people a practical way to correct its mistakes.
+
+We judge progress by how well the system serves its owner and how responsibly it handles what the owner entrusts to it. Speed, efficiency and simple design matter alongside restraint, transparency and recovery when something goes wrong.
+
 ## What continuity should feel like
 
 Imagine a team tells a coding agent, “Use PostgreSQL for this project.” A week later, someone adds, “Use SQLite for the offline demo.” Then a developer opens a different tool and asks which database the project uses.
