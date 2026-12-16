@@ -142,9 +142,10 @@ install record never held the password; a re-run after a failed install
 completed; the `--keep-db` reinstall found the kept password without it being
 in the environment.
 
-Not install related: issue #125 is a DB-backed property test
-(`test_passport_isolation.py`, marked `xfail`) about noun isolation between
-sessions. It is not on the install path and is not covered here.
+Not install related: issue #125 was a DB-backed property test
+(`test_passport_isolation.py`) about noun isolation between sessions; its fake
+embedder lacked `embed_texts`, so no edges were written. Fixed with the
+isolation matrix (`HERMES_MEMORY_SPEC.md` §11). Not on the install path.
 
 ## Runs
 
