@@ -4,6 +4,8 @@ Thanks for your interest in contributing.
 
 ## Start here
 
+Select all applicable [PR types](docs/ops/pr-validation.md) and identify affected guarantees. This classification guides review. Current CI still runs independently of the selections.
+
 [Governance](GOVERNANCE.md) explains who decides, what evidence to supply and how to challenge a decision. Use the [ADR template](docs/decisions/TEMPLATE.md) for architectural changes.
 
 For a new feature, start with the [vision](VISION.md), select a [KPI](VISION_TRACKER.md), then link the [roadmap objective](ROADMAP.md#outcome-map) in the issue. If nothing fits, propose a change to the vision or measurement in Discussions before scheduling implementation. Maintainers can help contributors map a real-world problem. Record the baseline or a measurement plan, success condition and tradeoffs before marking feature work ready. Link the resulting evidence and update the tracker when measured. Bugs and documentation corrections can follow their existing paths.
