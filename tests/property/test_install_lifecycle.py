@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from hypothesis import HealthCheck, assume, given, settings
+from hypothesis import HealthCheck, assume, example, given, settings
 from hypothesis import strategies as st
 
 from hermes_librarian.config_cleanup import remove_hybrid_age_config, remove_owned_env_values
@@ -258,6 +258,10 @@ def test_entries_that_need_verify_are_never_stale_without_it(known):
 
 @given(user_config, st.dictionaries(user_key, user_value, max_size=3), st.sets(user_key, max_size=2),
        st.one_of(st.none(), other_provider), other_provider)
+# Found by CI on PR 212: PyYAML quotes YAML 1.1 boolean words used as keys ('on': []),
+# and the top-level block finder only matched bare keys, so dropping one failed.
+@example(cfg={"a": False, "on": []}, changes={}, dropped={"on"}, old_provider=None,
+         provider="holographic")
 def test_reapply_keeps_comments_and_reaches_the_rewritten_config(cfg, changes, dropped, old_provider, provider):
     """F7: after a full rewrite (Hermes ``memory setup``), the user's comment survives
     and the file still parses to exactly what the rewrite wrote."""

@@ -3,7 +3,7 @@
 # The Hermes Librarian
 
 **Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
-Provider name `hermes-librarian`. Package `hermes-librarian` (the GitHub repository is still `hermes-memory`). License MIT.
+Provider name `hermes-librarian`. Package `hermes-librarian`. License MIT.
 
 Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Research.
 
@@ -25,6 +25,8 @@ hermes chat
 ```
 
 The full steps, including what the installer changes and how to uninstall, are in [Quick start](#Quick-Start). What changed in each release is in [`CHANGELOG.md`](CHANGELOG.md).
+
+**Trust boundary.** Owner isolation is enforced on active memory retrieval, direct fetch, claims, and deletion paths. The optional local inspector's legacy manifold uses shared topology and may exhibit cross-owner path and score influence; it is not used on the prompt path. Multi-tenant deployment is unsupported. The Librarian is built for one trusted operator: one local database, services on loopback only. Ingested documents and the legacy noun graph are shared by every owner, including across chats in `session` mode. The inspector on `127.0.0.1:7890` shows all owners and has no login; its only guard is that it binds to loopback, so do not expose it. Deleting turns does not yet remove their weight from the legacy noun graph, so a delete is not complete erasure there (ISO-F3). Anyone with the database password can read everything. Details and test evidence: [`HERMES_MEMORY_SPEC.md` §11](docs/specs/HERMES_MEMORY_SPEC.md#11-isolation-matrix-and-trust-boundary).
 
 ## When to choose it
 
@@ -173,7 +175,7 @@ These are the `HermesLibrarianConfig` defaults in `src/hermes_librarian/config.p
 | Recall-first packing | In vector mode, prefetch and `memory_search` keep the top `vector_k` hits by score instead of dropping hits under `min_similarity` (#176) |
 | Embeddings | In-process fastembed / ONNX, stamp `nomic-embed-text`, 768-d (`src/hermes_librarian/embed.py`). Ollama is not required |
 | Claim extraction | `extract_mode: rules_only`. Rules run on a background worker, off the prompt path |
-| Whose memory | `memory_scope: shared` — one memory per Hermes profile. `session` isolates each chat |
+| Whose memory | `memory_scope: shared` — one memory per Hermes profile. `session` isolates each chat's turns, entries and claims; documents and the noun graph stay shared ([trust boundary](#what-it-is)) |
 | Where it listens | Installed database `127.0.0.1:5452` / `hermes_memory_installed`. Inspector API `127.0.0.1:7890` |
 
 Stored text is redacted before it enters the memory block (passwords, tokens, phone numbers, emails) in `_span_tag` / `_redact_secrets`.
@@ -271,7 +273,7 @@ Checked against the issue tracker on 2026-12-03:
 
 - [#118](https://github.com/rubyrayjuntos/hermes-librarian/issues/118) is fixed in #133. Graph string values are bound as an agtype map. The issue is closed.
 - [#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119) (open): under a heavy write burst, a memory write can be dropped with a WARNING when the queue and the durable outbox fallback are both saturated.
-- [#125](https://github.com/rubyrayjuntos/hermes-librarian/issues/125) (open): a passport-isolation property test fails on a clean `main` checkout. The changelog records no known user-facing impact.
+- [#125](https://github.com/rubyrayjuntos/hermes-librarian/issues/125): the passport-isolation property test failed because its fake embedder had no batch method, so no graph edges were written. The test fake is fixed and the xfail removed; there was no user-facing impact.
 - [#123](https://github.com/rubyrayjuntos/hermes-librarian/issues/123) is fixed in v1.0.1. The per-turn noun lookup is scoped to the current turn's slugs (`candidate_label_slugs` in `src/hermes_librarian/extract_nouns.py`, `Store.fetch_noun_labels_for_slugs`).
 
 ## Measured so far

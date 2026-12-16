@@ -111,9 +111,9 @@ Status checked 2026-12-03:
   report still names the unscoped noun-table read. The fix scopes the lookup to the current
   turn. See the v1.0.1 changelog. The growth-check timings in that changelog (mean, stdev, r)
   stay there; this page does not repeat them.
-- [#125](https://github.com/rubyrayjuntos/hermes-memory/issues/125) (open): a passport-isolation
-  property test fails on a clean `main` checkout (pre-existing, not a v1.0.0 regression). The
-  changelog records no known user-facing impact.
+- [#125](https://github.com/rubyrayjuntos/hermes-memory/issues/125): a passport-isolation
+  property test failed because its fake embedder had no batch method, so no graph edges were
+  written. Test fake fixed; no user-facing impact.
 
 ## Other files in this directory
 

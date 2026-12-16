@@ -27,7 +27,7 @@ def test_v26_is_the_next_core_migration():
     versions = sorted(int(p.name[1:].split("__")[0]) for p in V26.parent.glob("V*__*.sql"))
     # V27 (Sprint 5 content_tsv) follows; V26 stays directly after V25.
     assert versions[versions.index(26) - 1] == 25
-    assert versions[versions.index(26) + 1:] == [27]
+    assert versions[versions.index(26) + 1:][:2] == [27, 28]  # later versions may follow; V28 decision_log (v1.9)
     if BUNDLE.exists():  # build output (gitignored); stale copies would ship old SQL
         assert BUNDLE.read_text() == _sql()
 
