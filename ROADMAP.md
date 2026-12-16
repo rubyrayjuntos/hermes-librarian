@@ -1,4 +1,14 @@
-# hermes-memory roadmap
+# Hermes Librarian roadmap
+
+[Outcome map](#outcome-map) · [Vision tracker](VISION_TRACKER.md) · [Governance](GOVERNANCE.md) · [Decision register](docs/decisions/README.md)
+
+## Current direction
+
+- **Now** — Verify installation, account for lost writes ([#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119)), address isolation and define the independent core contract. Preserve Hermes behavior.
+- **Next** — Demonstrate standalone persistence and evidence-backed recall. Measure efficiency and responsible handling together. The only early MCP work allowed is the [isolated experiment](docs/decisions/ADR-001-independent-memory-core.md#accepted-exception-to-release-sequencing).
+- **Later** — Evaluate purpose-aware extensions and interchangeable implementations. Defer automated prioritization, hosted multi-tenancy and a marketplace. Each needs a separate decision.
+
+Use these outcomes for new work. The detailed sprint plans below retain earlier estimates and evidence. Confirm release scope before assigning a version.
 
 This is the public plan and the file dev agents work from. `main` stays a working plugin. Features ship as release updates. New behavior merges turned off until its own benchmark says to turn it on.
 
@@ -10,6 +20,23 @@ Ray opens and merges PRs. Agents push the working branch and stop.
 
 The version in `pyproject.toml` on `main` at the v1.0.1 tag is `1.0.1`. Sprint tags below start from that. They are the intended next tags, not tags that exist.
 
+## Outcome map
+
+Start each new feature with a [vision outcome](VISION.md#what-people-should-be-able-to-count-on). Use the [tracker](VISION_TRACKER.md) to identify the performance gap or missing measurement. Choose a roadmap objective below before defining implementation work. These proposed work IDs group related tasks. The [governing specification](docs/specs/HERMES_MEMORY_SPEC.md) defines the MCP boundary.
+
+| Objective | KPIs | First evidence to seek | Related work |
+|---|---|---|---|
+| Make knowledge portable | K1, K2, K3 | Restart a standalone client, then compare authorized evidence after switching tools. | [ADR-001](docs/decisions/ADR-001-independent-memory-core.md), HM-00C–G |
+| Protect ownership and forgetting | K4, K5 | Reproduce graph influence and compare deletion with a clean rebuild. | HM-03–05, [profile scope](https://github.com/rubyrayjuntos/hermes-librarian/issues/9) |
+| Explain delivered evidence | K6, K7 | Reconstruct a delivered passage and report gaps in capture. | HM-06–08 |
+| Spend computation deliberately | K8 | Measure default calls and compare quality and cost with individual retrieval components disabled. | HM-09–11, [ablation](https://github.com/rubyrayjuntos/hermes-librarian/issues/41) |
+| Preserve meaning in context | K9 | Distinguish a temporary exception from a permanent change. | HM-12–13 |
+| Support interchangeable extensions | K10 | Run two implementations against one contract. | HM-14 |
+
+For each memory behavior change, pair the intended KPI gain with a [stewardship check](docs/evals/guardian-baselines.md). Identify one action the system should take and one it should decline. Preserve both findings in the issue and tracker.
+
+For example, a request to carry a project exception into a second editor starts with freedom to change tools. K3 measures whether the exception and sources survive. The portability objective leads to a fixture that writes a project default and a demo exception in one client, then checks both scopes in another. The issue records the expected evidence, and the resulting PR links the measured outcome back to K3.
+
 ## How to use this file
 
 - Update an item's **Status** in the same PR as the work. Do not leave a finished item at `Not started`.
@@ -19,7 +46,7 @@ The version in `pyproject.toml` on `main` at the v1.0.1 tag is `1.0.1`. Sprint t
 - LOE is a T-shirt size plus a rough agent-day range. Every LOE below is an **estimate**, not a measurement.
 - Do not start an optional item while a core item it depends on is open.
 
-Recommended, not created: one GitHub milestone per sprint below, and the labels `good-first-issue` and `help-wanted` on backlog cuts. This file does not create issues, milestones, or labels.
+Use the [triage guide](docs/ops/community-triage.md) for outcome milestones and the existing labels `good first issue` and `help wanted`.
 
 For the accessibility metrics in [docs/evals/accessibility-and-efficiency.md](docs/evals/accessibility-and-efficiency.md), a missing number is **not measured yet**. That phrase does not replace `not run` or `unknown` on the older rows.
 

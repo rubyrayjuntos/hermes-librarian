@@ -452,14 +452,13 @@ not a requirement**, until it earns a row in `RELEASE_CRITERIA.md` **and** code 
 
 ## 7. Three-Phase Product Roadmap
 
-Three separate products, each starting where the prior leaves off. No plan to build a
-hyperbolic-specific Hermes plugin.
+[ADR-001](../decisions/ADR-001-independent-memory-core.md) establishes one independent core with multiple integration interfaces as the target. The existing provider remains the implementation described in §§2–4. Only an opt-in, disabled-by-default local MCP experiment over standard input and output is permitted early. Use synthetic data in an isolated evaluation store, require a trusted explicit owner and reject caller overrides. Exclude live memory, remote listeners, administration and automatic transcript capture. General MCP release still requires Phase 1 Production clearance.
 
 1. **Hermes plugin** — current product. Everything in §2–§5.
 2. **MCP release** — standardize external memory interaction/context retrieval via Model
-   Context Protocol. Not scoped in this document; scope when Phase 1 is Production-complete
-   per `RELEASE_CRITERIA.md`, not before.
-   A draft design (proposal only, not built, §10 still applies) is
+   Context Protocol. Scope general availability when Phase 1 is Production-complete
+   per `RELEASE_CRITERIA.md`. The §7 exception covers contract testing only.
+   The earlier integration proposal is
    [2026-12-15-harness-agnostic-mcp-design.md](../superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md).
 3. **Hyperbolic graph embedding / Poincaré disc traversal** — speculative, gated on evidence,
    not a committed build.
@@ -526,7 +525,8 @@ Track **this session** vs **`origin/main` CI** as separate claims.
 - Treating ingest `integrity.healthy` as write-path `graph_degraded`.
 - Pane control actions before `OC-PROD-2`.
 - Building Phase 2 (MCP) or Phase 3 (hyperbolic) before Phase 1 clears Production in
-  `RELEASE_CRITERIA.md`.
+  `RELEASE_CRITERIA.md`, except for the isolated local MCP experiment defined in §7.
+  No production deployment or Phase 3 work is authorized by this exception.
 
 ---
 

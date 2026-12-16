@@ -7,17 +7,11 @@
   pointer line in `HERMES_MEMORY_SPEC.md` §7. This file is the single place the design
   lives; the other two only link here.
 
-## 0. Gate before any build (read first)
+## 0. Scope after ADR-001
 
-`docs/specs/HERMES_MEMORY_SPEC.md` §7 calls an MCP release "Phase 2" and says it is
-scoped only after Phase 1 is Production-complete in `RELEASE_CRITERIA.md`. §10 lists
-"Building Phase 2 (MCP) ... before Phase 1 clears Production" as an explicit MVP non-goal.
-`OC-MVP-3` and `OC-MVP-4` are still Open on the last snapshot.
+The [accepted core decision](../../decisions/ADR-001-independent-memory-core.md) and [governing specification §§7 and 10](../../specs/HERMES_MEMORY_SPEC.md) govern this earlier design. Only an opt-in, disabled-by-default local MCP experiment over standard input and output is permitted early. Use synthetic data in an isolated evaluation store, require a trusted explicit owner and reject caller overrides. Exclude live memory, remote listeners, administration and automatic transcript capture. General MCP release still requires Phase 1 Production clearance.
 
-Writing this spec does not break that rule. **Building it does**, unless Ray amends §10.
-The MVP in §7 is designed so that amending is low-risk (an optional extra, no change to
-`provider.py`, no change to the Hermes plugin), but the decision is Ray's, recorded in
-§10 of the governing spec, not here.
+Treat the provider-wrapper approach below as historical design input. The adapter targets the independent core contract. Other phases and installation changes remain proposals.
 
 ## 1. Why
 
@@ -391,10 +385,8 @@ All run against fakes or the existing test DB fixtures; none need a model.
 
 ## 11. Open questions for Ray
 
-- **Q1 — the gate (§0).** Amend `HERMES_MEMORY_SPEC.md` §10 to allow Phase A as an
-  experimental optional extra before Phase 1 is Production, or keep waiting?
-- **Q2 — default owner.** Refuse to start without `--owner` (proposed), or default to
-  the same `default` owner Hermes's shared scope uses so memory is shared out of the box?
+- **Q1 — resolved.** Only the §0 exception is approved.
+- **Q2 — resolved for the experiment.** Require an explicit owner and fail closed.
 - **Q3 — pull-mode tool budget.** Reset per `recall` + per-minute cap (proposed), or
   no budget in pull mode?
 - **Q4 — drain sources.** Claude Code JSONL only for Phase B, or a generic

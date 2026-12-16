@@ -4,18 +4,18 @@ about: Something in the memory pipeline misbehaved.
 title: '[BUG]: '
 labels: 'bug, triage'
 ---
-## What Happened
-<!-- A clear description of the failure. Include the pipeline stage if known:
-     write path (sync_turn / on_memory_write), extraction cron, recall (prefetch), or migration. -->
+## What happened?
 
-## Expected Behavior
+Describe what you expected and what you observed. For suspected security issues use SECURITY.md privately.
 
-## Actual Behavior
+## Reproduction
 
-## Evidence
-<!-- Logs, verify.py output, bench results, SQL query results. Redact credentials. -->
+Give minimal steps with fictional data. Include the version, installation method, integration, relevant settings and whether the behavior survives a restart.
 
-## Environment
-- Hermes version:
-- Install method: plugin directory / pip entry point
-- Embedding provider: Ollama (nomic-embed-text) / OpenAI (text-embedding-3-small)
+## Where did it fail?
+
+If known, identify capture, storage, extraction, retrieval, context packing, host interpretation, correction, deletion or migration. Unknown is fine.
+
+## Impact and evidence
+
+What should have been retained, shown or withheld? Include sanitized results only. Remove credentials, private conversation content, owner identifiers and connection strings.

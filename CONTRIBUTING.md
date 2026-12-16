@@ -4,6 +4,10 @@ Thanks for your interest in contributing.
 
 ## Start here
 
+[Governance](GOVERNANCE.md) explains who decides, what evidence to supply and how to challenge a decision. Use the [ADR template](docs/decisions/TEMPLATE.md) for architectural changes.
+
+For a new feature, start with the [vision](VISION.md), select a [KPI](VISION_TRACKER.md), then link the [roadmap objective](ROADMAP.md#outcome-map) in the issue. If nothing fits, propose a change to the vision or measurement in Discussions before scheduling implementation. Maintainers can help contributors map a real-world problem. Record the baseline or a measurement plan, success condition and tradeoffs before marking feature work ready. Link the resulting evidence and update the tracker when measured. Bugs and documentation corrections can follow their existing paths.
+
 The public plan is [`ROADMAP.md`](ROADMAP.md). The principles are [`PRINCIPLES.md`](PRINCIPLES.md). Read both, then the sprint table. A pull request starts from an item that is not blocked. Ray merges it.
 
 The extension contract is the [module manifest](docs/superpowers/specs/2026-12-04-module-manifest-contract.md). Copy [`modules/reference`](modules/reference/README.md) instead of editing the core. Every module has `enabled: false` until its own benchmark says otherwise. The loader refuses an unknown field. Do not invent resource or data-exposure numbers; write `not measured yet`. Module install and the doctor run only on a throwaway `*_eval` database. Ports 5450 and 5452 are refused.
@@ -111,7 +115,7 @@ To report a run: commit the JSON under `docs/evals/`, name the machine from the 
 
 ## Labels
 
-The labels on the repository are `good first issue` and `help wanted`. [`ROADMAP.md`](ROADMAP.md) also mentions `good-first-issue` and `help-wanted`. Those hyphenated names are not labels here. This page does not create labels, milestones, or issues.
+The labels on the repository are `good first issue` and `help wanted`. This page does not create labels, milestones, or issues.
 
 `good first issue` fits when all of these are true:
 

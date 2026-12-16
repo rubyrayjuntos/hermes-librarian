@@ -1,0 +1,70 @@
+# Vision tracker
+
+[Vision](VISION.md) → key performance indicators (KPIs) → [roadmap](ROADMAP.md#outcome-map) → [issues](https://github.com/rubyrayjuntos/hermes-librarian/issues) → verification → updated measurements
+
+**Initial assessment · 16 December 2026 · [Source baseline](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/specs/HERMES_MEMORY_SPEC.md)**
+
+The current product is a Hermes Agent provider for one local operator. Standalone Python use is an accepted objective. Only the isolated local MCP experiment is authorized early. Neither is claimed as delivered. The [decision register](docs/decisions/README.md) records their status. Separate stores remain appropriate for independent trust domains while graph influence persists.
+
+## Two questions for every baseline
+
+**How well did the system work?** Report task success, latency and resources alongside the simplest credible alternative. **Did it handle the memory responsibly?** Test what it should retain, withhold, disclose and correct. These questions apply across all six outcomes and ten KPIs.
+
+Use the [baseline review](docs/evals/guardian-baselines.md) to record both findings side by side. K8 counts generative calls only. K6 measures source resolution only. Neither establishes overall efficiency or trustworthiness. Record qualitative judgments with the scenario, evidence and reviewer rationale. No combined trust score.
+
+## Scorecard
+
+The six [vision outcomes](VISION.md#what-people-should-be-able-to-count-on) map to K1–K3 (freedom to change tools), K4–K5 (control), K6–K7 (evidence), K9 (context), K8 (computation) and K10 (contribution).
+
+Each KPI measures one aspect of a vision outcome. Targets guide controlled evaluations. They do not change [release criteria](RELEASE_CRITERIA.md). Maturity describes available capabilities. Only the observed column records performance. A missing result is unknown, even where a known counterexample already rules out a perfect score.
+
+| KPI | Vision outcome | Measure | Evaluation target | Observed | Maturity |
+|---|---|---|---|---|---|
+| K1 | Application independence | Standalone cases that persist and resolve a source after restart without Hermes / all standalone cases | 100% | Unmeasured | Foundational |
+| K2 | Open interoperability | Matched requests returning equivalent authorized evidence across two clients / all paired requests | 100% | Unmeasured | Defined |
+| K3 | Knowledge continuity | Tool-switch cases preserving the current fact, exception and sources / all tool-switch cases | 100% | Unmeasured | Partial |
+| K4 | Ownership | Isolation cases with unauthorized content or influence on ranking / all isolation cases | 0% | Unmeasured | Partial |
+| K5 | Verifiable forgetting | Deletion cases matching a clean rebuild across supported projections / all deletion cases | 100% | Unmeasured | Partial |
+| K6 | Provenance | Delivered spans resolving to an authorized source at delivery / all delivered spans | 100% | Unmeasured | Partial |
+| K7 | Explainable recall | Sampled recalls with independently reproducible selection reasons and delivered references / all sampled recalls | 100% | Unmeasured | Foundational |
+| K8 | Purposeful computation | Observed generative requests during default writes and retrievals / 1,000 operations of each type | 0 per 1,000 for each | Unmeasured | Partial |
+| K9 | Purpose-aware memory | Correct current preference and scope / all labeled preference scenarios, including exceptions | ≥85% on ≥100 cases | Unmeasured | Foundational |
+| K10 | Modular extensibility | Interchangeable implementations passing one shared contract without core edits | ≥2 | Unmeasured | Partial |
+
+## Current evidence and next checks
+
+| KPI | Evidence and remaining work | Proposed work ID |
+|---|---|---|
+| K1 | The [provider](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/provider.py) has a fallback import. A clean independent run remains to be demonstrated. | HM-00C/E |
+| K2 | [ADR-001](docs/decisions/ADR-001-independent-memory-core.md) defines parity checks. The [MCP design](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) remains a proposal. | HM-00F/G |
+| K3 | [Persistent storage](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/store.py) supports recall within the provider. Test a correction across clients. | HM-00E/F |
+| K4 | [ISO-F1/F2](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/tests/property/test_owner_leakage.py#L266-L307) document cross-owner influence. Add missing-owner refusal cases for ISO-F4. | HM-03/05 |
+| K5 | [ISO-F3](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/tests/property/test_owner_leakage.py#L314-L322) identifies residual graph influence. Include graph scores in comparisons. | HM-04 |
+| K6 | [Graph provenance](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/provider.py#L2019-L2049) covers part of the path. Trace final delivered spans, including truncations. | HM-06 |
+| K7 | [Recall events](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/provider.py#L2592-L2609) record counts. Include capture failures in the denominator. Host answer attribution needs separate evidence. | HM-07/08 |
+| K8 | [Rules are the default](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/config.py#L59-L69). The [benchmark field](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/evals/longmemeval/500_run/scripts/lme_gap_ladder.py#L354) is a constant. Instrument calls and report embedding cost and retrieval quality separately. | HM-09/10/11 |
+| K9 | [Claim handling](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/specs/HERMES_MEMORY_SPEC.md#L352-L369) provides a starting point. Score scoped corrections separately from reader accuracy. | HM-12/13 |
+| K10 | The [module contract](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/CONTRIBUTING.md) defines a starting point. Verify substitution and disabled behavior. | HM-14 |
+
+## Stewardship and performance baseline
+
+These companion observations qualify every relevant KPI. No paired baseline has been recorded here yet. Existing measurements retain their original scope.
+
+| Question | Evidence to record | Related KPIs | Paired result |
+|---|---|---|---|
+| Fast and useful? | Correct outcomes, p50 and p95 latency, failures and timeouts | K1–K3, K8 | Pending |
+| Efficient and simple? | Resource use per correct outcome and review of a simpler alternative | K8, K10 | Pending |
+| Cautious and helpful? | Inappropriate retention, inappropriate exposure and unnecessary withholding counted separately | K3–K5, K9 | Pending |
+| Transparent? | Can a person verify the source, scope and uncertainty, including an unsupported claim? | K6, K7 | Pending |
+| Responsive to correction? | Independent check after correction, restart and deletion, with residual effects disclosed | K3–K5, K9 | Pending |
+
+## Recording a measurement
+
+Use a versioned, nonempty test set. Record expected outcomes before running it. Include errors and dropped cases, identify exclusions, and report absolute failures alongside rates. A single unauthorized disclosure requires investigation regardless of the aggregate. For K8 report writes and recalls separately with actual operation counts. For K10 name each implementation and the contract version.
+
+At each relevant delivery, append a dated row below and update the observed value with a link to that evidence. Preserve earlier rows. A reviewer checks that the evidence supports the stated outcome and records regressions. When a definition changes, version it and establish a comparable baseline before claiming improvement.
+
+| Date | KPI and definition version | Revision and fixture | Counts and result | Evidence and limitations | Issue or PR |
+|---|---|---|---|---|---|
+
+Maturity terms apply to the stated scope. **Envisioned** means an outcome is described. **Defined** adds acceptance checks. **Foundational** means supporting mechanisms exist. **Partial** means some intended behavior works. **Implemented** covers all declared behavior. **Validated** requires reproducible evidence meeting the agreed target.
