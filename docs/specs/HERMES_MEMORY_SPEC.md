@@ -481,10 +481,11 @@ Track **this session** vs **`origin/main` CI** as separate claims.
 
 ## 11. Isolation Matrix and Trust Boundary
 
-**Supported boundary:** one trusted operator, one local database, loopback-only services,
-application-level owner isolation. **Not supported:** multiple mutually distrustful users
-or tenants sharing one deployment. Anyone holding the database credential reads every
-owner; nothing authenticates who an owner is.
+**Release boundary:** Owner isolation is enforced on active memory retrieval, direct fetch, claims, and deletion paths. The optional local inspector's legacy manifold uses shared topology and may exhibit cross-owner path and score influence; it is not used on the prompt path. Multi-tenant deployment is unsupported.
+
+Supported deployment: one trusted operator, one local database, loopback-only services.
+Anyone holding the database credential reads every owner; nothing authenticates who an
+owner is.
 
 "Owner" is `agent_identity` (§2 Memory scope): one per Hermes profile in `shared` mode,
 one per chat in `session` mode. It is a partition key, not a tenant, user or principal.
@@ -507,7 +508,13 @@ Verified against `main` 2026-12-16 (code read + `tests/property/test_owner_leaka
 | Store API | n/a | n/a | n/a | `agent_identity=None` means **all owners** (fail-open) on `vector_search`, `lexical_search`, `conversations_by_ids`. The provider always passes a string; a future caller that forgets gets the operator view (ISO-F4) | code read |
 | Decision log (v1.9, off by default) | yes | reserved | reserved | Scope envelope reserved, single local tenant | `STEWARDSHIP_METRICS.md` §11 |
 
-### Findings (strict xfail in `test_owner_leakage.py`; fixing one turns CI red until its marker goes)
+### Findings: named debt
+
+Each failing finding is a `pytest.mark.xfail(strict=True)` in `test_owner_leakage.py`
+whose reason starts with its ISO id, with the minimal counterexample pinned via
+`@example`. An unexpected pass fails CI, so a behaviour change (full or partial) cannot
+silently invalidate the evidence: whoever changes it must update this section and the
+marker in the same PR.
 
 - **ISO-F1 path set depends on another owner.** `expand_graph` walks every owner's
   `semantic_edge` rows; the provenance filter runs afterwards on each row. An owner can
@@ -521,9 +528,15 @@ Verified against `main` 2026-12-16 (code read + `tests/property/test_owner_leaka
 - **ISO-F3 deleted turns keep influencing.** `delete_spans` removes passports and rows but
   not the deleted turns' contribution to `semantic_edge` (`magnitude`, `last_active_turn`,
   `provenance_turns`). After bob deletes everything, alice's paths still score as if bob's
-  turns existed. The same residue stays after an owner deletes their own turns, which
-  matters for any erasure claim.
+  turns existed. The same residue stays after an owner deletes their own turns. This is
+  an erasure-integrity defect, not only isolation: a delete that succeeds on turns,
+  entries and claims is **not** complete system erasure while shared edge weight
+  remains. Stewardship erasure metrics must exclude or downgrade the legacy graph
+  projection until F3 is fixed.
 - **ISO-F4 fail-open owner default** (design, no failing test): see the Store API row.
+  Rule for new and tenant-aware code: omitting the owner must never mean all owners.
+  All-owner access goes only through an explicit operator interface (a separate,
+  named method or flag), and an owner-scoped call with no owner fails closed.
 
 Today's exposure: no prompt path calls the legacy walk. Prefetch is vector (plus
 lexical/recency fusion); `shadow`/`hybrid` use the owner-keyed claims graph (§3).
