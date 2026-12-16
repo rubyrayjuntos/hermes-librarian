@@ -2,7 +2,8 @@
 
 - the writer's rows survive the JSONB / timestamptz round trip and verify;
 - two sinks (two processes) appending for one owner keep one linear chain;
-- UPDATE, DELETE and TRUNCATE are refused; a forked seq is refused.
+- UPDATE, DELETE and TRUNCATE are refused; a forked seq is refused;
+- pseudonymized rows hold no raw owner, and forgetting an owner unlinks them.
 
 Each test uses its own owner, because the table refuses TRUNCATE by design.
 """
@@ -14,7 +15,15 @@ import uuid
 import asyncpg
 import pytest
 
-from hermes_librarian.decision_log import DecisionSink, Scope, fetch_chain, verify_chain
+from hermes_librarian.decision_log import (
+    DecisionSink,
+    Pseudonymizer,
+    Scope,
+    fetch_chain,
+    forget_owner,
+    owner_scope_id,
+    verify_chain,
+)
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -107,3 +116,39 @@ async def test_key_version_cannot_be_updated_in_place(migrated_db, db_pool):
     assert rows[0]["key_version"] is None
     assert verify_chain(rows)["ok"]
     assert not verify_chain([{**rows[0], "key_version": 1}])["ok"]
+
+
+@pytest.mark.asyncio
+async def test_pseudonymized_rows_hold_no_raw_owner_and_forget_unlinks(migrated_db, db_pool):
+    """Spec STEWARDSHIP_METRICS §8: owner/scope_id are keyed pseudonyms with key_version 1;
+    the salt table holds no raw owner; deleting the salt unlinks old rows, and new rows
+    start a fresh chain under a new pseudonym."""
+    owner = f"dl-raw-{uuid.uuid4().hex[:8]}"
+    pz = Pseudonymizer(uuid.uuid4().bytes * 2)
+    sink = _sink(migrated_db, pseudonymizer=pz)
+    for i in range(3):
+        sink.emit(owner, "retain_admit", i, {"role": "user", "reason": "free text " + owner})
+    await _drain(sink)
+    async with db_pool.acquire() as conn:
+        stored = await owner_scope_id(conn, pz, owner)
+        assert stored is not None and stored.startswith("p1:")
+        rows = await fetch_chain(conn, stored)
+        assert len(rows) == 3 and verify_chain(rows)["ok"]
+        assert {r["key_version"] for r in rows} == {1}
+        assert all(r["owner"] == stored == r["scope_id"] for r in rows)
+        assert owner not in repr(rows)
+        salts = await conn.fetch("SELECT * FROM decision_log_owner_salt")
+        assert owner not in repr([dict(r) for r in salts])
+
+        assert await forget_owner(conn, pz, owner) == 1
+        assert await owner_scope_id(conn, pz, owner) is None
+        assert verify_chain(await fetch_chain(conn, stored))["ok"]  # old rows still verify
+
+    sink.emit(owner, "retain_admit", 9)
+    await _drain(sink)
+    await sink.aclose()
+    async with db_pool.acquire() as conn:
+        fresh = await owner_scope_id(conn, pz, owner)
+        assert fresh is not None and fresh != stored
+        new_rows = await fetch_chain(conn, fresh)
+        assert [r["seq"] for r in new_rows] == [1]

@@ -15,7 +15,15 @@ Safety valves, each covered by tests/test_decision_log*.py:
    and log size are measured; crossing any threshold turns the sink off for the rest of
    the process (no flapping) with one warning. ``snapshot()`` says why.
 4. No memory content, no query text, no content hashes. Entries carry ids, counts and
-   reason codes only. ``payload_hash`` is reserved for a later keyed hash.
+   reason codes only. ``payload_hash`` is reserved for a later keyed hash. ``meta`` is an
+   allowlist (``META_SCHEMA``): fixed keys, and string values only from fixed enums;
+   anything else is dropped at capture and counted (``meta_dropped``).
+5. Owners are pseudonymized at capture when a ``Pseudonymizer`` is given (the provider
+   always gives one): ``owner`` and ``scope_id`` hold ``HMAC-SHA256`` of the owner under
+   the install key and a per-owner salt (V29 ``decision_log_owner_salt``), and rows carry
+   ``key_version``. The key lives outside the database, so a database dump alone cannot
+   re-identify owners. Deleting an owner's salt (``forget_owner``) makes their rows
+   unlinkable. Privacy fails closed: if the key can't be loaded, the log stays off.
 
 Scope envelope (reserved now so the stored format never changes; see
 docs/specs/STEWARDSHIP_METRICS.md §11): every row carries ``tenant_id``, ``subject_id``,
@@ -23,8 +31,9 @@ docs/specs/STEWARDSHIP_METRICS.md §11): every row carries ``tenant_id``, ``subj
 ``key_version`` and ``anchor_epoch``. Tenant, subject (who acted), owner (whose memory)
 and sharing scope are separate dimensions; owner is never reused as the tenant. v1.9
 writes only the single-local-tenant personal scope: ``tenant_id='local'``,
-``scope_kind='personal'``, ``scope_id=owner``, and NULL subject, key_version (= owner
-stored raw, not pseudonymized) and anchor_epoch.
+``scope_kind='personal'``, ``scope_id=owner``, NULL subject and anchor_epoch, and (with
+a ``Pseudonymizer``, as the provider always uses) the owner as a keyed pseudonym with
+``key_version`` 1; NULL key_version means the owner is stored raw (tests, tools).
 
 The chain: one per partition, ``chain_partition_id = partition_id(tenant_id, scope_kind,
 scope_id)``; ``seq`` 1, 2, 3 ...; ``entry_hash`` is plain SHA-256 over the canonical row
@@ -43,9 +52,12 @@ from __future__ import annotations
 import asyncio
 import datetime
 import hashlib
+import hmac
 import json
 import logging
+import os
 import queue
+import secrets
 import threading
 import time
 import uuid
@@ -97,6 +109,135 @@ class AllowAllPolicy:
     policy_id = "allow_all/1"
 
 
+# -- meta allowlist (spec STEWARDSHIP_METRICS §1.1, §8) ---------------------------
+
+# key -> allowed values (a frozenset of strings), or the allowed scalar type.
+META_SCHEMA: Dict[str, Any] = {
+    "reason": frozenset({"noise", "non_primary_context"}),
+    "role": frozenset({"user", "assistant", "system", "tool"}),
+    "type": frozenset({"turn", "memory"}),
+    "memory_action": frozenset({"add", "replace", "remove"}),
+    "tool": frozenset({"prefetch", "memory_search", "memory_get"}),
+    "outcome": frozenset({"ok", "empty", "timeout", "error", ""}),
+    "new": bool,
+    "replayed": bool,
+    "spans": int,
+    "chars": int,
+    "k": int,
+    "ids": int,
+    "n_targets": int,
+    "m": int,
+    "latency_ms": float,
+}
+
+
+# -- owner pseudonyms (spec STEWARDSHIP_METRICS §8, §11 rule 4) -------------------
+
+KEY_ENV = "HERMES_LIBRARIAN_DECISION_KEY"
+
+
+def default_key_path() -> str:
+    """``<Hermes home>/hermes-librarian/decision_log.key`` (shared by profiles, like the
+    model cache; removed by uninstall, which makes earlier pseudonyms unlinkable)."""
+    home = os.path.expanduser(os.environ.get("HERMES_HOME") or "~/.hermes")
+    if os.path.basename(os.path.dirname(home)) == "profiles":
+        home = os.path.dirname(os.path.dirname(home))
+    return os.path.join(home, "hermes-librarian", "decision_log.key")
+
+
+def load_or_create_key(path: Optional[str] = None) -> bytes:
+    """Return the 32-byte install key. ``HERMES_LIBRARIAN_DECISION_KEY`` (64 hex chars)
+    wins; otherwise read ``path``, creating it (0600, exclusive) on first use. Raises on
+    any problem: callers keep the log off rather than log raw owners."""
+    env = os.environ.get(KEY_ENV, "").strip()
+    if env:
+        key = bytes.fromhex(env)
+        if len(key) != 32:
+            raise ValueError(f"{KEY_ENV} must be 64 hex characters")
+        return key
+    path = path or default_key_path()
+    try:
+        with open(path, "r", encoding="ascii") as fh:
+            key = bytes.fromhex(fh.read().strip())
+    except FileNotFoundError:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:  # another process won the race
+            return load_or_create_key(path)
+        with os.fdopen(fd, "w", encoding="ascii") as fh:
+            fh.write(secrets.token_hex(32) + "\n")
+        return load_or_create_key(path)
+    if len(key) != 32:
+        raise ValueError(f"{path} does not hold a 32-byte hex key")
+    return key
+
+
+class Pseudonymizer:
+    """Keyed owner pseudonyms. ``lookup_id`` finds an owner's salt row without storing the
+    owner; ``pseudonym`` is what lands in ``owner``/``scope_id``."""
+
+    def __init__(self, key: bytes, key_version: int = 1) -> None:
+        if len(key) != 32:
+            raise ValueError("key must be 32 bytes")
+        if key_version < 1:
+            raise ValueError("key_version starts at 1")
+        self._key = key
+        self.key_version = key_version
+
+    def _mac(self, *parts: str) -> str:
+        msg = json.dumps(list(parts), separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+        return hmac.new(self._key, msg, hashlib.sha256).hexdigest()
+
+    def lookup_id(self, tenant_id: str, owner: str) -> str:
+        return self._mac("lookup/1", tenant_id, owner)
+
+    def pseudonym(self, tenant_id: str, owner: str, salt: str) -> str:
+        return "p1:" + self._mac("owner/1", tenant_id, salt, owner)
+
+
+_SALT_INSERT_SQL = (
+    "INSERT INTO decision_log_owner_salt (tenant_id, lookup_id, key_version, salt)"
+    " VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING"
+)
+_SALT_SELECT_SQL = (
+    "SELECT salt FROM decision_log_owner_salt"
+    " WHERE tenant_id = $1 AND lookup_id = $2 AND key_version = $3"
+)
+_SALT_DELETE_SQL = (
+    "DELETE FROM decision_log_owner_salt WHERE tenant_id = $1 AND lookup_id = $2"
+)
+
+
+async def owner_salt(conn: Any, pz: Pseudonymizer, tenant_id: str, owner: str,
+                     *, create: bool) -> Optional[str]:
+    """The owner's salt for ``pz.key_version``; created when ``create`` and missing."""
+    lookup = pz.lookup_id(tenant_id, owner)
+    if create:
+        await conn.execute(_SALT_INSERT_SQL, tenant_id, lookup, pz.key_version,
+                           secrets.token_hex(16))
+    row = await conn.fetchrow(_SALT_SELECT_SQL, tenant_id, lookup, pz.key_version)
+    return None if row is None else str(row["salt"])
+
+
+async def owner_scope_id(conn: Any, pz: Pseudonymizer, owner: str,
+                         tenant_id: str = "local") -> Optional[str]:
+    """The pseudonym an owner's rows are stored under, or None if they have no salt
+    (never logged, or forgotten)."""
+    salt = await owner_salt(conn, pz, tenant_id, owner, create=False)
+    return None if salt is None else pz.pseudonym(tenant_id, owner, salt)
+
+
+async def forget_owner(conn: Any, pz: Pseudonymizer, owner: str, tenant_id: str = "local") -> int:
+    """Crypto-shred: delete the owner's salts (every key version). Their log rows stay,
+    and still verify, but can no longer be linked to the owner. Returns rows deleted."""
+    status = await conn.execute(_SALT_DELETE_SQL, tenant_id, pz.lookup_id(tenant_id, owner))
+    try:
+        return int(str(status).split()[-1])
+    except (ValueError, IndexError):
+        return 0
+
+
 # -- scope envelope ---------------------------------------------------------------
 
 
@@ -139,26 +280,49 @@ def _ts(value: datetime.datetime) -> str:
     return value.astimezone(datetime.timezone.utc).isoformat(timespec="microseconds")
 
 
-def clean_meta(meta: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
-    """Keep only flat str/int/bool/None values (finite floats under 1e15, rounded to 3 places).
+def _clean_value(rule: Any, value: Any) -> Any:
+    """The stored form of ``value`` under ``rule``, or ``_DROP``."""
+    if isinstance(rule, frozenset):
+        return value if isinstance(value, str) and value in rule else _DROP
+    if rule is bool:
+        return value if isinstance(value, bool) else _DROP
+    if rule is int:
+        if isinstance(value, int) and not isinstance(value, bool) and abs(value) < 2**53:
+            return value
+        return _DROP
+    if rule is float:
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return _DROP
+        f = float(value)
+        # Finite and below 1e15 only: larger floats print in exponent form, which JSONB
+        # hands back as an integer, and that would change the entry hash.
+        return round(f, 3) if f == f and abs(f) < 1e15 else _DROP
+    return _DROP
 
-    Anything else is dropped, so a caller cannot put text blobs, lists of content or
-    nested objects into the log by accident, and the JSONB round trip is exact.
-    """
+
+_DROP = object()
+
+
+def clean_meta_counted(meta: Optional[Mapping[str, Any]]) -> tuple[Dict[str, Any], int]:
+    """``clean_meta`` plus how many entries it dropped."""
     out: Dict[str, Any] = {}
+    dropped = 0
     for key, value in (meta or {}).items():
-        if not isinstance(key, str) or len(key) > 64:
-            continue
-        if isinstance(value, bool) or value is None or isinstance(value, int):
-            out[key] = value
-        elif isinstance(value, float):
-            # Finite and below 1e15 only: larger floats print in exponent form, which
-            # JSONB hands back as an integer, and that would change the entry hash.
-            if value == value and abs(value) < 1e15:
-                out[key] = round(value, 3)
-        elif isinstance(value, str):
-            out[key] = value[:128]
-    return out
+        rule = META_SCHEMA.get(key) if isinstance(key, str) else None
+        cleaned = _DROP if rule is None or value is None else _clean_value(rule, value)
+        if cleaned is _DROP:
+            dropped += 1
+        else:
+            out[key] = cleaned
+    return out, dropped
+
+
+def clean_meta(meta: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
+    """Keep only allowlisted keys (``META_SCHEMA``) with values of the allowed type, and
+    strings only from their fixed enum. Everything else is dropped, so no hook can put
+    text, ids of content, lists or nested objects into the log, and the JSONB round trip
+    is exact."""
+    return clean_meta_counted(meta)[0]
 
 
 def canonical(fields: Mapping[str, Any]) -> bytes:
@@ -196,8 +360,12 @@ def entry_hash(fields: Mapping[str, Any]) -> str:
 
 
 def chain_rows(scope: Scope, head: Optional[tuple[int, str]], decisions: Iterable["Decision"],
-               principal: str, policy_id: str) -> List[Dict[str, Any]]:
-    """Link ``decisions`` onto ``head`` (``(seq, entry_hash)`` or None) in ``scope``. Pure."""
+               principal: str, policy_id: str, *, key_version: Optional[int] = None,
+               owner: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Link ``decisions`` onto ``head`` (``(seq, entry_hash)`` or None) in ``scope``. Pure.
+
+    ``owner`` (the stored, possibly pseudonymized form) overrides each decision's raw
+    owner; ``key_version`` says which key made it (None = raw)."""
     seq, prev = head if head is not None else (0, None)
     part = scope.partition_id
     rows: List[Dict[str, Any]] = []
@@ -206,7 +374,7 @@ def chain_rows(scope: Scope, head: Optional[tuple[int, str]], decisions: Iterabl
         row: Dict[str, Any] = {
             "tenant_id": scope.tenant_id,
             "subject_id": None,
-            "owner": d.owner,
+            "owner": d.owner if owner is None else owner,
             "scope_kind": scope.scope_kind,
             "scope_id": scope.scope_id,
             "chain_partition_id": part,
@@ -220,7 +388,7 @@ def chain_rows(scope: Scope, head: Optional[tuple[int, str]], decisions: Iterabl
             "meta": d.meta,
             "created_at": d.created_at,
             "prev_hash": prev,
-            "key_version": None,
+            "key_version": key_version,
             "anchor_epoch": None,
         }
         row["entry_hash"] = entry_hash(row)
@@ -304,6 +472,7 @@ class DecisionSink:
         *,
         principal: str = "hermes",
         policy: Optional[DecisionPolicy] = None,
+        pseudonymizer: Optional[Pseudonymizer] = None,
         maxsize: int = 1024,
         batch: int = 200,
         interval_s: float = 0.5,
@@ -315,12 +484,14 @@ class DecisionSink:
         # Single local tenant until a tenant model exists (spec STEWARDSHIP_METRICS §11).
         self.tenant_id = LOCAL_TENANT
         self.policy: DecisionPolicy = policy or AllowAllPolicy()
+        # None = raw owners (tests, tools). The provider always passes one.
+        self.pseudonymizer = pseudonymizer
         self._queue: "queue.Queue[Decision]" = queue.Queue(maxsize=max(1, int(maxsize)))
         self._batch = max(1, int(batch))
         self._interval_s = float(interval_s)
         self.thresholds = thresholds or Thresholds()
         self._clock = clock
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()  # _trip() can run inside emit()'s locked section
         self._outcomes: deque[bool] = deque(maxlen=self.thresholds.window)  # True = dropped
         self._emit_ns: deque[int] = deque(maxlen=self.thresholds.window)
         self._since_check = 0
@@ -333,6 +504,7 @@ class DecisionSink:
         self.counters: Dict[str, int] = {
             "enqueued": 0, "dropped": 0, "written": 0, "writer_errors": 0,
             "consecutive_errors": 0, "lost_on_error": 0, "batches": 0,
+            "meta_dropped": 0, "discarded_on_trip": 0,
         }
         self.last_lag_s = 0.0
         self.log_bytes: Optional[int] = None
@@ -348,11 +520,12 @@ class DecisionSink:
         try:
             if action not in ACTIONS or not owner:
                 return
+            cleaned, meta_dropped = clean_meta_counted(meta)
             decision = Decision(
                 owner=str(owner)[:256],
                 action=action,
                 target_ref=None if target_ref is None else str(target_ref)[:256],
-                meta=clean_meta(meta),
+                meta=cleaned,
                 created_at=datetime.datetime.now(datetime.timezone.utc),
                 enqueued_mono=self._clock(),
                 event_id=str(uuid.uuid4()),
@@ -364,6 +537,7 @@ class DecisionSink:
                 dropped = True
             with self._lock:
                 self.counters["dropped" if dropped else "enqueued"] += 1
+                self.counters["meta_dropped"] += meta_dropped
                 self._outcomes.append(dropped)
                 self._emit_ns.append(time.perf_counter_ns() - start)
                 self._check_emit_side()
@@ -390,11 +564,16 @@ class DecisionSink:
         self.enabled = False
         self.trip_reason = reason
         logger.warning("decision_log turned itself off for this process: %s", reason)
+        discarded = 0
         while True:
             try:
                 self._queue.get_nowait()
             except queue.Empty:
                 break
+            discarded += 1
+        # Counted so enqueued == written + lost_on_error + discarded_on_trip + queued holds.
+        with self._lock:
+            self.counters["discarded_on_trip"] += discarded
 
     def snapshot(self) -> Dict[str, Any]:
         """Health counters (process-local, like LEDGER), never content."""
@@ -486,21 +665,35 @@ class DecisionSink:
                 logger.debug("decision_log connection close failed", exc_info=True)
 
     async def _append(self, items: List[Decision]) -> int:
-        # v1.9: every decision goes to its owner's personal chain in the local tenant.
-        by_part: Dict[str, tuple[Scope, List[Decision]]] = {}
+        # Every decision goes to its owner's personal chain in the local tenant.
+        by_owner: Dict[str, List[Decision]] = {}
         for d in items:
-            scope = Scope.personal(d.owner, self.tenant_id)
-            by_part.setdefault(scope.partition_id, (scope, []))[1].append(d)
+            by_owner.setdefault(d.owner, []).append(d)
         conn = await self._connection()
+        pz = self.pseudonymizer
         written = 0
         async with conn.transaction():
+            stored: Dict[str, str] = {}
+            for raw in by_owner:
+                if pz is None:
+                    stored[raw] = raw
+                else:  # salt looked up per batch, never cached: forget_owner takes effect
+                    salt = await owner_salt(conn, pz, self.tenant_id, raw, create=True)
+                    if salt is None:
+                        raise RuntimeError("owner salt missing after insert")
+                    stored[raw] = pz.pseudonym(self.tenant_id, raw, salt)
+            by_part: Dict[str, tuple[Scope, str, List[Decision]]] = {}
+            for raw, decisions in by_owner.items():
+                scope = Scope.personal(stored[raw], self.tenant_id)
+                by_part[scope.partition_id] = (scope, stored[raw], decisions)
             for part in sorted(by_part):
-                scope, decisions = by_part[part]
+                scope, owner_value, decisions = by_part[part]
                 await conn.execute(_LOCK_SQL, LOCK_NAMESPACE + part)
                 head_row = await conn.fetchrow(_HEAD_SQL, part)
                 head = (int(head_row["seq"]), str(head_row["entry_hash"])) if head_row else None
                 rows = chain_rows(scope, head, decisions, self.principal,
-                                  self.policy.policy_id)
+                                  self.policy.policy_id, owner=owner_value,
+                                  key_version=None if pz is None else pz.key_version)
                 await conn.executemany(_INSERT_SQL, [
                     tuple(json.dumps(r["meta"]) if c == "meta" else r[c] for c in COLUMNS)
                     for r in rows
@@ -560,7 +753,8 @@ def _p95_ms(samples: Iterable[int]) -> float:
 
 
 async def fetch_chain(conn: Any, owner: str, tenant_id: str = LOCAL_TENANT) -> List[Dict[str, Any]]:
-    """Read one owner's personal chain in seq order (for verify and tests)."""
+    """Read one personal chain in seq order (for verify and tests). ``owner`` is the
+    stored form: the raw owner for raw rows, ``owner_scope_id(...)`` for pseudonymized."""
     rows = await conn.fetch(
         "SELECT " + ", ".join(COLUMNS) + " FROM decision_log"
         " WHERE chain_partition_id = $1 ORDER BY seq",

@@ -49,7 +49,7 @@ One event = one decision about one owner's memory. Field names match V28 `decisi
 | `payload_hash` | reserved: keyed hash of content (not in v1) | always NULL |
 | `meta` | flat facts, keys in §2 | hook |
 | `created_at`, `prev_hash`, `entry_hash` | time + SHA-256 chain | appender |
-| `key_version` | which pseudonym key produced `owner`/`subject_id`/`scope_id`; NULL = stored raw | NULL in v1.9 |
+| `key_version` | which pseudonym key produced `owner`/`subject_id`/`scope_id`; NULL = stored raw | 1 |
 | `anchor_epoch` | which external anchoring round covers this row | NULL in v1.9 |
 
 Every event in schema v1 also carries `meta.m = 1` (schema version). **Gap:** PR 212 rows
@@ -184,7 +184,9 @@ INT-2 and INT-3 qualify every other metric: a report with completeness < 0.99 is
 
 ## 4. Health counters (process-local)
 
-From `decision_log_status()` (PR 212): `enabled`, `tripped`, `trip_reason`, `principal`,
+From `decision_log_status()`: `enabled`, `tripped`, `trip_reason`, `principal`, `meta_dropped`,
+`discarded_on_trip` (queued events thrown away when the breaker trips, so
+`enqueued = written + lost_on_error + discarded_on_trip + queued` always holds),
 `policy_id`, `queued`, `enqueued`, `dropped`, `written`, `batches`, `writer_errors`,
 `consecutive_errors`, `lost_on_error`, `last_lag_s`, `emit_p50_ms`, `emit_p95_ms`,
 `log_bytes`, `size_warned`. They reset when the process exits. **Gap:** to compute INT-2
@@ -243,7 +245,7 @@ Envelope (same shape for every path, so outputs compare):
 
 ## 7. Build order (MVP first)
 
-0. **Capture hygiene** (§8): meta allowlist and owner pseudonym, before default on.
+0. **Capture hygiene** (§8): meta allowlist and owner pseudonym. Done (V29).
 1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event.
    Meta-only; no migration. Property tests: recall output identical on/off; `src` never
    exceeds bound; envelope round-trips.
@@ -266,8 +268,8 @@ At capture (the local `decision_log` row):
 | Field | Rule | Status |
 |---|---|---|
 | content, queries, memory text | never recorded | done (PR 212) |
-| `meta` | **allowlist**: only the keys in §1.1, and string values only from fixed enums (`reason`, `role`, `tool`, `outcome`, `memory_action`, `type`). Anything else is dropped at `clean_meta`, not stored. | **gap**: PR 212 accepts any string ≤ 128 chars, so a careless future hook could log text |
-| `owner` | **pseudonymized**: `HMAC-SHA256(owner_key, owner)`, where `owner_key` is derived from the install's decision-log key plus a per-(tenant, owner) salt kept in a small local table; `key_version` records which key. The same pseudonym goes in `scope_id` for personal scopes and, later, in `subject_id`. Lookups and reconciliation hash the owner the same way, so joins still work. Deleting an owner's salt makes that owner's log rows unlinkable (crypto-shredding), which answers an erasure request without breaking the chain. | **gap**: PR 212 stores the raw owner. In `session` scope that is the gateway session key, which may carry a platform chat id; in `shared` scope it is the profile name. |
+| `meta` | **allowlist**: only the keys in §1.1, and string values only from fixed enums (`reason`, `role`, `tool`, `outcome`, `memory_action`, `type`). Anything else is dropped at `clean_meta`, not stored, and counted in `meta_dropped`. | done (`META_SCHEMA`; property and state-machine tests) |
+| `owner` | **pseudonymized**: `"p1:" + HMAC-SHA256(install key, [tenant, salt, owner])`, with a random per-(tenant, owner) salt in V29 `decision_log_owner_salt`, whose rows are keyed by `HMAC(install key, [tenant, owner])`, so that table holds no raw owner either; `key_version` records which key (1 today). The same pseudonym goes in `scope_id` for personal scopes and, later, in `subject_id`. Lookups and reconciliation hash the owner the same way, so joins still work. Deleting an owner's salt makes that owner's log rows unlinkable (crypto-shredding), which answers an erasure request without breaking the chain. | done in the provider (`Pseudonymizer`, `forget_owner`). The install key is `HERMES_LIBRARIAN_DECISION_KEY` or `<Hermes home>/hermes-librarian/decision_log.key` (0600, created on first use), outside the database: owners are low-entropy (`default`, profile names, chat keys), so a key stored next to the rows would let anyone with the dump re-identify them. Privacy fails closed: no key, no log. Losing the key (uninstall removes that folder) unlinks earlier rows and starts new chains. |
 | `target_ref` | local row ids and fixed store names only (`memory_entry:memory` / `:user`), never names or text | done |
 | `created_at` | full precision locally (needed for lag and ordering checks) | done |
 | `principal` | harness label, not a person | done |
@@ -286,8 +288,8 @@ report, plus a deletion token the user keeps).
 
 | Id | Risk | Visible in telemetry | Mitigation | Status |
 |---|---|---|---|---|
-| R1 | Text leaks into `meta` through a new hook | no, by nature | meta allowlist at capture (§8); property test: random hook input never yields a non-enum string | gap |
-| R2 | Owner identifies a person or chat | no | owner pseudonym (§8) | gap |
+| R1 | Text leaks into `meta` through a new hook | partly: `meta_dropped` | meta allowlist at capture (§8); property test: random hook input never yields a non-enum string | done |
+| R2 | Owner identifies a person or chat | no | owner pseudonym (§8); state-machine test: no raw owner in any stored row or snapshot | done |
 | R3 | Exported counts or timings re-identify a user | no | §8 outflow rules; review before research share ships | designed |
 | R4 | Drop bias: metrics computed on a lossy log look better or worse than reality | yes: INT-2, INT-3 | completeness shown next to every report; `degraded` below 0.99 | designed |
 | R5 | Disk growth (append-only, no retention) | yes: `log_bytes` | breaker at 1 GB today; later: retention by checkpoint (write an `audit` row with the chain head, then drop the older prefix through an admin function the trigger allows) | gap |
@@ -338,7 +340,7 @@ stored format, and so `owner` never quietly turns into a tenant id.
 | `scope_id` | = owner | workspace/organization/library id |
 | `chain_partition_id` | SHA-256 of `["dl-partition/1", tenant_id, scope_kind, scope_id]` | same rule |
 | `event_id` | UUID v4 | same |
-| `key_version` | NULL (= raw ids) | pseudonym key generation; rotation bumps it |
+| `key_version` | 1 from the provider (keyed pseudonym); NULL = raw ids | rotation bumps it |
 | `anchor_epoch` | NULL | external anchoring round (chain heads published per tenant) |
 
 Rules:
