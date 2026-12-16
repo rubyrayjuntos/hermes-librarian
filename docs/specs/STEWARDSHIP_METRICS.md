@@ -137,6 +137,21 @@ from. "Captured" = computable from PR 212 rows with the log on.
 | ERA-2 | erasure coverage | delete paths hooked / delete paths that exist | ratio | **gap**, see §6 |
 | ERA-3 | erasure proof | after delete of X, fraction of probe recalls whose `src` (log) or text (probe) still contains X | ratio, target 0 | **new**; log form needs `src`, probe form needs harness |
 
+**Erasure scope (ISO-F3, `HERMES_MEMORY_SPEC.md` §11).** A delete that removes turns,
+memory entries and claims is not full system erasure: `delete_spans` leaves the deleted
+turns' contribution in the legacy manifold (`semantic_edge` magnitude,
+`last_active_turn`, `provenance_turns`), so shared edge weight still reflects them.
+Until that residue is removed, every ERA metric:
+
+- names the stores it covers in `coverage` (today: `conversations`, `memory_entries`,
+  `claims`), and lists `legacy_manifold` under `excluded`;
+- reports `status: "degraded"` with `reason: "ISO-F3 legacy manifold not erased"` when the
+  window contains any delete, never `ok`;
+- is never summarized as "erased" or "complete erasure" in any report, README or paper.
+
+The ERA-3 probe must test the legacy manifold too (path scores before and after a
+delete), so the residue shows up as a measured failure, not an omission.
+
 ### Provenance (PRV)
 | Id | Measures | Formula | Unit | Status |
 |---|---|---|---|---|
@@ -200,7 +215,8 @@ Envelope (same shape for every path, so outputs compare):
 ```
 
 `status` ∈ `ok`, `n/a` (inputs not recorded), `suppressed` (n below threshold),
-`degraded` (integrity below bar).
+`degraded` (integrity below bar, or known incomplete coverage such as ISO-F3; a
+`degraded` metric carries `reason`, `coverage` and `excluded`).
 
 ## 6. Gaps to close before the metrics are trustworthy
 
@@ -252,7 +268,7 @@ At capture (the local `decision_log` row):
 | `principal` | harness label, not a person | done |
 
 Must land before the log is on by default. Rows written earlier by someone who opted in
-by hand keep raw owners; readers mark them `owner_form: raw`.
+by hand keep raw owners with `key_version` NULL (§11 rule 4: never rewritten).
 
 At outflow (everything in §5 except the evidence pack, which the owner hands over
 knowingly): no `owner`, `target_ref`, `src`, `seq` or hashes; times coarsened to UTC
@@ -330,10 +346,20 @@ Rules:
    filling a column later is visible tampering, not a silent format change.
 3. **`verify_chain` checks one partition** and refuses rows whose partition id does not
    match their tenant/scope.
-4. **No tenant logic in v1.9.** Nothing reads `tenant_id` or `subject_id`; there is no
+4. **`key_version` is forward-only.** When pseudonymization ships, *new* events carry
+   `key_version` ≥ 1 from that point on. Rows already written keep `key_version` NULL
+   and their raw ids forever: they are never updated, backfilled or re-hashed. The table
+   refuses UPDATE/DELETE/TRUNCATE by trigger, and because `key_version` (NULL included)
+   is inside `entry_hash`, an in-place edit that got past the trigger would fail
+   `verify_chain` (tested: `test_backfilling_key_version_in_place_fails_verification`,
+   `test_key_version_cannot_be_updated_in_place`). A chain may therefore hold a raw prefix
+   followed by keyed rows; readers use each row's own `key_version`. Erasing a raw-prefix
+   owner means dropping the table under the documented rollback, or waiting for retention
+   by checkpoint (§9 R5), not rewriting rows.
+5. **No tenant logic in v1.9.** Nothing reads `tenant_id` or `subject_id`; there is no
    authentication, RLS or principal-to-scope binding. The spec §10 non-goal stands. The
    envelope only stops the log from needing a rewrite when that work starts.
-5. **Before any of it is used**, the scope model and an adversarial leakage suite come
+6. **Before any of it is used**, the scope model and an adversarial leakage suite come
    first (isolation matrix, `HERMES_MEMORY_SPEC.md` §11), not `tenant_id` on every table.
 
 Isolation matrix: see `HERMES_MEMORY_SPEC.md` §11 "Isolation Matrix and Trust Boundary" (the single copy).

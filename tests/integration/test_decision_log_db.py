@@ -89,3 +89,21 @@ async def test_log_is_append_only(migrated_db, db_pool):
         assert dict(row) == {"tenant_id": "local", "scope_kind": "personal", "scope_id": owner,
                              "subject_id": None, "key_version": None, "anchor_epoch": None}
         assert await conn.fetchval("SELECT count(*) FROM decision_log WHERE owner = $1", owner) == 1
+
+
+@pytest.mark.asyncio
+async def test_key_version_cannot_be_updated_in_place(migrated_db, db_pool):
+    """Spec STEWARDSHIP_METRICS §11 rule 4: existing rows are never backfilled with a
+    key_version; the trigger refuses it, and verification would catch it anyway."""
+    owner = f"dl-{uuid.uuid4().hex[:8]}"
+    sink = _sink(migrated_db)
+    sink.emit(owner, "retain_admit", 1)
+    await _drain(sink)
+    await sink.aclose()
+    async with db_pool.acquire() as conn:
+        with pytest.raises(asyncpg.RaiseError, match="append-only"):
+            await conn.execute("UPDATE decision_log SET key_version = 1 WHERE owner = $1", owner)
+        rows = await fetch_chain(conn, owner)
+    assert rows[0]["key_version"] is None
+    assert verify_chain(rows)["ok"]
+    assert not verify_chain([{**rows[0], "key_version": 1}])["ok"]

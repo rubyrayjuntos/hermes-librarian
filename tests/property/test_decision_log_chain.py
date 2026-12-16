@@ -24,6 +24,7 @@ from hermes_librarian.decision_log import (
     Scope,
     chain_rows,
     clean_meta,
+    entry_hash,
     partition_id,
     verify_chain,
 )
@@ -176,3 +177,36 @@ def test_two_owners_chains_do_not_interleave(a, b):
     for part in {r["chain_partition_id"] for r in rows}:
         assert verify_chain([r for r in rows if r["chain_partition_id"] == part])["ok"]
     assert not verify_chain(rows)["ok"]  # one verify over mixed partitions is refused
+
+
+@given(batches, st.data(), st.integers(1, 5))
+@settings(max_examples=150)
+def test_backfilling_key_version_in_place_fails_verification(batch_list, data, version):
+    """Spec §11 rule 4: key_version is forward-only. Stamping it onto a row that was
+    already written (a backfill) must break the chain, for any row and any version."""
+    rows = _build("alice", batch_list)
+    i = data.draw(st.integers(0, len(rows) - 1))
+    backfilled = list(rows)
+    backfilled[i] = {**rows[i], "key_version": version}
+    result = verify_chain(backfilled)
+    assert not result["ok"]
+    assert result["bad_seq"] == rows[i]["seq"]
+
+
+@given(batches, batches, st.integers(1, 5))
+@settings(max_examples=100)
+def test_a_raw_prefix_then_keyed_rows_verifies(raw, keyed, version):
+    """Forward-only: new rows carry key_version, old rows keep NULL, and the chain holds."""
+    rows = _build("alice", raw)
+    scope = Scope.personal("alice")
+    for batch in keyed:
+        head = (rows[-1]["seq"], rows[-1]["entry_hash"])
+        new = chain_rows(scope, head, [dataclasses.replace(d, owner="alice") for d in batch],
+                         "hermes", "allow_all/1")
+        for r in new:  # re-link with the version stamped before hashing
+            r["prev_hash"] = rows[-1]["entry_hash"]
+            r["key_version"] = version
+            r["entry_hash"] = entry_hash(r)
+            rows.append(r)
+    assert verify_chain(rows)["ok"]
+    assert {r["key_version"] for r in rows[: sum(map(len, raw))]} == {None}
