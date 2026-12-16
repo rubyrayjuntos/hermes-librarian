@@ -149,6 +149,11 @@ Until that residue is removed, every ERA metric:
   window contains any delete, never `ok`;
 - is never summarized as "erased" or "complete erasure" in any report, README or paper.
 
+Reports keep three claims apart and never merge them: **deletion executed** (a `delete`
+event exists), **covered-store erasure verified** (ERA-3 passes on the stores in
+`coverage`), and **whole-system erasure** (not established while anything is in
+`excluded`).
+
 The ERA-3 probe must test the legacy manifold too (path scores before and after a
 delete), so the residue shows up as a measured failure, not an omission.
 
@@ -353,9 +358,17 @@ Rules:
    is inside `entry_hash`, an in-place edit that got past the trigger would fail
    `verify_chain` (tested: `test_backfilling_key_version_in_place_fails_verification`,
    `test_key_version_cannot_be_updated_in_place`). A chain may therefore hold a raw prefix
-   followed by keyed rows; readers use each row's own `key_version`. Erasing a raw-prefix
-   owner means dropping the table under the documented rollback, or waiting for retention
-   by checkpoint (§9 R5), not rewriting rows.
+   followed by keyed rows; readers use each row's own `key_version`, and raw rows are
+   never presented as anonymized.
+
+   **Remediation of raw history.** If raw historical identifiers ever need fixing, it is
+   done in one of two ways, never by changing the original rows:
+   - a **replacement chain**: a new partition holding re-keyed copies, whose first row is
+     an `audit` event recording the original partition id, its head `entry_hash` and the
+     covered `seq` range, so the link is itself hashed and verifiable; or
+   - a **retention operation**: retention by checkpoint (§9 R5), which records the chain
+     head in an `audit` row and then drops the older prefix as a whole.
+   Either way the original chain stays verifiable up to the point it was retired.
 5. **No tenant logic in v1.9.** Nothing reads `tenant_id` or `subject_id`; there is no
    authentication, RLS or principal-to-scope binding. The spec §10 non-goal stands. The
    envelope only stops the log from needing a rewrite when that work starts.
