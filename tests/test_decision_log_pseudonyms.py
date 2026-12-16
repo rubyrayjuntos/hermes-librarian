@@ -97,3 +97,16 @@ def test_free_text_in_an_enum_key_is_dropped():
                                            "role": "user", "chars": 12})
     assert cleaned == {"role": "user", "chars": 12}
     assert dropped == 1
+
+
+def test_concurrent_first_use_agrees_on_one_complete_key(tmp_path, monkeypatch):
+    """Codex review on PR 215: readers must never see a half-written key file."""
+    import multiprocessing as mp
+
+    monkeypatch.delenv(KEY_ENV, raising=False)
+    path = str(tmp_path / "race" / "decision_log.key")
+    ctx = mp.get_context("fork")
+    with ctx.Pool(8) as pool:
+        keys = pool.map(load_or_create_key, [path] * 32)
+    assert len(set(keys)) == 1 and len(keys[0]) == 32
+    assert sorted(p.name for p in (tmp_path / "race").iterdir()) == ["decision_log.key"]

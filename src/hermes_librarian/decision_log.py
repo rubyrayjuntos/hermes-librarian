@@ -160,13 +160,24 @@ def load_or_create_key(path: Optional[str] = None) -> bytes:
         with open(path, "r", encoding="ascii") as fh:
             key = bytes.fromhex(fh.read().strip())
     except FileNotFoundError:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
+        # Write a private temp file, then publish it with link(), which fails if the key
+        # already exists: a concurrent reader sees no file or a complete one, never a
+        # half-written one, and the first writer wins.
+        directory = os.path.dirname(path)
+        os.makedirs(directory, exist_ok=True)
+        tmp = os.path.join(directory, f".decision_log.key.{os.getpid()}.{secrets.token_hex(4)}")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         try:
-            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-        except FileExistsError:  # another process won the race
-            return load_or_create_key(path)
-        with os.fdopen(fd, "w", encoding="ascii") as fh:
-            fh.write(secrets.token_hex(32) + "\n")
+            with os.fdopen(fd, "w", encoding="ascii") as fh:
+                fh.write(secrets.token_hex(32) + "\n")
+                fh.flush()
+                os.fsync(fh.fileno())
+            try:
+                os.link(tmp, path)
+            except FileExistsError:
+                pass  # another process published first; use theirs
+        finally:
+            os.unlink(tmp)
         return load_or_create_key(path)
     if len(key) != 32:
         raise ValueError(f"{path} does not hold a 32-byte hex key")
@@ -674,7 +685,7 @@ class DecisionSink:
         written = 0
         async with conn.transaction():
             stored: Dict[str, str] = {}
-            for raw in by_owner:
+            for raw in sorted(by_owner):  # fixed order: concurrent salt inserts can't deadlock
                 if pz is None:
                     stored[raw] = raw
                 else:  # salt looked up per batch, never cached: forget_owner takes effect
