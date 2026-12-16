@@ -28,6 +28,12 @@ class FakeEmbedder:
         vector[3] = 0.04
         return vector
 
+    async def embed_texts(self, texts: list[str]) -> list[list[float]]:
+        # The write path embeds noun labels in one batch call. Without this
+        # method every label vector is None, no semantic_edge row is written,
+        # and the provenance assertions below see an empty manifold (#125).
+        return [await self.embed_text(t) for t in texts]
+
 
 def _make_provider(store) -> HermesLibrarianMemoryProvider:
     provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
@@ -136,15 +142,6 @@ async def _next_pairs(db_pool, session_id: str) -> set[tuple[int, int]]:
     suppress_health_check=[HealthCheck.function_scoped_fixture],
 )
 @pytest.mark.asyncio
-@pytest.mark.xfail(
-    reason="pre-existing test-isolation gap, issue #125 -- the "
-    "observed_boosts == {0.0, 1.0} assertion is too strict for some "
-    "hypothesis-shrunk small examples (few labels/turns can legitimately "
-    "produce zero 2-hop provenance-boosted edges). Confirmed pre-existing "
-    "on a clean main checkout, unrelated to any change on that commit. "
-    "Marked xfail (not strict) for the v1.0.0 release so a red main "
-    "doesn't block the release-gate tag; remove once #125 is fixed.",
-)
 async def test_two_sessions_share_nouns_without_passport_bleed(
     session_a: str,
     session_b: str,
