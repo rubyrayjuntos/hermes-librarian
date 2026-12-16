@@ -165,6 +165,10 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         self._embed_warm_task: Optional[asyncio.Task] = None
         self._warmup_vec: Optional[list] = None
         self._warmup_embed_s = 0.0
+        # v1.9 decision log (decision_log.py). None unless config.decision_log is on;
+        # every hook goes through _decide(), which is a no-op while this is None.
+        self._decisions: Optional[Any] = None
+        self._principal = "hermes"
 
     # -- identity -------------------------------------------------------------
 
@@ -201,6 +205,9 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
 
         self._session_id = session_id or "default"
         self._agent_identity = resolve_agent_identity(self.config.memory_scope, kwargs)
+        # Harness label for decision-log entries (an MCP adapter passes its own).
+        # A label for attribution only, never an isolation key: that stays the owner.
+        self._principal = str(kwargs.get("principal") or "hermes")[:64]
 
         # Idempotent: if already initialized, just refresh session state.
         if self._initialized:
@@ -412,6 +419,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         except Exception:
             logger.warning("reception catch-up failed", exc_info=True)
         # Strong reference so the drain loop is never garbage-collected mid-flight.
+        self._start_decision_log(dsn)
         self._drain_task = asyncio.create_task(self._awrite_drain())
         self._outbox_task = asyncio.create_task(self._outbox_replay_loop())
         self._extraction_task = asyncio.create_task(extraction_worker.extraction_loop(self))
@@ -431,7 +439,10 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         config = getattr(self, "config", None)
         work_capture_on = bool(getattr(config, "work_capture", False))
         for role, content in (("user", user_content), ("assistant", assistant_content)):
-            if not content or _is_noise(content, role=role):
+            if not content:
+                continue
+            if _is_noise(content, role=role):
+                self._decide("retain_drop", meta={"reason": "noise", "role": role})
                 continue
             item = {
                 "type": "turn",
@@ -497,6 +508,11 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
 
     def _enqueue_write(self, item: dict) -> None:
         if not self._primary_context:
+            self._decide(
+                "retain_drop",
+                owner=item.get("agent_identity"),
+                meta={"reason": "non_primary_context", "type": str(item.get("type") or "")},
+            )
             return
         if self._loop is None or self._write_queue is None:
             return
@@ -720,6 +736,13 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                         agent_identity, target, content,
                     )
                 item["_persisted"] = True
+                self._decide(
+                    {"add": "retain_admit", "replace": "correct", "remove": "delete"}.get(
+                        str(action), "retain_admit"),
+                    owner=agent_identity,
+                    target_ref=f"memory_entry:{target}",
+                    meta={"memory_action": str(action)},
+                )
             except Exception as exc:
                 LEDGER.record(
                     WriteOutcome(
@@ -1053,6 +1076,13 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             conv_id, inserted_new = inserted_turn
         else:
             conv_id, inserted_new = int(inserted_turn), True
+        self._decide(
+            "retain_admit",
+            owner=item.get("agent_identity") or self._agent_identity,
+            target_ref=conv_id,
+            meta={"role": str(item.get("role") or "user"), "new": bool(inserted_new),
+                  "replayed": bool(item.get("_replayed"))},
+        )
         if not inserted_new:
             return
         if not item.get("_replayed"):
@@ -1353,14 +1383,19 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             return ""
         try:
             result = self._run(self._aprefetch(query), timeout=self.config.prefetch_timeout_s + 1.0)
-            return result or ""
+            result = result or ""
+            # After the string is built: the log can never change what is returned.
+            self._decide_recall("prefetch", result)
+            return result
         except TimeoutError:
             self._mark_prefetch_timeout(query)
+            self._decide_recall("prefetch", "", outcome="timeout")
             return ""
         except Exception:
             # Read-path failure. Same return as empty recall (""). Log is the distinguish.
             self.last_prefetch_outcome = "error"
             logger.exception("prefetch failed")
+            self._decide_recall("prefetch", "", outcome="error")
             return ""
 
     async def _aembed_and_search(self, query: str, k: int) -> tuple[Optional[list], List[dict]]:
@@ -2259,13 +2294,17 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                     offset = max(0, int(args.get("offset") or 0))
                 except (TypeError, ValueError):
                     return json.dumps({"error": "memory_get offset must be a non-negative integer"})
-                return self._run(self._amemory_get(raw_ids, offset), timeout=timeout)
+                result = self._run(self._amemory_get(raw_ids, offset), timeout=timeout)
+                self._decide_recall("memory_get", result, ids=raw_ids)
+                return result
             query = str(args.get("query") or "")
             k = int(args.get("k") or 5)
             max_k = int(getattr(self.config, "memory_search_max_k", 10))
             if k > max_k:
                 return json.dumps({"error": f"memory_search k must be <= {max_k}"})
-            return self._run(self._amemory_search(query, k), timeout=timeout)
+            result = self._run(self._amemory_search(query, k), timeout=timeout)
+            self._decide_recall("memory_search", result, k=k)
+            return result
         except Exception:
             logger.exception("memory tool call failed: %s", tool_name)
             return json.dumps({"error": "memory tool call failed"})
@@ -2515,6 +2554,76 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
 
     # -- shutdown ---------------------------------------------------------------
 
+    # -- decision log (v1.9 stub) ---------------------------------------------------
+
+    def _start_decision_log(self, dsn: str) -> None:
+        """Build and start the sink when config.decision_log is on. Never raises."""
+        self._decisions = None
+        if not bool(getattr(self.config, "decision_log", False)):
+            return
+        try:
+            import asyncpg
+
+            from .decision_log import DecisionSink
+
+            sink = DecisionSink(lambda: asyncpg.connect(dsn),
+                                principal=getattr(self, "_principal", "hermes"))
+            sink.start()
+            self._decisions = sink
+            logger.info("decision_log on (principal=%s)", sink.principal)
+        except Exception:
+            self._decisions = None
+            logger.warning("decision_log could not start; continuing without it", exc_info=True)
+
+    def _decide(self, action: str, *, owner: Optional[str] = None,
+                target_ref: Any = None, meta: Optional[Dict[str, Any]] = None) -> None:
+        """Hook point for every decision. No-op when the log is off. Never raises."""
+        sink = getattr(self, "_decisions", None)
+        if sink is None:
+            return
+        try:
+            sink.emit(owner or getattr(self, "_agent_identity", ""), action, target_ref, meta)
+        except Exception:
+            self._warn_decision_hook_once("decision_log hook failed")
+
+    def _decide_recall(self, tool: str, result: Any, *, outcome: Optional[str] = None,
+                       ids: Any = None, k: Any = None) -> None:
+        """Recall hook. Builds its metadata inside the guard, so even a provider
+        missing attributes cannot turn logging into a recall failure. Never raises."""
+        if getattr(self, "_decisions", None) is None:
+            return
+        try:
+            meta: Dict[str, Any] = {"tool": tool, "chars": len(result or "")}
+            if tool == "prefetch":
+                meta["outcome"] = outcome or str(getattr(self, "last_prefetch_outcome", "") or "")
+                meta["spans"] = 0 if outcome else int(getattr(self, "_last_recall_count", 0) or 0)
+            if ids is not None:
+                meta["ids"] = len(ids)
+            if k is not None:
+                meta["k"] = int(k)
+            self._decide("recall_expose", meta=meta)
+        except Exception:
+            self._warn_decision_hook_once("decision_log recall hook failed")
+
+    def _warn_decision_hook_once(self, what: str) -> None:
+        """Warn on the first hook failure only: a broken hook must be visible, but it
+        runs on the recall path and must not flood the log on every call."""
+        if getattr(self, "_decision_hook_warned", False):
+            return
+        self._decision_hook_warned = True
+        logger.warning("%s (further hook failures are not logged)", what, exc_info=True)
+
+    def decision_log_status(self) -> Dict[str, Any]:
+        """Health counters for the decision log ({"enabled": False} when off)."""
+        sink = getattr(self, "_decisions", None)
+        if sink is None:
+            config = getattr(self, "config", None)
+            return {"enabled": False, "configured": bool(getattr(config, "decision_log", False))}
+        try:
+            return {"configured": True, **sink.snapshot()}
+        except Exception:
+            return {"enabled": False, "configured": True, "error": "snapshot failed"}
+
     def shutdown(self) -> None:
         """Drain queue <=5s, close pool, stop loop."""
         deadline = time.monotonic() + SHUTDOWN_DRAIN_S
@@ -2572,6 +2681,10 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 logger.debug("pool close on shutdown failed", exc_info=True)
         self.pool = None
 
+        # After the write drain, while the loop still runs: writes that persisted
+        # during the drain have already queued their retain/correct/delete entries.
+        self._stop_decision_log()
+
         # Cancel and wait on the loop so tasks finish before it stops (otherwise asyncio
         # reports "Task was destroyed but it is pending"). The drain is cancelled only
         # when it did not finish: its queued and in-flight writes are in the outbox
@@ -2595,6 +2708,18 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 self._loop.call_soon_threadsafe(self._loop.stop)
             except Exception:
                 logger.debug("loop stop failed on shutdown", exc_info=True)
+
+    def _stop_decision_log(self) -> None:
+        sink = getattr(self, "_decisions", None)
+        self._decisions = None
+        if sink is None:
+            return
+        try:
+            logger.info("decision_log at shutdown: %s", sink.snapshot())
+            if self._loop is not None and self._loop.is_running():
+                asyncio.run_coroutine_threadsafe(sink.aclose(1.0), self._loop).result(timeout=1.5)
+        except Exception:
+            logger.debug("decision_log close on shutdown failed", exc_info=True)
 
     async def _pool_close(self) -> None:
         if self.pool is not None:

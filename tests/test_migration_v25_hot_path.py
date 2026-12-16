@@ -20,7 +20,7 @@ def _sql() -> str:
 def test_v25_is_present_and_v26_follows_it():
     versions = sorted(int(p.name[1:].split("__")[0]) for p in V25.parent.glob("V*__*.sql"))
     assert 25 in versions
-    assert versions[versions.index(25) + 1:] == [26, 27]  # V26 quantity_span (Sprint 4), V27 content_tsv (Sprint 5)
+    assert versions[versions.index(25) + 1:] == [26, 27, 28]  # V26 quantity_span, V27 content_tsv, V28 decision_log
     if BUNDLE.exists():  # build output (gitignored); stale copies would ship old SQL
         assert BUNDLE.read_text() == _sql()
 
