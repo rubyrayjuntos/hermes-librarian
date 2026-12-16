@@ -2564,10 +2564,13 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         try:
             import asyncpg
 
-            from .decision_log import DecisionSink
+            from .decision_log import DecisionSink, Pseudonymizer, load_or_create_key
 
+            # Privacy fails closed: no key, no log (never raw owners from the provider).
+            pseudonymizer = Pseudonymizer(load_or_create_key())
             sink = DecisionSink(lambda: asyncpg.connect(dsn),
-                                principal=getattr(self, "_principal", "hermes"))
+                                principal=getattr(self, "_principal", "hermes"),
+                                pseudonymizer=pseudonymizer)
             sink.start()
             self._decisions = sink
             logger.info("decision_log on (principal=%s)", sink.principal)

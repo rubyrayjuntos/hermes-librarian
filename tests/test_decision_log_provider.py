@@ -237,3 +237,30 @@ def test_shutdown_stops_the_log_after_the_write_drain():
     src = inspect.getsource(HermesLibrarianMemoryProvider.shutdown)
     assert src.index("_drain_then_stop") < src.index("self._stop_decision_log()")
     assert src.index("self._stop_decision_log()") < src.index("loop.stop")
+
+
+# ---- owner pseudonyms: privacy fails closed --------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_log_on_uses_a_pseudonymizer(tmp_path, monkeypatch):
+    monkeypatch.delenv("HERMES_LIBRARIAN_DECISION_KEY", raising=False)
+    monkeypatch.setenv("HERMES_HOME", str(tmp_path))
+    p = _provider([], decision_log=True)
+    p._start_decision_log("postgres://unused")
+    try:
+        assert p._decisions is not None
+        assert p._decisions.pseudonymizer is not None
+        assert p._decisions.pseudonymizer.key_version == 1
+        key_file = tmp_path / "hermes-librarian" / "decision_log.key"
+        assert key_file.exists() and (key_file.stat().st_mode & 0o777) == 0o600
+    finally:
+        await p._decisions.aclose()
+
+
+@pytest.mark.asyncio
+async def test_no_key_means_no_log(tmp_path, monkeypatch):
+    monkeypatch.setenv("HERMES_LIBRARIAN_DECISION_KEY", "not-hex")
+    p = _provider([], decision_log=True)
+    p._start_decision_log("postgres://unused")
+    assert p._decisions is None  # never falls back to raw owners

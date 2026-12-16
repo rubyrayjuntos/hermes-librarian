@@ -209,14 +209,16 @@ hook is a no-op.
   `owner`, `scope_kind`, `scope_id`, `chain_partition_id`, `event_id`, `key_version` and
   `anchor_epoch`, so a tenant model can arrive without changing the stored format. Owner
   is never reused as the tenant. v1.9 writes only `tenant_id='local'`,
-  `scope_kind='personal'`, `scope_id=owner`, NULL subject/key_version/anchor_epoch: one
-  chain per owner (`seq` 1, 2, 3 ...), partitioned by `chain_partition_id` = SHA-256 of
+  `scope_kind='personal'`, `owner` = `scope_id` = the owner's keyed pseudonym with
+  `key_version` 1 (V29 salts; install key outside the database; `STEWARDSHIP_METRICS.md`
+  §8), NULL subject/anchor_epoch: one chain per owner (`seq` 1, 2, 3 ...), partitioned by `chain_partition_id` = SHA-256 of
   (tenant, scope kind, scope). No tenant logic, RLS or authentication exists (§10 still
   applies). `principal` (`initialize(principal=...)`, default `hermes`) labels the harness
   for attribution only; it is not an isolation key. Contract:
   `STEWARDSHIP_METRICS.md` §11.
 - **Metadata only.** Rows hold ids, counts, tool names and reason codes. No memory
-  content, query text or content hash. `payload_hash` is reserved for a later keyed hash.
+  content, query text or content hash. `meta` is an allowlist (`META_SCHEMA`: fixed keys,
+  strings only from fixed values). `payload_hash` is reserved for a later keyed hash.
 - **Plain chain links.** `entry_hash` is SHA-256 over the canonical row plus `prev_hash`,
   so anyone holding the rows can verify them (`verify_chain`) without a key. Appends to
   one partition serialize on `pg_advisory_xact_lock(hashtextextended('hermes_librarian:decision:' || chain_partition_id, 0))`;

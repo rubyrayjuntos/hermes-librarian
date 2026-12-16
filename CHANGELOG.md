@@ -6,6 +6,11 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added (decision log follow-up, still off by default)
+- **Owners are pseudonymized at capture.** With the log on, `owner` and `scope_id` hold a keyed hash (install key outside the database, per-owner salt in the new V29 `decision_log_owner_salt` table) and rows carry `key_version` 1. Deleting an owner's salt makes their rows unlinkable while the chain still verifies. If the key can't be loaded, the log stays off rather than store raw owners.
+- **`meta` is an allowlist**: fixed keys, and strings only from fixed values; anything else is dropped and counted (`meta_dropped`).
+- Events discarded when the circuit breaker trips are now counted (`discarded_on_trip`), and a lock that could deadlock on a trip from inside `emit` is now re-entrant.
+
 ### Added
 - **Decision log stub (off by default).** V28 adds `decision_log`, an append-only, hash-chained, per-owner record of what was stored, recalled, dropped, corrected and deleted: ids, counts and reason codes only, never memory content or query text. Turn it on with `decision_log: true` (or `HERMES_LIBRARIAN_DECISION_LOG=on`); turn it off the same way. When on, hooks never block or fail recall: they drop entries into a bounded queue, a background writer appends them on its own connection, and a circuit breaker switches logging off for the process if drops, writer errors, lag, hook time or table size cross their limits. Recall output is identical with the log on, off or broken. V28 is additive only: older releases still start on an upgraded database, and rollback is dropping the one table. Each row also reserves a scope envelope (tenant, subject, owner, scope kind and id, chain partition, event id, key version, anchor epoch); this release writes only a single local tenant and personal scope, and has no tenant logic. This is plumbing for later audit, sync and opt-in research features, which are not built yet (`OC-PROD-3`).
 

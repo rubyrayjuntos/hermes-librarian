@@ -60,3 +60,18 @@ def test_v28_insert_matches_the_table():
 
     cols = set(re.findall(r"^\s{4}(\w+) [A-Z]", _body(), flags=re.M))
     assert set(COLUMNS) == cols - {"id", "RAISE", "FOR"}  # minus plpgsql lines
+
+
+V29 = Path(__file__).resolve().parents[1] / "sql" / "migrations" / "V29__decision_log_owner_salt.sql"
+
+
+def test_v29_only_creates_the_salt_table_and_holds_no_raw_owner():
+    body = "\n".join(l for l in V29.read_text().splitlines() if not l.strip().startswith("--"))
+    flat = re.sub(r"\s+", " ", body).upper()
+    statements = [st.strip() for st in flat.split(";") if st.strip()]
+    assert statements == [statements[0], statements[1]]
+    assert statements[0] == "SET SEARCH_PATH = PUBLIC"
+    assert statements[1].startswith("CREATE TABLE IF NOT EXISTS DECISION_LOG_OWNER_SALT")
+    cols = set(re.findall(r"^\s{4}(\w+) [A-Z]", body, flags=re.M))
+    assert cols - {"PRIMARY"} == {"tenant_id", "lookup_id", "key_version", "salt", "created_at"}
+    assert "owner" not in cols
