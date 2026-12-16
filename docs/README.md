@@ -7,7 +7,8 @@ status lives only in the files below — not on the wiki, not in archived sprint
 
 | I want… | Go here |
 |---------|---------|
-| To understand the proposed product direction and resume a decision | [Vision](../VISION.md) · [Vision tracker](../VISION_TRACKER.md) · [Principles](../PRINCIPLES.md) · [Decision register](decisions/README.md) |
+| To understand the product direction and resume a decision | [Vision](../VISION.md) · [Vision tracker](../VISION_TRACKER.md) · [Principles](../PRINCIPLES.md) · [Decision register](decisions/README.md) |
+| To triage a request or record a decision | [Governance](../GOVERNANCE.md) · [Maintainer guide](ops/community-triage.md) · [ADR template](decisions/TEMPLATE.md) |
 | To install and seed a few facts | [README Quick start](../README.md#Quick-Start) |
 | The public plan (sprints, flags, what is off) | [ROADMAP.md](../ROADMAP.md) |
 | The seven principles | [PRINCIPLES.md](../PRINCIPLES.md) |
@@ -26,7 +27,7 @@ status lives only in the files below — not on the wiki, not in archived sprint
 | Pane hover / click / funnel rules | [PANE_INTERACTION_SPEC.md](PANE_INTERACTION_SPEC.md) |
 | The live inspector | Browser pages, still served by `graph_http.py`: claims explorer at `http://127.0.0.1:7890/api/librarian/explorer`, and `http://127.0.0.1:7890/api/librarian/pane` (`docs/graph/fountain.html`). The in-Hermes Graph page is experimental and off by default (`hermes.graphExplorerExperimental` in localStorage). Neither page is on the answer path. |
 | AGE / Cypher gotchas | [age-quirks.md](age-quirks.md) |
-| The proposal to run hermes-memory from other agent harnesses as an MCP server (not built; gated by HERMES_MEMORY_SPEC §10) | [harness-agnostic MCP design](superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) |
+| The proposal to run hermes-memory from other agent harnesses as an MCP server (isolated experiment only under §§7 and 10) | [harness-agnostic MCP design](superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) |
 | The proposed HEAMS comparison: adapter, outside probes, evidence join, publication limits (not built; review questions in §17) | [HEAMS_STEWARDSHIP_COMPARISON.md](specs/HEAMS_STEWARDSHIP_COMPARISON.md) |
 | Agent conventions | [AGENTS.md](../AGENTS.md) |
 

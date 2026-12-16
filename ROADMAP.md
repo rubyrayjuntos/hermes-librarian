@@ -1,4 +1,14 @@
-# hermes-memory roadmap
+# Hermes Librarian roadmap
+
+[Outcome map](#outcome-map) · [Vision tracker](VISION_TRACKER.md) · [Governance](GOVERNANCE.md) · [Decision register](docs/decisions/README.md)
+
+## Current direction
+
+- **Now** — Verify installation, account for lost writes ([#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119)), address isolation and define the independent core contract. Preserve Hermes behavior.
+- **Next** — Demonstrate standalone persistence and evidence-backed recall. Measure efficiency and responsible handling together. The only early MCP work allowed is the [isolated experiment](docs/decisions/ADR-001-independent-memory-core.md#accepted-exception-to-release-sequencing).
+- **Later** — Evaluate purpose-aware extensions and interchangeable implementations. Defer automated prioritization, hosted multi-tenancy and a marketplace. Each needs a separate decision.
+
+Use these outcomes for new work. The detailed sprint plans below retain earlier estimates and evidence. Confirm release scope before assigning a version.
 
 This is the public plan and the file dev agents work from. `main` stays a working plugin. Features ship as release updates. New behavior merges turned off until its own benchmark says to turn it on.
 
@@ -12,7 +22,7 @@ The version in `pyproject.toml` on `main` at the v1.0.1 tag is `1.0.1`. Sprint t
 
 ## Outcome map
 
-Start each new feature with a [vision outcome](VISION.md#what-people-should-be-able-to-count-on). Use the [tracker](VISION_TRACKER.md) to identify the performance gap or missing measurement. Choose a roadmap objective below before defining implementation work. These proposed work IDs group related tasks. Existing sprint history, release gates and the MCP restriction remain in force.
+Start each new feature with a [vision outcome](VISION.md#what-people-should-be-able-to-count-on). Use the [tracker](VISION_TRACKER.md) to identify the performance gap or missing measurement. Choose a roadmap objective below before defining implementation work. These proposed work IDs group related tasks. The [governing specification](docs/specs/HERMES_MEMORY_SPEC.md) defines the MCP boundary.
 
 | Objective | KPIs | First evidence to seek | Related work |
 |---|---|---|---|
@@ -36,7 +46,7 @@ For example, a request to carry a project exception into a second editor starts 
 - LOE is a T-shirt size plus a rough agent-day range. Every LOE below is an **estimate**, not a measurement.
 - Do not start an optional item while a core item it depends on is open.
 
-Recommended, not created: one GitHub milestone per sprint below, and the labels `good-first-issue` and `help-wanted` on backlog cuts. This file does not create issues, milestones, or labels.
+Use the [triage guide](docs/ops/community-triage.md) for outcome milestones and the existing labels `good first issue` and `help wanted`.
 
 For the accessibility metrics in [docs/evals/accessibility-and-efficiency.md](docs/evals/accessibility-and-efficiency.md), a missing number is **not measured yet**. That phrase does not replace `not run` or `unknown` on the older rows.
 

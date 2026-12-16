@@ -1,6 +1,6 @@
 # ADR-001 — Establishing an Independent Memory Core and Open Integration Architecture
 
-**Status** · Proposed for maintainer review
+**Status** · Accepted by Ray Swan on 16 December 2026 · [Review #216](https://github.com/rubyrayjuntos/hermes-librarian/pull/216)
 
 **Date** · 16 December 2026
 
@@ -71,15 +71,9 @@ The [current recall hook](https://github.com/rubyrayjuntos/hermes-librarian/blob
 - Default ingestion and retrieval must require zero generative model requests. Measure those requests separately from local embedding inference. Keep optional inference explicit and disclose where data is processed.
 - Keep the MCP experiment local over standard input and output. Exclude remote listeners, administrative operations and autonomous transcript collection. Document the difference between explicit tool use and automatic Hermes callbacks.
 
-## Change to the existing release sequence
+## Accepted exception to release sequencing
 
-[The governing specification, §§7 and 10](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7/docs/specs/HERMES_MEMORY_SPEC.md) defers MCP work until Phase 1 clears Production. This proposal has no effect on that rule until accepted and reflected in both sections.
-
-Section 7 currently describes three separate products. On acceptance, describe one memory core with a Hermes integration and a proposed MCP adapter. Keep the speculative graph research separately gated. Apply the following exception in §§7 and 10 together and update the earlier MCP proposal to point here.
-
-**Proposed amendment**
-
-> Before Phase 1 clears Production, maintainers may build an opt-in, local-only MCP adapter to test the independent memory contract against synthetic data in an isolated evaluation store. The adapter stays disabled by default. General MCP release remains subject to the existing Production criteria. All other Phase 2 and Phase 3 restrictions remain in force.
+Only an opt-in, disabled-by-default local MCP experiment over standard input and output is permitted early. Use synthetic data in an isolated evaluation store, require a trusted explicit owner and reject caller overrides. Exclude live memory, remote listeners, administration and automatic transcript capture. General MCP release still requires Phase 1 Production clearance. See [the governing specification, §§7 and 10](../specs/HERMES_MEMORY_SPEC.md). No other Phase 2 or Phase 3 work is exempt.
 
 The standalone Python example can establish independence before MCP is ready. Integrity fixes proceed in parallel. The experiment cannot waive any [release criterion](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7/RELEASE_CRITERIA.md).
 

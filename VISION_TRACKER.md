@@ -4,7 +4,7 @@
 
 **Initial assessment · 16 December 2026 · [Source baseline](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/specs/HERMES_MEMORY_SPEC.md)**
 
-The current product is a Hermes Agent provider for one local operator. Standalone Python use and a local MCP experiment are proposed. The [decision register](docs/decisions/README.md) records their status. Separate stores remain appropriate for independent trust domains while graph influence persists.
+The current product is a Hermes Agent provider for one local operator. Standalone Python use is an accepted objective. Only the isolated local MCP experiment is authorized early. Neither is claimed as delivered. The [decision register](docs/decisions/README.md) records their status. Separate stores remain appropriate for independent trust domains while graph influence persists.
 
 ## Two questions for every baseline
 
@@ -16,9 +16,9 @@ Use the [baseline review](docs/evals/guardian-baselines.md) to record both findi
 
 The six [vision outcomes](VISION.md#what-people-should-be-able-to-count-on) map to K1–K3 (freedom to change tools), K4–K5 (control), K6–K7 (evidence), K9 (context), K8 (computation) and K10 (contribution).
 
-Each KPI measures one aspect of a vision outcome. Targets are proposals for controlled evaluations. They do not change [release criteria](RELEASE_CRITERIA.md). Maturity describes available capabilities. Only the observed column records performance. A missing result is unknown, even where a known counterexample already rules out a perfect score.
+Each KPI measures one aspect of a vision outcome. Targets guide controlled evaluations. They do not change [release criteria](RELEASE_CRITERIA.md). Maturity describes available capabilities. Only the observed column records performance. A missing result is unknown, even where a known counterexample already rules out a perfect score.
 
-| KPI | Vision outcome | Measure | Proposed target | Observed | Maturity |
+| KPI | Vision outcome | Measure | Evaluation target | Observed | Maturity |
 |---|---|---|---|---|---|
 | K1 | Application independence | Standalone cases that persist and resolve a source after restart without Hermes / all standalone cases | 100% | Unmeasured | Foundational |
 | K2 | Open interoperability | Matched requests returning equivalent authorized evidence across two clients / all paired requests | 100% | Unmeasured | Defined |
@@ -36,7 +36,7 @@ Each KPI measures one aspect of a vision outcome. Targets are proposals for cont
 | KPI | Evidence and remaining work | Proposed work ID |
 |---|---|---|
 | K1 | The [provider](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/provider.py) has a fallback import. A clean independent run remains to be demonstrated. | HM-00C/E |
-| K2 | [ADR-001](docs/decisions/ADR-001-independent-memory-core.md) proposes parity checks. The [MCP design](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) remains a proposal. | HM-00F/G |
+| K2 | [ADR-001](docs/decisions/ADR-001-independent-memory-core.md) defines parity checks. The [MCP design](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) remains a proposal. | HM-00F/G |
 | K3 | [Persistent storage](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/store.py) supports recall within the provider. Test a correction across clients. | HM-00E/F |
 | K4 | [ISO-F1/F2](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/tests/property/test_owner_leakage.py#L266-L307) document cross-owner influence. Add missing-owner refusal cases for ISO-F4. | HM-03/05 |
 | K5 | [ISO-F3](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/tests/property/test_owner_leakage.py#L314-L322) identifies residual graph influence. Include graph scores in comparisons. | HM-04 |

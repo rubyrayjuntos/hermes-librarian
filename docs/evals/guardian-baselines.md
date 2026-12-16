@@ -1,6 +1,6 @@
 # Evaluating memory as a trustworthy guardian
 
-**Proposed review method** · [Vision](../../VISION.md) · [Tracker](../../VISION_TRACKER.md)
+**Baseline review method** · [Vision](../../VISION.md) · [Tracker](../../VISION_TRACKER.md)
 
 A fast answer that discloses a private fact fails its owner. A system that withholds every fact can also fail. Evaluate both risks on the same workload. Preserve separate results so a speed gain cannot cancel a privacy failure.
 
@@ -33,4 +33,4 @@ Separate provider telemetry, independent probes and human observation. The [stew
 
 For each result record the KPI, policy and fixture version, baseline and candidate revisions, raw counts, exclusions, reviewer, evidence link and limitations. Use synthetic or redacted evidence. Record both performance and stewardship findings in the [tracker history](../../VISION_TRACKER.md#recording-a-measurement).
 
-A confirmed unauthorized disclosure, prohibited retention or false erasure assurance requires investigation before recommending the affected behavior. Mark missing evidence unverified. Record tradeoffs and remaining risks explicitly. This review proposal leaves [release criteria](../../RELEASE_CRITERIA.md) unchanged.
+A confirmed unauthorized disclosure, prohibited retention or false erasure assurance requires investigation before recommending the affected behavior. Mark missing evidence unverified. Record tradeoffs and remaining risks explicitly. This review method leaves [release criteria](../../RELEASE_CRITERIA.md) unchanged.

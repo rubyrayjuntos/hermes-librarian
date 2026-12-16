@@ -9,6 +9,8 @@ Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Rese
 
 **v1.8.0** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
+[Vision](VISION.md) · [KPI tracker](VISION_TRACKER.md) · [Roadmap](ROADMAP.md#outcome-map) · [Decisions](docs/decisions/README.md) · [Governance](GOVERNANCE.md) · [Contribute](CONTRIBUTING.md)
+
 ## What it is
 
 The Hermes Librarian gives Hermes Agent long-term memory that stays on your machine. It stores each conversation turn in one local Postgres database (pgvector for vectors, Apache AGE for the graph), embeds the text in-process, and before each reply injects the most relevant past turns into the prompt as a small `<memory>` block. Rules extract facts (claims) in a background worker, off the prompt path. Every service binds to loopback (`127.0.0.1`).
@@ -30,7 +32,7 @@ The full steps, including what the installer changes and how to uninstall, are i
 
 ## When to choose it
 
-Choose The Hermes Librarian when cost and privacy matter. Your memory stays in one Postgres database on your own machine, and nothing is sent to an LLM to build it: storing a turn, embedding it, and extracting facts all run locally with no model calls. The only thing that leaves your machine is what any memory does: the few recalled turns go into the prompt for whatever model you already use.
+By default, storing a turn and extracting facts require no generative LLM calls. Semantic retrieval uses local embedding inference. Recalled excerpts enter the prompt sent to your configured agent model. Optional remote embedding and extraction settings can send additional data to their configured endpoints.
 
 The accuracy cost of that choice is small. On LongMemEval-S (500 questions, `gpt-4o` judge) the current default scores 0.738 with a `gpt-4o` reader and 0.806 with `claude-sonnet-5` ([`2026-12-15-gap-ladder.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-15-gap-ladder.json), rungs `span_w400_f8_gpt4o` and `span_w400_f8_uncut`). With `gpt-4o`, Zep reports 71.2%, Mastra RAG 80.05%, and Mastra observational memory (which calls an LLM on every conversation) 84.23%; those are their own runs, and one 500-question run carries about ±4 points, so read 0.738 as close to Zep's self-reported 71.2%, not ahead. Every number, its cost and how it was measured are in [`docs/evals/longmemeval/RESULTS.md`](docs/evals/longmemeval/RESULTS.md). The cost we report is measured on our side only; we have not measured other systems' costs, so we make no "cheaper than X" claim.
 
@@ -150,7 +152,7 @@ Uninstall does not remove:
 - **[docs/evals/longmemeval/RESULTS.md](docs/evals/longmemeval/RESULTS.md)** — LongMemEval-S scores, their setup, and how to recompute them.
 - **[docs/evals/README.md](docs/evals/README.md)** — the tiered-injection rounds, with every figure taken from a file in the repo.
 
-Issues that are a good first change use the label `good first issue`. Broader help uses `help wanted`. Both labels already exist on the repository. The roadmap also names `good-first-issue` and `help-wanted`; those hyphenated labels are not on the repository.
+Issues that are a good first change use the label `good first issue`. Broader help uses `help wanted`. Both labels already exist on the repository.
 
 ## What v1.7.0 actually does
 

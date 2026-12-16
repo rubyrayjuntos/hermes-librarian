@@ -47,7 +47,7 @@ Design talk happens in [GitHub Discussions](https://github.com/rubyrayjuntos/her
 
 ## Applying the principles across integrations
 
-Proposed clarification for the [independent memory core](docs/decisions/ADR-001-independent-memory-core.md). These are review questions for new work. See the [vision](VISION.md) for the intended user experience.
+Review guidance for the [independent memory core](docs/decisions/ADR-001-independent-memory-core.md). These are review questions for new work. See the [vision](VISION.md) for the intended user experience.
 
 | Principle | What evidence should a contributor supply? |
 |---|---|

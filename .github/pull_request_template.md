@@ -12,13 +12,15 @@
 
 ## Changes made
 
-- 
+- Describe the change and how to reverse it.
 
 ## Validation
 
 - [ ] Tests added/updated
 - [ ] Local validation completed
 - [ ] Docs updated (if needed)
+
+For memory changes, include the allowed and withheld cases, resource impact and a link to evidence. Identify skipped checks and known gaps. For architectural decisions, link the ADR and affected contracts.
 
 ## Notes
 
