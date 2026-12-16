@@ -1,6 +1,6 @@
 # HEAMS adapter and evidence-qualified stewardship comparison
 
-Status: **proposed design; not implemented or run**.  This document specifies the
+Status: **proposed, not built**.  Design only; nothing here is implemented or run.  This document specifies the
 first comparison of Hermes Librarian with HEAMS.  It does not record benchmark
 results and must not be cited as evidence that a run occurred.  Reviewed against the
 repository on 2026-12-16; open questions that block implementation are in §17, and the
@@ -48,6 +48,56 @@ The intended readers are memory-system implementers, benchmark authors, reviewer
 operators deciding whether Hermes' additional instrumentation changes what they can
 know about a provider.  The comparison is not a product leaderboard and does not claim
 that a self-reported metric proves better behavior.
+
+### 1.1 Prior art and claim boundaries
+
+Nothing in this section is a shipped claim.  It limits what any future write-up may
+say if the comparison is built and run.  Citations were checked against their arXiv
+pages and full texts on 2026-12-15; the search for missed work was not exhaustive.
+
+Close prior work:
+
+- **HEAMS** (Goel et al., arXiv 2611.20144) is already a holistic memory benchmark
+  (erasure, provenance, retention policy, privacy, efficiency) and records whether each
+  recall candidate was exposed or withheld.  It is the baseline here, not a gap.
+- **Shah and Kathrotia** (arXiv 2611.23346) hash-chain records of memory writes and
+  context assembly.
+- **SuperLocalMemory 4.0** (arXiv 2608.08253) is a local-first memory system with a
+  hash-chained audit trail, verified-erasure receipts and an erasure completeness gate.
+- **SSGM** (Lam et al., arXiv 2612.20681) governs memory admission and exposure with
+  gated writes, scoped reads and a tamper-evident, hash-chained evidence ledger.
+- Delete-then-probe benchmarks already exist, including Bemula (arXiv 2610.18052),
+  ForgetMeNot (arXiv 2611.29804), MemCut (arXiv 2610.21405) and AfterDeleteBench
+  (arXiv 2610.31366).
+- **ClaimReceipt** (Zhu and Chang, arXiv 2609.01992) returns an inconclusive verdict
+  when its evidence does not cover the committed set.
+- **Harness the Memory** (arXiv 2608.15008), metric **E7** "Retrieved Tokens", counts
+  the tokens each read surfaces to the generator.
+- **CIMemories** (Mireshghallah et al., arXiv 2511.14937) measures disclosure as a
+  fraction of user attributes.
+- **MemUse** (EMNLP 2026) reports a four-month, 40-user deployment of a memory system
+  (use and satisfaction, not stewardship).
+
+Claims this comparison could support, once run, and only in these narrowed forms:
+
+1. **Evidence-source labels.**  Each metric in the stewardship catalogue carries a
+   per-metric label saying whether its value comes from the provider's own log or from
+   an outside probe.  Gating a report on evidence completeness is not new
+   (ClaimReceipt; SuperLocalMemory 4.0's completeness gate) and must be cited, not
+   claimed.
+2. **Logging coverage.**  Applying logging-coverage measurement, an established
+   software-engineering idea (for example US 20170147336 A1), to a memory provider's
+   delete and write paths (ERA-2, INT-4).  Not a new kind of metric.
+3. **Exposure as a quantity: no novelty claim.**  REC-2 (characters per recall) is the
+   same kind of measure as Harness the Memory's E7 in different units, and CIMemories
+   already quantifies disclosure.  Cite both wherever REC-2 is reported.
+4. **Real installs.**  Only after consented, long-running install data exists, and
+   then as "stewardship metrics from provider logs of real installs", never as the
+   first field data on memory systems (MemUse predates it).
+
+Tamper-evident logging is prior art (Shah and Kathrotia; SuperLocalMemory 4.0; SSGM)
+and is never presented as a contribution.  Do not use "novel", "first", "only" or
+"beats" for any of claims 1 to 3.
 
 ## 2. Goals, non-goals and anti-goals
 
@@ -1396,6 +1446,7 @@ Do not push, open a PR or run the scored comparison without explicit user approv
 
 | Version | Created | Modified | Author | Notes |
 |---|---|---|---|---|
+| 0.4 | 2026-12-15 | 2026-12-16 | Grok Bot for Ray Swan | Status reads "proposed, not built". New §1.1 records prior art (HEAMS, Shah and Kathrotia, SuperLocalMemory 4.0, SSGM, delete-then-probe benchmarks, ClaimReceipt, Harness the Memory E7, CIMemories, MemUse) and narrows the claims: no novelty claim for exposure as a quantity; evidence-source labels and logging coverage narrowed. No design rule in §0-§17 changed. |
 | 0.3 | 2026-12-15 | 2026-12-16 | Claude for Ray Swan | Repository review: §17 records verified references, unverified HEAMS facts and open design questions. The separate implementation plan is folded in as Appendix A (plan v0.1, unchanged apart from headings and removal of a tool-specific directive). No design rule in §0-§16 changed. |
 | 0.2 | 2026-12-15 | 2026-12-15 | OpenAI Codex for Ray Swan | Builder review: pinned HEAMS runtime-context identity transport, per-sample sidecar and pooled rollups, explicit unsupported-delete probe behavior, database guard, status ordering, acyclic hashing and finite publication claims. |
 | 0.1 | 2026-12-15 | 2026-12-15 | OpenAI Codex for Ray Swan | Initial adapter-first design: unmodified pinned HEAMS, faithful Hermes plugin, outside probes, log/hook coverage, integrity gates, explicit `n/a`, ISO-F3 degradation and reproducible comparison bundle. |
