@@ -334,17 +334,6 @@ Rules:
    authentication, RLS or principal-to-scope binding. The spec §10 non-goal stands. The
    envelope only stops the log from needing a rewrite when that work starts.
 5. **Before any of it is used**, the scope model and an adversarial leakage suite come
-   first (isolation matrix below), not `tenant_id` on every table.
+   first (isolation matrix, `HERMES_MEMORY_SPEC.md` §11), not `tenant_id` on every table.
 
-Isolation matrix (from Ray's 2026-12-16 review; current state verified in that review,
-not re-audited here):
-
-| Surface | Personal | Tenant-shared | Operator-only | Current state |
-|---|---|---|---|---|
-| Conversations | yes | no | no | owner-scoped |
-| Claims/evidence | yes | no | no | owner-scoped |
-| Memory entries | yes | possible later | no | owner-scoped |
-| Documents (`doc_chunks`, `librarian_chunks`) | undefined | likely | no | globally shared |
-| Legacy manifold (noun, semantic_edge, memory_chunk_nodes, AGE graph) | undefined | undefined | no | globally shared, post-filtered by provenance |
-| Inspector (pane) | no | no | yes | all owners, loopback only, unauthenticated |
-| Decision log | yes (v1.9) | reserved | reserved | envelope reserved, single local tenant |
+Isolation matrix: see `HERMES_MEMORY_SPEC.md` §11 "Isolation Matrix and Trust Boundary" (the single copy).
