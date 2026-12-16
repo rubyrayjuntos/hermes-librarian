@@ -26,6 +26,30 @@ Select every applicable type. A change can add multiple obligations. The propose
 
 **Full PR suite** means lint, both property jobs, integration, wheel, fresh schema, static release gate and fresh/upgrade lifecycle. Preserve existing dependencies. Paid model evaluations require separate authorization. Tag creation and publication never follow from PR classification.
 
+## Proposed verification flow
+
+The author describes intent. The classifier inspects the complete diff and combines all applicable checks. The four paths below are cumulative. Unknown changes require full verification. If the classifier cannot establish coverage, the gate blocks the change.
+
+```mermaid
+flowchart TD
+    A[Pull request] --> B[Author classification]
+    A --> C[Automated change inspection]
+    B --> D[Determine verification requirements]
+    C --> D
+    D --> E[Lightweight checks]
+    D --> F[Contract validation]
+    D --> G[Full engineering CI]
+    D --> H[Additional integrity checks]
+    E --> I[Required verification result]
+    F --> I
+    G --> I
+    H --> I
+    I -->|All required checks pass| J[Maintainer review]
+    I -->|Failed or missing checks| K[Block and investigate]
+```
+
+For example, [PR #217](https://github.com/rubyrayjuntos/hermes-librarian/pull/217) includes an executable validator under `docs/`. It would receive contract validation and full CI even though the files share a documentation directory.
+
 ## Routing rules for a future implementation
 
 1. Always run a lightweight classifier and a final required result. Inspect the full base-to-head change list, including both sides of renames and deleted paths. Recompute after each update. Do not execute PR code in a privileged classifier.
