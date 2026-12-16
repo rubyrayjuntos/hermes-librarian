@@ -197,6 +197,55 @@ site (`schema_guard`, V11 header, `bench.load_golden_set`) plus a test
 
 This is application-level isolation, not Postgres row-level security.
 
+### Decision log (v1.9 stub, off by default)
+
+`decision_log.py` + V28 keep a local, append-only, hash-chained record of memory
+decisions: `retain_admit`, `retain_drop`, `recall_expose`, `delete`, `correct`
+(`recall_withhold` and `audit` are reserved). Config `decision_log` (env
+`HERMES_LIBRARIAN_DECISION_LOG`), default **off**; off means no sink is built and every
+hook is a no-op.
+
+- **Scope envelope, single local tenant.** Every row carries `tenant_id`, `subject_id`,
+  `owner`, `scope_kind`, `scope_id`, `chain_partition_id`, `event_id`, `key_version` and
+  `anchor_epoch`, so a tenant model can arrive without changing the stored format. Owner
+  is never reused as the tenant. v1.9 writes only `tenant_id='local'`,
+  `scope_kind='personal'`, `scope_id=owner`, NULL subject/key_version/anchor_epoch: one
+  chain per owner (`seq` 1, 2, 3 ...), partitioned by `chain_partition_id` = SHA-256 of
+  (tenant, scope kind, scope). No tenant logic, RLS or authentication exists (§10 still
+  applies). `principal` (`initialize(principal=...)`, default `hermes`) labels the harness
+  for attribution only; it is not an isolation key. Contract:
+  `STEWARDSHIP_METRICS.md` §11.
+- **Metadata only.** Rows hold ids, counts, tool names and reason codes. No memory
+  content, query text or content hash. `payload_hash` is reserved for a later keyed hash.
+- **Plain chain links.** `entry_hash` is SHA-256 over the canonical row plus `prev_hash`,
+  so anyone holding the rows can verify them (`verify_chain`) without a key. Appends to
+  one partition serialize on `pg_advisory_xact_lock(hashtextextended('hermes_librarian:decision:' || chain_partition_id, 0))`;
+  `UNIQUE (chain_partition_id, seq)` makes a fork fail loudly. UPDATE, DELETE and TRUNCATE are refused
+  by trigger; DROP still works.
+- **Fail-open.** Hooks run after the result is built and only do a non-blocking put into a
+  bounded queue; a background writer on its own connection appends batches. Recall and the
+  write drain never wait on it or see its errors. Retain decisions are logged through the
+  same queue, not inside the row's transaction, so a log failure can never roll back a
+  memory write.
+- **Circuit breaker.** Queue drops over 1% (last 1,000), 5 writer errors in a row, writer
+  lag over 30 s, `emit` p95 over 1 ms, or the table over 1 GB turns the log off for the
+  rest of the process with one warning. `decision_log_status()` returns the counters and
+  the reason.
+- **Policy seam.** Entries carry `policy_id` (`allow_all/1`). The policy is never
+  consulted on the recall path, so recall output is identical with the log on, off or
+  broken (tested). Withhold/redact is a later release with its own eval arm.
+- **Rollback.** V28 is additive; releases before it still pass their head check on a V28
+  database (`ci_schema_rehearsal.py upgrade-rollback`). Removing it is
+  `DROP TABLE decision_log` plus its `migration_history` row.
+
+Not built yet: on-by-default (needs a soak run), a `verify`/evidence-pack command,
+content hashes, atomic retain logging, sync to a server, opt-in research sharing
+(feasibility report §§7, 11, 14). Docs and graph tables stay shared across owners, as
+documented limits. Tracked as `OC-PROD-3` in `RELEASE_CRITERIA.md`.
+
+What the log is for, metric by metric (ids, units, flow in and out, gaps):
+[`STEWARDSHIP_METRICS.md`](STEWARDSHIP_METRICS.md) (`stewardship/1`, design).
+
 ---
 
 ## 3. NOW Contract — Recall Path

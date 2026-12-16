@@ -24,8 +24,10 @@ def _v27() -> str:
 
 
 def test_v27_is_the_next_core_migration():
-    assert _versions()[-1] == 27
-    assert 26 in _versions()
+    # V28 (v1.9 decision_log) follows; V27 stays directly after V26.
+    versions = _versions()
+    assert versions[versions.index(27) - 1] == 26
+    assert versions[versions.index(27) + 1:] == [28]
 
 
 def test_v27_is_an_expression_gin_index_on_the_english_tsvector():

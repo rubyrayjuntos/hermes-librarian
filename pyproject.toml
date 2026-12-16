@@ -122,4 +122,5 @@ files = [
     "src/hermes_librarian/graph_runtime.py",
     "src/hermes_librarian/librarian_install.py",
     "src/hermes_librarian/adaptive.py",
+    "src/hermes_librarian/decision_log.py",
 ]

@@ -114,6 +114,11 @@ class HermesLibrarianConfig:
     # default). "session": each chat session is isolated (the earlier behavior, where a
     # new session could not recall facts from an older one).
     memory_scope: str = "shared"
+    # v1.9 stub (decision_log.py): append-only, hash-chained local log of retain /
+    # recall / delete decisions. Off by default. On: hooks enqueue metadata only (no
+    # content), a background writer appends it, and a circuit breaker turns it off for
+    # the process if it misbehaves. Recall output is identical either way.
+    decision_log: bool = False
     # Sprint 4 (ROADMAP item 5): typed quantity rows + SQL aggregate in prefetch.
     # Off by default until the exit file shows no category regression. Off:
     # the rules publish writes no quantity rows and prefetch bytes are exactly
@@ -466,6 +471,14 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
         cfg.quantity_aggregate_routes = tuple(
             r for r in (str(x).strip().lower() for x in items) if r in QUANTITY_AGGREGATE_ROUTES)
 
+    _decision_log_raw = env_get("HERMES_LIBRARIAN_DECISION_LOG")
+    if _decision_log_raw is None:
+        _decision_log_raw = raw.get("decision_log")
+    if _decision_log_raw is not None:
+        cfg.decision_log = str(_decision_log_raw).strip().lower() in (
+            "1", "true", "yes", "on",
+        )
+
     if raw.get("memory_scope") is not None:
         scope = str(raw["memory_scope"]).strip().lower()
         if scope in MEMORY_SCOPES:
@@ -578,6 +591,19 @@ CONFIG_SCHEMA_FIELDS = [
         "default": False,
         "type": "boolean",
         "env_var": "HERMES_LIBRARIAN_WORK_CAPTURE",
+    },
+    {
+        "key": "decision_log",
+        "description": (
+            "Off by default. When on, keeps a local, append-only, hash-chained log of "
+            "what was stored, recalled and deleted (ids and counts only, never content). "
+            "Nothing leaves the machine. Turns itself off if it slows or errors."
+        ),
+        "secret": False,
+        "required": False,
+        "default": False,
+        "type": "boolean",
+        "env_var": "HERMES_LIBRARIAN_DECISION_LOG",
     },
     {
         "key": "retrieval_mode",
