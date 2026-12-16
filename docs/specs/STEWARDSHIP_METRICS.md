@@ -150,6 +150,7 @@ from. "Captured" = computable from PR 212 rows with the log on.
 | INT-1 | chain valid | `verify_chain` over the window passes | bool | function exists; no CLI |
 | INT-2 | log completeness | written / (enqueued + dropped) | ratio | captured (counters, process-local) |
 | INT-3 | breaker trips | count and reasons | count | captured (process-local) |
+| INT-4 | hook coverage | per day: rows inserted in `conversations` / `memory_entries` vs `retain_admit(new=true)`, deletes vs `delete` | ratio, target 1 | **new** |
 
 INT-2 and INT-3 qualify every other metric: a report with completeness < 0.99 is marked
 `degraded`.
@@ -214,6 +215,7 @@ Envelope (same shape for every path, so outputs compare):
 
 ## 7. Build order (MVP first)
 
+0. **Capture hygiene** (§8): meta allowlist and owner pseudonym, before default on.
 1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event.
    Meta-only; no migration. Property tests: recall output identical on/off; `src` never
    exceeds bound; envelope round-trips.
@@ -224,3 +226,71 @@ Envelope (same shape for every path, so outputs compare):
 4. **Soak run** (on vs off), then default on (`OC-PROD-3`).
 5. **Harness probes**: ERA-3 and PRV-2 alongside LongMemEval/BEAM.
 6. **Opt-in research share** (separate release, consent + PRIVACY.md first).
+
+## 8. Minimize at capture, anonymize at outflow
+
+The local log is an audit record: it must still join to the memory tables (reconcile
+counts, prove a delete, build an evidence pack). So capture keeps **pointers** and
+drops **meaning**; outflow drops the pointers.
+
+At capture (the local `decision_log` row):
+
+| Field | Rule | Status |
+|---|---|---|
+| content, queries, memory text | never recorded | done (PR 212) |
+| `meta` | **allowlist**: only the keys in §1.1, and string values only from fixed enums (`reason`, `role`, `tool`, `outcome`, `memory_action`, `type`). Anything else is dropped at `clean_meta`, not stored. | **gap**: PR 212 accepts any string ≤ 128 chars, so a careless future hook could log text |
+| `owner` | **pseudonymized**: `HMAC-SHA256(owner_key, owner)`, where `owner_key` is derived from the install's decision-log key plus a per-owner salt kept in a small local table. Lookups and reconciliation hash the owner the same way, so joins still work. Deleting an owner's salt makes that owner's log rows unlinkable (crypto-shredding), which answers an erasure request without breaking the chain. | **gap**: PR 212 stores the raw owner. In `session` scope that is the gateway session key, which may carry a platform chat id; in `shared` scope it is the profile name. |
+| `target_ref` | local row ids and fixed store names only (`memory_entry:memory` / `:user`), never names or text | done |
+| `created_at` | full precision locally (needed for lag and ordering checks) | done |
+| `principal` | harness label, not a person | done |
+
+Must land before the log is on by default. Rows written earlier by someone who opted in
+by hand keep raw owners; readers mark them `owner_form: raw`.
+
+At outflow (everything in §5 except the evidence pack, which the owner hands over
+knowingly): no `owner`, `target_ref`, `src`, `seq` or hashes; times coarsened to UTC
+days; cells with n < 20 suppressed; no stable install id (a fresh random id per shared
+report, plus a deletion token the user keeps).
+
+## 9. Risk register
+
+"Visible in telemetry" says whether the system can see the risk happen.
+
+| Id | Risk | Visible in telemetry | Mitigation | Status |
+|---|---|---|---|---|
+| R1 | Text leaks into `meta` through a new hook | no, by nature | meta allowlist at capture (§8); property test: random hook input never yields a non-enum string | gap |
+| R2 | Owner identifies a person or chat | no | owner pseudonym (§8) | gap |
+| R3 | Exported counts or timings re-identify a user | no | §8 outflow rules; review before research share ships | designed |
+| R4 | Drop bias: metrics computed on a lossy log look better or worse than reality | yes: INT-2, INT-3 | completeness shown next to every report; `degraded` below 0.99 | designed |
+| R5 | Disk growth (append-only, no retention) | yes: `log_bytes` | breaker at 1 GB today; later: retention by checkpoint (write an `audit` row with the chain head, then drop the older prefix through an admin function the trigger allows) | gap |
+| R6 | Logging slows recall | yes: `emit_p95_ms`, soak on/off | breaker at 1 ms p95; soak run before default on | stub done, soak open |
+| R7 | A path decides but has no hook (silent gaps) | partly: new INT-4 | INT-4 reconciliation: per day, rows inserted in `conversations` / `memory_entries` vs `retain_admit(new=true)`; deletes found in code (§6.2) get hooks | gap |
+| R8 | Metric meaning drifts between versions | yes: `meta.m`, envelope `schema` | version both; a definition change bumps `stewardship/N`; contract test pins §3 ids | designed |
+| R9 | Consent and legal (GDPR erasure vs append-only log) | no | PRIVACY.md; unticked opt-in; erasure via salt deletion (§8); legal read before research share | gap |
+| R10 | Log edited or truncated | yes: INT-1 | hash chain, `UNIQUE(owner, seq)`, triggers; `DROP TABLE` still possible, so external anchoring of chain heads later | stub done |
+| R11 | Clock jumps reorder events | partly | order by `seq`, never by `created_at`; lag uses a monotonic clock | done |
+| R12 | Self-reported metrics flatter a provider | n/a | cross-provider claims use `probe` metrics only (§0 rule 4) | designed |
+| R13 | Health exporter exposes data on the network | n/a | §10: off by default, loopback only, counters only | designed |
+
+## 10. Optional health export (OpenTelemetry / Prometheus)
+
+Off-the-shelf telemetry tools fit the **health counters** (§4), not the decision log.
+They aggregate and drop by design and are not tamper-evident, so they can't be the
+audit record. They are good at "is the pipe healthy right now" dashboards.
+
+- **What:** the §4 counters and breaker state as gauges/counters, prefixed
+  `hermes_librarian_decision_log_*`. No owner, no target, no per-event data, no labels
+  beyond `principal` and `policy_id` (bounded cardinality).
+- **How:** a Prometheus text endpoint via `prometheus_client`, as an optional extra
+  (`hermes-librarian[metrics]`). Prometheus scrapes it directly, and the OpenTelemetry
+  Collector's Prometheus receiver can scrape the same endpoint, so one exporter serves
+  both ecosystems without the OTel SDK as a dependency.
+- **Safety:** off by default (`HERMES_LIBRARIAN_METRICS_PORT` unset = no server); binds
+  127.0.0.1 only; read-only; if the extra isn't installed, it logs one warning and does
+  nothing. It never pushes anywhere.
+- **Not in PR 212.** Follow-up release, after 212 merges, with its own tests (endpoint
+  never lists owner values; server absent when unset; recall unaffected when the port is
+  taken).
+
+The research share (§5) is a separate path and does not use these tools: general
+analytics SDKs collect device and user identifiers by default, which §8 forbids.
