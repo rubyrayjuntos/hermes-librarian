@@ -517,6 +517,7 @@ Track **this session** vs **`origin/main` CI** as separate claims.
 
 - Human-judged live-shaped eval as a merge blocker.
 - Rolling-deploy / multi-tenant / RLS. Isolation is `hybrid_age.memory_scope` (application-level owner, §2), not RLS.
+  What is and is not owner-scoped today: §11.
 - Durable process ledger across restart (`drain_status` on the row is the durable fact).
 - A `READ_FAILED` Kind for `prefetch`.
 - A 50ms p95 gate on live `prefetch()`.
@@ -526,3 +527,74 @@ Track **this session** vs **`origin/main` CI** as separate claims.
 - Pane control actions before `OC-PROD-2`.
 - Building Phase 2 (MCP) or Phase 3 (hyperbolic) before Phase 1 clears Production in
   `RELEASE_CRITERIA.md`.
+
+---
+
+## 11. Isolation Matrix and Trust Boundary
+
+**Release boundary:** Owner isolation is enforced on active memory retrieval, direct fetch, claims, and deletion paths. The optional local inspector's legacy manifold uses shared topology and may exhibit cross-owner path and score influence; it is not used on the prompt path. Multi-tenant deployment is unsupported.
+
+Supported deployment: one trusted operator, one local database, loopback-only services.
+Anyone holding the database credential reads every owner; nothing authenticates who an
+owner is.
+
+"Owner" is `agent_identity` (§2 Memory scope): one per Hermes profile in `shared` mode,
+one per chat in `session` mode. It is a partition key, not a tenant, user or principal.
+Tenant, authenticated subject, owner and sharing scope are separate dimensions; the
+decision log already keeps them apart
+([`STEWARDSHIP_METRICS.md`](STEWARDSHIP_METRICS.md) §11). Do not add `tenant_id` to the
+data tables until this matrix has a target column and the leakage suite below covers it.
+
+Verified against `main` 2026-12-16 (code read + `tests/property/test_owner_leakage.py`).
+"Target" columns are undecided policy, not plans.
+
+| Surface | Personal | Tenant-shared | Operator-only | Current state | Evidence |
+|---|---|---|---|---|---|
+| Conversations (turns) | yes | no | no | Owner-scoped: vector and lexical arms, `memory_get <n>`, neighbours, dedupe, `delete_spans` | leakage suite (retrieval, memory_get, deletes); `test_owner_isolation.py`, `test_owner_delete_isolation.py` |
+| Memory entries | yes | possible later | no | Owner-scoped: vector arm, `memory_get mem:<n>`, `remove_memory_entries` | leakage suite; `test_owner_isolation.py` |
+| Claims, evidence, entities, aliases, quantities, work memory, jobs | yes | no | no | Owner-keyed tables (V18+); claim ANN and span deletes take `owner` | existing integration tests; not in the property suite yet |
+| Documents (`doc_chunks`, `librarian_chunks`) | undefined | likely | no | **Shared by every owner**, including across chats in `session` mode. `vector_search`'s doc arm and `memory_get doc:<id>` have no owner filter; doc hits compete with an owner's turns for the same top-k slots | `store.py` `doc_chunks_by_ids`, `vector_search`; V2 unique key `(source, file_path, doc_hash, ordinal)` |
+| Legacy manifold (`noun`, `semantic_edge`, `memory_chunk_nodes`, AGE graph) | undefined | undefined | no | **Shared topology**, results post-filtered by provenance (`_owner_scoped_paths`, `GraphRuntime._owner_rows`). No direct leak found; influence findings ISO-F1..F3 below | leakage suite (graph) |
+| Inspector API / pane (`127.0.0.1:7890`) | no | no | yes | All-owner by design: owner list, any-owner search, unscoped graph, node, noun-hop (shows any owner's turn text), audit, ghost, chunks. Unauthenticated; the only guard is `validate_bind_host` refusing non-loopback binds | `graph_view.py`, `graph_http.py`, `graph_runtime.py` |
+| Store API | n/a | n/a | n/a | `agent_identity=None` means **all owners** (fail-open) on `vector_search`, `lexical_search`, `conversations_by_ids`. The provider always passes a string; a future caller that forgets gets the operator view (ISO-F4) | code read |
+| Decision log (v1.9, off by default) | yes | reserved | reserved | Scope envelope reserved, single local tenant | `STEWARDSHIP_METRICS.md` §11 |
+
+### Findings: named debt
+
+Each failing finding is a `pytest.mark.xfail(strict=True)` in `test_owner_leakage.py`
+whose reason starts with its ISO id, with the minimal counterexample pinned via
+`@example`. An unexpected pass fails CI, so a behaviour change (full or partial) cannot
+silently invalidate the evidence: whoever changes it must update this section and the
+marker in the same PR.
+
+- **ISO-F1 path set depends on another owner.** `expand_graph` walks every owner's
+  `semantic_edge` rows; the provenance filter runs afterwards on each row. An owner can
+  therefore reach, and keep, a hop-2 path only through another owner's hop-1 edge.
+  Minimal case: alice writes `A -> B`, bob writes `B -> A`; alice gains a hop-2 `A -> B`
+  path. Alice sees only labels and turns she wrote, so this is influence, not disclosure.
+- **ISO-F2 scores depend on another owner.** `semantic_edge.magnitude` is one counter per
+  noun pair. Bob repeating alice's pair raised her path weight 0.9 -> 3.45 and its beam
+  score 0.107 -> 0.395 in the pinned example. Incident-edge consensus decay and the beam's
+  top-k cut also read all owners' edges.
+- **ISO-F3 deleted turns keep influencing.** `delete_spans` removes passports and rows but
+  not the deleted turns' contribution to `semantic_edge` (`magnitude`, `last_active_turn`,
+  `provenance_turns`). After bob deletes everything, alice's paths still score as if bob's
+  turns existed. The same residue stays after an owner deletes their own turns. This is
+  an erasure-integrity defect, not only isolation: a delete that succeeds on turns,
+  entries and claims is **not** complete system erasure while shared edge weight
+  remains. Stewardship erasure metrics must exclude or downgrade the legacy graph
+  projection until F3 is fixed.
+- **ISO-F4 fail-open owner default** (design, no failing test): see the Store API row.
+  Rule for new and tenant-aware code: omitting the owner must never mean all owners.
+  All-owner access goes only through an explicit operator interface (a separate,
+  named method or flag), and an owner-scoped call with no owner fails closed.
+
+Today's exposure: no prompt path calls the legacy walk. Prefetch is vector (plus
+lexical/recency fusion); `shadow`/`hybrid` use the owner-keyed claims graph (§3).
+`Store.expand_graph` is reached from the inspector's owner search
+(`GraphRuntime`, post-filter `_owner_rows`) and from `provider._expand_paths` (no caller
+in `src/`; the suite drives it because it applies the same post-filter rule). So F1-F3
+show in the inspector and would reach the prompt if the legacy walk returned to it.
+Fixing them means owner-keyed edges or an owner-filtered walk, not a better post-filter;
+that is a design change, out of scope until a target column above is chosen.
+
