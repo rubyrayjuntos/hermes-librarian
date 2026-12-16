@@ -7,6 +7,7 @@ status lives only in the files below — not on the wiki, not in archived sprint
 
 | I want… | Go here |
 |---------|---------|
+| To review the proposed independent client contract | [HM-00B v0.1 and examples](specs/memory-core/v0.1/README.md) |
 | To understand the product direction and resume a decision | [Vision](../VISION.md) · [Vision tracker](../VISION_TRACKER.md) · [Principles](../PRINCIPLES.md) · [Decision register](decisions/README.md) |
 | To triage a request or record a decision | [Governance](../GOVERNANCE.md) · [Maintainer guide](ops/community-triage.md) · [ADR template](decisions/TEMPLATE.md) |
 | To install and seed a few facts | [README Quick start](../README.md#Quick-Start) |

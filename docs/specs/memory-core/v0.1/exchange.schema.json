@@ -1,0 +1,711 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Memory core v0.1 review exchanges",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "open"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "string",
+              "minLength": 1
+            },
+            "principal": {
+              "type": "string",
+              "minLength": 1
+            },
+            "owner": {
+              "type": "string",
+              "minLength": 1
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "version",
+            "principal",
+            "owner",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "ok"
+                  ]
+                },
+                "handle": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "enum": [
+                    "0.1"
+                  ]
+                },
+                "capabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [
+                "status",
+                "handle",
+                "version",
+                "capabilities"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "error"
+                  ]
+                },
+                "code": {
+                  "enum": [
+                    "invalid",
+                    "access_denied",
+                    "unsupported",
+                    "unavailable",
+                    "closed",
+                    "version_mismatch"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "remember"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1
+            },
+            "key": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            },
+            "origin": {
+              "type": "string",
+              "minLength": 1
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "at": {
+              "type": "string",
+              "minLength": 1,
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "handle",
+            "key",
+            "source",
+            "origin",
+            "text",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "pending"
+                  ]
+                },
+                "receipt": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "status",
+                "receipt"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "durable"
+                  ]
+                },
+                "receipt": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "status",
+                "receipt",
+                "ref"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "rejected"
+                  ]
+                },
+                "reason": {
+                  "enum": [
+                    "policy",
+                    "capacity",
+                    "key_conflict"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "error"
+                  ]
+                },
+                "code": {
+                  "enum": [
+                    "invalid",
+                    "access_denied",
+                    "unsupported",
+                    "unavailable",
+                    "closed",
+                    "version_mismatch"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "recall"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1
+            },
+            "query": {
+              "type": "string",
+              "minLength": 1
+            },
+            "max_items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "handle",
+            "query",
+            "max_items",
+            "max_bytes"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "ok"
+                  ]
+                },
+                "policy": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "ref": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "source": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "validity": {
+                        "enum": [
+                          "active",
+                          "superseded",
+                          "unknown"
+                        ]
+                      },
+                      "basis": {
+                        "enum": [
+                          "explicit",
+                          "derived",
+                          "unknown"
+                        ]
+                      },
+                      "reasons": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "minItems": 1
+                      }
+                    },
+                    "required": [
+                      "ref",
+                      "source",
+                      "text",
+                      "validity",
+                      "basis",
+                      "reasons"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1
+                },
+                "truncated": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "status",
+                "policy",
+                "items",
+                "truncated"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "empty"
+                  ]
+                },
+                "policy": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "status",
+                "policy"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "budget_exhausted"
+                  ]
+                },
+                "policy": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "status",
+                "policy"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "error"
+                  ]
+                },
+                "code": {
+                  "enum": [
+                    "invalid",
+                    "access_denied",
+                    "unsupported",
+                    "unavailable",
+                    "closed",
+                    "version_mismatch"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "get"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1
+            },
+            "ref": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "handle",
+            "ref"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "ok"
+                  ]
+                },
+                "item": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "validity": {
+                      "enum": [
+                        "active",
+                        "superseded",
+                        "unknown"
+                      ]
+                    },
+                    "basis": {
+                      "enum": [
+                        "explicit",
+                        "derived",
+                        "unknown"
+                      ]
+                    },
+                    "reasons": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "minItems": 1
+                    }
+                  },
+                  "required": [
+                    "ref",
+                    "source",
+                    "text",
+                    "validity",
+                    "basis",
+                    "reasons"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "status",
+                "item"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "not_found"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "error"
+                  ]
+                },
+                "code": {
+                  "enum": [
+                    "invalid",
+                    "access_denied",
+                    "unsupported",
+                    "unavailable",
+                    "closed",
+                    "version_mismatch"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "close"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "minLength": 1
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "handle",
+            "timeout_ms"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "drained"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "incomplete"
+                  ]
+                },
+                "pending": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "failed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [
+                "status",
+                "pending",
+                "failed"
+              ],
+              "additionalProperties": false,
+              "anyOf": [
+                {
+                  "properties": {
+                    "pending": {
+                      "minItems": 1
+                    }
+                  }
+                },
+                {
+                  "properties": {
+                    "failed": {
+                      "minItems": 1
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "error"
+                  ]
+                },
+                "code": {
+                  "enum": [
+                    "invalid",
+                    "access_denied",
+                    "unsupported",
+                    "unavailable",
+                    "closed",
+                    "version_mismatch"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
