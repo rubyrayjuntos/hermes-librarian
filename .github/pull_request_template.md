@@ -6,6 +6,10 @@
 
 <!-- e.g. Closes #123 -->
 
+## Feature trace (new features only)
+
+<!-- Vision outcome → KPI → roadmap objective → issue. Link baseline, result and tracker update, or state what remains unmeasured. -->
+
 ## Changes made
 
 - 

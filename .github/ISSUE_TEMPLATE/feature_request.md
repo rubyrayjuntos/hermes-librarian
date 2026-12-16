@@ -1,14 +1,22 @@
 ---
 name: "🚀 Feature Request / Extension Idea"
-about: Suggest an extension or enhancement for the hybrid vector/graph layout.
+about: Connect a memory problem to a vision outcome and a measurable improvement.
 title: '[FEATURE]: '
 labels: 'enhancement, triage'
 ---
-## Core Optimization
-<!-- Is this optimizing vector retrieval, Apache AGE graph traversals, or context window injection? -->
+## Vision outcome and user problem
 
-## Proposed Change
-<!-- Describe how the hermes-memory plugin should be extended. -->
+Which outcome in VISION.md would improve? Give a synthetic example.
 
-## Agent Feedback / Logs (If Applicable)
-<!-- Paste any Hermes AI evaluation logs showing the necessity of this change. -->
+## KPI and roadmap objective
+
+Name the VISION_TRACKER.md KPI and ROADMAP.md objective. If unsure, describe the missing capability for triage.
+
+## Proposed change and alternatives
+
+What would change? Could a simpler approach solve the problem?
+
+## Acceptance and evidence
+
+Give the baseline or measurement plan, expected result, test case and evidence location.
+Describe effects on cost, privacy, provenance and failure behavior. Omit private conversation logs.

@@ -1,6 +1,6 @@
 # Product and architecture decisions
 
-Start here to resume a decision. The [product vision](../../VISION.md) describes the destination. The [principles](../../PRINCIPLES.md) guide tradeoffs. The [governing specification](../specs/HERMES_MEMORY_SPEC.md) describes the current architecture and [release criteria](../../RELEASE_CRITERIA.md) own release status.
+Start here to resume a decision. The [product vision](../../VISION.md) describes the destination. The [vision tracker](../../VISION_TRACKER.md) records measures and evidence. The [principles](../../PRINCIPLES.md) guide tradeoffs. The [governing specification](../specs/HERMES_MEMORY_SPEC.md) describes the current architecture and [release criteria](../../RELEASE_CRITERIA.md) own release status.
 
 | Decision | Status | Next decision for the maintainer |
 |---|---|---|

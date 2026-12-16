@@ -10,6 +10,21 @@ Ray opens and merges PRs. Agents push the working branch and stop.
 
 The version in `pyproject.toml` on `main` at the v1.0.1 tag is `1.0.1`. Sprint tags below start from that. They are the intended next tags, not tags that exist.
 
+## Outcome map
+
+Start each new feature with a [vision outcome](VISION.md#what-people-should-be-able-to-count-on). Use the [tracker](VISION_TRACKER.md) to identify the performance gap or missing measurement. Choose a roadmap objective below before defining implementation work. These proposed work IDs group related tasks. Existing sprint history, release gates and the MCP restriction remain in force.
+
+| Objective | KPIs | First evidence to seek | Related work |
+|---|---|---|---|
+| Make knowledge portable | K1, K2, K3 | Restart a standalone client, then compare authorized evidence after switching tools. | [ADR-001](docs/decisions/ADR-001-independent-memory-core.md), HM-00C–G |
+| Protect ownership and forgetting | K4, K5 | Reproduce graph influence and compare deletion with a clean rebuild. | HM-03–05, [profile scope](https://github.com/rubyrayjuntos/hermes-librarian/issues/9) |
+| Explain delivered evidence | K6, K7 | Reconstruct a delivered passage and report gaps in capture. | HM-06–08 |
+| Spend computation deliberately | K8 | Measure default calls and compare quality and cost with individual retrieval components disabled. | HM-09–11, [ablation](https://github.com/rubyrayjuntos/hermes-librarian/issues/41) |
+| Preserve meaning in context | K9 | Distinguish a temporary exception from a permanent change. | HM-12–13 |
+| Support interchangeable extensions | K10 | Run two implementations against one contract. | HM-14 |
+
+For example, a request to carry a project exception into a second editor starts with freedom to change tools. K3 measures whether the exception and sources survive. The portability objective leads to a fixture that writes a project default and a demo exception in one client, then checks both scopes in another. The issue records the expected evidence, and the resulting PR links the measured outcome back to K3.
+
 ## How to use this file
 
 - Update an item's **Status** in the same PR as the work. Do not leave a finished item at `Not started`.
