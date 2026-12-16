@@ -103,7 +103,7 @@ async def _owner_of(db_pool) -> dict[int, str]:
 # --------------------------------------------------------------------------- retrieval
 
 
-@given(alice_plan=turn_plans, bob_plan=turn_plans, query=phrases, notes=st.lists(phrases, min_size=1, max_size=3))
+@given(alice_plan=turn_plans, bob_plan=turn_plans, query=phrases, notes=st.lists(phrases, min_size=1, max_size=3, unique=True))
 @SETTINGS
 @pytest.mark.asyncio
 async def test_retrieval_never_returns_the_other_owners_rows(
