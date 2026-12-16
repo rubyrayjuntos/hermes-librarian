@@ -26,6 +26,7 @@ status lives only in the files below — not on the wiki, not in archived sprint
 | The live inspector | Browser pages, still served by `graph_http.py`: claims explorer at `http://127.0.0.1:7890/api/librarian/explorer`, and `http://127.0.0.1:7890/api/librarian/pane` (`docs/graph/fountain.html`). The in-Hermes Graph page is experimental and off by default (`hermes.graphExplorerExperimental` in localStorage). Neither page is on the answer path. |
 | AGE / Cypher gotchas | [age-quirks.md](age-quirks.md) |
 | The proposal to run hermes-memory from other agent harnesses as an MCP server (not built; gated by HERMES_MEMORY_SPEC §10) | [harness-agnostic MCP design](superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) |
+| The proposed HEAMS comparison: adapter, outside probes, evidence join, publication limits (not built; review questions in §17) | [HEAMS_STEWARDSHIP_COMPARISON.md](specs/HEAMS_STEWARDSHIP_COMPARISON.md) |
 | Agent conventions | [AGENTS.md](../AGENTS.md) |
 
 **Two databases on purpose.** Documents clone: `:5450` / `hermes_memory`.
