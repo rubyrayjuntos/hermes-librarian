@@ -7,6 +7,7 @@ status lives only in the files below — not on the wiki, not in archived sprint
 
 | I want… | Go here |
 |---------|---------|
+| To understand the proposed product direction and resume a decision | [Vision](../VISION.md) · [Principles](../PRINCIPLES.md) · [Decision register](decisions/README.md) |
 | To install and seed a few facts | [README Quick start](../README.md#Quick-Start) |
 | The public plan (sprints, flags, what is off) | [ROADMAP.md](../ROADMAP.md) |
 | The seven principles | [PRINCIPLES.md](../PRINCIPLES.md) |

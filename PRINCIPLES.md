@@ -44,3 +44,19 @@ A claim about accuracy, speed, cost, or hardware is measured, reproducible, and 
 ## 7. The community has a voice
 
 Design talk happens in [GitHub Discussions](https://github.com/rubyrayjuntos/hermes-librarian/discussions). Bugs and tasks happen in [issues](https://github.com/rubyrayjuntos/hermes-librarian/issues). That is the whole channel for now. RFCs come later, once there are contributors. There is no governance board.
+
+## Applying the principles across integrations
+
+Proposed clarification for the [independent memory core](docs/decisions/ADR-001-independent-memory-core.md). These are review questions for new work. See the [vision](VISION.md) for the intended user experience.
+
+| Principle | What evidence should a contributor supply? |
+|---|---|
+| Accessibility | A clean local run with prerequisites and resource requirements listed. |
+| Purposeful computation | A comparison with the simplest viable method. Count generative requests separately from embedding inference. |
+| Ownership | Show what a second caller can access by default, how sharing is authorized and which effects survive deletion. |
+| Inspectability | Trace one delivered passage to its source. Distinguish a recorded assertion from an inference and flag missing support. |
+| Optional complexity | Run the same example with the optional dependency disabled or unavailable. |
+| Evidence | Preserve the source revision and original requirement alongside the interpretation. Check that the cited evidence supports the conclusion. |
+| Community voice | Provide a reproducible case and explain what result would change the decision. |
+
+Use the questions relevant to the change. A documentation correction can be checked against its source. A new retrieval default warrants paired evaluation.
