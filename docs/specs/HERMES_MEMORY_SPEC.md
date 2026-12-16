@@ -236,6 +236,9 @@ content hashes, atomic retain logging, sync to a server, opt-in research sharing
 (feasibility report §§7, 11, 14). Docs and graph tables stay shared across owners, as
 documented limits. Tracked as `OC-PROD-3` in `RELEASE_CRITERIA.md`.
 
+What the log is for, metric by metric (ids, units, flow in and out, gaps):
+[`STEWARDSHIP_METRICS.md`](STEWARDSHIP_METRICS.md) (`stewardship/1`, design).
+
 ---
 
 ## 3. NOW Contract — Recall Path
