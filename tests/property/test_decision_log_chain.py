@@ -4,17 +4,29 @@ Properties:
 - any batch sequence chained onto any head verifies;
 - editing any field, dropping a row or swapping two rows is caught;
 - a JSON round trip of the rows (what JSONB storage does) keeps every hash;
-- clean_meta only ever keeps flat scalars, and is idempotent.
+- clean_meta only ever keeps flat scalars, and is idempotent;
+- every scope-envelope field is covered by the hash, and distinct (tenant, scope kind,
+  scope) triples never share a chain partition.
 """
 from __future__ import annotations
 
+import dataclasses
 import datetime
 import json
 
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from hermes_librarian.decision_log import ACTIONS, Decision, chain_rows, clean_meta, verify_chain
+from hermes_librarian.decision_log import (
+    ACTIONS,
+    SCOPE_KINDS,
+    Decision,
+    Scope,
+    chain_rows,
+    clean_meta,
+    partition_id,
+    verify_chain,
+)
 
 UTC = datetime.timezone.utc
 
@@ -29,14 +41,15 @@ times = st.datetimes(
     timezones=st.just(UTC),
 )
 decisions = st.builds(
-    lambda action, target, meta, at: Decision(
+    lambda action, target, meta, at, eid: Decision(
         owner="o", action=action, target_ref=target, meta=clean_meta(meta),
-        created_at=at, enqueued_mono=0.0,
+        created_at=at, enqueued_mono=0.0, event_id=str(eid),
     ),
     st.sampled_from(sorted(ACTIONS)),
     st.one_of(st.none(), st.text(max_size=40)),
     metas,
     times,
+    st.uuids(),
 )
 batches = st.lists(st.lists(decisions, min_size=1, max_size=6), min_size=1, max_size=5)
 
@@ -45,7 +58,8 @@ def _build(owner: str, batch_list):
     rows: list = []
     for batch in batch_list:
         head = (rows[-1]["seq"], rows[-1]["entry_hash"]) if rows else None
-        rows.extend(chain_rows(owner, head, batch, "hermes", "allow_all/1"))
+        mine = [dataclasses.replace(d, owner=owner) for d in batch]
+        rows.extend(chain_rows(Scope.personal(owner), head, mine, "hermes", "allow_all/1"))
     return rows
 
 
@@ -75,7 +89,10 @@ def test_json_round_trip_keeps_hashes(batch_list):
 
 
 FIELDS = ["owner", "principal", "action", "target_ref", "policy_id", "payload_hash",
-          "meta", "created_at", "prev_hash", "entry_hash", "seq"]
+          "meta", "created_at", "prev_hash", "entry_hash", "seq",
+          # scope envelope, including the fields v1.9 leaves NULL
+          "tenant_id", "subject_id", "scope_kind", "scope_id", "chain_partition_id",
+          "event_id", "key_version", "anchor_epoch"]
 
 
 @given(batches, st.data())
@@ -94,6 +111,8 @@ def test_editing_any_field_of_any_row_is_caught(batch_list, data):
         row[field] = {**before, "tampered": True}
     elif field == "prev_hash" and before is None:
         row[field] = "0" * 64
+    elif field in ("key_version", "anchor_epoch"):
+        row[field] = (before or 0) + 1
     else:
         row[field] = (before or "") + "x"
     tampered = rows[:i] + [row] + rows[i + 1:]
@@ -128,3 +147,32 @@ def test_clean_meta_keeps_only_flat_scalars(meta):
             assert value == value and abs(value) < 1e15
     assert clean_meta(cleaned) == cleaned
     assert json.loads(json.dumps(cleaned)) == cleaned
+
+
+@given(batches)
+@settings(max_examples=100)
+def test_v19_rows_use_the_single_local_personal_scope(batch_list):
+    rows = _build("alice", batch_list)
+    for r in rows:
+        assert r["tenant_id"] == "local" and r["tenant_id"] != r["owner"]
+        assert r["scope_kind"] == "personal" and r["scope_id"] == r["owner"]
+        assert r["subject_id"] is None and r["key_version"] is None and r["anchor_epoch"] is None
+        assert r["chain_partition_id"] == partition_id("local", "personal", "alice")
+
+
+triples = st.tuples(st.text(min_size=1, max_size=12), st.sampled_from(sorted(SCOPE_KINDS)),
+                    st.text(min_size=1, max_size=12))
+
+
+@given(triples, triples)
+def test_distinct_scopes_never_share_a_partition(a, b):
+    assert (partition_id(*a) == partition_id(*b)) == (a == b)
+
+
+@given(batches, batches)
+@settings(max_examples=60)
+def test_two_owners_chains_do_not_interleave(a, b):
+    rows = _build("alice", a) + _build("bob", b)
+    for part in {r["chain_partition_id"] for r in rows}:
+        assert verify_chain([r for r in rows if r["chain_partition_id"] == part])["ok"]
+    assert not verify_chain(rows)["ok"]  # one verify over mixed partitions is refused

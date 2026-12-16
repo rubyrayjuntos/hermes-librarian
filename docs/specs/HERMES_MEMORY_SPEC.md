@@ -205,15 +205,22 @@ decisions: `retain_admit`, `retain_drop`, `recall_expose`, `delete`, `correct`
 `HERMES_LIBRARIAN_DECISION_LOG`), default **off**; off means no sink is built and every
 hook is a no-op.
 
-- **Scope is the owner.** Each owner has one chain (`seq` 1, 2, 3 ...). There is no
-  separate `scope_id`. `principal` (`initialize(principal=...)`, default `hermes`) labels
-  the harness for attribution only; it is not an isolation key.
+- **Scope envelope, single local tenant.** Every row carries `tenant_id`, `subject_id`,
+  `owner`, `scope_kind`, `scope_id`, `chain_partition_id`, `event_id`, `key_version` and
+  `anchor_epoch`, so a tenant model can arrive without changing the stored format. Owner
+  is never reused as the tenant. v1.9 writes only `tenant_id='local'`,
+  `scope_kind='personal'`, `scope_id=owner`, NULL subject/key_version/anchor_epoch: one
+  chain per owner (`seq` 1, 2, 3 ...), partitioned by `chain_partition_id` = SHA-256 of
+  (tenant, scope kind, scope). No tenant logic, RLS or authentication exists (§10 still
+  applies). `principal` (`initialize(principal=...)`, default `hermes`) labels the harness
+  for attribution only; it is not an isolation key. Contract:
+  `STEWARDSHIP_METRICS.md` §11.
 - **Metadata only.** Rows hold ids, counts, tool names and reason codes. No memory
   content, query text or content hash. `payload_hash` is reserved for a later keyed hash.
 - **Plain chain links.** `entry_hash` is SHA-256 over the canonical row plus `prev_hash`,
-  so anyone holding the rows can verify them (`verify_chain`) without a key. Appends for
-  one owner serialize on `pg_advisory_xact_lock(hashtextextended('hermes_librarian:decision:' || owner, 0))`;
-  `UNIQUE (owner, seq)` makes a fork fail loudly. UPDATE, DELETE and TRUNCATE are refused
+  so anyone holding the rows can verify them (`verify_chain`) without a key. Appends to
+  one partition serialize on `pg_advisory_xact_lock(hashtextextended('hermes_librarian:decision:' || chain_partition_id, 0))`;
+  `UNIQUE (chain_partition_id, seq)` makes a fork fail loudly. UPDATE, DELETE and TRUNCATE are refused
   by trigger; DROP still works.
 - **Fail-open.** Hooks run after the result is built and only do a non-blocking put into a
   bounded queue; a background writer on its own connection appends batches. Recall and the

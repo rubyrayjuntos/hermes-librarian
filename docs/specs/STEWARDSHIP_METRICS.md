@@ -35,8 +35,13 @@ One event = one decision about one owner's memory. Field names match V28 `decisi
 
 | Field | Meaning | Hermes source |
 |---|---|---|
+| `tenant_id` | which deployment/organization (§11) | `local` in v1.9 |
+| `subject_id` | authenticated user or service that acted (§11) | NULL in v1.9 (no auth) |
 | `owner` | whose memory | `agent_identity` |
-| `seq` | per-owner order, 1, 2, 3… | appender |
+| `scope_kind`, `scope_id` | sharing scope: `personal`, `workspace`, `organization`, `shared_library` | `personal`, owner |
+| `chain_partition_id` | SHA-256 of (tenant, scope kind, scope); one chain each | appender |
+| `event_id` | UUID, unique across installs (export, merge, dedupe) | `emit()` |
+| `seq` | per-partition order, 1, 2, 3… | appender |
 | `principal` | who acted (harness/agent label) | `initialize(principal=)`, default `hermes` |
 | `action` | `retain_admit`, `retain_drop`, `recall_expose`, `recall_withhold`, `delete`, `correct`, `audit` | hook |
 | `target_ref` | local pointer (row id, `memory_entry:<name>`), never content | hook |
@@ -44,6 +49,8 @@ One event = one decision about one owner's memory. Field names match V28 `decisi
 | `payload_hash` | reserved: keyed hash of content (not in v1) | always NULL |
 | `meta` | flat facts, keys in §2 | hook |
 | `created_at`, `prev_hash`, `entry_hash` | time + SHA-256 chain | appender |
+| `key_version` | which pseudonym key produced `owner`/`subject_id`/`scope_id`; NULL = stored raw | NULL in v1.9 |
+| `anchor_epoch` | which external anchoring round covers this row | NULL in v1.9 |
 
 Every event in schema v1 also carries `meta.m = 1` (schema version). **Gap:** PR 212 rows
 do not set `m`; readers treat a missing `m` as `1` for rows written before it lands.
@@ -78,7 +85,7 @@ hook (provider, after result is built)
   └─ sink.emit()        non-blocking put, ~µs; drops if full (counted)
       └─ bounded queue  1,024 events
           └─ writer     every 0.5 s, batches of ≤ 200, own DB connection,
-                        one transaction per owner under an advisory lock
+                        one transaction per chain partition under an advisory lock
               └─ decision_log (V28, append-only, hash-chained)
 ```
 
@@ -239,7 +246,7 @@ At capture (the local `decision_log` row):
 |---|---|---|
 | content, queries, memory text | never recorded | done (PR 212) |
 | `meta` | **allowlist**: only the keys in §1.1, and string values only from fixed enums (`reason`, `role`, `tool`, `outcome`, `memory_action`, `type`). Anything else is dropped at `clean_meta`, not stored. | **gap**: PR 212 accepts any string ≤ 128 chars, so a careless future hook could log text |
-| `owner` | **pseudonymized**: `HMAC-SHA256(owner_key, owner)`, where `owner_key` is derived from the install's decision-log key plus a per-owner salt kept in a small local table. Lookups and reconciliation hash the owner the same way, so joins still work. Deleting an owner's salt makes that owner's log rows unlinkable (crypto-shredding), which answers an erasure request without breaking the chain. | **gap**: PR 212 stores the raw owner. In `session` scope that is the gateway session key, which may carry a platform chat id; in `shared` scope it is the profile name. |
+| `owner` | **pseudonymized**: `HMAC-SHA256(owner_key, owner)`, where `owner_key` is derived from the install's decision-log key plus a per-(tenant, owner) salt kept in a small local table; `key_version` records which key. The same pseudonym goes in `scope_id` for personal scopes and, later, in `subject_id`. Lookups and reconciliation hash the owner the same way, so joins still work. Deleting an owner's salt makes that owner's log rows unlinkable (crypto-shredding), which answers an erasure request without breaking the chain. | **gap**: PR 212 stores the raw owner. In `session` scope that is the gateway session key, which may carry a platform chat id; in `shared` scope it is the profile name. |
 | `target_ref` | local row ids and fixed store names only (`memory_entry:memory` / `:user`), never names or text | done |
 | `created_at` | full precision locally (needed for lag and ordering checks) | done |
 | `principal` | harness label, not a person | done |
@@ -294,3 +301,50 @@ audit record. They are good at "is the pipe healthy right now" dashboards.
 
 The research share (§5) is a separate path and does not use these tools: general
 analytics SDKs collect device and user identifiers by default, which §8 forbids.
+
+## 11. Scope envelope (reserved in V28, before 1.9 is tagged)
+
+Tenant, subject, owner and sharing scope are four different dimensions. The log keeps
+them in four places so that a future tenant model is a change of *values*, not of the
+stored format, and so `owner` never quietly turns into a tenant id.
+
+| Column | v1.9 value | Later |
+|---|---|---|
+| `tenant_id` | `local` (NOT NULL, default) | deployment/organization id, set by an authenticated layer above the provider |
+| `subject_id` | NULL | authenticated user or service that caused the decision (pseudonymized) |
+| `owner` | memory owner (`agent_identity`) | unchanged; pseudonymized per §8 |
+| `scope_kind` | `personal` | `workspace`, `organization`, `shared_library` (e.g. tenant-shared documents) |
+| `scope_id` | = owner | workspace/organization/library id |
+| `chain_partition_id` | SHA-256 of `["dl-partition/1", tenant_id, scope_kind, scope_id]` | same rule |
+| `event_id` | UUID v4 | same |
+| `key_version` | NULL (= raw ids) | pseudonym key generation; rotation bumps it |
+| `anchor_epoch` | NULL | external anchoring round (chain heads published per tenant) |
+
+Rules:
+
+1. **One chain per partition** = (tenant, scope kind, scope). The advisory lock and
+   `UNIQUE (chain_partition_id, seq)` are per partition, so tenants and scopes never
+   serialize on one global chain, and each can be exported, verified, anchored or
+   crypto-shredded on its own.
+2. **Every envelope column is hashed**, NULLs included (canonical format `dl/1`), so
+   filling a column later is visible tampering, not a silent format change.
+3. **`verify_chain` checks one partition** and refuses rows whose partition id does not
+   match their tenant/scope.
+4. **No tenant logic in v1.9.** Nothing reads `tenant_id` or `subject_id`; there is no
+   authentication, RLS or principal-to-scope binding. The spec §10 non-goal stands. The
+   envelope only stops the log from needing a rewrite when that work starts.
+5. **Before any of it is used**, the scope model and an adversarial leakage suite come
+   first (isolation matrix below), not `tenant_id` on every table.
+
+Isolation matrix (from Ray's 2026-12-16 review; current state verified in that review,
+not re-audited here):
+
+| Surface | Personal | Tenant-shared | Operator-only | Current state |
+|---|---|---|---|---|
+| Conversations | yes | no | no | owner-scoped |
+| Claims/evidence | yes | no | no | owner-scoped |
+| Memory entries | yes | possible later | no | owner-scoped |
+| Documents (`doc_chunks`, `librarian_chunks`) | undefined | likely | no | globally shared |
+| Legacy manifold (noun, semantic_edge, memory_chunk_nodes, AGE graph) | undefined | undefined | no | globally shared, post-filtered by provenance |
+| Inspector (pane) | no | no | yes | all owners, loopback only, unauthenticated |
+| Decision log | yes (v1.9) | reserved | reserved | envelope reserved, single local tenant |

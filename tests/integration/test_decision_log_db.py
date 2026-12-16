@@ -14,7 +14,7 @@ import uuid
 import asyncpg
 import pytest
 
-from hermes_librarian.decision_log import DecisionSink, fetch_chain, verify_chain
+from hermes_librarian.decision_log import DecisionSink, Scope, fetch_chain, verify_chain
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
 
@@ -76,8 +76,16 @@ async def test_log_is_append_only(migrated_db, db_pool):
                 await conn.execute(stmt, owner)
         with pytest.raises(asyncpg.RaiseError, match="append-only"):
             await conn.execute("TRUNCATE decision_log")
+        part = Scope.personal(owner).partition_id
         with pytest.raises(asyncpg.UniqueViolationError):
             await conn.execute(
-                "INSERT INTO decision_log (owner, seq, action, created_at, prev_hash, entry_hash)"
-                " VALUES ($1, 1, 'audit', now(), NULL, 'fork')", owner)
+                "INSERT INTO decision_log (owner, scope_id, chain_partition_id, event_id, seq,"
+                " action, created_at, prev_hash, entry_hash)"
+                " VALUES ($1, $1, $2, gen_random_uuid(), 1, 'audit', now(), NULL, 'fork')",
+                owner, part)
+        row = await conn.fetchrow(
+            "SELECT tenant_id, scope_kind, scope_id, subject_id, key_version, anchor_epoch"
+            " FROM decision_log WHERE owner = $1", owner)
+        assert dict(row) == {"tenant_id": "local", "scope_kind": "personal", "scope_id": owner,
+                             "subject_id": None, "key_version": None, "anchor_epoch": None}
         assert await conn.fetchval("SELECT count(*) FROM decision_log WHERE owner = $1", owner) == 1

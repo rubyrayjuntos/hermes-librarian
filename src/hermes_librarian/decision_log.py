@@ -17,12 +17,22 @@ Safety valves, each covered by tests/test_decision_log*.py:
 4. No memory content, no query text, no content hashes. Entries carry ids, counts and
    reason codes only. ``payload_hash`` is reserved for a later keyed hash.
 
-The chain: one per owner, ``seq`` 1, 2, 3 ...; ``entry_hash`` is plain SHA-256 over
-the canonical row plus ``prev_hash`` (``entry_hash()``), so anyone holding the rows can
-verify it with ``verify_chain()`` and no key. Appends for one owner serialize on a
-transaction-scoped advisory lock, so several processes (Hermes plugin plus an MCP
-server) still produce one linear chain; ``UNIQUE (owner, seq)`` turns any fork into a
-failed insert rather than a silent one.
+Scope envelope (reserved now so the stored format never changes; see
+docs/specs/STEWARDSHIP_METRICS.md §11): every row carries ``tenant_id``, ``subject_id``,
+``owner``, ``scope_kind``, ``scope_id``, ``chain_partition_id``, ``event_id``,
+``key_version`` and ``anchor_epoch``. Tenant, subject (who acted), owner (whose memory)
+and sharing scope are separate dimensions; owner is never reused as the tenant. v1.9
+writes only the single-local-tenant personal scope: ``tenant_id='local'``,
+``scope_kind='personal'``, ``scope_id=owner``, and NULL subject, key_version (= owner
+stored raw, not pseudonymized) and anchor_epoch.
+
+The chain: one per partition, ``chain_partition_id = partition_id(tenant_id, scope_kind,
+scope_id)``; ``seq`` 1, 2, 3 ...; ``entry_hash`` is plain SHA-256 over the canonical row
+(every envelope field included) plus ``prev_hash`` (``entry_hash()``), so anyone holding
+the rows can verify it with ``verify_chain()`` and no key. Appends to one partition
+serialize on a transaction-scoped advisory lock, so several processes (Hermes plugin plus
+an MCP server) still produce one linear chain; ``UNIQUE (chain_partition_id, seq)`` turns
+any fork into a failed insert rather than a silent one.
 
 Policy seam: ``DecisionPolicy``. The stub ships ``AllowAllPolicy`` and only stamps its
 id on each entry; it is never consulted on the recall path, so recall output cannot
@@ -38,6 +48,7 @@ import logging
 import queue
 import threading
 import time
+import uuid
 from collections import deque
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Dict, Iterable, List, Mapping, Optional, Protocol
@@ -49,14 +60,26 @@ ACTIONS = frozenset({
     "delete", "correct", "audit",
 })
 
+SCOPE_KINDS = frozenset({"personal", "workspace", "organization", "shared_library"})
+LOCAL_TENANT = "local"
+CANONICAL_FORMAT = "dl/1"  # bump if the hashed field list ever changes
+
 LOCK_NAMESPACE = "hermes_librarian:decision:"
 
-_INSERT_SQL = """
-INSERT INTO decision_log (owner, seq, principal, action, target_ref, policy_id,
-                          payload_hash, meta, created_at, prev_hash, entry_hash)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9, $10, $11)
-"""
-_HEAD_SQL = "SELECT seq, entry_hash FROM decision_log WHERE owner = $1 ORDER BY seq DESC LIMIT 1"
+# Column order shared by the INSERT and by tests' fakes.
+COLUMNS = (
+    "tenant_id", "subject_id", "owner", "scope_kind", "scope_id", "chain_partition_id",
+    "event_id", "seq", "principal", "action", "target_ref", "policy_id", "payload_hash",
+    "meta", "created_at", "prev_hash", "entry_hash", "key_version", "anchor_epoch",
+)
+_INSERT_SQL = (
+    "INSERT INTO decision_log (" + ", ".join(COLUMNS) + ") VALUES ("
+    + ", ".join(f"${i}::jsonb" if c == "meta" else f"${i}"
+                for i, c in enumerate(COLUMNS, start=1))
+    + ")"
+)
+_HEAD_SQL = ("SELECT seq, entry_hash FROM decision_log WHERE chain_partition_id = $1"
+             " ORDER BY seq DESC LIMIT 1")
 _LOCK_SQL = "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))"
 _SIZE_SQL = "SELECT pg_total_relation_size('decision_log')"
 
@@ -72,6 +95,39 @@ class AllowAllPolicy:
     """Records every decision as allowed. Never consulted on the recall path."""
 
     policy_id = "allow_all/1"
+
+
+# -- scope envelope ---------------------------------------------------------------
+
+
+def partition_id(tenant_id: str, scope_kind: str, scope_id: str) -> str:
+    """Opaque, fixed-length chain partition key for (tenant, scope kind, scope)."""
+    body = json.dumps(["dl-partition/1", tenant_id, scope_kind, scope_id],
+                      separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class Scope:
+    """Where a chain lives. v1.9 only builds ``Scope.personal(owner)``."""
+
+    tenant_id: str
+    scope_kind: str
+    scope_id: str
+
+    def __post_init__(self) -> None:
+        if self.scope_kind not in SCOPE_KINDS:
+            raise ValueError(f"unknown scope_kind {self.scope_kind!r}")
+        if not self.tenant_id or not self.scope_id:
+            raise ValueError("tenant_id and scope_id must be non-empty")
+
+    @classmethod
+    def personal(cls, owner: str, tenant_id: str = LOCAL_TENANT) -> "Scope":
+        return cls(tenant_id=tenant_id, scope_kind="personal", scope_id=owner)
+
+    @property
+    def partition_id(self) -> str:
+        return partition_id(self.tenant_id, self.scope_kind, self.scope_id)
 
 
 # -- pure chain functions ---------------------------------------------------------
@@ -106,11 +162,22 @@ def clean_meta(meta: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
 
 
 def canonical(fields: Mapping[str, Any]) -> bytes:
-    """The bytes ``entry_hash`` covers: every column except id and entry_hash."""
+    """The bytes ``entry_hash`` covers: every column except id and entry_hash.
+
+    The envelope fields are hashed even while v1.9 leaves some of them NULL, so filling
+    them later never changes how an existing row hashes.
+    """
     body = [
+        CANONICAL_FORMAT,
         fields["prev_hash"],
         int(fields["seq"]),
+        fields["tenant_id"],
+        fields.get("subject_id"),
         fields["owner"],
+        fields["scope_kind"],
+        fields["scope_id"],
+        fields["chain_partition_id"],
+        fields["event_id"],
         fields["principal"],
         fields["action"],
         fields.get("target_ref"),
@@ -118,6 +185,8 @@ def canonical(fields: Mapping[str, Any]) -> bytes:
         fields.get("payload_hash"),
         fields.get("meta") or {},
         _ts(fields["created_at"]),
+        fields.get("key_version"),
+        fields.get("anchor_epoch"),
     ]
     return json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
@@ -126,15 +195,22 @@ def entry_hash(fields: Mapping[str, Any]) -> str:
     return hashlib.sha256(canonical(fields)).hexdigest()
 
 
-def chain_rows(owner: str, head: Optional[tuple[int, str]], decisions: Iterable["Decision"],
+def chain_rows(scope: Scope, head: Optional[tuple[int, str]], decisions: Iterable["Decision"],
                principal: str, policy_id: str) -> List[Dict[str, Any]]:
-    """Link ``decisions`` onto ``head`` (``(seq, entry_hash)`` or None). Pure."""
+    """Link ``decisions`` onto ``head`` (``(seq, entry_hash)`` or None) in ``scope``. Pure."""
     seq, prev = head if head is not None else (0, None)
+    part = scope.partition_id
     rows: List[Dict[str, Any]] = []
     for d in decisions:
         seq += 1
         row: Dict[str, Any] = {
-            "owner": owner,
+            "tenant_id": scope.tenant_id,
+            "subject_id": None,
+            "owner": d.owner,
+            "scope_kind": scope.scope_kind,
+            "scope_id": scope.scope_id,
+            "chain_partition_id": part,
+            "event_id": d.event_id,
             "seq": seq,
             "principal": principal,
             "action": d.action,
@@ -144,6 +220,8 @@ def chain_rows(owner: str, head: Optional[tuple[int, str]], decisions: Iterable[
             "meta": d.meta,
             "created_at": d.created_at,
             "prev_hash": prev,
+            "key_version": None,
+            "anchor_epoch": None,
         }
         row["entry_hash"] = entry_hash(row)
         prev = row["entry_hash"]
@@ -152,23 +230,26 @@ def chain_rows(owner: str, head: Optional[tuple[int, str]], decisions: Iterable[
 
 
 def verify_chain(rows: Iterable[Mapping[str, Any]]) -> Dict[str, Any]:
-    """Check one owner's rows, given in ``seq`` order.
+    """Check one chain partition's rows, given in ``seq`` order.
 
     Returns ``{"ok": bool, "checked": n, "head": hash|None, "bad_seq": seq|None,
     "reason": str|None}``. Catches an edited field, a removed or reordered row, and a
-    broken first link.
+    broken first link, rows from two partitions, and a partition id that doesn't match
+    the row's tenant/scope.
     """
     prev: Optional[str] = None
     expected_seq = 1
     checked = 0
-    owner: Optional[str] = None
+    part: Optional[str] = None
     for row in rows:
         seq = int(row["seq"])
-        if owner is None:
-            owner = row["owner"]
+        if part is None:
+            part = row["chain_partition_id"]
         bad = None
-        if row["owner"] != owner:
-            bad = "mixed owners"
+        if row["chain_partition_id"] != part:
+            bad = "mixed chain partitions"
+        elif partition_id(row["tenant_id"], row["scope_kind"], row["scope_id"]) != part:
+            bad = "chain_partition_id does not match tenant/scope"
         elif seq != expected_seq:
             bad = f"expected seq {expected_seq}"
         elif row.get("prev_hash") != prev:
@@ -194,6 +275,7 @@ class Decision:
     meta: Dict[str, Any]
     created_at: datetime.datetime
     enqueued_mono: float
+    event_id: str = ""  # uuid4, set by emit(); stable across retries of the same entry
 
 
 @dataclass(frozen=True)
@@ -230,6 +312,8 @@ class DecisionSink:
     ) -> None:
         self._connect = connect
         self.principal = (principal or "hermes")[:64]
+        # Single local tenant until a tenant model exists (spec STEWARDSHIP_METRICS §11).
+        self.tenant_id = LOCAL_TENANT
         self.policy: DecisionPolicy = policy or AllowAllPolicy()
         self._queue: "queue.Queue[Decision]" = queue.Queue(maxsize=max(1, int(maxsize)))
         self._batch = max(1, int(batch))
@@ -271,6 +355,7 @@ class DecisionSink:
                 meta=clean_meta(meta),
                 created_at=datetime.datetime.now(datetime.timezone.utc),
                 enqueued_mono=self._clock(),
+                event_id=str(uuid.uuid4()),
             )
             try:
                 self._queue.put_nowait(decision)
@@ -401,22 +486,23 @@ class DecisionSink:
                 logger.debug("decision_log connection close failed", exc_info=True)
 
     async def _append(self, items: List[Decision]) -> int:
-        by_owner: Dict[str, List[Decision]] = {}
+        # v1.9: every decision goes to its owner's personal chain in the local tenant.
+        by_part: Dict[str, tuple[Scope, List[Decision]]] = {}
         for d in items:
-            by_owner.setdefault(d.owner, []).append(d)
+            scope = Scope.personal(d.owner, self.tenant_id)
+            by_part.setdefault(scope.partition_id, (scope, []))[1].append(d)
         conn = await self._connection()
         written = 0
         async with conn.transaction():
-            for owner in sorted(by_owner):
-                await conn.execute(_LOCK_SQL, LOCK_NAMESPACE + owner)
-                head_row = await conn.fetchrow(_HEAD_SQL, owner)
+            for part in sorted(by_part):
+                scope, decisions = by_part[part]
+                await conn.execute(_LOCK_SQL, LOCK_NAMESPACE + part)
+                head_row = await conn.fetchrow(_HEAD_SQL, part)
                 head = (int(head_row["seq"]), str(head_row["entry_hash"])) if head_row else None
-                rows = chain_rows(owner, head, by_owner[owner], self.principal,
+                rows = chain_rows(scope, head, decisions, self.principal,
                                   self.policy.policy_id)
                 await conn.executemany(_INSERT_SQL, [
-                    (r["owner"], r["seq"], r["principal"], r["action"], r["target_ref"],
-                     r["policy_id"], r["payload_hash"], json.dumps(r["meta"]),
-                     r["created_at"], r["prev_hash"], r["entry_hash"])
+                    tuple(json.dumps(r["meta"]) if c == "meta" else r[c] for c in COLUMNS)
                     for r in rows
                 ])
                 written += len(rows)
@@ -473,17 +559,19 @@ def _p95_ms(samples: Iterable[int]) -> float:
     return _pct_ms(samples, 0.95)
 
 
-async def fetch_chain(conn: Any, owner: str) -> List[Dict[str, Any]]:
-    """Read one owner's chain in seq order (for verify and tests)."""
+async def fetch_chain(conn: Any, owner: str, tenant_id: str = LOCAL_TENANT) -> List[Dict[str, Any]]:
+    """Read one owner's personal chain in seq order (for verify and tests)."""
     rows = await conn.fetch(
-        "SELECT owner, seq, principal, action, target_ref, policy_id, payload_hash, meta,"
-        " created_at, prev_hash, entry_hash FROM decision_log WHERE owner = $1 ORDER BY seq",
-        owner,
+        "SELECT " + ", ".join(COLUMNS) + " FROM decision_log"
+        " WHERE chain_partition_id = $1 ORDER BY seq",
+        Scope.personal(owner, tenant_id).partition_id,
     )
     out = []
     for r in rows:
         d = dict(r)
         if isinstance(d.get("meta"), str):
             d["meta"] = json.loads(d["meta"])
+        if d.get("event_id") is not None:
+            d["event_id"] = str(d["event_id"])  # asyncpg returns a UUID object
         out.append(d)
     return out

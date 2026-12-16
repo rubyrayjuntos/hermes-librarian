@@ -38,9 +38,25 @@ def test_v28_is_idempotent_and_append_only():
     assert body.count("DROP TRIGGER IF EXISTS") == 2
     assert "BEFORE UPDATE OR DELETE ON decision_log" in body
     assert "BEFORE TRUNCATE ON decision_log" in body
-    assert "UNIQUE (owner, seq)" in body
+    assert "UNIQUE (chain_partition_id, seq)" in body
+    assert "event_id UUID NOT NULL UNIQUE" in body
 
 
 def test_v28_stores_no_content_columns():
     cols = re.findall(r"^\s{4}(\w+) [A-Z]", _body(), flags=re.M)
     assert not {"content", "query", "text", "body"} & set(cols)
+
+
+def test_v28_reserves_the_scope_envelope():
+    """Tenant, subject, owner and scope are separate columns from the first release, so
+    adding a tenant model later never changes the stored row format."""
+    cols = set(re.findall(r"^\s{4}(\w+) [A-Z]", _body(), flags=re.M))
+    assert {"tenant_id", "subject_id", "owner", "scope_kind", "scope_id",
+            "chain_partition_id", "event_id", "key_version", "anchor_epoch"} <= cols
+
+
+def test_v28_insert_matches_the_table():
+    from hermes_librarian.decision_log import COLUMNS
+
+    cols = set(re.findall(r"^\s{4}(\w+) [A-Z]", _body(), flags=re.M))
+    assert set(COLUMNS) == cols - {"id", "RAISE", "FOR"}  # minus plpgsql lines

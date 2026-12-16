@@ -17,7 +17,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from hermes_librarian.decision_log import DecisionSink, Thresholds, verify_chain
+from hermes_librarian.decision_log import COLUMNS, DecisionSink, Thresholds, verify_chain
 
 
 class FakeDB:
@@ -42,11 +42,14 @@ class FakeConn:
         self.pending = []
         try:
             yield
-            # UNIQUE (owner, seq), as in V28.
-            keys = {(r["owner"], r["seq"]) for r in self.db.rows}
+            # UNIQUE (chain_partition_id, seq) and UNIQUE (event_id), as in V28.
+            keys = {(r["chain_partition_id"], r["seq"]) for r in self.db.rows}
+            events = {r["event_id"] for r in self.db.rows}
             for r in self.pending:
-                assert (r["owner"], r["seq"]) not in keys, "chain fork"
-                keys.add((r["owner"], r["seq"]))
+                assert (r["chain_partition_id"], r["seq"]) not in keys, "chain fork"
+                assert r["event_id"] not in events, "duplicate event_id"
+                keys.add((r["chain_partition_id"], r["seq"]))
+                events.add(r["event_id"])
             self.db.rows.extend(self.pending)
         finally:
             for lock in self.held:
@@ -63,8 +66,8 @@ class FakeConn:
         self.held.append(lock)
         await asyncio.sleep(0)  # let another writer try to interleave
 
-    async def fetchrow(self, sql, owner):
-        mine = [r for r in self.db.rows if r["owner"] == owner]
+    async def fetchrow(self, sql, part):
+        mine = [r for r in self.db.rows if r["chain_partition_id"] == part]
         if not mine:
             return None
         last = max(mine, key=lambda r: r["seq"])
@@ -72,10 +75,9 @@ class FakeConn:
 
     async def executemany(self, sql, rows):
         await asyncio.sleep(0)
-        cols = ["owner", "seq", "principal", "action", "target_ref", "policy_id",
-                "payload_hash", "meta", "created_at", "prev_hash", "entry_hash"]
         for values in rows:
-            row = dict(zip(cols, values))
+            assert len(values) == len(COLUMNS)
+            row = dict(zip(COLUMNS, values))
             row["meta"] = json.loads(row["meta"])
             self.pending.append(row)
 
