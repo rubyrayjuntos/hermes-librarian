@@ -518,7 +518,7 @@ def _installed_spec() -> str | None:
     import importlib.metadata as metadata
     for dist in metadata.distributions():
         name = dist.metadata.get("Name") if dist.metadata else None
-        if not isinstance(name, str) or name.lower().replace("_", "-") not in ("hermes-librarian", "hermes-memory"):
+        if not isinstance(name, str) or name.lower().replace("_", "-") not in ("castellan-mem", "hermes-librarian", "hermes-memory"):
             continue
         spec = _spec_from_direct_url(dist.read_text("direct_url.json"))
         if spec:

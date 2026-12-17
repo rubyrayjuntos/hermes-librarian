@@ -198,7 +198,7 @@ def _is_hermes_memory_pyproject(path: Path) -> bool:
     except OSError:
         return False
     return any(f'name = "{n}"' in head or f"name = '{n}'" in head
-               for n in ("hermes-librarian", "hermes-memory"))
+               for n in ("castellan-mem", "hermes-librarian", "hermes-memory"))
 
 
 def dotenv_paths() -> list[Path]:

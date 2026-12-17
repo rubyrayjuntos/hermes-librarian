@@ -7,6 +7,13 @@
 
 ---
 
+## 0. Decisions added 2026-12-17
+
+- **Distribution renamed** from `hermes-librarian` to `castellan-mem` (`pyproject.toml`). Import paths are unchanged (`hermes_librarian`, `castellan`). Hermes entry-point ids (`hermes-librarian`, `hybrid-age`), the plugin manifest name and the `hermes-librarian-*` console commands are unchanged, so existing installs keep working.
+- **The database runs in a Docker image** built from the repo (`docker/Dockerfile`, `docker-compose.yml`). The image is the supported way to get Postgres with AGE and pgvector. The package does not try to build that combination itself.
+- **The initial install script builds the image.** This is new scope for the castellan-mem install, not the Hermes plugin installer deferred under H-D3. Not built yet.
+- **Migrations are applied by the install step against the image.** The package verifies the schema on `open()` and fails closed with a clear message if it is missing or out of date. It does not apply migrations itself. This reverses the earlier proposal, because the image makes the question simpler.
+
 ## 1. Decisions
 
 | ID | Question | Decision | Consequence |

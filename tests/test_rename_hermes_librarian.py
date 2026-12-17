@@ -175,7 +175,8 @@ def test_provider_name_and_entry_points():
 
     root = Path(__file__).resolve().parents[1]
     project = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))
-    assert project["project"]["name"] == "hermes-librarian"
+    # Distribution renamed to castellan-mem. Hermes entry-point ids and the plugin manifest name are unchanged.
+    assert project["project"]["name"] == "castellan-mem"
     eps = project["project"]["entry-points"]["hermes_agent.memory_providers"]
     assert set(eps) == {"hermes-librarian", "hybrid-age"}
     manifest = yaml.safe_load((root / "src" / "hermes_librarian" / "plugin.yaml").read_text(encoding="utf-8"))
