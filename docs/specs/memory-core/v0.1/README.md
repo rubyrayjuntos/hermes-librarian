@@ -1,6 +1,6 @@
 # HM-00B · Memory core contract v0.1
 
-**Draft for review · 16 December 2026** · [ADR-001](../../../decisions/ADR-001-independent-memory-core.md) · [ADR-002](../../../decisions/ADR-002-memory-custody.md) · [K1–K8](../../../../VISION_TRACKER.md)
+**Draft for review · 17 December 2026** · [ADR-001](../../../decisions/ADR-001-independent-memory-core.md) · [ADR-002](../../../decisions/ADR-002-memory-custody.md) · [ADR-004](../../../decisions/ADR-004-information-fidelity.md) · [K1–K9](../../../../VISION_TRACKER.md)
 
 This is a draft exchange contract for an in-process library. No new runtime, service, database migration or model dependency is introduced. Hermes keeps its current callbacks and formatter. The isolated MCP experiment remains subject to [§§7 and 10](../../HERMES_MEMORY_SPEC.md).
 
@@ -25,7 +25,7 @@ The [schema](exchange.schema.json) describes request and response pairs for test
 | Call | Guarantee |
 |---|---|
 | open(version, principal, owner, scope) | Validate nonblank identity and permission before memory access. Return an opaque handle, exact supported version and optional capabilities. Refuse unsupported versions explicitly. |
-| remember(handle, key, source, origin, text, at) | Use an immutable source reference, speaker or origin and UTC or offset timestamp. Bind the retry key to owner and scope across sessions and restarts. |
+| remember(handle, key, source, origin, text, at) | Use an immutable source reference, speaker or origin and UTC or offset timestamp. Bind the retry key to owner and scope across sessions and restarts. Preserve the submitted `text` value as source within its authorized retention period; transformations must not silently replace or discard it. |
 | status(handle, receipt) | Resolve a write receipt without replaying content. Require a currently authorized handle in the original owner and scope. |
 | recall(handle, query, max_items, max_bytes) | Return authorized evidence in rank order with a policy revision. Count UTF-8 text bytes, excluding metadata. Take the longest whole-item prefix within both positive limits. Flag omissions. If the first item cannot fit, return budget_exhausted. |
 | get(handle, ref) | Check authorization again. Missing, inaccessible and removed references share the same not_found response. Never reveal a foreign owner or existence. |
@@ -54,6 +54,16 @@ Return **accepted** only after the payload, scoped retry binding and receipt can
 Use **declined** for intentional policy refusal and **rejected** for known capacity refusal or key conflict. Neither creates a new record. Use **unconfirmed** if the write may have succeeded. A lost reply has the same uncertainty. If a receipt is known, query status. Otherwise retry with exactly the same scoped key and decoded fields, excluding the handle. Concurrent identical retries converge on one receipt and at most one record. A changed payload under a bound key returns key_conflict.
 
 Receipt lookup survives restart under a newly authorized handle. It exposes no content. Missing, expired, foreign and inaccessible receipts share not_found. An unavailable store returns an error, never evidence of absence. Separate original durable custody from current persistence, retrieval eligibility and extraction. A failed processing result preserves the receipt. Deletion remains unsupported pending a retention and replay policy that prevents resurrection.
+
+### Information fidelity and transformations
+
+[ADR-004](../../../decisions/ADR-004-information-fidelity.md) governs transformations of received information. The `text` value after request decoding and validation is the source representation. Preserve it unchanged while it is retained; correction and erasure follow the owner's authorized policy.
+
+Normalization, truncation, sanitization, embedding, extraction, summarization, and rendering create derived representations, not replacements for the source. Keep derived claims distinct from quoted text and link each derived result to its source. Lossy changes and inference require an applicable explicit policy, and their effects must be visible to authorized callers. A budgeted response reports omissions or truncation using the contract fields; it does not silently shorten the source.
+
+If a value cannot be represented safely in a downstream format, use a content-preserving representation where available or fail that view explicitly. Do not strip or rewrite source characters. A failure after durable custody preserves the source and receipt; it does not imply successful indexing, retrieval, or rendering. Exact transform and receipt fields remain a design task for HM-00E.1 and must not be added silently to the closed v0.1 schema.
+
+Assistant-originated speech and model-derived claims remain attributed and unconfirmed unless explicit user uptake or a separately accepted promotion policy applies. Erasure policy covers source and derived artifacts; receipts remain subject to ADR-002.
 
 ### Audit and flush
 
@@ -94,6 +104,14 @@ From this directory run `python validate.py` with Python 3.11+ and jsonschema 4.
 - Kill the process after acceptance but before persistence. Recover the same receipt under a new authorized handle. Check replay, capacity refusal, policy refusal, concurrent retries and foreign receipt indistinguishability.
 - Race a late submission against flush. Delay an earlier write, trigger outbox replay, trip the breaker and simulate a timeout. Confirm that a successful write remains verifiable with an unsettled log. Test slow extraction independently.
 - Compare restricted and absent controls across payloads, counts and reasons. Include multibyte text and a host that shortens the delivered result.
+
+### Additional runtime checks for ADR-004
+
+- Verify source preservation at the configured input-length boundary and immediately below and above it.
+- Render synthetic XML-invalid control characters. Confirm content-preserving encoding or explicit view failure, with no silent source mutation.
+- Inject embedding and extraction failures and confirm durable custody remains distinct from indexing and derived-result status.
+- Preserve assistant origin and unconfirmed status until an explicit uptake or accepted promotion policy.
+- Trace each shortened, omitted, or inferred result to its source and report its transformation status without leaking unauthorized records.
 
 The validator checks fixture structure and selected cross-field invariants only. It cannot verify actual durability, authorization, truthfulness or watermark ordering. The previous draft's volatile pending response is invalid in this unreleased revision. Do not silently translate it to accepted.
 
