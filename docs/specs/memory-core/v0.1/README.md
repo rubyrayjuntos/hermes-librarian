@@ -4,6 +4,8 @@
 
 This is a draft exchange contract for an in-process library. No new runtime, service, database migration or model dependency is introduced. Hermes keeps its current callbacks and formatter. The isolated MCP experiment remains subject to [§§7 and 10](../../HERMES_MEMORY_SPEC.md).
 
+Embedded lifecycle (HM-00C, open and close only, provisional): see [embedded-lifecycle.md](embedded-lifecycle.md).
+
 ## Boundary
 
 A trusted application binds one principal, owner and scope when opening a handle. The principal identifies the integration. It never grants access. Host configuration supplies credentials and storage settings outside the exchange. A client cannot set the owner through a query or tool argument. An adapter maps an opaque handle to local state and never serializes a credential into evidence or logs.
