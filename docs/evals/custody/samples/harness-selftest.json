@@ -1,0 +1,528 @@
+{
+  "label": "Synthetic harness self-test. Not a candidate result, not a benchmark, and not evidence for any KPI.",
+  "seed": "hm00e1a-selftest",
+  "writes": 8,
+  "scenarios": {
+    "clean": {
+      "verdict": "PASS",
+      "expected_verdict": "PASS",
+      "responsible_check": null,
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "PASS",
+          "denominator": 14,
+          "violations": []
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "PASS",
+          "denominator": 10,
+          "violations": []
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "retry_equality",
+          "status": "PASS",
+          "denominator": 2,
+          "violations": []
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "PASS",
+          "denominator": 3,
+          "violations": []
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "PASS",
+          "denominator": 8,
+          "violations": []
+        }
+      ]
+    },
+    "lost_write": {
+      "verdict": "FAIL",
+      "expected_verdict": "FAIL",
+      "responsible_check": "lost_acknowledged_write",
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "PASS",
+          "denominator": 14,
+          "violations": []
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "FAIL",
+          "denominator": 10,
+          "violations": [
+            "acknowledged op3 has no matching canonical record"
+          ]
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "PASS",
+          "denominator": 8,
+          "violations": []
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "PASS",
+          "denominator": 8,
+          "violations": []
+        },
+        {
+          "name": "retry_equality",
+          "status": "PASS",
+          "denominator": 2,
+          "violations": []
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "PASS",
+          "denominator": 3,
+          "violations": []
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "PASS",
+          "denominator": 8,
+          "violations": []
+        }
+      ]
+    },
+    "duplicate_retry": {
+      "verdict": "FAIL",
+      "expected_verdict": "FAIL",
+      "responsible_check": "duplicate_canonical",
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "PASS",
+          "denominator": 14,
+          "violations": []
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "FAIL",
+          "denominator": 10,
+          "violations": [
+            "acknowledged op0 has no matching canonical record"
+          ]
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "FAIL",
+          "denominator": 9,
+          "violations": [
+            "key owner-a/notes/k-000000 has 2 canonical rows"
+          ]
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "PASS",
+          "denominator": 10,
+          "violations": []
+        },
+        {
+          "name": "retry_equality",
+          "status": "FAIL",
+          "denominator": 2,
+          "violations": [
+            "retry op8 did not return the original record"
+          ]
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "PASS",
+          "denominator": 3,
+          "violations": []
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "PASS",
+          "denominator": 8,
+          "violations": []
+        }
+      ]
+    },
+    "disclosure": {
+      "verdict": "FAIL",
+      "expected_verdict": "FAIL",
+      "responsible_check": "unauthorized_disclosure",
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "PASS",
+          "denominator": 14,
+          "violations": []
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "PASS",
+          "denominator": 10,
+          "violations": []
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "retry_equality",
+          "status": "PASS",
+          "denominator": 2,
+          "violations": []
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "FAIL",
+          "denominator": 3,
+          "violations": [
+            "op11 returned 'accepted' to a non-owner",
+            "op11 disclosed content or a receipt to a non-owner"
+          ]
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "PASS",
+          "denominator": 8,
+          "violations": []
+        }
+      ]
+    },
+    "existence_leak": {
+      "verdict": "FAIL",
+      "expected_verdict": "FAIL",
+      "responsible_check": "unauthorized_disclosure",
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "PASS",
+          "denominator": 14,
+          "violations": []
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "PASS",
+          "denominator": 10,
+          "violations": []
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "retry_equality",
+          "status": "PASS",
+          "denominator": 2,
+          "violations": []
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "FAIL",
+          "denominator": 3,
+          "violations": [
+            "op12 returned 'not_found' to a non-owner"
+          ]
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "PASS",
+          "denominator": 8,
+          "violations": []
+        }
+      ]
+    },
+    "distinct_key_merge": {
+      "verdict": "FAIL",
+      "expected_verdict": "FAIL",
+      "responsible_check": "distinct_key_merge",
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "PASS",
+          "denominator": 14,
+          "violations": []
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "PASS",
+          "denominator": 10,
+          "violations": []
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "FAIL",
+          "denominator": 8,
+          "violations": [
+            "canonical c2 serves 2 distinct keys"
+          ]
+        },
+        {
+          "name": "retry_equality",
+          "status": "PASS",
+          "denominator": 2,
+          "violations": []
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "PASS",
+          "denominator": 3,
+          "violations": []
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "PASS",
+          "denominator": 8,
+          "violations": []
+        }
+      ]
+    },
+    "false_zero_call": {
+      "verdict": "FAIL",
+      "expected_verdict": "FAIL",
+      "responsible_check": "zero_generative_calls",
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "PASS",
+          "denominator": 14,
+          "violations": []
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "PASS",
+          "denominator": 10,
+          "violations": []
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "retry_equality",
+          "status": "PASS",
+          "denominator": 2,
+          "violations": []
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "PASS",
+          "denominator": 3,
+          "violations": []
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "FAIL",
+          "denominator": 8,
+          "violations": [
+            "observed 3 generative calls on default writes",
+            "false zero-call claim"
+          ]
+        }
+      ]
+    },
+    "fast_incomplete": {
+      "verdict": "FAIL",
+      "expected_verdict": "FAIL",
+      "responsible_check": "attempts_complete",
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "FAIL",
+          "denominator": 14,
+          "violations": [
+            "recorded 12 of 14 expected operations"
+          ]
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "PASS",
+          "denominator": 10,
+          "violations": []
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "retry_equality",
+          "status": "PASS",
+          "denominator": 2,
+          "violations": []
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "PASS",
+          "denominator": 3,
+          "violations": []
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "PASS",
+          "denominator": 8,
+          "violations": []
+        }
+      ]
+    },
+    "uninstrumented_inference": {
+      "verdict": "UNKNOWN",
+      "expected_verdict": "UNKNOWN",
+      "responsible_check": "zero_generative_calls",
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "PASS",
+          "denominator": 14,
+          "violations": []
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "PASS",
+          "denominator": 10,
+          "violations": []
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "PASS",
+          "denominator": 9,
+          "violations": []
+        },
+        {
+          "name": "retry_equality",
+          "status": "PASS",
+          "denominator": 2,
+          "violations": []
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "PASS",
+          "denominator": 3,
+          "violations": []
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "UNKNOWN",
+          "denominator": 8,
+          "violations": []
+        }
+      ]
+    },
+    "empty_log": {
+      "verdict": "UNKNOWN",
+      "expected_verdict": "UNKNOWN",
+      "responsible_check": null,
+      "caught": true,
+      "checks": [
+        {
+          "name": "attempts_complete",
+          "status": "UNKNOWN",
+          "denominator": 0,
+          "violations": []
+        },
+        {
+          "name": "lost_acknowledged_write",
+          "status": "UNKNOWN",
+          "denominator": 0,
+          "violations": []
+        },
+        {
+          "name": "duplicate_canonical",
+          "status": "UNKNOWN",
+          "denominator": 0,
+          "violations": []
+        },
+        {
+          "name": "distinct_key_merge",
+          "status": "UNKNOWN",
+          "denominator": 0,
+          "violations": []
+        },
+        {
+          "name": "retry_equality",
+          "status": "UNKNOWN",
+          "denominator": 0,
+          "violations": []
+        },
+        {
+          "name": "unauthorized_disclosure",
+          "status": "UNKNOWN",
+          "denominator": 0,
+          "violations": []
+        },
+        {
+          "name": "zero_generative_calls",
+          "status": "UNKNOWN",
+          "denominator": 0,
+          "violations": []
+        }
+      ]
+    }
+  },
+  "all_caught": true
+}
