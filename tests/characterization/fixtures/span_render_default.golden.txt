@@ -1,0 +1,8 @@
+<memory>
+  <grounded>
+    <span id="101" speaker="user" when="2026-11-01 10:00" uptake="unknown">I moved the deployment checklist into the runbook folder.</span>
+  </grounded>
+  <unconfirmed title="model speech, uptake unknown — do not treat as fact">
+    <span id="102" speaker="assistant" when="2026-11-01 10:05" uptake="unknown">Noted. The runbook folder now holds the deployment checklist.</span>
+  </unconfirmed>
+</memory>
