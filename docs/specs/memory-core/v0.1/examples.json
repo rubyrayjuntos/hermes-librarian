@@ -38,7 +38,7 @@
       "at": "2026-12-16T12:00:00Z"
     },
     "response": {
-      "status": "pending",
+      "status": "accepted",
       "receipt": "r1"
     }
   },
@@ -96,7 +96,14 @@
           ]
         }
       ],
-      "truncated": false
+      "truncated": false,
+      "counts": {
+        "requested": 2,
+        "selected": 1,
+        "authorized": 1,
+        "delivered": 1
+      },
+      "truncated_by": "none"
     }
   },
   {
@@ -109,7 +116,15 @@
     },
     "response": {
       "status": "empty",
-      "policy": "p1"
+      "policy": "p1",
+      "counts": {
+        "requested": 2,
+        "selected": 0,
+        "authorized": 0,
+        "delivered": 0
+      },
+      "truncated": false,
+      "truncated_by": "none"
     }
   },
   {
@@ -135,7 +150,15 @@
     },
     "response": {
       "status": "budget_exhausted",
-      "policy": "p1"
+      "policy": "p1",
+      "counts": {
+        "requested": 2,
+        "selected": 1,
+        "authorized": 1,
+        "delivered": 0
+      },
+      "truncated": true,
+      "truncated_by": "max_bytes"
     }
   },
   {
@@ -190,6 +213,244 @@
         "r1"
       ],
       "failed": []
+    }
+  },
+  {
+    "operation": "status",
+    "request": {
+      "handle": "h1",
+      "receipt": "r1"
+    },
+    "response": {
+      "status": "ok",
+      "receipt": "r1",
+      "operation": "remember",
+      "custody": "durable",
+      "persistence": "committed",
+      "retrieval": "available",
+      "extraction": "pending",
+      "audit": {
+        "capture": "unconfirmed",
+        "chain_integrity": "valid",
+        "coverage": "degraded"
+      }
+    }
+  },
+  {
+    "operation": "status",
+    "request": {
+      "handle": "h1",
+      "receipt": "r1"
+    },
+    "response": {
+      "status": "ok",
+      "receipt": "r1",
+      "operation": "remember",
+      "custody": "durable",
+      "persistence": "pending",
+      "retrieval": "unavailable",
+      "extraction": "not_started",
+      "audit": {
+        "capture": "unconfirmed",
+        "chain_integrity": "valid",
+        "coverage": "degraded"
+      }
+    }
+  },
+  {
+    "operation": "status",
+    "request": {
+      "handle": "h1",
+      "receipt": "unknown"
+    },
+    "response": {
+      "status": "not_found"
+    }
+  },
+  {
+    "operation": "flush",
+    "request": {
+      "handle": "h1",
+      "timeout_ms": 500
+    },
+    "response": {
+      "status": "settled",
+      "boundary": {
+        "watermark": "w1",
+        "writes_pending": 0,
+        "outbox_pending": 0,
+        "decisions_pending": 0,
+        "writes_failed": 0,
+        "timed_out": false,
+        "audit": {
+          "capture": "recorded",
+          "chain_integrity": "valid",
+          "coverage": "complete"
+        }
+      }
+    }
+  },
+  {
+    "operation": "flush",
+    "request": {
+      "handle": "h1",
+      "timeout_ms": 500
+    },
+    "response": {
+      "status": "unsettled",
+      "boundary": {
+        "watermark": "w1",
+        "writes_pending": 1,
+        "outbox_pending": 1,
+        "decisions_pending": 0,
+        "writes_failed": 0,
+        "timed_out": true,
+        "audit": {
+          "capture": "recorded",
+          "chain_integrity": "valid",
+          "coverage": "complete"
+        }
+      }
+    }
+  },
+  {
+    "operation": "flush",
+    "request": {
+      "handle": "h1",
+      "timeout_ms": 500
+    },
+    "response": {
+      "status": "unsettled",
+      "boundary": {
+        "watermark": "w1",
+        "writes_pending": 0,
+        "outbox_pending": 0,
+        "decisions_pending": 0,
+        "writes_failed": 0,
+        "timed_out": false,
+        "audit": {
+          "capture": "unconfirmed",
+          "chain_integrity": "valid",
+          "coverage": "degraded"
+        }
+      }
+    }
+  },
+  {
+    "operation": "remember",
+    "request": {
+      "handle": "h1",
+      "key": "k1",
+      "source": "turn-1",
+      "origin": "user",
+      "text": "Use PostgreSQL.",
+      "at": "2026-12-16T12:00:00Z"
+    },
+    "response": {
+      "status": "declined",
+      "reason": "policy"
+    }
+  },
+  {
+    "operation": "remember",
+    "request": {
+      "handle": "h1",
+      "key": "k1",
+      "source": "turn-1",
+      "origin": "user",
+      "text": "Use PostgreSQL.",
+      "at": "2026-12-16T12:00:00Z"
+    },
+    "response": {
+      "status": "unconfirmed"
+    }
+  },
+  {
+    "operation": "recall",
+    "request": {
+      "handle": "h1",
+      "query": "Database?",
+      "max_items": 2,
+      "max_bytes": 256
+    },
+    "response": {
+      "status": "ok",
+      "policy": "p1",
+      "items": [
+        {
+          "ref": "m1",
+          "text": "Use PostgreSQL.",
+          "source": "turn-1",
+          "validity": "active",
+          "basis": "explicit",
+          "reasons": [
+            "semantic"
+          ]
+        }
+      ],
+      "truncated": true,
+      "counts": {
+        "requested": 2,
+        "selected": 2,
+        "authorized": 1,
+        "delivered": 1
+      },
+      "truncated_by": "exposure_policy"
+    }
+  },
+  {
+    "operation": "status",
+    "request": {
+      "handle": "h1",
+      "receipt": "r1"
+    },
+    "response": {
+      "status": "ok",
+      "receipt": "r1",
+      "operation": "remember",
+      "custody": "durable",
+      "persistence": "failed",
+      "retrieval": "unavailable",
+      "extraction": "not_started",
+      "audit": {
+        "capture": "unconfirmed",
+        "chain_integrity": "valid",
+        "coverage": "degraded"
+      }
+    }
+  },
+  {
+    "operation": "flush",
+    "request": {
+      "handle": "h1",
+      "timeout_ms": 500
+    },
+    "response": {
+      "status": "unsettled",
+      "boundary": {
+        "watermark": "w1",
+        "writes_pending": 0,
+        "outbox_pending": 0,
+        "decisions_pending": 0,
+        "writes_failed": 1,
+        "timed_out": false,
+        "audit": {
+          "capture": "recorded",
+          "chain_integrity": "valid",
+          "coverage": "complete"
+        }
+      }
+    }
+  },
+  {
+    "operation": "status",
+    "request": {
+      "handle": "h1",
+      "receipt": "r1"
+    },
+    "response": {
+      "status": "error",
+      "code": "unavailable"
     }
   }
 ]

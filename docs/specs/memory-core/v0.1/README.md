@@ -1,8 +1,8 @@
 # HM-00B · Memory core contract v0.1
 
-**Draft for review · 16 December 2026** · [ADR-001](../../../decisions/ADR-001-independent-memory-core.md) · [K1–K7](../../../../VISION_TRACKER.md)
+**Draft for review · 16 December 2026** · [ADR-001](../../../decisions/ADR-001-independent-memory-core.md) · [ADR-002](../../../decisions/ADR-002-memory-custody.md) · [K1–K8](../../../../VISION_TRACKER.md)
 
-This is a proposed exchange contract for an in-process library. No new runtime, service, database migration or model dependency is introduced. Hermes keeps its current callbacks and formatter. The isolated MCP experiment remains subject to [§§7 and 10](../../HERMES_MEMORY_SPEC.md).
+This is a draft exchange contract for an in-process library. No new runtime, service, database migration or model dependency is introduced. Hermes keeps its current callbacks and formatter. The isolated MCP experiment remains subject to [§§7 and 10](../../HERMES_MEMORY_SPEC.md).
 
 ## Boundary
 
@@ -18,15 +18,48 @@ The [schema](exchange.schema.json) describes request and response pairs for test
 |---|---|
 | open(version, principal, owner, scope) | Validate nonblank identity and permission before memory access. Return an opaque handle, exact supported version and optional capabilities. Refuse unsupported versions explicitly. |
 | remember(handle, key, source, origin, text, at) | Use an immutable source reference, speaker or origin and UTC or offset timestamp. Bind the retry key to owner and scope across sessions and restarts. |
+| status(handle, receipt) | Resolve a write receipt without replaying content. Require a currently authorized handle in the original owner and scope. |
 | recall(handle, query, max_items, max_bytes) | Return authorized evidence in rank order with a policy revision. Count UTF-8 text bytes, excluding metadata. Take the longest whole-item prefix within both positive limits. Flag omissions. If the first item cannot fit, return budget_exhausted. |
 | get(handle, ref) | Check authorization again. Missing, inaccessible and removed references share the same not_found response. Never reveal a foreign owner or existence. |
+| flush(handle, timeout_ms) | Wait through a fixed submission boundary with a positive deadline. Keep the handle open. |
 | close(handle, timeout_ms) | Stop accepting new work, drain until the deadline and invalidate the handle. Report drained or list disjoint pending and failed receipt IDs. Zero means observe immediately. |
 
 ### Writes and recovery
 
-Pending means accepted for processing without proof of durable storage. Durable means the record and retry mapping survive a process restart. Search indexing may lag. A rejected request creates no new record. Reject capacity before acceptance when the queue cannot safely take more work.
+```mermaid
+flowchart TD
+    A[Submitted] --> B{Policy permits?}
+    B -->|No| C[Declined]
+    B -->|Yes| D{Custody outcome}
+    D -->|Known refusal| E[Rejected]
+    D -->|Unknown| F[Unconfirmed]
+    D -->|Recoverable queue| G[Accepted with receipt]
+    D -->|Direct commit| H[Canonical record committed]
+    G --> H
+    G --> I[Processing failed]
+    H --> J[Indexed]
+    J --> K[Eligible for authorized recall]
+```
 
-Replay the same key and identical payload to resolve uncertainty. Concurrent retries must converge on one receipt and at most one record. Compare decoded field values exactly, excluding the handle. A different payload under a bound key returns key_conflict. After a timeout do not infer rejection or generate a new key. A new authorized handle can retry. Before enabling deletion, define retry retention and tombstones so a late replay cannot recreate deleted data.
+Return **accepted** only after the payload, scoped retry binding and receipt can survive process restart. A volatile queue alone cannot qualify. **Durable** is the direct committed response with a receipt and reference. Neither response promises immediate searchability. After acceptance, expose subsequent failure through status and recovery procedures. Never downgrade an accepted write to a rejection.
+
+Use **declined** for intentional policy refusal and **rejected** for known capacity refusal or key conflict. Neither creates a new record. Use **unconfirmed** if the write may have succeeded. A lost reply has the same uncertainty. If a receipt is known, query status. Otherwise retry with exactly the same scoped key and decoded fields, excluding the handle. Concurrent identical retries converge on one receipt and at most one record. A changed payload under a bound key returns key_conflict.
+
+Receipt lookup survives restart under a newly authorized handle. It exposes no content. Missing, expired, foreign and inaccessible receipts share not_found. An unavailable store returns an error, never evidence of absence. Separate original durable custody from current persistence, retrieval eligibility and extraction. A failed processing result preserves the receipt. Deletion remains unsupported pending a retention and replay policy that prevents resurrection.
+
+### Audit and flush
+
+The receipt is a provider assertion. Read it independently of the optional audit sink. Capture describes the receipt event or flush window. Chain integrity describes the checked chain, and coverage describes instrumented paths. Unknown evidence stays unknown. A valid chain can coexist with missing events. An invalid chain disqualifies claims based on that log even if storage succeeded. Use independent probes for correctness and human assessment for appropriateness.
+
+Freeze a handle-scoped watermark at entry. Include all earlier writes, outbox replays and their causally related decision events, even when emitted during the drain. Later submissions cannot prolong the wait. Track gaps in the accepted sequence so later completions cannot mask a missing earlier write. Never sleep for a guessed duration or infer completion from unrelated row counts.
+
+Report nonnegative pending counts by stage, failed writes, timeout and audit health. Counts may overlap. **Settled** requires no pending or failed work, no timeout and confirmed decision capture through the watermark. Missing, disabled or discarded capture makes the evidence barrier **unsettled** even if every write committed. This strict barrier does not block normal recall or undo a successful receipt. The barrier excludes background extraction and does not certify search readiness. Timeout never discards work. Close reports operational write drain only. Call flush before close when audit settlement matters.
+
+### Exposure and presentation
+
+The core limits compute and applies owner policy before returning evidence. The adapter owns token packing and can only narrow disclosure. Counts use items. Requested equals max_items, selected counts eligible ranked candidates before packing, authorized counts those allowed by exposure policy and delivered counts the returned items. Selection may exceed the requested cap. Count host delivery separately when the adapter shortens or removes evidence.
+
+Never count foreign records. When internal counts or policy reasons would disclose hidden data, project them to caller-visible counts before constructing the response. If no evidence may be shown, use the same empty response as no match, with zero selected, authorized and delivered. Report exposure_policy only when safe. Use undisclosed only if omission itself may be revealed. Otherwise omit any signal of hidden material. The schema describes the safe projected view. Test it against a control with no hidden records.
 
 ### Evidence, errors and versioning
 
@@ -48,6 +81,10 @@ From this directory run `python validate.py` with Python 3.11+ and jsonschema 4.
 | K6, K7 · Explanation | Resolve delivered references, catch a valid but unrelated source and distinguish empty, unavailable and budget exhaustion. |
 | K8 · Cost | Instrument default operations for generative calls and local inference separately. Pair latency with [stewardship checks](../../../evals/guardian-baselines.md). |
 
-## Decisions for review
+### Additional runtime checks for ADR-002
 
-Should an accepted pending write require a durable queue entry? This draft permits volatile pending work with explicit uncertainty. Should clients have a separate receipt lookup? This draft requires replay. Should a host request token budgets? This draft keeps tokenizer-specific packing in the adapter. Resolve these before treating v0.1 as stable.
+- Kill the process after acceptance but before persistence. Recover the same receipt under a new authorized handle. Check replay, capacity refusal, policy refusal, concurrent retries and foreign receipt indistinguishability.
+- Race a late submission against flush. Delay an earlier write, trigger outbox replay, trip the breaker and simulate a timeout. Confirm that a successful write remains verifiable with an unsettled log. Test slow extraction independently.
+- Compare restricted and absent controls across payloads, counts and reasons. Include multibyte text and a host that shortens the delivered result.
+
+The validator checks fixture structure and selected cross-field invariants only. It cannot verify actual durability, authorization, truthfulness or watermark ordering. The previous draft's volatile pending response is invalid in this unreleased revision. Do not silently translate it to accepted.

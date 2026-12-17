@@ -454,6 +454,8 @@ not a requirement**, until it earns a row in `RELEASE_CRITERIA.md` **and** code 
 
 [ADR-001](../decisions/ADR-001-independent-memory-core.md) establishes one independent core with multiple integration interfaces as the target. The existing provider remains the implementation described in §§2–4. Only an opt-in, disabled-by-default local MCP experiment over standard input and output is permitted early. Use synthetic data in an isolated evaluation store, require a trusted explicit owner and reject caller overrides. Exclude live memory, remote listeners, administration and automatic transcript capture. General MCP release still requires Phase 1 Production clearance.
 
+[ADR-002](../decisions/ADR-002-memory-custody.md) defines custody and evidence requirements for the [future core contract](memory-core/v0.1/README.md). The current provider in §§2–4 does not claim those guarantees.
+
 1. **Hermes plugin** — current product. Everything in §2–§5.
 2. **MCP release** — standardize external memory interaction/context retrieval via Model
    Context Protocol. Scope general availability when Phase 1 is Production-complete

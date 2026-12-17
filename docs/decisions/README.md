@@ -12,6 +12,10 @@ Ray Swan accepted the following decisions on 16 December 2026 in [PR #216](https
 | [Early MCP experiment](ADR-001-independent-memory-core.md#accepted-exception-to-release-sequencing) | Limited approval | Test only with synthetic data and isolated local storage under §§7 and 10. |
 | [Community governance](../../GOVERNANCE.md) | Adopted | Triage manually. Automated feature ranking is deferred. |
 
+## Memory custody
+
+Ray Swan accepted [ADR-002](ADR-002-memory-custody.md) as design direction on 16 December 2026 in [PR #217](https://github.com/rubyrayjuntos/hermes-librarian/pull/217). The exchange draft and runtime verification remain distinct. Resolve receipt retention before enabling deletion.
+
 Use the [ADR template](TEMPLATE.md) for the next architectural decision.
 
 ## How to keep a decision
