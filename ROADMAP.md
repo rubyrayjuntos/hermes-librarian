@@ -20,6 +20,16 @@ Ray opens and merges PRs. Agents push the working branch and stop.
 
 The version in `pyproject.toml` on `main` at the v1.0.1 tag is `1.0.1`. Sprint tags below start from that. They are the intended next tags, not tags that exist.
 
+## Core and local service
+
+**Planned for Castellan-mem.** [ADR-003](docs/decisions/ADR-003-identity-and-authority.md) separates the embedded Python interface from a later local service. Preserve [ADR-001 milestone IDs and release gates](docs/decisions/ADR-001-independent-memory-core.md#migration-and-verification).
+
+1. **Embedded core · HM-00C–F.** Open without Hermes. Demonstrate remember, status, flush, close and fresh-process recall in `examples/first_memory.py`. Resolve the source and receipt, retry without duplication and observe zero generative calls. Compare Hermes output and ordered references. Run the [authority checks](VISION_TRACKER.md#authority-checks).
+2. **Local service pilot.** After embedded conformance and transport review, start separate application and database containers with one Compose command. Verify no published database port or client database credentials. Compare authorized evidence across both modes. Record paired latency and resource use.
+3. **Client and recovery tests.** Give two clients different grants. Revoke one and deny its next operation while preserving the other's access. Replace the application container, then separately restore a backup into an isolated store. Verify source and receipt continuity, deny inherited client access and require explicit reauthorization before recall.
+
+These tests use disposable synthetic data. The pilot grants no additional MCP or production clearance.
+
 ## Outcome map
 
 Start each new feature with a [vision outcome](VISION.md#what-people-should-be-able-to-count-on). Use the [tracker](VISION_TRACKER.md) to identify the performance gap or missing measurement. Choose a roadmap objective below before defining implementation work. These proposed work IDs group related tasks. The [governing specification](docs/specs/HERMES_MEMORY_SPEC.md) defines the MCP boundary.

@@ -1,0 +1,1003 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HM-00B v0.1 review exchanges",
+  "$defs": {
+    "error": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "error"
+          ]
+        },
+        "code": {
+          "enum": [
+            "invalid",
+            "access_denied",
+            "unsupported",
+            "unavailable",
+            "closed",
+            "version_mismatch"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "code"
+      ],
+      "additionalProperties": false
+    },
+    "item": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validity": {
+          "enum": [
+            "active",
+            "superseded",
+            "unknown"
+          ]
+        },
+        "basis": {
+          "enum": [
+            "explicit",
+            "derived",
+            "unknown"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "ref",
+        "source",
+        "text",
+        "validity",
+        "basis",
+        "reasons"
+      ],
+      "additionalProperties": false
+    },
+    "audit": {
+      "type": "object",
+      "properties": {
+        "capture": {
+          "enum": [
+            "recorded",
+            "unconfirmed",
+            "disabled"
+          ]
+        },
+        "chain_integrity": {
+          "enum": [
+            "valid",
+            "invalid",
+            "unknown"
+          ]
+        },
+        "coverage": {
+          "enum": [
+            "complete",
+            "degraded",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "capture",
+        "chain_integrity",
+        "coverage"
+      ],
+      "additionalProperties": false
+    },
+    "counts": {
+      "type": "object",
+      "properties": {
+        "requested": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "selected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "authorized": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "delivered": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "requested",
+        "selected",
+        "authorized",
+        "delivered"
+      ],
+      "additionalProperties": false
+    },
+    "boundary": {
+      "type": "object",
+      "properties": {
+        "watermark": {
+          "type": "string",
+          "pattern": "\\S"
+        },
+        "writes_pending": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "outbox_pending": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decisions_pending": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "writes_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "timed_out": {
+          "type": "boolean"
+        },
+        "audit": {
+          "$ref": "#/$defs/audit"
+        }
+      },
+      "required": [
+        "watermark",
+        "writes_pending",
+        "outbox_pending",
+        "decisions_pending",
+        "writes_failed",
+        "timed_out",
+        "audit"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "open"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "principal": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "owner": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "scope": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "version",
+            "principal",
+            "owner",
+            "scope"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "ok"
+                  ]
+                },
+                "handle": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "version": {
+                  "enum": [
+                    "0.1"
+                  ]
+                },
+                "capabilities": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "status",
+                "handle",
+                "version",
+                "capabilities"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/error"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "remember"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "key": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "source": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "origin": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "text": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "handle",
+            "key",
+            "source",
+            "origin",
+            "text",
+            "at"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "accepted"
+                  ]
+                },
+                "receipt": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "required": [
+                "status",
+                "receipt"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "durable"
+                  ]
+                },
+                "receipt": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "ref": {
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "required": [
+                "status",
+                "receipt",
+                "ref"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "declined"
+                  ]
+                },
+                "reason": {
+                  "enum": [
+                    "policy"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "rejected"
+                  ]
+                },
+                "reason": {
+                  "enum": [
+                    "capacity",
+                    "key_conflict"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "reason"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "unconfirmed"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/error"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "status"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "receipt": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "handle",
+            "receipt"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "ok"
+                  ]
+                },
+                "receipt": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "operation": {
+                  "enum": [
+                    "remember"
+                  ]
+                },
+                "custody": {
+                  "enum": [
+                    "durable"
+                  ]
+                },
+                "audit": {
+                  "$ref": "#/$defs/audit"
+                },
+                "persistence": {
+                  "enum": [
+                    "committed"
+                  ]
+                },
+                "retrieval": {
+                  "enum": [
+                    "not_indexed",
+                    "indexed",
+                    "available",
+                    "unknown"
+                  ]
+                },
+                "extraction": {
+                  "enum": [
+                    "pending",
+                    "complete",
+                    "disabled",
+                    "failed",
+                    "unknown"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "receipt",
+                "operation",
+                "custody",
+                "audit",
+                "persistence",
+                "retrieval",
+                "extraction"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "ok"
+                  ]
+                },
+                "receipt": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "operation": {
+                  "enum": [
+                    "remember"
+                  ]
+                },
+                "custody": {
+                  "enum": [
+                    "durable"
+                  ]
+                },
+                "audit": {
+                  "$ref": "#/$defs/audit"
+                },
+                "persistence": {
+                  "enum": [
+                    "pending",
+                    "failed"
+                  ]
+                },
+                "retrieval": {
+                  "enum": [
+                    "unavailable"
+                  ]
+                },
+                "extraction": {
+                  "enum": [
+                    "not_started"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "receipt",
+                "operation",
+                "custody",
+                "audit",
+                "persistence",
+                "retrieval",
+                "extraction"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "not_found"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/error"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "recall"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "query": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "max_items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "max_bytes": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "handle",
+            "query",
+            "max_items",
+            "max_bytes"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "ok"
+                  ]
+                },
+                "policy": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "counts": {
+                  "$ref": "#/$defs/counts"
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "truncated_by": {
+                  "enum": [
+                    "none",
+                    "max_bytes",
+                    "max_items",
+                    "exposure_policy",
+                    "undisclosed"
+                  ]
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/item"
+                  },
+                  "uniqueItems": true,
+                  "minItems": 1
+                }
+              },
+              "required": [
+                "status",
+                "policy",
+                "counts",
+                "truncated",
+                "truncated_by",
+                "items"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "empty"
+                  ]
+                },
+                "policy": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "counts": {
+                  "$ref": "#/$defs/counts"
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "truncated_by": {
+                  "enum": [
+                    "none",
+                    "max_bytes",
+                    "max_items",
+                    "exposure_policy",
+                    "undisclosed"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "policy",
+                "counts",
+                "truncated",
+                "truncated_by"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "budget_exhausted"
+                  ]
+                },
+                "policy": {
+                  "type": "string",
+                  "pattern": "\\S"
+                },
+                "counts": {
+                  "$ref": "#/$defs/counts"
+                },
+                "truncated": {
+                  "type": "boolean"
+                },
+                "truncated_by": {
+                  "enum": [
+                    "none",
+                    "max_bytes",
+                    "max_items",
+                    "exposure_policy",
+                    "undisclosed"
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "policy",
+                "counts",
+                "truncated",
+                "truncated_by"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/error"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "get"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "ref": {
+              "type": "string",
+              "pattern": "\\S"
+            }
+          },
+          "required": [
+            "handle",
+            "ref"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "ok"
+                  ]
+                },
+                "item": {
+                  "$ref": "#/$defs/item"
+                }
+              },
+              "required": [
+                "status",
+                "item"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "not_found"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/error"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "flush"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "handle",
+            "timeout_ms"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "settled"
+                  ]
+                },
+                "boundary": {
+                  "$ref": "#/$defs/boundary"
+                }
+              },
+              "required": [
+                "status",
+                "boundary"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "unsettled"
+                  ]
+                },
+                "boundary": {
+                  "$ref": "#/$defs/boundary"
+                }
+              },
+              "required": [
+                "status",
+                "boundary"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/error"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "operation": {
+          "enum": [
+            "close"
+          ]
+        },
+        "request": {
+          "type": "object",
+          "properties": {
+            "handle": {
+              "type": "string",
+              "pattern": "\\S"
+            },
+            "timeout_ms": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "handle",
+            "timeout_ms"
+          ],
+          "additionalProperties": false
+        },
+        "response": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "drained"
+                  ]
+                }
+              },
+              "required": [
+                "status"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "incomplete"
+                  ]
+                },
+                "pending": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "uniqueItems": true
+                },
+                "failed": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "\\S"
+                  },
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "status",
+                "pending",
+                "failed"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "$ref": "#/$defs/error"
+            }
+          ]
+        }
+      },
+      "required": [
+        "operation",
+        "request",
+        "response"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
