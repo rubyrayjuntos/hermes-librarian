@@ -14,7 +14,7 @@ import pytest
 
 from hermes_librarian.config import HermesLibrarianConfig
 from hermes_librarian.provider import HermesLibrarianMemoryProvider
-from tests.characterization._fakes import FakeEmbedder
+from tests.characterization._fakes import FakeEmbedder, RaisingEmbedder
 
 pytestmark = pytest.mark.integration
 
@@ -48,12 +48,18 @@ async def _row_count(store, owner: str) -> int:
             "SELECT count(*) FROM conversations WHERE agent_identity = $1", owner))
 
 
-async def test_queue_full_without_outbox_drops_silently_and_logs_warning(
+async def test_reproduction_queue_full_without_outbox_drops_with_warning_only(
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog, store,
 ):
-    """KNOWN DEFECT #119. Observed: with the outbox unavailable and the queue
-    full, sync_turn raises nothing, increments _dropped_writes, logs one
-    WARNING, and the turn never reaches the database."""
+    """KNOWN DEFECT #119 REPRODUCTION. Not a compatibility requirement.
+
+    Pins the current behavior so the defect stays reproducible: with the outbox
+    unavailable and the queue full, sync_turn raises nothing, increments
+    _dropped_writes, logs one WARNING, and the turn never reaches the database.
+    The desired invariant (no silent loss) is asserted by the strict xfail
+    below. When #119 is fixed this test is expected to fail and must then be
+    inverted or removed.
+    """
     owner = "characterization-drop"
     p = _provider(hermes_test_dsn, owner, monkeypatch)
     try:
@@ -111,3 +117,81 @@ async def test_queue_full_with_outbox_available_defers_instead_of_dropping(
         assert args[2] == "queue full"
     finally:
         p.shutdown()
+
+
+def _settle(predicate, timeout: float = 3.0) -> bool:
+    """Non-raising wait: the xfail test must not depend on the defect's timing."""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if predicate():
+            return True
+        time.sleep(0.02)
+    return predicate()
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="KNOWN DEFECT #119: queue full with outbox unavailable loses the turn "
+    "with a WARNING only. Strict: a fix must remove this marker.",
+)
+async def test_no_silent_loss_when_queue_full_and_outbox_unavailable(
+    hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog, store,
+):
+    """Desired invariant (integrity, not current behavior): a turn that cannot be
+    queued is either persisted or reported at ERROR level. Silent WARNING-only
+    loss violates it."""
+    owner = "characterization-no-silent-loss"
+    p = _provider(hermes_test_dsn, owner, monkeypatch)
+
+    async def _full(item):
+        raise asyncio.QueueFull()
+
+    def _outbox_unavailable(*_a, **_k):
+        raise TimeoutError("outbox starved")
+
+    monkeypatch.setattr(p, "_put_nowait", _full)
+    monkeypatch.setattr(p.store, "outbox_add", _outbox_unavailable)
+    try:
+        with caplog.at_level("INFO"):
+            p.sync_turn(LONG_USER, LONG_ASSISTANT, session_id=f"{owner}-s0")
+            _settle(lambda: p._dropped_writes >= 2)
+    finally:
+        p.shutdown()
+    persisted = await _row_count(store, owner)
+    reported_loudly = any(r.levelno >= 40 for r in caplog.records)  # ERROR
+    assert persisted == 2 or reported_loudly, (
+        f"write loss: persisted={persisted}, no ERROR-level report"
+    )
+
+
+def _drain_writes(p) -> None:
+    fut = asyncio.run_coroutine_threadsafe(p._write_queue.join(), p._loop)
+    fut.result(timeout=30)
+
+
+async def _turn_rows(p, owner: str) -> list[tuple]:
+    async with p.pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT role, embedding IS NULL AS no_vec, drain_status FROM conversations "
+            "WHERE agent_identity = $1 ORDER BY id",
+            owner,
+        )
+    return [(r["role"], r["no_vec"], r["drain_status"]) for r in rows]
+
+
+def test_turn_embedding_failure_persists_null_vector_with_embed_null_status(
+    hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch,
+):
+    """Spec L2 (HERMES_MEMORY_SPEC.md ~L134): an embedding failure is a NULL vector
+    that is first-class, the SQL insert still happens, and drain_status is
+    'embed_null'. Provider-level: the embedder fails inside _awrite_turn."""
+    owner = "characterization-embed-null"
+    p = _provider(hermes_test_dsn, owner, monkeypatch)
+    try:
+        p.embedder = RaisingEmbedder()
+        p.sync_turn(LONG_USER, LONG_ASSISTANT, session_id=f"{owner}-s0")
+        _drain_writes(p)
+        rows = p._run(_turn_rows(p, owner))
+    finally:
+        p.shutdown()
+    assert rows == [("user", True, "embed_null"), ("assistant", True, "embed_null")]

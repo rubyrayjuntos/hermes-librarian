@@ -49,12 +49,13 @@ def test_default_config_is_rules_only_and_capture_off():
     assert cfg.work_capture is False
 
 
-async def test_zero_generative_calls_under_defaults(
+async def test_extractor_client_not_invoked_under_defaults(
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch,
 ):
-    """ADR-001 requires zero generative requests for default ingestion and
-    retrieval. Counted on the one extractor client class; a model call that
-    bypasses that class would not be counted (documented limitation)."""
+    """Extractor-class instrumentation only. This proves that
+    OpenAIChatModelExtractor.__call__ is not invoked under defaults. It does NOT
+    substantiate a system-wide zero-generative-call claim: any other generative
+    client, or a model call that bypasses this class, would go uncounted."""
     calls = {"n": 0}
 
     async def _counting_call(self, *a, **k):
@@ -193,3 +194,64 @@ def test_recalled_span_carries_the_stored_turn_id_as_source_reference(
         assert 'speaker="user"' in out
     finally:
         p.shutdown()
+
+
+def _shutdown_with_forced_emptiness(p, monkeypatch, *, queue_looks_empty: bool):
+    """Drive shutdown() through one branch of its emptiness check, deterministically.
+
+    In production the check races with the drain loop (see
+    shutdown_race_probe.py): the stop sentinel is either still queued or already
+    consumed when the check runs. Forcing empty() pins one side of that race.
+    """
+    q = p._write_queue
+    monkeypatch.setattr(q, "empty", lambda: queue_looks_empty)
+    calls: list[int] = []
+
+    async def _spy_close():
+        calls.append(1)
+
+    monkeypatch.setattr(p, "_pool_close", _spy_close)
+    return calls
+
+
+def test_reproduction_sentinel_queued_skips_pool_close(
+    hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog,
+):
+    """KNOWN DEFECT CANDIDATE reproduction (pins current behavior; not a requirement).
+    When the emptiness check sees the stop sentinel still queued, shutdown reports
+    'still busy', abandons zero writes, and skips _pool_close."""
+    p = _make(hermes_test_dsn, "characterization-sentinel-queued", monkeypatch)
+    calls = _shutdown_with_forced_emptiness(p, monkeypatch, queue_looks_empty=False)
+    with caplog.at_level("WARNING"):
+        p.shutdown()
+    assert any("still busy" in r.getMessage() and "abandoning 0" in r.getMessage()
+               for r in caplog.records)
+    assert calls == []
+
+
+def test_shutdown_closes_pool_when_queue_looks_empty(
+    hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog,
+):
+    """Observed clean path, pinned. When the check sees an empty queue, the pool is
+    closed and no 'still busy' warning is logged."""
+    p = _make(hermes_test_dsn, "characterization-clean-close", monkeypatch)
+    calls = _shutdown_with_forced_emptiness(p, monkeypatch, queue_looks_empty=True)
+    with caplog.at_level("WARNING"):
+        p.shutdown()
+    assert calls == [1]
+    assert not any("still busy" in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason="KNOWN DEFECT candidate (UNDETERMINED): shutdown() docstring says 'close pool', "
+    "but when only the stop sentinel is queued the close is skipped. Forced "
+    "deterministically, so this marker is stable. Strict: a fix must remove it.",
+)
+def test_shutdown_must_not_skip_pool_close_when_only_sentinel_is_queued(
+    hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch,
+):
+    p = _make(hermes_test_dsn, "characterization-sentinel-invariant", monkeypatch)
+    calls = _shutdown_with_forced_emptiness(p, monkeypatch, queue_looks_empty=False)
+    p.shutdown()
+    assert calls == [1]

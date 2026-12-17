@@ -18,3 +18,13 @@ class FakeEmbedder:
 
     async def embed_texts(self, texts, *, as_query: bool = False):
         return [await self.embed_text(t, as_query=as_query) for t in texts]
+
+
+class RaisingEmbedder:
+    """Simulates an embedding backend failure on every call."""
+
+    async def embed_text(self, text: str, *, as_query: bool = False):
+        raise RuntimeError("embedding backend unavailable (characterization fault injection)")
+
+    async def embed_texts(self, texts, *, as_query: bool = False):
+        raise RuntimeError("embedding backend unavailable (characterization fault injection)")
