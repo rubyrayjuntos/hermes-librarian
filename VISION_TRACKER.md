@@ -35,7 +35,7 @@ Each KPI measures one aspect of a vision outcome. Targets guide controlled evalu
 
 | KPI | Evidence and remaining work | Proposed work ID |
 |---|---|---|
-| K1 | The [provider](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/provider.py) has a fallback import. A clean independent run remains to be demonstrated. | HM-00C/E |
+| K1 | The [provider](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/provider.py) has a fallback import. Embedded open/close is documented below. Standalone persistence and source resolution remain unmeasured. | HM-00C/E |
 | K2 | [ADR-001](docs/decisions/ADR-001-independent-memory-core.md) defines parity checks. The [MCP design](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/docs/superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) remains a proposal. | HM-00F/G |
 | K3 | [Persistent storage](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/src/hermes_librarian/store.py) supports recall within the provider. Test a correction across clients. | HM-00E/F |
 | K4 | [ISO-F1/F2](https://github.com/rubyrayjuntos/hermes-librarian/blob/5a649cd7eade8ceb88c28554d06d233c5bfef1e0/tests/property/test_owner_leakage.py#L266-L307) document cross-owner influence. Add missing-owner refusal cases for ISO-F4. | HM-03/05 |
@@ -68,6 +68,20 @@ These companion observations qualify every relevant KPI. No paired baseline has 
 | Yours · K4 | Unauthorized disclosures, ranking influences and mutations across negative cases | 0 each |
 | Accountable · K6–K7 | Privileged successes with authorized, attributable evidence / all privileged successes | 100% |
 | Yours · K1 | External identity services required by a clean local install | 0 |
+
+## Supporting evidence from core work
+
+[Reconciliation #224](https://github.com/rubyrayjuntos/hermes-librarian/issues/224) preserves the initial scorecard. None of the following tests measures its full KPI denominator.
+
+| KPI | Evidence accumulated | Missing check |
+|---|---|---|
+| K1, K4 | [Embedded lifecycle at d15b574](https://github.com/rubyrayjuntos/hermes-librarian/blob/d15b57401d5e47262c338e08b9ee4442f1743db5/docs/specs/memory-core/v0.1/embedded-lifecycle.md) covers open and close, release on exit, grant denial before storage access, revocation before the next protected call, copied-handle rejection and schema-failure release (integration and property tests). An import-level check (`test_open_path_imports_no_host_or_model_dependency`) is not a clean-wheel install test. | Restart with durable writes and source resolution (K1 unmeasured). Lifecycle tests do not measure cross-owner ranking. The ISO-F1–F3 strict xfails in `tests/property/test_owner_leakage.py` remain known failures on main. Profile boundaries (#9, #14) are untested. |
+| K2, K6, K7 | [Baseline merged at 7fb854c](https://github.com/rubyrayjuntos/hermes-librarian/blob/7fb854c9cf256ce2982431a144bb3a7d0b769014/docs/specs/memory-core/v0.1/hermes-behavior-baseline.md) describes one adapter, evidence bins and empty rendering. It does not measure matched clients (K2), delivered-span source resolution (K6) or recall reasons (K7). | Compare clients on matched input. Independently resolve delivered references and reconstruct decisions. |
+| K8 | [#223](https://github.com/rubyrayjuntos/hermes-librarian/pull/223) instruments one extractor class under default configuration. It is not a system-wide count. | Count every generative route for the specified writes and retrievals. Report local inference separately. |
+
+Source commits: `d15b574` (main after #222), `5a649cd` (tracker baseline), `7fb854c` (main after #223), `f39318d` (final baseline revision). Exclusions: non-extractor generative clients (K8); profile-scoped identity (#9, #14); assistant provenance beyond the golden fixture; partial degradation, which the core does not yet define; and the Hermes adapter's rendering, which is not the core's per-call contract.
+
+No performance result is recorded for core work. Token-budget tests check renderer output size and are not performance evidence. For stewardship, NULL embedding persistence, known write loss and expected isolation failures must remain visible separately. A green suite with expected failures cannot establish custody or isolation.
 
 ## Recording a measurement
 
