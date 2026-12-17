@@ -795,7 +795,7 @@ Run these only after the `tiered_on` baseline above is generated and judged in t
 |---|---|---|
 | `tiered_off` | `tiered_injection` false | The existing condition: `lme_generate_tiered.py --condition tiered_off`. |
 | `vector_k_24`, `vector_k_48` | `vector_k` | |
-| `cap_2000`, `cap_4000` | injection cap | Raises `INJECTION_HARD_CAP` inside the harness process only; `src/` is unchanged. `full_span_cap` 4 and `pointer_cap` 15 stay at their defaults, so a larger cap may not fill; the summary records both. |
+| `cap_2000`, `cap_4000` | injection cap | Raises `INJECTION_HARD_CAP` inside the harness process only; `src/` is unchanged. `full_span_cap` 8 and `pointer_cap` 15 stay at their defaults, so a larger cap may not fill; the summary records both. |
 | `hybrid` | `retrieval_mode` hybrid | Skipped and recorded in `committed/sweep_skip_sweep_hybrid.json` when the database has 0 claims rows. The claims row count is recorded on every row. |
 | `combined_k48` | `vector_k` 48, cap 1080, tiered on | Lexical arm is off: the lexical spec has not landed. |
 
