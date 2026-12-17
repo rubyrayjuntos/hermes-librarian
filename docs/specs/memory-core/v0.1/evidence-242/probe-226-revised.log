@@ -1,0 +1,21 @@
+run=0 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=1 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=2 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=3 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=4 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=5 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=6 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=7 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=8 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=9 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=10 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=11 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=12 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=13 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=14 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=15 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=16 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=17 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=18 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+run=19 checks=[(False, 1), (False, 1)] pool_closed=True still_busy_warning=False
+pool close skipped in 0/20 runs

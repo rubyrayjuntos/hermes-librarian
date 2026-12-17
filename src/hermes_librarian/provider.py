@@ -133,6 +133,8 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         self._agent_identity = ""
         self._write_queue: Optional[asyncio.Queue] = None
         self._dropped_writes = 0
+        self._shutdown_state: str | None = None
+        self._drain_outcome: bool | None = None
         self._outbox_owner = f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
         self._outbox_task: Optional[asyncio.Task] = None
         # Own task, separate from prefetch and the write drain (spec §5.2).
@@ -541,7 +543,27 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                             session_id=str(item.get("session_id") or ""),
                         )
                     )
-                    logger.warning("hermes-librarian write queue full (dropped=%d)", self._dropped_writes)
+                    # #119: an irrecoverable drop is an ERROR that names the lost
+                    # operation. Content is never logged. The outbox state says whether
+                    # the loss is confirmed (no record) or unconfirmed (a timed-out
+                    # record may still commit and be replayed).
+                    state = item.get("_outbox_state", "absent")
+                    if state == "unconfirmed":
+                        verdict = (
+                            "local queue full; database outcome unknown: an outbox record was "
+                            "attempted and may exist, so replay may recover it and loss is not "
+                            "confirmed"
+                        )
+                    else:
+                        verdict = (
+                            "local queue full; no outbox store is configured, so the loss is "
+                            "confirmed for this process"
+                        )
+                    logger.error(
+                        "hermes-librarian write queue full: dropped op_id=%s type=%s "
+                        "outbox=%s (dropped=%d); %s",
+                        item.get("op_id"), item.get("type"), state, self._dropped_writes, verdict,
+                    )
                 except asyncio.CancelledError:
                     pass
                 except Exception:
@@ -569,6 +591,9 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         only (previous behavior) and the failure is logged."""
         store = self.store
         if store is None or not hasattr(store, "outbox_add"):
+            # No outbox store is configured, so no record was ever attempted: the only
+            # definitive absence this path can establish.
+            item["_outbox_state"] = "absent"
             return
         payload = {k: v for k, v in item.items() if not str(k).startswith("_")}
         owner = item.get("agent_identity") or self._agent_identity or "default"
@@ -578,12 +603,17 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 timeout=OUTBOX_ADD_TIMEOUT_S,
             )
         except Exception:
-            # A timed-out record may still commit later. That is safe: the row carries
-            # this item's op_id, so its replay lands on the same conversation row.
+            # Any failure after the statement may have been sent leaves the outcome unknown:
+            # a lost response after commit looks the same as a refusal. A record may therefore
+            # exist, and its op_id makes replay land on the same conversation row. Absence is
+            # never claimed here.
+            item["_outbox_state"] = "unconfirmed"
             logger.warning("outbox record failed; write kept in memory only", exc_info=True)
             return
         if recorded is not None:
             item["_outbox_id"], item["_fence"] = recorded
+        else:
+            item["_outbox_state"] = "unconfirmed"
 
     def _defer_outbox(self, outbox_id: int, fence: int, reason: str) -> None:
         store, loop = self.store, self._loop
@@ -645,6 +675,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         while True:
             item = await q.get()
             if item is None:
+                q.task_done()  # the sentinel is bookkeeping too; leave no unfinished task
                 break
             try:
                 await self._awrite_item(item)
@@ -2628,89 +2659,133 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             return {"enabled": False, "configured": True, "error": "snapshot failed"}
 
     def shutdown(self) -> None:
-        """Drain queue <=5s, close pool, stop loop."""
+        """Drain, release owned resources, and stop the loop, with a verifiable end state.
+
+        ``_shutdown_state`` becomes "complete" only when the pool is released, the loop thread
+        has terminated, and the loop is closed. Otherwise it is "incomplete", an error is logged,
+        and the references still needed for recovery are kept. A later call retries the
+        unfinished steps within SHUTDOWN_DRAIN_S. Nothing is scheduled on a loop that is not
+        running. A failed pool close keeps the loop running, so the retry can close the pool.
+        """
+        if self._shutdown_state == "complete":
+            return
         deadline = time.monotonic() + SHUTDOWN_DRAIN_S
-        if self._loop is not None and self._write_queue is not None:
-            try:
-                loop = self._loop
-                q = self._write_queue
-                remaining = max(0.05, deadline - time.monotonic())
-                done = threading.Event()
+        loop, q = self._loop, self._write_queue
+        # Narrowed once: a live loop is required for every cross-thread call below.
+        live: asyncio.AbstractEventLoop | None = (
+            loop if loop is not None and loop.is_running() else None
+        )
+
+        if self._drain_outcome is None:
+            # First attempt only: the drain is decided once, then remembered.
+            drained = False
+            drain = self._drain_task
+            if live is not None and q is not None and drain is not None and not drain.done():
+                outcome = {"joined": False}
+                drain_done = threading.Event()
 
                 async def _drain_then_stop() -> None:
                     try:
-                        await asyncio.wait_for(
-                            q.join(), timeout=max(0.1, deadline - time.monotonic())
-                        )
+                        await asyncio.wait_for(q.join(), timeout=max(0.1, deadline - time.monotonic()))
+                        outcome["joined"] = True
                     except (asyncio.TimeoutError, TimeoutError):
                         pass
                     finally:
-                        q.put_nowait(None)  # stop sentinel
-                        done.set()
+                        try:
+                            q.put_nowait(None)  # stop sentinel; the drain consumes it
+                        except asyncio.QueueFull:
+                            pass  # the drain task is cancelled below
+                        drain_done.set()
 
-                asyncio.run_coroutine_threadsafe(_drain_then_stop(), loop)
-                done.wait(timeout=remaining)
-            except Exception:
-                logger.debug("drain on shutdown failed", exc_info=True)
+                try:
+                    asyncio.run_coroutine_threadsafe(_drain_then_stop(), live)
+                    drain_done.wait(timeout=max(0.05, deadline - time.monotonic()))
+                except Exception:
+                    logger.debug("drain on shutdown failed", exc_info=True)
+                # Conservative: a join that finishes after the wait gives up is not counted.
+                drained = drain_done.is_set() and outcome["joined"]
+            self._drain_outcome = drained
+            if not drained:
+                if live is not None and self.store is not None:
+                    try:
+                        released = asyncio.run_coroutine_threadsafe(
+                            self.store.outbox_release(self._outbox_owner), live
+                        ).result(timeout=1.0)
+                        logger.info(
+                            "hermes-librarian shutdown: released %s outbox claim(s) for replay",
+                            released)
+                    except Exception:
+                        logger.debug("outbox release on shutdown failed", exc_info=True)
+                logger.warning(
+                    "hermes-librarian shutdown: write queue not drained after %ss; %d queued "
+                    "write(s) remain. Writes with an outbox record are released for replay. "
+                    "Writes without one are not replayable by this process.",
+                    SHUTDOWN_DRAIN_S, q.qsize() if q is not None else 0,
+                )
 
-        # Only close the pool if the drain completed cleanly; if writes are
-        # still in flight, closing here would yank connections out from under
-        # them. The loop teardown below handles cleanup in that case.
-        drained = self._write_queue is None or self._write_queue.empty()
-        if not drained and self.store is not None and self._loop is not None:
-            try:
-                released = asyncio.run_coroutine_threadsafe(
-                    self.store.outbox_release(self._outbox_owner), self._loop
-                ).result(timeout=1.0)
-                logger.info("hermes-librarian shutdown: released %s outbox claim(s) for replay", released)
-            except Exception:
-                logger.debug("outbox release on shutdown failed", exc_info=True)
-        if not drained:
-            logger.warning(
-                "hermes-librarian shutdown: write queue still busy after %ss drain — "
-                "abandoning %d queued write(s); pool left for loop teardown",
-                SHUTDOWN_DRAIN_S, self._write_queue.qsize() if self._write_queue else 0,
-            )
-        elif (
-            self.pool is not None
-            and self._loop is not None
-            and self._loop.is_running()
-        ):
-            try:
-                asyncio.run_coroutine_threadsafe(
-                    self._pool_close(), self._loop
-                ).result(timeout=max(0.2, deadline - time.monotonic()))
-            except Exception:
-                logger.debug("pool close on shutdown failed", exc_info=True)
-        self.pool = None
+        # Cancel and await every background task before the pool is released. Tasks already
+        # done (a retry) are skipped.
+        if live is not None:
+            tasks = [
+                t for t in (self._drain_task, self._outbox_task, self._extraction_task)
+                if t is not None and not t.done()
+            ]
+            if tasks:
+                async def _cancel_all() -> None:
+                    for t in tasks:
+                        t.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+
+                try:
+                    asyncio.run_coroutine_threadsafe(_cancel_all(), live).result(
+                        timeout=max(0.2, deadline - time.monotonic()))
+                except Exception:
+                    logger.debug("task cancel on shutdown failed", exc_info=True)
 
         # After the write drain, while the loop still runs: writes that persisted
         # during the drain have already queued their retain/correct/delete entries.
         self._stop_decision_log()
 
-        # Cancel and wait on the loop so tasks finish before it stops (otherwise asyncio
-        # reports "Task was destroyed but it is pending"). The drain is cancelled only
-        # when it did not finish: its queued and in-flight writes are in the outbox
-        # with released claims, and replay is idempotent by op_id.
-        tasks = [getattr(self, "_outbox_task", None), getattr(self, "_extraction_task", None)]
-        if not drained:
-            tasks.append(getattr(self, "_drain_task", None))
-        pending = [t for t in tasks if t is not None and not t.done()]
-        if pending and self._loop is not None and self._loop.is_running():
-            async def _cancel_tasks() -> None:
-                for t in pending:
-                    t.cancel()
-                await asyncio.gather(*pending, return_exceptions=True)
+        if self.pool is not None:
+            if live is None:
+                logger.error("hermes-librarian shutdown: pool not released; loop is not running")
+            else:
+                try:
+                    asyncio.run_coroutine_threadsafe(self._pool_close(), live).result(
+                        timeout=max(0.2, deadline - time.monotonic()))
+                    self.pool = None  # cleared only after the close is confirmed
+                except Exception:
+                    logger.error(
+                        "hermes-librarian shutdown: pool close failed; reference kept, "
+                        "loop left running for retry", exc_info=True)
+        pool_released = self.pool is None
 
-            try:
-                asyncio.run_coroutine_threadsafe(_cancel_tasks(), self._loop).result(timeout=1.0)
-            except Exception:
-                logger.debug("task cancel on shutdown failed", exc_info=True)
-        if self._loop is not None:
-            try:
-                self._loop.call_soon_threadsafe(self._loop.stop)
-            except Exception:
-                logger.debug("loop stop failed on shutdown", exc_info=True)
+        # Stop and join the loop only once the pool is released, so a retry can still close it.
+        loop_stopped = loop is None
+        if pool_released and loop is not None:
+            if live is not None:
+                try:
+                    live.call_soon_threadsafe(live.stop)
+                except Exception:
+                    logger.debug("loop stop failed on shutdown", exc_info=True)
+            thread = self._thread
+            if thread is not None and thread is not threading.current_thread():
+                thread.join(timeout=max(0.5, deadline - time.monotonic()))
+                loop_stopped = not thread.is_alive()
+            else:
+                loop_stopped = not loop.is_running()
+            if loop_stopped:
+                if not loop.is_closed():
+                    loop.close()  # owned loop released only after its thread has terminated
+                self._thread = None
+
+        if pool_released and loop_stopped:
+            self._shutdown_state = "complete"
+        else:
+            self._shutdown_state = "incomplete"
+            logger.error(
+                "hermes-librarian shutdown incomplete: pool_released=%s loop_stopped=%s; "
+                "call shutdown() again to retry", pool_released, loop_stopped)
 
     def _stop_decision_log(self) -> None:
         sink = getattr(self, "_decisions", None)
