@@ -133,6 +133,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         self._agent_identity = ""
         self._write_queue: Optional[asyncio.Queue] = None
         self._dropped_writes = 0
+        self._shutdown_complete = False
         self._outbox_owner = f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
         self._outbox_task: Optional[asyncio.Task] = None
         # Own task, separate from prefetch and the write drain (spec §5.2).
@@ -663,6 +664,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         while True:
             item = await q.get()
             if item is None:
+                q.task_done()  # the sentinel is bookkeeping too; leave no unfinished task
                 break
             try:
                 await self._awrite_item(item)
@@ -2646,89 +2648,107 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             return {"enabled": False, "configured": True, "error": "snapshot failed"}
 
     def shutdown(self) -> None:
-        """Drain queue <=5s, close pool, stop loop."""
+        """Drain queued writes within SHUTDOWN_DRAIN_S, release owned resources, stop the loop.
+
+        Drain completion is decided by the queue's own bookkeeping: join() returned, so every
+        enqueued item was marked done. The decision does not depend on whether the stop
+        sentinel is already consumed (#226). Writes still in flight at the deadline are
+        returned to the outbox with their claims released, and replay is idempotent by op_id.
+        Background tasks are cancelled and awaited before the pool closes, so no task uses a
+        released pool. The pool reference is cleared only after the close is confirmed.
+        A repeated call returns at once.
+        """
+        if getattr(self, "_shutdown_complete", False):
+            return
         deadline = time.monotonic() + SHUTDOWN_DRAIN_S
-        if self._loop is not None and self._write_queue is not None:
-            try:
-                loop = self._loop
-                q = self._write_queue
-                remaining = max(0.05, deadline - time.monotonic())
-                done = threading.Event()
+        loop, q = self._loop, self._write_queue
+        loop_live = loop is not None and loop.is_running()
 
-                async def _drain_then_stop() -> None:
+        drained = False
+        if loop_live and q is not None:
+            outcome = {"joined": False}
+            drain_done = threading.Event()
+
+            async def _drain_then_stop() -> None:
+                try:
+                    await asyncio.wait_for(q.join(), timeout=max(0.1, deadline - time.monotonic()))
+                    outcome["joined"] = True
+                except (asyncio.TimeoutError, TimeoutError):
+                    pass
+                finally:
                     try:
-                        await asyncio.wait_for(
-                            q.join(), timeout=max(0.1, deadline - time.monotonic())
-                        )
-                    except (asyncio.TimeoutError, TimeoutError):
-                        pass
-                    finally:
-                        q.put_nowait(None)  # stop sentinel
-                        done.set()
+                        q.put_nowait(None)  # stop sentinel; the drain consumes it
+                    except asyncio.QueueFull:
+                        pass  # the drain task is cancelled below
+                    drain_done.set()
 
+            try:
                 asyncio.run_coroutine_threadsafe(_drain_then_stop(), loop)
-                done.wait(timeout=remaining)
+                drain_done.wait(timeout=max(0.05, deadline - time.monotonic()))
             except Exception:
                 logger.debug("drain on shutdown failed", exc_info=True)
+            # Conservative: a join that finishes after the wait gives up is not counted.
+            drained = drain_done.is_set() and outcome["joined"]
 
-        # Only close the pool if the drain completed cleanly; if writes are
-        # still in flight, closing here would yank connections out from under
-        # them. The loop teardown below handles cleanup in that case.
-        drained = self._write_queue is None or self._write_queue.empty()
-        if not drained and self.store is not None and self._loop is not None:
-            try:
-                released = asyncio.run_coroutine_threadsafe(
-                    self.store.outbox_release(self._outbox_owner), self._loop
-                ).result(timeout=1.0)
-                logger.info("hermes-librarian shutdown: released %s outbox claim(s) for replay", released)
-            except Exception:
-                logger.debug("outbox release on shutdown failed", exc_info=True)
-        if not drained:
+        if not drained and loop_live:
+            if self.store is not None:
+                try:
+                    released = asyncio.run_coroutine_threadsafe(
+                        self.store.outbox_release(self._outbox_owner), loop
+                    ).result(timeout=1.0)
+                    logger.info("hermes-librarian shutdown: released %s outbox claim(s) for replay", released)
+                except Exception:
+                    logger.debug("outbox release on shutdown failed", exc_info=True)
             logger.warning(
                 "hermes-librarian shutdown: write queue still busy after %ss drain — "
-                "abandoning %d queued write(s); pool left for loop teardown",
-                SHUTDOWN_DRAIN_S, self._write_queue.qsize() if self._write_queue else 0,
+                "abandoning %d queued write(s) to the outbox for replay",
+                SHUTDOWN_DRAIN_S, q.qsize() if q is not None else 0,
             )
-        elif (
-            self.pool is not None
-            and self._loop is not None
-            and self._loop.is_running()
-        ):
-            try:
-                asyncio.run_coroutine_threadsafe(
-                    self._pool_close(), self._loop
-                ).result(timeout=max(0.2, deadline - time.monotonic()))
-            except Exception:
-                logger.debug("pool close on shutdown failed", exc_info=True)
-        self.pool = None
+
+        # Cancel and await every background task before the pool is released. Clean
+        # shutdown: the drain has consumed the sentinel, so nothing is lost by cancelling.
+        if loop_live:
+            tasks = [
+                t for t in (self._drain_task, self._outbox_task, self._extraction_task)
+                if t is not None and not t.done()
+            ]
+            if tasks:
+                async def _cancel_all() -> None:
+                    for t in tasks:
+                        t.cancel()
+                    await asyncio.gather(*tasks, return_exceptions=True)
+
+                try:
+                    asyncio.run_coroutine_threadsafe(_cancel_all(), loop).result(
+                        timeout=max(0.2, deadline - time.monotonic()))
+                except Exception:
+                    logger.debug("task cancel on shutdown failed", exc_info=True)
 
         # After the write drain, while the loop still runs: writes that persisted
         # during the drain have already queued their retain/correct/delete entries.
         self._stop_decision_log()
 
-        # Cancel and wait on the loop so tasks finish before it stops (otherwise asyncio
-        # reports "Task was destroyed but it is pending"). The drain is cancelled only
-        # when it did not finish: its queued and in-flight writes are in the outbox
-        # with released claims, and replay is idempotent by op_id.
-        tasks = [getattr(self, "_outbox_task", None), getattr(self, "_extraction_task", None)]
-        if not drained:
-            tasks.append(getattr(self, "_drain_task", None))
-        pending = [t for t in tasks if t is not None and not t.done()]
-        if pending and self._loop is not None and self._loop.is_running():
-            async def _cancel_tasks() -> None:
-                for t in pending:
-                    t.cancel()
-                await asyncio.gather(*pending, return_exceptions=True)
-
+        if self.pool is not None and loop_live:
             try:
-                asyncio.run_coroutine_threadsafe(_cancel_tasks(), self._loop).result(timeout=1.0)
+                asyncio.run_coroutine_threadsafe(
+                    self._pool_close(), loop
+                ).result(timeout=max(0.2, deadline - time.monotonic()))
+                self.pool = None  # cleared only after the close is confirmed
             except Exception:
-                logger.debug("task cancel on shutdown failed", exc_info=True)
-        if self._loop is not None:
+                logger.warning("pool close on shutdown failed; reference kept", exc_info=True)
+
+        # Cancel and wait on the loop so tasks finish before it stops (otherwise asyncio
+        # reports "Task was destroyed but it is pending").
+        if loop is not None:
             try:
-                self._loop.call_soon_threadsafe(self._loop.stop)
+                loop.call_soon_threadsafe(loop.stop)
             except Exception:
                 logger.debug("loop stop failed on shutdown", exc_info=True)
+            thread = getattr(self, "_thread", None)
+            if thread is not None and thread is not threading.current_thread():
+                # Confirm termination before reporting shutdown complete.
+                thread.join(timeout=max(0.5, deadline - time.monotonic()))
+        self._shutdown_complete = True
 
     def _stop_decision_log(self) -> None:
         sink = getattr(self, "_decisions", None)
