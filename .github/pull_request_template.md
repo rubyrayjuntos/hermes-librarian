@@ -2,6 +2,19 @@
 
 <!-- What does this PR change? -->
 
+## Change types and risk
+
+<!-- Select all that apply. See docs/ops/pr-validation.md. These selections guide review only. -->
+- [ ] Editorial
+- [ ] Governance
+- [ ] Contract
+- [ ] Runtime
+- [ ] Integrity
+- [ ] Evaluation
+- [ ] Delivery
+
+<!-- Which guarantees change? Which checks or human evidence are needed? Explain any omissions. -->
+
 ## Related issue
 
 <!-- e.g. Closes #123 -->
