@@ -1,8 +1,7 @@
-"""#227 investigation: outcome of _defer_outbox under successful, failed and lost-fence unclaims.
-
-Investigate-only. No production change. Each test pins one observed behavior and its
-negative control. Reporting (logs, ledger, counters) and actual retry state (durable_job
-row, lease, attempts) are read separately. An invisible exception alone does not prove loss.
+"""#227: outcome of _defer_outbox under successful, failed, stale-fence and scheduling-failure
+unclaims. The corrective change makes every outcome observable: a failure is an ERROR and one
+counter increment, a stale fence is INFO and a separate counter, and success is silent. Retry
+state (durable_job row, lease, attempts) is still read separately from reporting.
 Integration tests on hermes_test. Replay uses min_age_s=0 because production waits 30 s.
 """
 
@@ -79,6 +78,7 @@ async def test_control_successful_unclaim_returns_row_to_pending_without_error(
         rows = await _rows(store, owner, seen)
         assert {r["attempts"] for r in rows} == {0}
         assert p._dropped_writes == 0
+        assert p._failed_defers == 0 and p._stale_defers == 0
         # Observed: the synchronous enqueue path logs WARNING "enqueue failed" for every
         # QueueFull, even when the outbox recovers the write. No ERROR, and no other warning.
         warned = [r for r in caplog.records if r.levelno >= logging.WARNING]
@@ -88,7 +88,7 @@ async def test_control_successful_unclaim_returns_row_to_pending_without_error(
         p.shutdown()
 
 
-async def test_failed_unclaim_is_invisible_and_leaves_the_row_leased_until_lease_expiry(
+async def test_failed_unclaim_is_reported_once_per_failure_and_the_row_stays_leased(
     provider_factory,
     hermes_test_dsn,
     clean_hermes_test_db,
@@ -97,10 +97,10 @@ async def test_failed_unclaim_is_invisible_and_leaves_the_row_leased_until_lease
     caplog,
     store,
 ):
-    """Observed (#227). A raising outbox_unclaim is not reported: _defer_outbox does not
-    keep the future, so the exception is not logged, not counted and not ledgered. The row
-    stays leased by this worker until its lease expires. After expiry it is claimable and
-    replays once, so no loss is shown here."""
+    """#227 corrective. A raising outbox_unclaim is observed by the done callback: one ERROR
+    per failure that names its outbox id and fence and the exception type (not the message),
+    and one counter increment per failure. Retry state is unchanged: the row stays leased by
+    this worker until its lease expires."""
     owner = "defer-failed-unclaim"
     p = provider_factory(hermes_test_dsn, owner)
     full, seen = {"on": True}, []
@@ -119,21 +119,62 @@ async def test_failed_unclaim_is_invisible_and_leaves_the_row_leased_until_lease
                 return len(rows) == 2 and all(r["status"] == "leased" for r in rows)
 
             await _poll(_leased)
-            # Let the scheduled (failing) unclaim coroutines run to completion.
-            await asyncio.sleep(0.3)
-        # Reporting: nothing names the failed unclaim.
-        assert not [r for r in caplog.records if "simulated unclaim failure" in r.getMessage()]
-        assert not [
-            r
-            for r in caplog.records
-            if r.levelno >= logging.WARNING and "defer" in r.getMessage().lower()
-        ]
-        assert p._dropped_writes == 0
-        # Retry state: the rows are still held by this worker.
+            await _poll(lambda: _failures_are(p, 2))
         rows = await _rows(store, owner, seen)
+        errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
+        assert len(errors) == 2, "exactly one ERROR per failed unclaim"
+        assert all("error=RuntimeError" in r.getMessage() for r in errors)
+        assert all("simulated unclaim failure" not in r.getMessage() for r in errors)
+        named = sorted(r["op_id"] for r in rows)
+        assert named == sorted(seen)
+        assert p._failed_defers == 2
+        assert p._stale_defers == 0
+        assert p._dropped_writes == 0
+        # Retry state preserved: still held by this worker, lease still live.
         assert all(r["claimed_by"] == p._outbox_owner and r["lease_live"] for r in rows)
     finally:
         p.shutdown()
+
+
+async def _failures_are(p, n: int) -> bool:
+    return p._failed_defers == n
+
+
+async def test_schedule_failure_is_counted_and_the_coroutine_is_closed(
+    provider_factory,
+    hermes_test_dsn,
+    clean_hermes_test_db,
+    migrated_db,
+    monkeypatch,
+    caplog,
+):
+    """#227 corrective. If the unclaim cannot even be scheduled (loop closed or refused),
+    it is an operational failure: one ERROR and one counter increment per attempt, and the
+    never-awaited coroutine is closed so no warning is raised."""
+    owner = "defer-schedule-failure"
+    p = provider_factory(hermes_test_dsn, owner)
+    real_rct = asyncio.run_coroutine_threadsafe
+
+    def _refuse(coro, loop):
+        if asyncio.iscoroutine(coro) and coro.cr_code.co_name == "outbox_unclaim":
+            raise RuntimeError("simulated scheduling refusal")
+        return real_rct(coro, loop)
+
+    import hermes_librarian.provider as provider_module
+    monkeypatch.setattr(provider_module.asyncio, "run_coroutine_threadsafe", _refuse)
+    try:
+        with caplog.at_level("DEBUG"):
+            p._defer_outbox(111, 1, "queue full")
+            p._defer_outbox(222, 1, "queue full")
+    finally:
+        p.shutdown()
+    errors = [r for r in caplog.records if r.levelno >= logging.ERROR]
+    assert len(errors) == 2
+    assert all("stage=schedule" in r.getMessage() for r in errors)
+    named = sorted(i for r in errors for i in (111, 222) if f"id={i} " in r.getMessage())
+    assert named == [111, 222], "each ERROR names its own outbox id"
+    assert p._failed_defers == 2
+    assert not [r for r in caplog.records if "never awaited" in r.getMessage()]
 
 
 async def test_lease_expiry_recovers_failed_unclaim_exactly_once(
@@ -257,11 +298,11 @@ async def test_lost_fence_unclaim_is_refused_silently_and_the_new_owner_keeps_th
             await _poll(_answered)
         assert results == [False, False], "stale-fence unclaims must be refused"
         assert p._dropped_writes == 0
-        assert not [
-            r
-            for r in caplog.records
-            if r.levelno >= logging.WARNING and "defer" in r.getMessage().lower()
-        ]
+        # Stale ownership is not a failure: no ERROR or WARNING, and its own counter.
+        assert p._failed_defers == 0
+        assert p._stale_defers == 2
+        assert not [r for r in caplog.records if r.levelno >= logging.WARNING
+                    and "defer" in r.getMessage().lower()]
         rows = await _rows(store, owner, seen)
         assert all(r["claimed_by"] == "other-worker-227" and r["lease_live"] for r in rows)
     finally:

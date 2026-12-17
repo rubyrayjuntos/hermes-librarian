@@ -133,6 +133,10 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         self._agent_identity = ""
         self._write_queue: Optional[asyncio.Queue] = None
         self._dropped_writes = 0
+        # #227: deferred outbox unclaims. A failure is an operational error (row left
+        # leased until expiry). A stale fence is an expected lost lease, not a failure.
+        self._failed_defers = 0
+        self._stale_defers = 0
         self._shutdown_state: str | None = None
         self._drain_outcome: bool | None = None
         self._outbox_owner = f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
@@ -616,13 +620,43 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             item["_outbox_state"] = "unconfirmed"
 
     def _defer_outbox(self, outbox_id: int, fence: int, reason: str) -> None:
+        """Hand a row back for replay without blocking the caller. The outcome is observed
+        by a done callback, so a failed unclaim is reported (#227) instead of vanishing."""
         store, loop = self.store, self._loop
         if store is None or loop is None:
             return
+        coro = store.outbox_unclaim(outbox_id, fence, reason)
         try:
-            asyncio.run_coroutine_threadsafe(store.outbox_unclaim(outbox_id, fence, reason), loop)
-        except Exception:
-            logger.warning("outbox defer failed", exc_info=True)
+            fut = asyncio.run_coroutine_threadsafe(coro, loop)
+        except Exception as exc:
+            coro.close()  # never awaited: release it so no "never awaited" warning is raised
+            self._defer_failed(outbox_id, fence, exc, stage="schedule")
+            return
+        fut.add_done_callback(lambda f: self._defer_settled(outbox_id, fence, f))
+
+    def _defer_settled(self, outbox_id: int, fence: int, fut) -> None:
+        """Runs once per scheduled unclaim. Exactly one of: released, stale, or failed."""
+        if fut.cancelled():
+            self._defer_failed(outbox_id, fence, asyncio.CancelledError(), stage="cancelled")
+            return
+        exc = fut.exception()
+        if exc is not None:
+            self._defer_failed(outbox_id, fence, exc, stage="unclaim")
+            return
+        if fut.result() is False:
+            # The fence moved or the row is no longer ours. Another worker now owns it,
+            # so this is not a failure and the row is not lost.
+            self._stale_defers += 1
+            logger.info(
+                "outbox defer skipped id=%s fence=%s: lease no longer held; the current owner settles the row",
+                outbox_id, fence)
+
+    def _defer_failed(self, outbox_id: int, fence: int, exc: BaseException, *, stage: str) -> None:
+        self._failed_defers += 1
+        # Exception type only: the message may carry database detail, and content is never logged.
+        logger.error(
+            "outbox defer failed id=%s fence=%s stage=%s error=%s; the row stays leased until its lease expires (failed_defers=%d)",
+            outbox_id, fence, stage, type(exc).__name__, self._failed_defers)
 
     async def _settle_outbox(self, item: dict) -> None:
         """Delete the outbox row once the write landed; otherwise hand it back."""
