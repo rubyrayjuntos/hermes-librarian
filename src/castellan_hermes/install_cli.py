@@ -43,8 +43,6 @@ from castellan_hermes.install_state import (
     write_install_state,
 )
 
-from .legacy_names import env_get, legacy_env_name
-
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HERMES_HOME = Path.home() / ".hermes"
 
@@ -450,23 +448,15 @@ def _existing_env_value(key: str) -> str | None:
     value = os.environ.get(key)
     if value:
         return value
-    names = [key]
-    legacy = legacy_env_name(key)
-    if legacy and legacy != key:
-        names.append(legacy)
-    for name in names:
-        value = os.environ.get(name)
-        if value:
-            return value
-        for env_path in get_env_files():
-            try:
-                for line in env_path.read_text().splitlines():
-                    if line.startswith(f"{name}="):
-                        found = line.split("=", 1)[1].strip().strip('"').strip("'")
-                        if found:
-                            return found
-            except OSError:
-                continue
+    for env_path in get_env_files():
+        try:
+            for line in env_path.read_text().splitlines():
+                if line.startswith(f"{key}="):
+                    found = line.split("=", 1)[1].strip().strip('"').strip("'")
+                    if found:
+                        return found
+        except OSError:
+            continue
     return None
 
 

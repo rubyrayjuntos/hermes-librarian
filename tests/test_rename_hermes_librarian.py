@@ -100,34 +100,6 @@ def snapshot(root: Path) -> dict[str, bytes]:
     return {str(p.relative_to(root)): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
 
 
-# ------------------------------------------------------------------ legacy reads
-def test_env_get_prefers_new_name_and_falls_back_to_old(monkeypatch, caplog):
-    from hermes_librarian import legacy_names
-
-    legacy_names.reset_warnings()
-    monkeypatch.delenv("HERMES_LIBRARIAN_GRAPH", raising=False)
-    monkeypatch.setenv("HYBRID_AGE_GRAPH", "old-graph")
-    with caplog.at_level("WARNING"):
-        assert legacy_names.env_get("HERMES_LIBRARIAN_GRAPH") == "old-graph"
-        assert legacy_names.env_get("HYBRID_AGE_GRAPH") == "old-graph"
-    # Warns once per old name.
-    assert sum("HYBRID_AGE_GRAPH" in r.getMessage() for r in caplog.records) == 1
-    monkeypatch.setenv("HERMES_LIBRARIAN_GRAPH", "new-graph")
-    assert legacy_names.env_get("HERMES_LIBRARIAN_GRAPH") == "new-graph"
-
-
-def test_deprecation_warning_never_contains_the_value(monkeypatch, caplog):
-    from hermes_librarian import legacy_names
-
-    legacy_names.reset_warnings()
-    monkeypatch.delenv("HERMES_LIBRARIAN_DSN", raising=False)
-    monkeypatch.setenv("HYBRID_AGE_DSN", "postgres://hermes:very-secret@localhost/db")
-    with caplog.at_level("WARNING"):
-        legacy_names.env_get("HERMES_LIBRARIAN_DSN")
-    assert "HYBRID_AGE_DSN" in caplog.text
-    assert "very-secret" not in caplog.text
-
-
 def test_legacy_config_block_is_still_read(tmp_path, monkeypatch, caplog):
     from hermes_librarian import config
 

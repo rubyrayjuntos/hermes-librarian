@@ -29,7 +29,6 @@ import asyncpg
 
 from ..config import load_config
 from ..embed import Embedder, vec_to_literal
-from ..legacy_names import env_get
 from ..schema_guard import assert_live_shaped_eval_allowed, parse_eval_kind
 from ..store import Store
 from ..tokens import count_tokens

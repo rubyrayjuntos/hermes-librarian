@@ -39,15 +39,18 @@ from typing import Optional
 import yaml
 
 from hermes_librarian import yaml_text
-from .legacy_names import (
-    CONFIG_BLOCK,
-    LEGACY_CONFIG_BLOCK,
-    LEGACY_PROVIDER_ID,
-    NEW_PREFIX,
-    OLD_PREFIX,
-    PROVIDER_ID,
-    new_env_name,
-)
+# Names from before v1.8.0, kept here only for this one-time migration tool.
+CONFIG_BLOCK = "hermes_librarian"
+LEGACY_CONFIG_BLOCK = "hybrid_age"
+PROVIDER_ID = "hermes-librarian"
+LEGACY_PROVIDER_ID = "hybrid-age"
+NEW_PREFIX = "HERMES_LIBRARIAN_"
+OLD_PREFIX = "HYBRID_AGE_"
+
+
+def new_env_name(name: str) -> str:
+    """``HYBRID_AGE_X`` -> ``HERMES_LIBRARIAN_X``; other names unchanged."""
+    return NEW_PREFIX + name[len(OLD_PREFIX):] if name.startswith(OLD_PREFIX) else name
 
 LEGACY_SKILL = "librarian-setup"
 SKILL = "hermes-librarian-setup"
