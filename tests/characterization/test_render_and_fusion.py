@@ -96,3 +96,19 @@ def test_fuse_seeds_does_not_mutate_inputs():
     fuse_seeds(vector, lexical, recency=False)
     assert "rank_score" not in vector[0]
     assert "rank_score" not in lexical[0]
+
+
+def test_control_characters_are_emitted_unescaped_observed():
+    """UNDETERMINED counterexample, pinned as observed (not a required property).
+
+    html.escape does not remove C0 control characters, so span content carrying
+    \\x00 or \\x01 is emitted raw and the block is not well-formed XML. The
+    property suite excludes control characters for this reason. Whether the block
+    must be well-formed is a spec question for review."""
+    item = {
+        "id": 5, "session_id": "s", "ts": "2026-11-01T10:00:00+00:00",
+        "role": "user", "speaker": "user", "uptake": "unknown",
+        "content": "ctl\x01char", "similarity": 0.9, "src": "conversation",
+    }
+    out = _render([item])
+    assert "\x01" in out

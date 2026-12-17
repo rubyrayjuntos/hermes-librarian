@@ -142,9 +142,42 @@ These come from code reading and have not been reproduced. They are recorded so 
 - Profile-scoped identity (#9, #14) is not covered by owner tests.
 - Ledger counts for `DROPPED` are not asserted. Only the warning, the counter, and the absence of a row are.
 
+## Property-based coverage (HM-00D.1, Hypothesis)
+
+Pure properties live in `tests/property/test_span_render_properties.py` and run by default. The
+database-backed dedup property lives in `tests/integration/test_dedupe_boundary_property.py`.
+Both use the repository's Hypothesis setup. Explicit boundary examples, goldens and
+deterministic defect reproductions are kept and not replaced.
+
+**Added (passing):**
+
+- Budget: the rendered block's `count_tokens` never exceeds `token_budget`; an empty span list renders nothing at any budget. The budget is checked with the same counter the renderer uses. Absolute counts depend on whether tiktoken's encoding loads (character fallback otherwise), so the invariant is self-consistent rather than a fixed token count.
+- Determinism: identical inputs render identical bytes; the renderer does not mutate its input.
+- Bin separation: each span in the output lands in the bin the rule assigns (user/doc, or accepted/used assistant, grounded; other assistant unconfirmed). Sampling confirmed both bins are exercised (49 grounded-only, 4 unconfirmed-only, 53 both in 120 draws).
+- Forged markup: bin markup inside content cannot create extra grounded or unconfirmed blocks.
+- Unicode: control-free content renders as well-formed markup; Unicode letters survive rendering unchanged.
+- `parse_span_ref`: never raises; returns a known shape; round-trips for conversation, memory and doc refs; rejects negative conversation ids.
+- Fusion: output is the unique union with non-increasing scores; each score equals the sum of reciprocal unique ranks; deterministic; inputs unmutated.
+- Dedup boundary (integration, hermes_test): an identical repeat is a dedupe hit iff `len(content) >= 80` in code points, over Unicode letters, with explicit 79/80 cases including multi-byte text.
+
+**Reused (existing, unchanged):** `tests/property/test_owner_leakage.py` for owner-scoped filtering across retrieval, `memory_get`, deletes and graph paths. Its three strict xfails (ISO-F1 to F3) remain.
+
+**Deferred and why:**
+
+- A new owner-scope property: the renderer is owner-agnostic, and owner filtering is store SQL. `test_owner_leakage` already covers it, so a second property would duplicate it.
+- A 10-minute window property: requires clock control. The 9- and 11-minute examples in `test_dedupe_window.py` cover it.
+- `op_id` idempotency as a property: the explicit example covers the replay path.
+- Pointer tier (`pointer_cap`, `pointer_token_budget`) budget properties: not generated in this pass. The default path sets `pointer_cap=0`.
+- Redaction (`_redact_secrets`) properties: the redaction contract is not specified in the material reviewed, so no property was written.
+
+**Counterexample found (not encoded as a property):** C0 control characters in span content (`\x00`, `\x01`) are emitted raw. `html.escape` does not remove them, and the block is then not well-formed XML. This is UNDETERMINED: whether the block must be well-formed is a spec question. The well-formedness property excludes control characters with a comment, and the observation is pinned in `tests/characterization/test_render_and_fusion.py::test_control_characters_are_emitted_unescaped_observed`.
+
+No other counterexample was found in the property runs.
+
 ## Test results (this branch)
 
-- Default suite (`pytest tests`, unit and property): **2052 passed, 7 skipped**. The 7 pure characterization tests are included. The pre-HM-00D.1 count was 2045 passed, 7 skipped.
+- Default suite (`pytest tests`, unit and property): **2069 passed, 7 skipped**. This includes the 7 pure characterization tests, the 16 new property tests and 1 pinned control-character observation. The pre-HM-00D.1 count was 2045 passed, 7 skipped.
+- Integration tier including DB-backed properties (`pytest tests/property tests/integration tests/characterization -m integration`, with `HERMES_LIBRARIAN_DSN` set, against a fresh `hermes_test`): **296 passed, 2 skipped, 6 xfailed**. The 6 xfails are the 3 existing strict ISO-F xfails in `test_owner_leakage`, the existing #119 test, and the two new strict invariants. Without `HERMES_LIBRARIAN_DSN`, `test_smoke::test_verify_pipeline` refuses to run (by design; it does not fall back to :5450).
 - Integration suite plus characterization (`pytest tests/integration tests/characterization -m integration --override-ini="addopts=" --migrate --dsn ...` against a fresh `hermes_test`): **290 passed, 2 skipped, 3 xfailed**. The 3 xfails are the existing strict #119 test (`tests/integration/test_queue_full_drop_bug.py`, unchanged), the new strict #119 invariant, and the new strict shutdown invariant. The pre-HM-00D.1 count was 266 passed, 2 skipped, 1 xfailed.
 - Ruff on `tests/characterization`: clean.
 - Manual shutdown race probe (not part of pytest): skipped pool close in 3 of 8 runs (session 1) and 5 of 8 runs (session 2).
