@@ -86,7 +86,7 @@ Rules, enforced by tests:
 2. Every migration file under `sql/migrations/` appears in `REQUIRED_MIGRATION_VERSIONS` for some version.
 3. Changing `REQUIRED_MIGRATION_VERSIONS` without adding a new map entry fails the test. A migration cannot ship under a version number that claims the old schema.
 
-Open: the core version for the next release is `1.8.0` in code and `1.9.0` in Ray's notes. The first map entry is written once that is confirmed.
+Decided by Ray (2026-12-17): the current core version is `1.8.0`. The first map entry is `1.8.0`.
 
 ---
 
@@ -117,10 +117,12 @@ Each move is a separate commit. Each commit must pass the gates for the modules 
 
 | ID | Decision | Recommendation |
 |---|---|---|
-| B-D1 | Whether the pre-1.8.0 migration tooling (`rename_migration`, `upgrade_cli`, and the legacy branches of install, uninstall, and config cleanup) survives | Delete. You ruled out backward compatibility. This is a CLI change, so it waits for your confirmation. |
-| B-D2 | Name of the CLI package (today's `castellan_hermes` covers both the installer and the Hermes adapter) | Decide before the installer move. |
+| B-D1 | Pre-1.8.0 migration tooling (`rename_migration`, `upgrade_cli`, and the legacy branches of install, uninstall, and config cleanup) | **Decided by Ray (2026-12-17): delete.** Executed in its own commit. `profile_roots` is needed by uninstall and moves out of the migration module first. |
+| B-D2 | Package split | **Decided by Ray (2026-12-17): three packages.** `castellan-mem` (core library, with the API, schema resources, version map, and conformance suite), `castellan-mem-cli` (container, migrations, version record, upgrade orchestration; consumer-neutral), and `castellan-mem-hermes` (Hermes adapter; depends on the core and calls the CLI for setup). Adapters depend on the core, never on each other. |
 | B-D3 | `bench/cli.py` placement | CLI, unless the benchmark can target the API directly. |
 | B-D4 | Whether the Hermes adapter keeps a `hybrid-age` alias | No. Installs are not migrated, so the alias is removed with B-D1. |
+| B-D5 | `migrate_cli` (`hermes-librarian-migrate`), a SQL migration runner separate from the rename migration | Open. The installer applies migrations under §3A, so this runner may be redundant. Decide before the CLI move. |
+| B-D6 | Config move (environment, dotenv, and `~/.hermes` reads leave the core for the CLI) | **Approved by Ray (2026-12-17).** Executed in stages, each passing the default suite. |
 
 ---
 
