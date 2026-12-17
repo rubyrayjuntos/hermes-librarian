@@ -3,7 +3,6 @@ count under defaults, and initialization/shutdown (integration)."""
 from __future__ import annotations
 
 import asyncio
-import gc
 import time
 import warnings
 
@@ -156,33 +155,22 @@ def test_initialize_then_shutdown_releases_loop_thread(provider_factory,
     assert p.pool is None
 
 
-def test_second_shutdown_blocks_for_the_drain_window_observed(
+def test_repeated_shutdown_returns_at_once_without_orphans(
     provider_factory, hermes_test_dsn, clean_hermes_test_db, migrated_db,
 ):
-    """KNOWN DEFECT CANDIDATE, pinned as observed. A second shutdown() is not a no-op:
-    it schedules the drain coroutine on the already-stopped loop, where it never runs,
-    and then waits the full drain window (measured 5.00 s). The orphaned coroutine is
-    reported as never awaited. That warning is captured here, where it is caused,
-    rather than left to surface at teardown."""
+    """#226 (fixed). Previously pinned as observed: a second shutdown() waited the full
+    5.00 s drain window and left a never-awaited coroutine on the stopped loop. A repeated
+    call is now a no-op, so no drain is scheduled and nothing is orphaned."""
     p = provider_factory(hermes_test_dsn, "characterization-second-shutdown")
-    loop, pool = p._loop, p.store.pool
     p.shutdown()
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         started = time.monotonic()
         p.shutdown()
         elapsed = time.monotonic() - started
-        # Test-owned cleanup. The stopped loop still holds the stop callback from the
-        # first shutdown and the orphaned drain callback from the second. Neither ever
-        # runs, so discard them (loop._ready is private; this is a characterization
-        # teardown) before closing the pool on the loop it is bound to.
-        loop._ready.clear()
-        if not pool.is_closing():
-            loop.run_until_complete(pool.close())
-        loop.close()
-        gc.collect()
-    assert elapsed >= 4.5
-    assert any("never awaited" in str(w.message) for w in caught)
+    assert elapsed < 1.0
+    assert p.pool is None
+    assert not any("never awaited" in str(w.message) for w in caught)
 
 
 async def _latest_user_turn_id(p: HermesLibrarianMemoryProvider, owner: str) -> int:
@@ -233,24 +221,23 @@ def _shutdown_with_forced_emptiness(p, monkeypatch, *, queue_looks_empty: bool):
     return calls
 
 
-def test_reproduction_sentinel_queued_skips_pool_close(provider_factory, 
+def test_sentinel_queued_schedule_still_closes_pool(provider_factory, 
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog,
 ):
-    """KNOWN DEFECT CANDIDATE reproduction (pins current behavior; not a requirement).
-    When the emptiness check sees the stop sentinel still queued, shutdown reports
-    'still busy', abandons zero writes, and skips _pool_close."""
+    """#226 (fixed). Previously pinned as the defect: when the emptiness check saw the stop
+    sentinel still queued, shutdown reported 'still busy' and skipped the pool close.
+    Completion now comes from join(), so this schedule drains cleanly, closes the pool,
+    and leaves no unfinished task. The forced emptiness result no longer changes the outcome."""
     p = provider_factory(hermes_test_dsn, "characterization-sentinel-queued")
     drain, queue = p._drain_task, p._write_queue
     calls = _shutdown_with_forced_emptiness(p, monkeypatch, queue_looks_empty=False)
     with caplog.at_level("WARNING"):
         p.shutdown()
-    assert any("still busy" in r.getMessage() and "abandoning 0" in r.getMessage()
-               for r in caplog.records)
-    assert calls == []
-    # Observed: the drain consumer took the stop sentinel but never called task_done
-    # for it, so the queue keeps one unfinished task (a later join() would wait).
+    assert calls == [1]
+    assert not any("still busy" in r.getMessage() for r in caplog.records)
     assert drain.done()
-    assert queue._unfinished_tasks == 1
+    assert queue._unfinished_tasks == 0
+    assert p.pool is None
 
 
 def test_shutdown_closes_pool_when_queue_looks_empty(provider_factory, 
@@ -265,17 +252,11 @@ def test_shutdown_closes_pool_when_queue_looks_empty(provider_factory,
         p.shutdown()
     assert calls == [1]
     assert not any("still busy" in r.getMessage() for r in caplog.records)
-    # Observed: the drained branch does not cancel the drain task, and the loop stops
-    # with it still waiting for the sentinel. Teardown cancels it (see conftest).
-    assert not drain.done()
+    # The drain consumes the stop sentinel and exits before the loop stops.
+    assert drain.done()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="KNOWN DEFECT candidate (UNDETERMINED): shutdown() docstring says 'close pool', "
-    "but when only the stop sentinel is queued the close is skipped. Forced "
-    "deterministically, so this marker is stable. Strict: a fix must remove it.",
-)
+# #226 (fixed): the strict xfail is retired. The invariant now passes on both schedules.
 def test_shutdown_must_not_skip_pool_close_when_only_sentinel_is_queued(provider_factory, 
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch,
 ):
