@@ -43,11 +43,11 @@ dev = [
 ]
 
 [project.scripts]
-hermes-librarian-install = "hermes_librarian.install_cli:main"
-hermes-librarian-uninstall = "hermes_librarian.uninstall_cli:main"
+hermes-librarian-install = "castellan_hermes.install_cli:main"
+hermes-librarian-uninstall = "castellan_hermes.uninstall_cli:main"
 hermes-librarian-upgrade = "hermes_librarian.upgrade_cli:main"
 hermes-librarian-verify = "hermes_librarian.verify:main"
-hermes-librarian-migrate = "hermes_librarian.migrate_cli:main"
+hermes-librarian-migrate = "castellan_hermes.migrate_cli:main"
 hermes-librarian-ingest = "hermes_librarian.ingest:main"
 hermes-librarian-bench = "hermes_librarian.bench:main"
 hermes-librarian-api = "hermes_librarian.graph_api:main"
@@ -68,16 +68,14 @@ hermes-memory-backfill = "hermes_librarian.legacy_cli:backfill"
 hermes-memory-doctor = "hermes_librarian.legacy_cli:doctor"
 
 [project.entry-points."hermes_agent.memory_providers"]
-hermes-librarian = "hermes_librarian:register"
-# Pre-1.8.0 provider id, kept registered so installs that were not upgraded keep loading.
-hybrid-age = "hermes_librarian:register"
+hermes-librarian = "castellan_hermes:register"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-hermes_librarian = ["_bundle/**/*", "plugin.yaml"]
-hermes_memory = ["*"]
+hermes_librarian = ["_bundle/**/*"]
+castellan_hermes = ["plugin.yaml"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

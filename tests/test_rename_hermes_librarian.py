@@ -113,28 +113,6 @@ def test_legacy_config_block_is_still_read(tmp_path, monkeypatch, caplog):
     assert config._load_yaml_block(path).get("graph") == "new_graph"
 
 
-def test_import_hermes_memory_is_a_shim_for_hermes_librarian():
-    code = (
-        "import warnings\n"
-        "with warnings.catch_warnings(record=True) as w:\n"
-        "    warnings.simplefilter('always')\n"
-        "    import hermes_memory, hermes_librarian\n"
-        "    import hermes_memory.config as legacy_config\n"
-        "    import hermes_librarian.config as config\n"
-        "assert hermes_memory is hermes_librarian\n"
-        "assert legacy_config is config\n"
-        "assert any(issubclass(x.category, DeprecationWarning) for x in w)\n"
-        "print('shim ok')\n"
-    )
-    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                            env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")})
-    assert result.returncode == 0, result.stderr
-    assert "shim ok" in result.stdout
-    result = subprocess.run([sys.executable, "-m", "hermes_memory.verify", "--help"], capture_output=True, text=True,
-                            env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[1] / "src")})
-    assert result.returncode == 0, result.stderr
-
-
 def test_legacy_cli_wrappers_warn_and_delegate():
     from hermes_librarian import legacy_cli
 
