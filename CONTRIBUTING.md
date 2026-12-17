@@ -37,7 +37,7 @@ The module flag is `enabled` in the module manifest, default `false`. Tests that
 - **Module flag defaults off.** The flag is `enabled` on the manifest entry. `ManifestModule.enabled` defaults to `False` in `src/hermes_librarian/librarian_install.py`. New behavior merges dark. Turning it on waits for that module's benchmark file, and the flip is its own commit. If the manifest loader renames the field, that pull request updates this paragraph.
 - **`*_eval` for evals. `hermes_test` for integration tests.** Do not use port 5450. Do not write `hermes_memory_installed` on port 5452, and do not point pytest or an eval at it. Do not pass `--reuse-dsn`.
 - **Tests first.** Write the failing test, then the change. Property tests need no database: `pytest tests/property -q`.
-- **Migrations take the next free V number.** `ls sql/migrations/V*.sql` and add one past the highest file. On this tree the highest file is `V26`, so the next file is `V27` until another pull request takes it. `V4` and `V5` were never used. Do not fill those holes. Re-check the directory at merge. The SQL is idempotent (`IF NOT EXISTS`, advisory locks, `CREATE OR REPLACE`). `sql/init/` is first-boot compose only.
+- **Migrations take the next free V number.** `ls sql/migrations/V*.sql` and add one past the highest file. On this tree the highest file is `V29`, so the next file is `V30` until another pull request takes it. `V4` and `V5` were never used. Do not fill those holes. Re-check the directory at merge. The SQL is idempotent (`IF NOT EXISTS`, advisory locks, `CREATE OR REPLACE`). `sql/init/` is first-boot compose only.
 - **No raw text in shadow tables.** A derived or shadow row stores a short summary plus a hash, and the ids it came from. `retrieval_shadow.query_key` is a 16-byte hash, not the query (`sql/migrations/V20__retrieval_shadow.sql`). `work_event` stores `summary` and `content_hash`, not the raw tool output (`sql/migrations/V23__work_memory.sql`). Do not paste turn text into an eval JSON.
 - **Ray merges.** Do not push to `main` on `rubyrayjuntos/hermes-librarian`. Do not move tags. A red required check blocks merge.
 
@@ -210,3 +210,22 @@ See [docs/age-quirks.md](docs/age-quirks.md).
 ## License
 
 By contributing, you agree your contributions will be licensed under MIT.
+
+## Ready for implementation
+
+Start with one canonical GitHub issue. Record rationale, scope, exclusions, dependencies, acceptance checks and the evidence destination. Include an allowed and a withheld example for memory changes. Follow [governance](GOVERNANCE.md) and [cumulative risk checks](docs/ops/pr-validation.md).
+
+| Primary purpose | Required record |
+|---|---|
+| Feature | Vision outcome, KPI, feature request, explicit review decision and roadmap objective before coding |
+| Existing commitment | Approved decision or roadmap item and scoped issue. Reopen review if behavior exceeds that approval. |
+| Defect | Expected and observed behavior, impact and reproduction or investigation plan |
+| Engineering improvement | Justification, verification and unchanged product behavior |
+
+For every changed invariant cite a Hypothesis property or justify an alternative, such as a restart or concurrency test. Pure properties must run offline without a database. Keep database properties in the isolated integration tier. Include deliberate examples for boundary cases. Generator frequencies diagnose reach, never correctness. Disclose post-hoc floors and version sensitivity.
+
+## Review and closure
+
+Use the PR template. An editorial fix can use no KPI claim, manual verification and short reasons for irrelevant fields. Keep risk selections cumulative. Describe reversal in the summary. For each KPI use accumulated for supporting evidence only, measured for a complete defined measurement and achieved for a measured result meeting its target. Record denominators, units, failures and exclusions. Update VISION_TRACKER.md for measured or achieved rows. For accumulated evidence cite an existing tracker entry and justify no change or update the tracker. Keep performance and stewardship separate.
+
+Before merge link discoveries to issues or document reason and revisit trigger. Separate observed symptoms from inferred causes and retain reproducible probes for causal claims. Name affected release gates and document unresolved checks. Reviewers verify evidence and approval independently. After merge record the revision, disposition, remaining checks and evidence links on the issue. Reconcile roadmap and tracker when results arrive. Keep unresolved work visible.
