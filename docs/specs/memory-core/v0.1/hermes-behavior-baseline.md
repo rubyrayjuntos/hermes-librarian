@@ -129,7 +129,7 @@ Scope of the evidence: the instrumentation counts calls to `OpenAIChatModelExtra
 
 - **Nondeterminism.** The sustained-pressure drop test (#119) passes on this machine, so it cannot show the defect is absent. The shutdown race is intermittent. The characterization suite pins each branch by forcing the check, so its results are reproducible. The race rate is measured separately by the manual probe.
 - **Fixtures.** Synthetic inputs are in `tests/characterization/fixtures/`. The embedder is `tests/characterization/_fakes.py` (SHA-256 vectors, no model download, no network). The `RaisingEmbedder` there injects embedding failure. No live user memory was touched. Writes went only to `hermes_test`.
-- **Documentation drift.** AGENTS.md and CONTRIBUTING.md name V26 as the highest migration. The migrations on disk run through V29. Not changed here: AGENTS.md is a protected file, and migration documentation is out of scope for this PR.
+- **Documentation drift.** CONTRIBUTING.md names V26 as the highest migration. AGENTS.md does not name a version. The migrations on disk run through V29. Not changed here: AGENTS.md is a protected file, and migration documentation is out of scope for this PR.
 - **Related findings tracked:** #119 (queue loss, P0 KNOWN DEFECT); #226 (shutdown race, private asyncio dependency and timing; hypotheses in area 10); #227 and #228 (outbox and dedupe investigations, UNVERIFIED CANDIDATES); #229 (rendering semantics, control characters); #9 and #14 (profile identity, not tested); #193 and #221 (`full_span_cap` documentation drift). Retrospective register: #225. Governance: #224.
 
 ## Unverified investigation candidates (not findings)
