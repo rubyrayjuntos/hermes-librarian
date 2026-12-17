@@ -6,6 +6,9 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added (HM-00C, not released)
+- **Castellan Core embedded lifecycle (provisional).** New `castellan` package: explicit configuration, an in-memory authority policy with grants and revisions, and async open/close on the existing `Store`. Open verifies the full V1–V29 migration set and never applies migrations. No memory operations and no contract conformance are claimed. See `docs/specs/memory-core/v0.1/embedded-lifecycle.md`.
+
 ### Added (decision log follow-up, still off by default)
 - **Owners are pseudonymized at capture.** With the log on, `owner` and `scope_id` hold a keyed hash (install key outside the database, per-owner salt in the new V29 `decision_log_owner_salt` table) and rows carry `key_version` 1. Deleting an owner's salt makes their rows unlinkable while the chain still verifies. If the key can't be loaded, the log stays off rather than store raw owners.
 - **`meta` is an allowlist**: fixed keys, and strings only from fixed values; anything else is dropped and counted (`meta_dropped`).
