@@ -1,8 +1,23 @@
-# castellan-mem · core and interface boundary · v0.1
+# castellan-mem · core and CLI boundary · v0.1
 
-**Status** · Proposed. Reviewer: Ray (maintainer).
-**Principle** · The castellan-mem core is agnostic of any consumer. Hermes, MCP, and Python callers are interfaces. An interface depends on the core. The core never depends on an interface.
+**Status** · Decided by Ray (maintainer), 2026-12-17. Supersedes the v0.1 draft of this document.
+**Principle** · The core is a Python library and nothing else. It reads no environment variables, no `.env` files, no home directory, and no Hermes files. Everything that touches the machine belongs to the CLI.
 **Baseline** · Classification from `c64047e` with the rename applied on `castellan-mem/rename-distribution`. Marker counts include comments and docstrings, so they are upper bounds.
+
+---
+
+## 0. Architecture
+
+Two parts, one direction of dependency.
+
+| Part | What it is | Owns |
+|---|---|---|
+| **Core library** (`hermes_librarian` package today, `castellan` for the embedded API) | Python library. Storage, retrieval, ingestion, claims, graph, and the `open / remember / recall / get / status / flush / close` API. | Schema and migrations as SQL resources. Behavior. Nothing else. |
+| **CLI** (`castellan_hermes` package today; name of the CLI package is open, B-D2) | Installs and runs the Docker container (Postgres 17 + AGE + pgvector), applies migrations, resolves configuration, and wires consumers. | `.env` and environment resolution, `~/.hermes` and other host paths, the container lifecycle, the Hermes plugin folder and entry point, install records, and the dev-stack refusal policy. |
+
+Consumers (the Hermes plugin today; MCP or Python callers later) are wired by the CLI and depend on the core API. The core never imports a consumer or the CLI.
+
+Configuration flow: the CLI resolves every value once, builds a `CoreConfig`, and passes it into the core. Core functions receive the value they need as an argument. There is no module-level read of the environment or of a path.
 
 ---
 
@@ -13,34 +28,32 @@ Markers searched: `.hermes`, `HERMES_HOME`, `hermes_agent`, `agent.` imports, `r
 | Class | Rule | Modules |
 |---|---|---|
 | **Core, no markers** | Stays in core. Nothing to change. | 61 modules, including all of `src/castellan/` and the store, graph, retrieval, and claim modules. |
-| **Fix in place** | Stays in core. Replace Hermes path computation with a value from `CoreConfig`. | `embed.py` (model cache), `decision_log.py` (key file), `ingest.py` (state cache), `graph_server.py` (pid path), `config.py` (see §3), `verify.py`, `module_manifest.py`, `schema_guard.py`, `hmac_keys.py`, `write_outcome.py`, `about_concepts.py` (comment only). |
-| **Move to interface** | Leaves core. Depends on the core API only. | `provider.py` (Hermes plugin class), `__init__.py` (`register`), `plugin_lists.py`, `config_cleanup.py`, `legacy_names.py`. |
-| **Move to installer** | Leaves core with the installer. Deferred, but the location is fixed now. | `install_cli.py`, `uninstall_cli.py`, `upgrade_cli.py`, `migrate_cli.py`, `rename_migration.py`, `librarian_install.py`, `install_state.py`, `preinstall.py`. |
-| **Decide** | Needs your call. | `bench/cli.py` (benchmarks the Hermes provider; may belong with the interface or be re-targeted at the API). |
+| **Core, reads the environment or home** | Stays in core. Every read is replaced by a `CoreConfig` argument, and the CLI supplies the value. | `embed.py` (model cache and `HERMES_HOME`), `decision_log.py` (key file), `ingest.py` (state cache, `HERMES_HOME`, `HERMES_PG_PASSWORD`), `graph_server.py` (pid path), `graph_view.py` and `module_view.py` (`HERMES_MEMORY_*`), `config.py` (see §3), `verify.py`, `loadgen.py`, `backfill.py`, `graph_runtime.py`, `hmac_keys.py`, `schema_guard.py`. |
+| **Core, pre-1.8.0 legacy** | Removed. No backward compatibility. | `legacy_names.py` (removed on `castellan-mem/cutover`); `HYBRID_AGE_*` fallbacks; `hybrid_age:` block reads. |
+| **CLI, consumer adapter** | Leaves core. Depends on the core API only. | `provider.py` (Hermes plugin class), `__init__.py` (`register`), `plugin.yaml`, `plugin_lists.py`, `config_cleanup.py`. |
+| **CLI, installer** | Leaves core. Deferred, but the location is fixed. | `install_cli.py`, `uninstall_cli.py`, `upgrade_cli.py`, `migrate_cli.py`, `rename_migration.py`, `librarian_install.py`, `install_state.py`, `preinstall.py`. |
+| **Decide** | Needs your call. | `bench/cli.py` (benchmarks the Hermes provider; may belong to the CLI or be retargeted at the API). |
 
-Console scripts and entry points follow their modules. The `hermes-librarian-*` commands, and the `hermes_agent.memory_providers` entry point, move to the Hermes interface package.
+Console scripts and entry points follow their modules: the CLI owns the `hermes-librarian-*` commands and the `hermes_agent.memory_providers` entry point.
 
 ---
 
 ## 2. Core configuration object
 
-The core accepts configuration from its caller. It does not read `~/.hermes`, `HERMES_HOME`, `.env` files, or Hermes `config.yaml` itself. Environment reading is only in an interface's `from_environment()`.
+`CoreConfig` extends `CastellanConfig` (`src/castellan/config.py`). The CLI builds it. The core never builds it from the environment.
 
-`CoreConfig` extends the existing `CastellanConfig` (`src/castellan/config.py`). Fields to confirm against that file:
-
-| Field | Type | Purpose | Replaces |
+| Field | Type | Purpose | Today's source to replace |
 |---|---|---|---|
-| `dsn` | `SecretStr` | Postgres connection string. Required. | `HERMES_LIBRARIAN_DSN` / `HYBRID_AGE_DSN` lookup, which moves to the interface |
-| `state_dir` | `Path` | Keys and persistent local state (decision-log key) | `~/.hermes/...` paths in `decision_log.py` |
+| `dsn` | `SecretStr` | Postgres connection string. Required. | `HERMES_LIBRARIAN_DSN` lookup (CLI) |
+| `state_dir` | `Path` | Keys and persistent local state (decision-log key) | `~/.hermes/...` in `decision_log.py` |
 | `cache_dir` | `Path` | Model and ingest caches | `HERMES_HOME` / `~/.hermes/cache` in `embed.py`, `ingest.py` |
 | `embed` | `EmbedConfig` | Model name, dimension, optional HTTP endpoint | Env reads in `embed.py` |
 | `open_timeout_s`, `close_timeout_s` | `float` | Existing lifecycle timeouts | Unchanged |
 
 Rules:
-
 - No field has a default that reads the environment or the home directory. A missing required value fails at construction.
-- Identity (`owner`, `agent_identity`) is a per-call argument on the API, not configuration. It is never read from a file.
-- `pid` paths and install records are the interface's concern. `graph_server.py` receives its pid path as an argument.
+- Identity (`owner`, `agent_identity`) is a per-call argument on the API, never configuration, and never read from a file.
+- The pid path, install records, and every other host path are CLI concerns, passed to the core only where the core needs them.
 
 ---
 
@@ -48,23 +61,20 @@ Rules:
 
 | Part | Destination |
 |---|---|
-| DSN parsing, validation, redaction, and the schema-version check | Core `CoreConfig` |
-| Reading `~/.hermes/config.yaml`, the `hermes_librarian:` block, the legacy `hybrid_age:` block, `~/.hermes/.env`, and the profile `.env` | Hermes interface |
-| Dev-stack refusal logic (port 5450 and `hermes_memory`) | Installer. It is operational policy, not core behavior. |
+| DSN parsing, validation, redaction, and the schema-version check | Core, as `CoreConfig` validation |
+| Field table (`CONFIG_SCHEMA_FIELDS`) and env-name mapping (`HERMES_LIBRARIAN_*`) | CLI |
+| Reading `~/.hermes/config.yaml`, the `hermes_librarian:` block, `~/.hermes/.env`, the profile `.env`, and the process environment | CLI |
+| Loading dotenv files into `os.environ` (`load_dotenv_files`) | Removed. The CLI passes values explicitly. |
+| Dev-stack refusal logic (port 5450 and `hermes_memory`) | CLI. It is operational policy, not core behavior. |
 
 ---
 
-## 4. Compatibility during the move
+## 4. Removal instead of compatibility
 
-Moved modules keep their names. Callers that import them by old path would break, so each moved module leaves a shim at its old path for one release.
+No shims. Moved modules keep their names only where their new location is final. Old import paths are not kept.
 
-- `hermes_librarian.provider` → re-exports from the Hermes interface package.
-- `hermes_librarian.install_cli` and the other installer modules → re-export from the installer location.
-- The `hermes-librarian` entry point and console commands keep working through the shim.
-
-Shims are removed in a later batch, after the interface package is the only path in use. This matches "little disruption."
-
-Decision needed: whether the shims live in the core package (which would keep a Hermes name in core) or in a separate compatibility package.
+- Import paths for the consumer adapter and CLI change in one commit, and every caller is updated in the same commit.
+- The `hybrid-age` provider id, `HYBRID_AGE_*` names, and `hybrid_age:` blocks are removed from the core. The CLI's one-time migration of pre-1.8.0 installs is a separate decision (§6, B-D1).
 
 ---
 
@@ -72,14 +82,13 @@ Decision needed: whether the shims live in the core package (which would keep a 
 
 | Gate | Check | Pass condition |
 |---|---|---|
-| **G1. Clean import** | In an environment without Hermes Agent, `import castellan` and `from castellan import open_castellan` | Succeeds, and `hermes_librarian.provider` is not loaded. |
-| **G2. Marker scan** | Scan every core module for the markers in §1 | Zero matches, except the explicit legacy-alias list, which lives in the interface package. |
-| **G3. Core API test** | Run the core test suite | Same pass count as before the move. |
-| **G4. Interface test** | Run the Hermes adapter tests against the core API | Same pass count as before the move. |
-| **G5. Shim test** | Import each old path | Works, and emits a deprecation warning. |
-| **G6. Behavior unchanged** | Same write and recall on one snapshot, before and after each move | Same rows and same rendered text. |
+| **G1. Clean import** | In an environment with no Hermes Agent, no `.env`, and no `~/.hermes`, import the core and call `open_castellan` with an explicit `CoreConfig` | Succeeds. No Hermes module is loaded. |
+| **G2. Marker scan** | Scan every core module for the markers in §1 and for `os.environ`, `Path.home`, `expanduser`, and `HERMES_` | Zero matches in core. |
+| **G3. Core API test** | Run the core test suite | Same pass count as the pre-cutover baseline, once fixtures build `CoreConfig`. |
+| **G4. CLI and consumer test** | Run the CLI and Hermes adapter tests | Same pass count as before the move. |
+| **G5. Behavior unchanged** | Same write and recall on one snapshot, before and after each move | Same rows and same rendered text. |
 
-Each move is a separate commit. Each commit must pass G1 to G6 for the modules it touches.
+Each move is a separate commit. Each commit must pass the gates for the modules it touches.
 
 ---
 
@@ -87,15 +96,16 @@ Each move is a separate commit. Each commit must pass G1 to G6 for the modules i
 
 | ID | Decision | Recommendation |
 |---|---|---|
-| B-D1 | Shim location: core package or a separate compatibility package | Separate, so core carries no Hermes names. |
-| B-D2 | Name of the interface package (for example `castellan-mem-hermes`) | Decide before the first move. |
-| B-D3 | `bench/cli.py` placement | Interface, unless the benchmark can target the API directly. |
-| B-D4 | Legacy `HYBRID_AGE_DSN` and `hybrid-age` alias | Keep in the interface package only, until installs are migrated. |
+| B-D1 | Whether the pre-1.8.0 migration tooling (`rename_migration`, `upgrade_cli`, and the legacy branches of install, uninstall, and config cleanup) survives | Delete. You ruled out backward compatibility. This is a CLI change, so it waits for your confirmation. |
+| B-D2 | Name of the CLI package (today's `castellan_hermes` covers both the installer and the Hermes adapter) | Decide before the installer move. |
+| B-D3 | `bench/cli.py` placement | CLI, unless the benchmark can target the API directly. |
+| B-D4 | Whether the Hermes adapter keeps a `hybrid-age` alias | No. Installs are not migrated, so the alias is removed with B-D1. |
 
 ---
 
 ## 7. Evidence
 
 - Classification and marker counts: `c64047e`, with the distribution rename applied on this branch.
-- Not verified here: each module's behavior after a move (no move is made yet), and the exact fields of `CastellanConfig` (to confirm when `CoreConfig` is written).
-- Static review only. No tests were run for this document.
+- Stage 1 done on `castellan-mem/cutover`: `legacy_names.py` removed, with its core and test consumers. The default suite on that commit is 2071 passed, 49 failed, and 6 collection errors. Those failures are config-loading tests and are the input to the next stage.
+- Not verified: behavior after the config move. Integration tests have not been run since the container was stopped.
+- Static review only for this document. No tests were run for this revision.
