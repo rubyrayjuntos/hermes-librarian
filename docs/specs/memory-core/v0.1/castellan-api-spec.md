@@ -61,11 +61,11 @@ The API alone does not remove Hermes from the codebase. Four areas remain. Count
 | **D. Installer and lifecycle tools** | `install_cli`, `upgrade_cli`, `uninstall_cli`, `migrate_cli`, `rename_migration`, `librarian_install`, `preinstall`, `scripts/ci_install_lifecycle.py`, `scripts/c9_prod_test.py`. | ~10 modules and scripts | These build and test the Hermes plugin layout. They move with the adapter, or are retired. |
 | **E. Naming and artifacts** | Package `hermes_librarian` (81 files under `src/`), the deprecated `hermes_memory` import shim, `skills/hermes-librarian*`, `sandbox/hermes-beta`, `hermes_build_info.py`, and `docs/hermes-*`. | ~306 files mention "hermes" across `src`, `scripts` and `tests` | A decision is needed on the package name (see H-D2). Castellan imports `hermes_librarian.store` and `hermes_librarian.schema_guard`, so renaming touches the API too. |
 
-### H-decisions for you
+### H-decisions (resolved)
 
-- **H-D1.** Where should the config and state live once `~/.hermes` is no longer the home? Options: a neutral directory with a one-time migration, or keep `~/.hermes` as a deployment path only.
-- **H-D2.** Rename `hermes_librarian` to a neutral name, or keep it as the storage package and treat the name as historical? Renaming is mechanical but touches about 81 files and every import of Castellan.
-- **H-D3.** Retire or keep the installer and lifecycle tools (area D).
+- **H-D1 · Config and state location.** Partly. Database-side state moves into the database container: decision log, job and outbox state, install records, and owner salts (already in V28 and V29). Host-side state stays on the host with the process that uses it: the ingest cache and the graph-server pid file. The bootstrap DSN cannot live only in the database, because the client needs it to connect. It stays in a minimal host config file. The config file's directory name is a rename decision, so it is deferred with H-D2. Not yet verified: whether the DSN or the decision-log salt is still read from `~/.hermes` at runtime.
+- **H-D2 · Package name.** No renames in this scope. `hermes_librarian` stays. This removes the rename from H3.
+- **H-D3 · Installer and lifecycle tools (area D).** Deferred. They are not touched in this scope. They are adapted later, with the Hermes plugin.
 
 ---
 
@@ -95,8 +95,8 @@ All gates run against `hermes_test` on a disposable container, with the Batch 1 
 4. **P4. `recall`** with minimal extraction and the parity gate.
 5. **P5. `flush` and `status`** in process.
 6. **H1. Move the Hermes adapter** (area A) out of the core, behind the API. Requires only P1 to P4.
-7. **H2. Move tests and installer tools** (areas B and D), per H-D3.
-8. **H3. Config home and package name** (areas C and E), per H-D1 and H-D2.
+7. **H2. Move the Hermes-only test** (area B). Installer tools (area D) are deferred per H-D3.
+8. **H3. Config home** (area C), limited to moving database-side state into the database, per H-D1. No renames, per H-D2.
 
 Each phase is a separate commit. The Hermes path is unchanged until H1, so each phase can be reverted without affecting current behavior.
 
