@@ -69,6 +69,27 @@ Rules:
 
 ---
 
+## 3A. Core version and schema contract
+
+Proposed, decided by Ray in principle (2026-12-17). The core version is the only version the installer reads. The core owns the mapping from version to schema.
+
+| Element | Where it lives | Rule |
+|---|---|---|
+| Core version | `__version__` in the core package | Read at runtime. Not duplicated in `pyproject.toml` at runtime. |
+| Migration list | `REQUIRED_MIGRATION_VERSIONS` in `src/castellan/schema.py` | Explicit ordered tuple. Never a range (V4 and V5 do not exist). |
+| Version map | `SCHEMA_BY_CORE_VERSION` in `src/castellan/schema.py` (new) | Maps each core version to the schema version it needs. Newest entry must equal `__version__`. |
+| Install record | Database table written by the installer | Stores the core version and schema version applied. |
+| Runtime check | `open()` | Compares the database record with the running core's map entry. Mismatch fails closed, naming both versions. |
+
+Rules, enforced by tests:
+1. The newest map entry equals `__version__`.
+2. Every migration file under `sql/migrations/` appears in `REQUIRED_MIGRATION_VERSIONS` for some version.
+3. Changing `REQUIRED_MIGRATION_VERSIONS` without adding a new map entry fails the test. A migration cannot ship under a version number that claims the old schema.
+
+Open: the core version for the next release is `1.8.0` in code and `1.9.0` in Ray's notes. The first map entry is written once that is confirmed.
+
+---
+
 ## 4. Removal instead of compatibility
 
 No shims. Moved modules keep their names only where their new location is final. Old import paths are not kept.
