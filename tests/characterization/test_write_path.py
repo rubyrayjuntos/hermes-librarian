@@ -8,6 +8,7 @@ modified here.
 from __future__ import annotations
 
 import asyncio
+import logging
 import time
 
 import pytest
@@ -38,17 +39,18 @@ async def _row_count(store, owner: str) -> int:
             "SELECT count(*) FROM conversations WHERE agent_identity = $1", owner))
 
 
-async def test_reproduction_queue_full_without_outbox_drops_with_warning_only(provider_factory, 
+async def test_queue_full_without_outbox_drop_is_counted_and_logged_at_error(provider_factory,
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog, store,
 ):
-    """KNOWN DEFECT #119 REPRODUCTION. Not a compatibility requirement.
+    """#119 (fixed here). Previously pinned as a WARNING-only reproduction.
 
-    Pins the current behavior so the defect stays reproducible: with the outbox
-    unavailable and the queue full, sync_turn raises nothing, increments
-    _dropped_writes, logs one WARNING, and the turn never reaches the database.
-    The desired invariant (no silent loss) is asserted by the strict xfail
-    below. When #119 is fixed this test is expected to fail and must then be
-    inverted or removed.
+    Historical snapshot (HM-00D.1, before this change): with the outbox unavailable
+    and the queue full, the drop was counted and logged at WARNING only.
+
+    Current invariant: the drop is still counted (_dropped_writes), the turn is not
+    persisted in this process, and the drop is reported at ERROR. The record names
+    each lost op_id and the outbox state, and it never contains turn content. This
+    is a loud error, not durable custody.
     """
     owner = "characterization-drop"
     p = provider_factory(hermes_test_dsn, owner)
@@ -62,15 +64,18 @@ async def test_reproduction_queue_full_without_outbox_drops_with_warning_only(pr
         monkeypatch.setattr(p, "_put_nowait", _full)
         monkeypatch.setattr(p.store, "outbox_add", _outbox_unavailable)
 
-        with caplog.at_level("WARNING"):
+        with caplog.at_level("INFO"):
             p.sync_turn(LONG_USER, LONG_ASSISTANT, session_id=f"{owner}-s0")  # must not raise
             _wait_until(lambda: p._dropped_writes >= 2)
 
         # sync_turn enqueues one item per span (user + assistant), so one
         # turn with both roles yields two drops when the queue is full.
         assert p._dropped_writes == 2
-        assert any("write queue full" in r.getMessage() for r in caplog.records)
-        assert any(r.levelname == "WARNING" for r in caplog.records)
+        drops = [r for r in caplog.records if "write queue full" in r.getMessage()]
+        assert len(drops) == 2
+        assert all(r.levelno >= logging.ERROR for r in drops)
+        assert not any(LONG_USER in r.getMessage() or LONG_ASSISTANT in r.getMessage()
+                       for r in caplog.records), "a drop must not log turn content"
     finally:
         p.shutdown()
     # Verified after shutdown so no in-flight write can land late.
@@ -119,11 +124,6 @@ def _settle(predicate, timeout: float = 3.0) -> bool:
     return predicate()
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="KNOWN DEFECT #119: queue full with outbox unavailable loses the turn "
-    "with a WARNING only. Strict: a fix must remove this marker.",
-)
 async def test_no_silent_loss_when_queue_full_and_outbox_unavailable(provider_factory,
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog, store,
 ):

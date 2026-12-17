@@ -541,7 +541,23 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                             session_id=str(item.get("session_id") or ""),
                         )
                     )
-                    logger.warning("hermes-librarian write queue full (dropped=%d)", self._dropped_writes)
+                    # #119: an irrecoverable drop is an ERROR that names the lost
+                    # operation. Content is never logged. The outbox state says whether
+                    # the loss is confirmed (no record) or unconfirmed (a timed-out
+                    # record may still commit and be replayed).
+                    state = item.get("_outbox_state", "absent")
+                    if state == "unconfirmed":
+                        verdict = (
+                            "loss unconfirmed: a timed-out outbox record may still commit "
+                            "and be replayed"
+                        )
+                    else:
+                        verdict = "loss confirmed for this process: no outbox record exists"
+                    logger.error(
+                        "hermes-librarian write queue full: dropped op_id=%s type=%s "
+                        "outbox=%s (dropped=%d); %s",
+                        item.get("op_id"), item.get("type"), state, self._dropped_writes, verdict,
+                    )
                 except asyncio.CancelledError:
                     pass
                 except Exception:
@@ -577,9 +593,11 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 store.outbox_add(owner, payload, self._outbox_owner, item["op_id"]),
                 timeout=OUTBOX_ADD_TIMEOUT_S,
             )
-        except Exception:
+        except Exception as exc:
             # A timed-out record may still commit later. That is safe: the row carries
             # this item's op_id, so its replay lands on the same conversation row.
+            # The state is kept so a later irrecoverable drop can report it truthfully.
+            item["_outbox_state"] = "unconfirmed" if isinstance(exc, TimeoutError) else "failed"
             logger.warning("outbox record failed; write kept in memory only", exc_info=True)
             return
         if recorded is not None:
