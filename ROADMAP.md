@@ -4,11 +4,13 @@
 
 ## Current direction
 
-- **Now** — Verify installation, account for lost writes ([#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119)), address isolation and define the independent core contract. Preserve Hermes behavior.
-- **Next** — Demonstrate standalone persistence and evidence-backed recall. Measure efficiency and responsible handling together. The only early MCP work allowed is the [isolated experiment](docs/decisions/ADR-001-independent-memory-core.md#accepted-exception-to-release-sequencing).
+- **Current as of 2026-12-17.** The latest published release is [v1.8.0](https://github.com/rubyrayjuntos/hermes-librarian/releases/tag/v1.8.0), published 2026-12-16. Use GitHub Releases and `CHANGELOG.md` for actual release history. The dated sprint tables below are original forecasts, not active release commitments.
+- **Open work, not a priority ranking:** the write-loss defect [#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119) remains open. Rendering contract work [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229) and the design-only custody review [#234](https://github.com/rubyrayjuntos/hermes-librarian/issues/234) must be resolved before related runtime work. The accepted information-fidelity policy is recorded in [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229#issuecomment-7795549659).
+- **Governance handoff:** use [Ready for implementation](CONTRIBUTING.md#ready-for-implementation) before coding and [Review and closure](CONTRIBUTING.md#review-and-closure) after implementation. These were added in [PR #237](https://github.com/rubyrayjuntos/hermes-librarian/pull/237). [#233](https://github.com/rubyrayjuntos/hermes-librarian/issues/233) remains advisory shadow-mode work; enforcement needs a separate review and decision.
+- **Next, after those gates** — Demonstrate standalone persistence and evidence-backed recall. Measure efficiency and responsible handling together. The only early MCP work allowed is the [isolated experiment](docs/decisions/ADR-001-independent-memory-core.md#accepted-exception-to-release-sequencing).
 - **Later** — Evaluate purpose-aware extensions and interchangeable implementations. Defer automated prioritization, hosted multi-tenancy and a marketplace. Each needs a separate decision.
 
-Use these outcomes for new work. The detailed sprint plans below retain earlier estimates and evidence. Confirm release scope before assigning a version.
+Use these outcomes for new work. The detailed sprint plans below retain earlier estimates and evidence, but do not establish current release dates. Confirm release scope before assigning a version.
 
 This is the public plan and the file dev agents work from. `main` stays a working plugin. Features ship as release updates. New behavior merges turned off until its own benchmark says to turn it on.
 
@@ -85,6 +87,8 @@ For example, a request to carry a project exception into a second editor starts 
 - LOE is a T-shirt size plus a rough agent-day range. Every LOE below is an **estimate**, not a measurement.
 - Do not start an optional item while a core item it depends on is open.
 
+For the issue handoff, follow [Ready for implementation](CONTRIBUTING.md#ready-for-implementation) and [Review and closure](CONTRIBUTING.md#review-and-closure). The linked GitHub issue owns scope, dependencies, acceptance checks and evidence; this file owns roadmap sequencing and release intent.
+
 Use the [triage guide](docs/ops/community-triage.md) for outcome milestones and the existing labels `good first issue` and `help wanted`.
 
 For the accessibility metrics in [docs/evals/accessibility-and-efficiency.md](docs/evals/accessibility-and-efficiency.md), a missing number is **not measured yet**. That phrase does not replace `not run` or `unknown` on the older rows.
@@ -128,7 +132,7 @@ Writing [PRINCIPLES.md](PRINCIPLES.md), the contract, or this file is not recrui
 
 ## Where the track starts
 
-The LongMemEval-S 500 run on v1.0.1 is still unfinished. Finished accuracy is `not run`. On 2026-12-04 Ray moved the re-run into Sprint 1 as its first item. The plan is in [Sprint 1 work order](#sprint-1-work-order).
+**Historical evaluation planning context.** The original sprint plan assumed that the LongMemEval-S 500 run on v1.0.1 would finish before Sprint 0. That status was superseded by the completed runs and results recorded in the Sprint 1 and Sprint 3 updates below. Use the committed evaluation artifacts and [vision tracker](VISION_TRACKER.md) for current measurements; the early estimates and observations here are historical context.
 
 Figures marked **MEM-8** are from Ray's read-only pass on 2026-12-02 over the shared 181 answered questions of that in-progress run (0 temporal, 0 knowledge-update, and 0 assistant questions in those 181). They are not a file in this repository and they are not a finished 500 score.
 
@@ -136,7 +140,7 @@ MEM-8, as Ray stated it: 49 multi-session misses in the tiered-off/on union; ret
 
 ## Dates
 
-These dates are a calendar on the assumptions below. They are not a measurement. Ray can change an assumption and the dates move with it.
+The calendar below preserves the original forecast and its assumptions for historical context. It is not an active schedule: actual delivery differs, including the publication of v1.8.0 on 2026-12-16 rather than its forecast target below. Do not infer current scope, release status or dates from this forecast. Use **Current direction**, GitHub Releases, `CHANGELOG.md`, and linked issues.
 
 - The LongMemEval-S 500 wrap-up (re-runs of the gated questions, full-context 50, judging, the report) finishes before Sprint 0. Ingest ETA was about Friday 4 December 2026. That wrap-up is **not** inside the sprint lengths. Finished accuracy is `not run`. If the report is not in the repo on the morning of Monday 7 December 2026, Sprint 0 starts the next working day after it lands, and every later date shifts by the same number of working days.
 - Sprint 0 starts Monday 7 December 2026 under that assumption.
@@ -178,6 +182,8 @@ Optional sprints are 8, 9, 10, and 11. Skipping one starts the next sprint the f
 | Sprints 8–11 | Mon 8 Feb 2027, and the train stops | — |
 
 ## Sprint table
+
+This table combines actual outcomes with the original sprint forecasts. Dates and future targets are estimates from that plan, not current commitments. In particular, v1.8.0 was released on 2026-12-16; its February target below is retained only as the original forecast.
 
 | Sprint | Release | Items | What users get | Release exit |
 |---|---|---|---|---|
