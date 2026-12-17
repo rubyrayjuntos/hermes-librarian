@@ -236,7 +236,7 @@ def test_shutdown_stops_the_log_after_the_write_drain():
 
     src = inspect.getsource(HermesLibrarianMemoryProvider.shutdown)
     assert src.index("_drain_then_stop") < src.index("self._stop_decision_log()")
-    assert src.index("self._stop_decision_log()") < src.index("loop.stop")
+    assert src.index("self._stop_decision_log()") < src.index("live.stop")
 
 
 # ---- owner pseudonyms: privacy fails closed --------------------------------------

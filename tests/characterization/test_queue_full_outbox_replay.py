@@ -107,7 +107,8 @@ async def _all_pending(store, owner: str, op_ids: list[str]) -> bool:
     return len(op_ids) == 2 and all(statuses.get(op) == "pending" for op in op_ids)
 
 
-async def test_timed_out_outbox_commit_is_recovered_not_lost(provider_factory,
+@pytest.mark.parametrize("exc_type", [TimeoutError, ConnectionResetError])
+async def test_lost_response_after_outbox_commit_is_recovered_not_lost(exc_type, provider_factory,
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog, store,
 ):
     """Uncertain late commit: the outbox insert lands, but the caller sees a timeout.
@@ -126,7 +127,7 @@ async def test_timed_out_outbox_commit_is_recovered_not_lost(provider_factory,
 
     async def _commit_then_timeout(*args, **kwargs):
         await real_add(*args, **kwargs)
-        raise TimeoutError("simulated: commit landed after the caller timed out")
+        raise exc_type("simulated: commit landed, but the caller never got the response")
 
     monkeypatch.setattr(p.store, "outbox_add", _commit_then_timeout)
     try:
@@ -137,7 +138,10 @@ async def test_timed_out_outbox_commit_is_recovered_not_lost(provider_factory,
         errors = [r for r in caplog.records if r.levelno >= ERROR]
         assert len(errors) == 2
         assert all("outbox=unconfirmed" in r.getMessage() for r in errors)
-        assert {op for r in errors for op in seen if op in r.getMessage()} == set(seen)
+        # Exactly one op_id per ERROR, and every enqueued op named once.
+        named = [[op for op in seen if op in r.getMessage()] for r in errors]
+        assert all(len(ops) == 1 for ops in named)
+        assert sorted(ops[0] for ops in named) == sorted(seen)
 
         # Shutdown releases this worker's claims. Without that the row stays leased
         # until its lease expires.
@@ -185,3 +189,41 @@ async def test_outbox_unavailable_without_queue_pressure_persists_without_error(
     assert p._dropped_writes == 0
     assert await _turn_counts(store, owner, seen) == {op: 1 for op in seen}
     assert not [r for r in caplog.records if r.levelno >= ERROR]
+
+
+async def test_definitive_outbox_unavailability_is_attributed_and_leaves_no_rows(provider_factory,
+    hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog, store,
+):
+    """outbox_add fails before any insert, and the queue is full.
+
+    Each drop is an ERROR that names its own op_id, and it is labelled unconfirmed
+    because the attempt cannot be distinguished from a lost response. Independent
+    database checks confirm that nothing was written, and replay has nothing to claim.
+    """
+    owner = "replay-definitive-unavailable"
+    p = provider_factory(hermes_test_dsn, owner)
+    full = {"on": True}
+    seen: list[str] = []
+    _install_gate(p, monkeypatch, full, seen)
+
+    async def _refused(*_a, **_k):
+        raise ConnectionRefusedError("outbox refused before any insert")
+
+    monkeypatch.setattr(p.store, "outbox_add", _refused)
+    try:
+        with caplog.at_level("INFO"):
+            p.sync_turn(LONG_USER, LONG_ASSISTANT, session_id=f"{owner}-s0")
+            await _poll(lambda: _dropped_is(p, 2))
+        errors = [r for r in caplog.records if r.levelno >= ERROR]
+        named = [[op for op in seen if op in r.getMessage()] for r in errors]
+        assert len(errors) == 2
+        assert all(len(ops) == 1 for ops in named)
+        assert sorted(ops[0] for ops in named) == sorted(seen)
+        assert all("outbox=unconfirmed" in r.getMessage() for r in errors)
+        assert p._run(p._replay_outbox()) == 0
+    finally:
+        p.shutdown()
+
+    # Independent of the provider's counters: nothing reached either table.
+    assert await _turn_counts(store, owner, seen) == {op: 0 for op in seen}
+    assert await _outbox_statuses(store, owner, seen) == {}

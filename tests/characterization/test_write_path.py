@@ -13,7 +13,6 @@ import time
 
 import pytest
 
-from tests.characterization._attribution import attributed_write_loss
 from tests.characterization._fakes import RaisingEmbedder
 
 pytestmark = pytest.mark.integration
@@ -152,11 +151,21 @@ async def test_no_silent_loss_when_queue_full_and_outbox_unavailable(provider_fa
         p.shutdown()
     op_ids = {str(item["op_id"]) for item in enqueued}
     assert len(op_ids) == 2, "the turn did not reach the queue; the invariant cannot be checked"
-    persisted = await _row_count(store, owner)
-    attributed = attributed_write_loss(caplog.records, op_ids)
-    assert persisted == 2 or attributed, (
-        f"write loss: persisted={persisted}, no ERROR naming the lost op_id(s)"
-    )
+    async with store.pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT metadata->>'op_id' AS op FROM conversations WHERE agent_identity = $1",
+            owner)
+    persisted_ops = {r["op"] for r in rows}
+    # Per op: either it is in the database, or an ERROR record names that op_id.
+    named = {
+        op
+        for r in caplog.records
+        if r.levelno >= logging.ERROR
+        for op in op_ids
+        if op in r.getMessage()
+    }
+    unaccounted = op_ids - persisted_ops - named
+    assert not unaccounted, f"write loss with no attributable ERROR for op_id(s): {unaccounted}"
 
 
 def _drain_writes(p) -> None:

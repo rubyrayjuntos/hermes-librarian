@@ -85,7 +85,12 @@ async def test_drain_timeout_with_in_flight_writes_keeps_every_acknowledged_writ
     monkeypatch.setattr(provider_module, "SHUTDOWN_DRAIN_S", 0.5)
     for i in range(3):
         p.sync_turn(f"{LONG_USER} {i}", f"{LONG_ASSISTANT} {i}", session_id=f"{owner}-s0")
-    await asyncio.sleep(0.2)  # let the drain start the first write
+    # Wait until every enqueued op has been handed to the queue (two per turn), so the
+    # shutdown below catches all six while the slowed writes are still in flight.
+    deadline = time.monotonic() + 5.0
+    while len(seen) < 6 and time.monotonic() < deadline:
+        await asyncio.sleep(0.02)
+    assert len(seen) == 6, f"expected six enqueued ops, saw {len(seen)}"
 
     drain = p._drain_task
     loop = p._loop
@@ -100,7 +105,7 @@ async def test_drain_timeout_with_in_flight_writes_keeps_every_acknowledged_writ
 
     persisted = await _persisted_ops(store, owner)
     held = await _outbox_ops(store, owner)
-    assert seen, "the writes must have reached the queue"
+    assert len(set(seen)) == 6, "every enqueued op must have a distinct op_id"
     for op in seen:
         assert op in persisted or op in held, (
             f"acknowledged write {op} is neither persisted nor held"
@@ -109,3 +114,32 @@ async def test_drain_timeout_with_in_flight_writes_keeps_every_acknowledged_writ
     assert all(
         status == "pending" for op, status in held.items() if op in seen and op not in persisted
     )
+
+    # Recovery: a second provider on the same owner replays the held rows. Claims use
+    # min_age 0 because production waits 30 s before claiming a fresh row.
+    p2 = provider_factory(hermes_test_dsn, owner)
+    real_claim = p2.store.outbox_claim_stale
+
+    async def _claim_now(claimed_by, limit, **kwargs):
+        kwargs["min_age_s"] = 0.0
+        return await real_claim(claimed_by, limit, **kwargs)
+
+    monkeypatch.setattr(p2.store, "outbox_claim_stale", _claim_now)
+    try:
+        p2._run(p2._replay_outbox())
+        asyncio.run_coroutine_threadsafe(p2._write_queue.join(), p2._loop).result(timeout=30)
+    finally:
+        p2.shutdown()
+
+    # Exact accounting, read from the database: every enqueued op appears exactly once,
+    # with no duplicates, no omissions, and no leftover outbox rows.
+    async with store.pool.acquire() as conn:
+        rows = await conn.fetch(
+            "SELECT metadata->>'op_id' AS op, count(*)::int AS n FROM conversations "
+            "WHERE agent_identity = $1 AND metadata->>'op_id' = ANY($2::text[]) GROUP BY 1",
+            owner, seen,
+        )
+    counts = {op: 0 for op in seen}
+    counts.update({r["op"]: int(r["n"]) for r in rows})
+    assert counts == {op: 1 for op in seen}
+    assert await _outbox_ops(store, owner) == {}
