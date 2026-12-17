@@ -294,52 +294,77 @@ def test_fusion_is_deterministic_and_does_not_mutate_inputs(lists):
     assert vector == before_v and lexical == before_l
 
 
-# -- Strategy coverage: the generators must exercise what the properties claim ---------
+# -- Deterministic witnesses for the properties above ----------------------------------
+#
+# Explicit inputs that show each property's interesting cases are reachable without
+# depending on generator frequencies. Generator frequencies are not asserted: a
+# fixed seed or a sampled percentage would show reach, not correctness.
 
-def test_strategies_exercise_non_empty_outputs_and_boundaries():
-    """Guards against vacuous properties: the packing and fusion generators must
-    produce non-empty output, both evidence bins, budget-binding inputs, outputs that
-    reach the budget edge, and fusion overlaps. Counts are asserted, not assumed."""
-    stats = {"render_runs": 0, "nonempty": 0, "both_bins": 0,
-             "budget_binding": 0, "near_budget_edge": 0,
-             "fusion_runs": 0, "fusion_nonempty": 0, "fusion_overlap": 0}
+def _span(i: int, speaker: str, uptake: str, content: str) -> dict:
+    return {
+        "id": i, "session_id": "witness", "ts": "2026-11-01T10:00:00+00:00",
+        "role": speaker, "speaker": speaker, "uptake": uptake,
+        "content": content, "similarity": 0.9, "src": "conversation",
+    }
 
-    @settings(max_examples=200, deadline=None, derandomize=True, database=None,
-              suppress_health_check=[HealthCheck.too_slow])
-    @given(spans=_spans(content=_ANY_TEXT), budget=st.integers(min_value=1, max_value=1500))
-    def probe_render(spans, budget):
-        stats["render_runs"] += 1
-        full = format_span_injection(copy.deepcopy(spans), token_budget=10**6, **_RENDER_KW)
-        out = format_span_injection(spans, token_budget=budget, **_RENDER_KW)
-        if out:
-            stats["nonempty"] += 1
-            grounded, unconfirmed = _blocks(out)
-            if "<span" in grounded and "<span" in unconfirmed:
-                stats["both_bins"] += 1
-            if count_tokens(out) >= 0.9 * budget:
-                stats["near_budget_edge"] += 1
-        if full and count_tokens(full) > budget:
-            stats["budget_binding"] += 1
 
-    @settings(max_examples=200, deadline=None, derandomize=True, database=None)
-    @given(lists=_seed_lists())
-    def probe_fusion(lists):
-        vector, lexical = lists
-        stats["fusion_runs"] += 1
-        fused = fuse_seeds(vector, lexical, recency=False)
-        if fused:
-            stats["fusion_nonempty"] += 1
-        if set(_unique_keys(vector)) & set(_unique_keys(lexical)):
-            stats["fusion_overlap"] += 1
+def test_witness_both_bins_are_rendered_in_their_own_blocks():
+    spans = [
+        _span(1, "user", "unknown", "user says the deadline is Friday"),
+        _span(2, "assistant", "unknown", "assistant guesses the deadline is Monday"),
+    ]
+    out = format_span_injection(spans, token_budget=1500, **_RENDER_KW)
+    grounded, unconfirmed = _blocks(out)
+    assert 'id="1"' in grounded and 'id="2"' not in grounded
+    assert 'id="2"' in unconfirmed and 'id="1"' not in unconfirmed
 
-    probe_render()
-    probe_fusion()
 
-    assert stats["render_runs"] >= 200 and stats["fusion_runs"] >= 200
-    assert stats["nonempty"] >= 0.3 * stats["render_runs"], stats
-    assert stats["both_bins"] >= 0.1 * stats["render_runs"], stats
-    assert stats["budget_binding"] >= 0.2 * stats["render_runs"], stats
-    assert stats["near_budget_edge"] >= 0.03 * stats["render_runs"], stats
-    assert stats["fusion_nonempty"] >= 0.5 * stats["fusion_runs"], stats
-    assert stats["fusion_overlap"] >= 0.2 * stats["fusion_runs"], stats
-    print(f"\nCOVERAGE {stats}")
+def test_witness_grounded_only_has_no_unconfirmed_block():
+    spans = [
+        _span(1, "user", "unknown", "user turn"),
+        _span(2, "doc", "unknown", "document chunk"),
+    ]
+    out = format_span_injection(spans, token_budget=1500, **_RENDER_KW)
+    grounded, unconfirmed = _blocks(out)
+    assert 'id="1"' in grounded and 'id="2"' in grounded
+    assert unconfirmed == ""
+
+
+def test_witness_unconfirmed_only_has_no_grounded_block():
+    spans = [_span(3, "assistant", "abandoned", "assistant turn nobody used")]
+    out = format_span_injection(spans, token_budget=1500, **_RENDER_KW)
+    grounded, unconfirmed = _blocks(out)
+    assert grounded == ""
+    assert 'id="3"' in unconfirmed
+
+
+def test_witness_accepted_assistant_speech_is_grounded():
+    spans = [_span(4, "assistant", "accepted", "assistant turn the user accepted")]
+    out = format_span_injection(spans, token_budget=1500, **_RENDER_KW)
+    grounded, unconfirmed = _blocks(out)
+    assert 'id="4"' in grounded and unconfirmed == ""
+
+
+def test_witness_binding_budget_truncates_within_budget():
+    spans = [_span(i, "user", "unknown", f"user turn number {i} with several ordinary words")
+             for i in range(1, 9)]
+    full = format_span_injection(spans, token_budget=10**6, **_RENDER_KW)
+    budget = count_tokens(full) // 3
+    out = format_span_injection(spans, token_budget=budget, **_RENDER_KW)
+    assert full and out
+    assert count_tokens(full) > budget, "the budget must bind for this witness to mean anything"
+    assert count_tokens(out) <= budget
+    assert out != full
+
+
+def test_witness_overlapping_fusion_inputs_keep_the_vector_copy_and_sum_scores():
+    vector = [{"id": "1", "src": "conversation", "content": "v1"},
+              {"id": "2", "src": "conversation", "content": "v2"}]
+    lexical = [{"id": "2", "src": "conversation", "content": "l2"},
+               {"id": "3", "src": "conversation", "content": "l3"}]
+    fused = fuse_seeds(vector, lexical, recency=False)
+    by_key = {f"{s['src']}:{s['id']}": s for s in fused}
+    assert set(by_key) == {"conversation:1", "conversation:2", "conversation:3"}
+    assert by_key["conversation:2"]["content"] == "v2"
+    expected = 1.0 / (RRF_K + 2) + 1.0 / (RRF_K + 1)
+    assert abs(by_key["conversation:2"]["rank_score"] - expected) < 1e-12
