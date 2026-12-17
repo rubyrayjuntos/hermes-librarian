@@ -19,7 +19,7 @@ from hypothesis import HealthCheck, assume, given, settings
 from hypothesis import strategies as st
 
 from hermes_librarian.lexical import RRF_K, fuse_seeds
-from hermes_librarian.provider_helpers import format_span_injection, parse_span_ref, span_ref
+from castellan_hermes.provider_helpers import format_span_injection, parse_span_ref, span_ref
 from hermes_librarian.tokens import count_tokens
 
 _SETTINGS = settings(

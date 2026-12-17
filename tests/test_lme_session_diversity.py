@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs/evals/longmem
 import lme_session_diversity as sd  # noqa: E402
 
 from hermes_librarian.config import HermesLibrarianConfig  # noqa: E402
-from hermes_librarian.provider import HermesLibrarianMemoryProvider  # noqa: E402
+from castellan_hermes.provider import HermesLibrarianMemoryProvider  # noqa: E402
 
 
 def _cands(sessions, top=0.9, step=0.01, est=50):

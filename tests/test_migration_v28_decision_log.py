@@ -56,7 +56,7 @@ def test_v28_reserves_the_scope_envelope():
 
 
 def test_v28_insert_matches_the_table():
-    from hermes_librarian.decision_log import COLUMNS
+    from castellan_hermes.decision_log import COLUMNS
 
     cols = set(re.findall(r"^\s{4}(\w+) [A-Z]", _body(), flags=re.M))
     assert set(COLUMNS) == cols - {"id", "RAISE", "FOR"}  # minus plpgsql lines

@@ -8,9 +8,9 @@ import types
 import pytest
 import yaml
 
-from hermes_librarian import plugin_lists
-from hermes_librarian.config_cleanup import remove_hybrid_age_config
-from hermes_librarian.install_cli import write_hybrid_age_block
+from castellan_hermes import plugin_lists
+from castellan_hermes.config_cleanup import remove_hybrid_age_config
+from castellan_hermes.install_cli import write_hybrid_age_block
 
 
 def _home(tmp_path, provider_line):
@@ -94,8 +94,8 @@ def test_recorded_own_provider_is_not_restored(tmp_path):
 
 
 def test_full_install_then_uninstall_restores_provider(tmp_path, monkeypatch):
-    from hermes_librarian import install_cli
-    from hermes_librarian.uninstall_cli import main as uninstall
+    from castellan_hermes import install_cli
+    from castellan_hermes.uninstall_cli import main as uninstall
 
     home = tmp_path / "hermes-home"
     home.mkdir()

@@ -54,7 +54,7 @@ def reset_warnings() -> None:
     _warned.clear()
 
 
-def env_get(name: str, default: Optional[str] = None,
+def os.environ.get(name: str, default: Optional[str] = None,
             environ: Optional[Mapping[str, str]] = None) -> Optional[str]:
     """Read ``name`` (a ``HERMES_LIBRARIAN_*`` variable), falling back to its old name.
 
@@ -77,7 +77,7 @@ def env_get(name: str, default: Optional[str] = None,
 
 
 def env_present(name: str, environ: Optional[Mapping[str, str]] = None) -> bool:
-    return env_get(name, None, environ) is not None
+    return os.environ.get(name, None, environ) is not None
 
 
 def is_plugin_env_key(key: str) -> bool:

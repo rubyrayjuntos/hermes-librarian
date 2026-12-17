@@ -7,7 +7,7 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from hermes_librarian import preinstall
+from castellan_hermes import preinstall
 
 
 class Docker:

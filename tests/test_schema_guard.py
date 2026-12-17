@@ -76,7 +76,7 @@ def test_github_release_workflow_does_not_migrate_live() -> None:
 def test_provider_applies_migrations_before_schema_head() -> None:
     from hermes_librarian import graph_runtime as graph_mod
     from hermes_librarian import ingest as ingest_mod
-    from hermes_librarian import provider as provider_mod
+    from castellan_hermes import provider as provider_mod
 
     for mod in (provider_mod, graph_mod, ingest_mod):
         src = Path(mod.__file__).read_text(encoding="utf-8")
@@ -166,7 +166,7 @@ def test_tokenizer_slack_is_documented_as_hedge_not_measurement() -> None:
 
 
 def test_provider_init_checks_schema_head() -> None:
-    from hermes_librarian import provider as provider_mod
+    from castellan_hermes import provider as provider_mod
 
     src = Path(provider_mod.__file__).read_text(encoding="utf-8")
     assert "require_schema_head" in src

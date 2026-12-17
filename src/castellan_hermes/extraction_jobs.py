@@ -4,12 +4,12 @@ from __future__ import annotations
 import re
 from difflib import SequenceMatcher
 
-from .entities import normalize_name
-from .extract_nouns import extract_nouns
-from .model_extract import _has_first_person_cue
-from .reception import extract_assertions, extract_self_assertions
-from .turn_filter import segment_turn
-from .versions import RULES_VERSION
+from hermes_librarian.entities import normalize_name
+from hermes_librarian.extract_nouns import extract_nouns
+from hermes_librarian.model_extract import _has_first_person_cue
+from hermes_librarian.reception import extract_assertions, extract_self_assertions
+from hermes_librarian.turn_filter import segment_turn
+from hermes_librarian.versions import RULES_VERSION
 
 _ACKNOWLEDGEMENT_RE = re.compile(
     r"^(?:ok(?:ay)?|thanks?(?:\s+you)?|got\s+it|understood|sounds\s+good|"

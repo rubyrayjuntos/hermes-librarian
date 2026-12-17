@@ -24,7 +24,7 @@ from hypothesis import settings
 from hypothesis import strategies as st
 from hypothesis.stateful import RuleBasedStateMachine, invariant, precondition, rule
 
-from hermes_librarian.decision_log import (
+from castellan_hermes.decision_log import (
     ACTIONS,
     COLUMNS,
     META_SCHEMA,
@@ -164,7 +164,7 @@ class DecisionLogMachine(RuleBasedStateMachine):
         self.partitions_before_forget.setdefault(owner, set()).update(parts)
         self.forgotten.add(owner)
         asyncio_conn = FakeConn(self.db)
-        from hermes_librarian.decision_log import forget_owner
+        from castellan_hermes.decision_log import forget_owner
 
         self.loop.run_until_complete(forget_owner(asyncio_conn, self.pz, owner))
 

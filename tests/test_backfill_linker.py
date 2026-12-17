@@ -1,7 +1,7 @@
 """Backfill links ABOUT edges via AboutConceptLinker composition."""
 from hermes_librarian.about_concepts import AboutConceptLinker
 from hermes_librarian.backfill import _make_about_linker
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
 
 def test_provider_mro_still_excludes_linker():

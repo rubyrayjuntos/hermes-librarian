@@ -393,14 +393,14 @@ def test_wheel_bundle_is_a_manifest_root_when_the_checkout_is_absent(tmp_path: P
 
 
 def test_installer_seam_loads_the_same_reference_module():
-    from hermes_librarian.librarian_install import load_manifest as install_load
+    from castellan_hermes.librarian_install import load_manifest as install_load
 
     modules = install_load().modules()
     assert any(module.name == "reference" and module.enabled is False for module in modules)
 
 
 def test_front_door_prints_ram_vram_and_data_exposure_from_the_manifest(capsys):
-    from hermes_librarian.librarian_install import _print_manifest_resources
+    from castellan_hermes.librarian_install import _print_manifest_resources
 
     _print_manifest_resources()
     printed = capsys.readouterr().out

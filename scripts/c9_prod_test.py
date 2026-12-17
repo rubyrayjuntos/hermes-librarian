@@ -15,9 +15,9 @@ if not DSN:
     print("c9_prod_test: set HYBRID_AGE_DSN (refuses ~/.hermes/.env)", file=sys.stderr)
     raise SystemExit(2)
 
-import hermes_librarian.provider as p
+import castellan_hermes.provider as p
 from hermes_librarian.config import load_config
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
 print("provider module:", p.__file__)
 

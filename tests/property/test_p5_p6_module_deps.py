@@ -23,7 +23,7 @@ from hermes_librarian.ingest import (  # noqa: E402
     extract_dependencies,
     module_for,
 )
-from hermes_librarian.provider import HermesLibrarianMemoryProvider  # noqa: E402
+from castellan_hermes.provider import HermesLibrarianMemoryProvider  # noqa: E402
 
 # Tighten the shared regex-based strategy with the production heuristic.
 real_module_names = real_module_names.filter(_is_module_name)

@@ -13,7 +13,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from hermes_librarian.decision_log import (
+from castellan_hermes.decision_log import (
     KEY_ENV,
     META_SCHEMA,
     Pseudonymizer,

@@ -10,13 +10,13 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from hermes_librarian.install_state import InstallState, install_state_path, write_install_state
-from hermes_librarian.librarian_install import (
+from castellan_hermes.install_state import InstallState, install_state_path, write_install_state
+from castellan_hermes.librarian_install import (
     install_plugin_skill_config,
     main_install,
     main_uninstall,
 )
-from hermes_librarian.uninstall_cli import main as uninstall_main
+from castellan_hermes.uninstall_cli import main as uninstall_main
 
 
 class Runner:
@@ -30,7 +30,7 @@ class Runner:
 
 def test_plugin_skill_config_follows_database_setup_and_is_idempotent(tmp_path, monkeypatch):
     """hermes-memory-install brings the database up, then installs plugin, skill, and config."""
-    from hermes_librarian import install_cli
+    from castellan_hermes import install_cli
 
     home = tmp_path / "hermes-home"
     monkeypatch.setattr(install_cli, "HERMES_HOME", home)
@@ -63,7 +63,7 @@ def test_plugin_skill_config_follows_database_setup_and_is_idempotent(tmp_path, 
         assert kwargs["home"] == home
         return 0
 
-    monkeypatch.setattr("hermes_librarian.librarian_install.install_plugin_skill_config", front_door)
+    monkeypatch.setattr("castellan_hermes.librarian_install.install_plugin_skill_config", front_door)
     assert install_cli.main(["--yes", "--ref", "HEAD"]) == 0
     assert events == ["database", "plugin"]
     # A second run still does database setup, then the same plugin step, and does not add another kind of step.
@@ -141,8 +141,8 @@ def test_librarian_commands_are_aliases(monkeypatch, capsys):
         seen["uninstall"] = argv
         return 0
 
-    monkeypatch.setattr("hermes_librarian.install_cli.main", install_main)
-    monkeypatch.setattr("hermes_librarian.uninstall_cli.main", uninstall_main)
+    monkeypatch.setattr("castellan_hermes.install_cli.main", install_main)
+    monkeypatch.setattr("castellan_hermes.uninstall_cli.main", uninstall_main)
     assert main_install(["--yes"]) == 0
     assert seen["install"] == ["--yes"]
     assert main_uninstall(["--force", "--keep-db"]) == 0
@@ -249,7 +249,7 @@ def test_bundle_without_project_file_still_installs_a_package(tmp_path, monkeypa
 
 
 def test_missing_installable_package_is_a_failure(tmp_path, monkeypatch):
-    monkeypatch.setattr("hermes_librarian.librarian_install._installed_spec", lambda: None)
+    monkeypatch.setattr("castellan_hermes.librarian_install._installed_spec", lambda: None)
     bundle = tmp_path / "bundle"
     bundle.mkdir()
     code = install_plugin_skill_config(home=tmp_path / "home", distribution=bundle, runner=Runner())

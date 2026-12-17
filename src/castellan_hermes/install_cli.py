@@ -36,7 +36,7 @@ from hermes_librarian.bundled import (
     is_checkout,
     resolve_bundle_pin,
 )
-from hermes_librarian.install_state import (
+from castellan_hermes.install_state import (
     InstallState,
     install_state_path,
     load_install_state,
@@ -315,7 +315,7 @@ def write_hybrid_age_block(config_path: Path, embed_model: str, graph: str) -> N
     """
     import yaml
 
-    from . import yaml_text
+    from hermes_librarian import yaml_text
 
     config_path.parent.mkdir(parents=True, exist_ok=True)
     text = config_path.read_text(encoding="utf-8") if config_path.exists() else ""
@@ -471,7 +471,7 @@ def _existing_env_value(key: str) -> str | None:
 
 
 def _existing_env_dsn() -> str | None:
-    dsn = env_get("HERMES_LIBRARIAN_DSN")
+    dsn = os.environ.get("HERMES_LIBRARIAN_DSN")
     if dsn:
         return dsn
     for env_path in get_env_files():
@@ -540,7 +540,7 @@ def scope_hf_home() -> None:
     Only when the user has not chosen ``HF_HOME``, and only for this installer
     process and the children it starts (graph API, verify).
     """
-    from .embed import model_cache_dir
+    from hermes_librarian.embed import model_cache_dir
 
     if not os.environ.get("HF_HOME"):
         os.environ["HF_HOME"] = str(Path(model_cache_dir()) / "huggingface")
@@ -548,7 +548,7 @@ def scope_hf_home() -> None:
 
 def ensure_local_embed_model(model_name: str) -> None:
     """Warm the in-process ONNX embedder (downloads ~100 MB on first run)."""
-    from .embed import warm_local_embedder
+    from hermes_librarian.embed import warm_local_embedder
 
     scope_hf_home()
     print(f"    Warming in-process embedder '{model_name}' (ONNX; first run may download)…")
@@ -677,7 +677,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # A pre-1.8.0 install (hybrid-age) is moved to the Hermes Librarian names
     # first, so re-running the installer upgrades it. Idempotent.
-    from hermes_librarian.rename_migration import (
+    from castellan_hermes.rename_migration import (
         format_report,
         legacy_install_present,
         legacy_plugin_dirs,
@@ -730,7 +730,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def _prompt(label, default, env_name):
         if args.yes:
-            return env_get(env_name) or default
+            return os.environ.get(env_name) or default
         return input(f"{label}: ").strip() or default
 
     if args.embed_url is not None:
@@ -831,7 +831,7 @@ def main(argv: list[str] | None = None) -> int:
         # failed export leaves it untouched.
         # F1: save memory.provider before the rename migration or this install
         # changes it. A snapshot already on disk is kept.
-        from hermes_librarian.plugin_lists import record_preinstall_plugins
+        from castellan_hermes.plugin_lists import record_preinstall_plugins
         record_preinstall_plugins(
             HERMES_HOME, tuple(path for path in CONFIG_PATHS if path.exists()) or (CONFIG_PATHS[0],),
             installed_before=previous is not None or legacy_found,
@@ -845,9 +845,9 @@ def main(argv: list[str] | None = None) -> int:
             write_install_state(state_path, state)
         # Before the first change: the user's own values for keys we own, which
         # folders already existed, and whether the DB image was here (F5, F6).
-        from hermes_librarian.install_state import OWNED_ENV_KEYS
-        from hermes_librarian.preinstall import profile_file_hashes
-        from hermes_librarian.preinstall import record as record_preinstall
+        from castellan_hermes.install_state import OWNED_ENV_KEYS
+        from castellan_hermes.preinstall import profile_file_hashes
+        from castellan_hermes.preinstall import record as record_preinstall
         record_preinstall(HERMES_HOME, get_env_files(), OWNED_ENV_KEYS,
                           installed_before=previous is not None or legacy_found)
         profile_before = profile_file_hashes(HERMES_HOME)
@@ -916,7 +916,7 @@ def main(argv: list[str] | None = None) -> int:
 
         print("[3/7] Configuring Hermes config.yaml…")
         hermes_bin = shutil.which("hermes") or "hermes"
-        from hermes_librarian.plugin_lists import record_preinstall_plugins
+        from castellan_hermes.plugin_lists import record_preinstall_plugins
         record_preinstall_plugins(
             HERMES_HOME, tuple(path for path in CONFIG_PATHS if path.exists()) or (CONFIG_PATHS[0],),
             installed_before=previous is not None,
@@ -1049,7 +1049,7 @@ def main(argv: list[str] | None = None) -> int:
 
         # Database setup is done. Plugin, skill, and config come second and
         # are safe to repeat: external_dirs is not appended twice.
-        from hermes_librarian.librarian_install import install_plugin_skill_config
+        from castellan_hermes.librarian_install import install_plugin_skill_config
         front_door = install_plugin_skill_config(
             home=HERMES_HOME,
             distribution=export,
@@ -1100,7 +1100,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if succeeded else 1
     finally:
         export_tmp.cleanup()
-        from hermes_librarian.preinstall import remember_profile_files
+        from castellan_hermes.preinstall import remember_profile_files
         remember_profile_files(HERMES_HOME, profile_before)
         write_install_state(
             state_path, replace(state, status="complete" if succeeded else "incomplete")

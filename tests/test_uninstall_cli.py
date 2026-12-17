@@ -5,8 +5,8 @@ from dataclasses import replace
 
 import pytest
 
-from hermes_librarian.install_state import InstallState, install_state_path, write_install_state
-from hermes_librarian.uninstall_cli import main
+from castellan_hermes.install_state import InstallState, install_state_path, write_install_state
+from castellan_hermes.uninstall_cli import main
 
 
 @pytest.fixture

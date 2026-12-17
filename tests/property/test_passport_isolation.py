@@ -8,7 +8,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from hermes_librarian.graph_api import pack_search
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from hermes_librarian.walk import WalkHypothesis, parse_embedding
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]

@@ -15,9 +15,9 @@ import logging
 import os
 import sys
 
-import hermes_librarian.provider as prov
+import castellan_hermes.provider as prov
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from tests.characterization._fakes import FakeEmbedder
 
 

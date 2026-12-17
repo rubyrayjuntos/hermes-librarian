@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "docs/evals/longmem
 
 import lme_span_width_exit as sw  # noqa: E402
 
-import hermes_librarian.provider_helpers as ph  # noqa: E402
+import castellan_hermes.provider_helpers as ph  # noqa: E402
 from hermes_librarian.config import HermesLibrarianConfig  # noqa: E402
 
 Q = "Which bike shop did I visit after the lake trip?"

@@ -15,7 +15,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from psycopg import sql
 
-from hermes_librarian.librarian_install import InstallError, parse_database
+from castellan_hermes.librarian_install import InstallError, parse_database
 from hermes_librarian.module_manifest import (
     LoadedManifest,
     ManifestError,

@@ -25,7 +25,7 @@ def test_yaml_without_span_window_gets_match(tmp_path, monkeypatch):
 
 
 def test_default_config_renders_the_matched_window_through_the_provider_rule():
-    from hermes_librarian.provider_helpers import format_span_injection
+    from castellan_hermes.provider_helpers import format_span_injection
 
     c = HermesLibrarianConfig()
     query = "Lisbon tram Alfama"

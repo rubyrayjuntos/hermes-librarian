@@ -29,7 +29,7 @@ from hermes_librarian.config import dotenv_key_from_file, load_config  # noqa: E
 from hermes_librarian.embed import Embedder  # noqa: E402
 from hermes_librarian.extract_nouns import extract_nouns  # noqa: E402
 from hermes_librarian.graph_api import _load_dotenv_files, is_synthetic_session  # noqa: E402
-from hermes_librarian.provider import HermesLibrarianMemoryProvider, _is_noise  # noqa: E402
+from castellan_hermes.provider import HermesLibrarianMemoryProvider, _is_noise  # noqa: E402
 from hermes_librarian.store import Store  # noqa: E402
 from hermes_librarian.walk import parse_embedding  # noqa: E402
 from hermes_librarian.write_outcome import DRAIN_COMPLETE, Kind  # noqa: E402

@@ -10,7 +10,7 @@ import pytest
 
 import hermes_librarian.extract_model_client as extract_client
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
 pytestmark = pytest.mark.integration
 

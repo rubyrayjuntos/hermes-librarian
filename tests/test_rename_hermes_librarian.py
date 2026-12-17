@@ -17,7 +17,7 @@ def isolated_install(tmp_path, monkeypatch):
     import shutil
     from types import SimpleNamespace
 
-    from hermes_librarian import install_cli
+    from castellan_hermes import install_cli
 
     home = tmp_path / "hermes-home"
     monkeypatch.setattr(install_cli, "HERMES_HOME", home)
@@ -185,7 +185,7 @@ def test_provider_name_and_entry_points():
 
 # ------------------------------------------------------------------ migration
 def test_migration_moves_legacy_install_to_new_names(tmp_path):
-    from hermes_librarian.rename_migration import run_migration
+    from castellan_hermes.rename_migration import run_migration
 
     home = make_legacy_home(tmp_path)
     run_migration(home)
@@ -220,7 +220,7 @@ def test_migration_moves_legacy_install_to_new_names(tmp_path):
 
 
 def test_migration_is_idempotent(tmp_path):
-    from hermes_librarian.rename_migration import run_migration
+    from castellan_hermes.rename_migration import run_migration
 
     home = make_legacy_home(tmp_path)
     run_migration(home)
@@ -230,7 +230,7 @@ def test_migration_is_idempotent(tmp_path):
 
 
 def test_migration_dry_run_changes_nothing(tmp_path):
-    from hermes_librarian.rename_migration import run_migration
+    from castellan_hermes.rename_migration import run_migration
 
     home = make_legacy_home(tmp_path)
     before = snapshot(home)
@@ -240,7 +240,7 @@ def test_migration_dry_run_changes_nothing(tmp_path):
 
 
 def test_migration_leaves_other_providers_alone(tmp_path):
-    from hermes_librarian.rename_migration import run_migration
+    from castellan_hermes.rename_migration import run_migration
 
     home = tmp_path / "h"
     home.mkdir()
@@ -251,7 +251,7 @@ def test_migration_leaves_other_providers_alone(tmp_path):
 
 
 def test_migration_report_never_prints_env_values(tmp_path):
-    from hermes_librarian.rename_migration import format_report, run_migration
+    from castellan_hermes.rename_migration import format_report, run_migration
 
     home = make_legacy_home(tmp_path)
     report = format_report(run_migration(home, dry_run=True))
@@ -260,7 +260,7 @@ def test_migration_report_never_prints_env_values(tmp_path):
 
 
 def test_upgrade_dry_run_cli(tmp_path, monkeypatch, capsys):
-    from hermes_librarian import upgrade_cli
+    from castellan_hermes import upgrade_cli
 
     home = make_legacy_home(tmp_path)
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: tmp_path))
@@ -295,7 +295,7 @@ def _legacy_install(home: Path) -> None:
     skill.mkdir(parents=True, exist_ok=True)
     (skill / "SKILL.md").write_text("old skill\n", encoding="utf-8")
     # v1.7.x wrote an install record under the old name.
-    from hermes_librarian.install_state import InstallState, write_install_state
+    from castellan_hermes.install_state import InstallState, write_install_state
     write_install_state(home / "hermes-memory-install.json", InstallState(
         sha="a" * 40, ref="v1.7.2",
         compose_project="hermes-memory-installed",
@@ -325,7 +325,7 @@ def test_fresh_install_uses_only_new_names(isolated_install):
 
 
 def test_upgrade_from_v172_migrates_and_keeps_real_copy_shim(isolated_install):
-    from hermes_librarian import upgrade_cli
+    from castellan_hermes import upgrade_cli
 
     cli, home = isolated_install
     home.mkdir(parents=True, exist_ok=True)
@@ -364,7 +364,7 @@ def test_upgrade_from_v172_migrates_and_keeps_real_copy_shim(isolated_install):
 def test_uninstall_after_upgrade_removes_new_and_old_names(isolated_install, monkeypatch):
     import types
 
-    from hermes_librarian.uninstall_cli import main as uninstall
+    from castellan_hermes.uninstall_cli import main as uninstall
 
     cli, home = isolated_install
     home.mkdir(parents=True, exist_ok=True)

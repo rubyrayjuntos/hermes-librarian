@@ -1,7 +1,7 @@
 """Graph expansion must never surface another memory owner's turns or labels."""
 
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from hermes_librarian.walk import WalkRow
 
 

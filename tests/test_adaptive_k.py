@@ -12,8 +12,8 @@ import re
 
 from hermes_librarian.adaptive import gap_depth, sessions_depth
 from hermes_librarian.config import CONFIG_SCHEMA_FIELDS, HermesLibrarianConfig, load_config
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
-from hermes_librarian.provider_helpers import format_span_injection
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider_helpers import format_span_injection
 from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 SPAN = re.compile(r'<span[^>]*\bid="(\d+)"')

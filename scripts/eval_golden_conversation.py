@@ -294,7 +294,7 @@ async def run(
 ) -> dict:
     import asyncpg
 
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
     from hermes_librarian.tokens import count_tokens
 
     _validate_dsn(dsn, allow_test_dsn=allow_test_dsn)

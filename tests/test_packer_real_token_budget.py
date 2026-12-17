@@ -11,10 +11,10 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_librarian import provider_helpers as ph
+from castellan_hermes import provider_helpers as ph
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
-from hermes_librarian.provider_helpers import format_span_injection
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider_helpers import format_span_injection
 from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 CAP = 1080
@@ -143,7 +143,7 @@ def test_one_budget_mechanism_lives_in_the_renderer():
     # measures the real token count itself, so that second mechanism is gone.
     import inspect
 
-    from hermes_librarian import provider
+    from castellan_hermes import provider
 
     src = inspect.getsource(provider)
     assert "_fit_block_to_cap" not in src

@@ -23,7 +23,6 @@ import sys
 import time
 from typing import List, Optional, Tuple
 
-from .legacy_names import env_get
 from .write_outcome import LEDGER
 
 DEFAULT_DSN = (
@@ -89,7 +88,7 @@ async def run_verify(dsn: Optional[str] = None,
     pw = os.environ.get("HERMES_PG_PASSWORD", "")
     dsn = (
         dsn
-        or env_get("HERMES_LIBRARIAN_DSN")
+        or os.environ.get("HERMES_LIBRARIAN_DSN")
         or cfg.dsn.replace("{pg_password}", pw)
                   .replace("***", pw)          # legacy masked default
     )

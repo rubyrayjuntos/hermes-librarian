@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from . import yaml_text
+from hermes_librarian import yaml_text
 
 BLOCK_KEYS = ("hermes_librarian", "hybrid_age")
 PROVIDER_IDS = ("hermes-librarian", "hybrid-age")

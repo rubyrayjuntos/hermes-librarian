@@ -11,7 +11,7 @@ from decimal import Decimal
 import pytest
 
 from hermes_librarian.extract_publish import publish_rules
-from hermes_librarian.extraction_jobs import job_specs
+from castellan_hermes.extraction_jobs import job_specs
 from hermes_librarian.quantities import QUANTITY_EXTRACTOR, classify_aggregate, extract_quantities
 from hermes_librarian.store_quantities import write_quantities_on_conn
 from hermes_librarian.versions import QUANTITY_RULES_VERSION

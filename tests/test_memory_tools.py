@@ -10,7 +10,7 @@ fetch can never become a way around the existing fence/escaping guarantees.
 import json
 
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
 
 class _Store:

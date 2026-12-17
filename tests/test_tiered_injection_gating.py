@@ -6,7 +6,7 @@ tiered when called directly. The provider's call site must pass explicit
 "no cap" values when the flag is off, so Spec 8 ships genuinely dormant.
 """
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
 
 class _Store:

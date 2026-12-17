@@ -90,8 +90,8 @@ def test_keep_db_uninstall_retains_the_password_its_volume_needs(tmp_path, monke
     """--keep-db keeps the Postgres volume, so the password it was initialised with must survive."""
     import hashlib
 
-    from hermes_librarian.install_state import InstallState, install_state_path, write_install_state
-    from hermes_librarian.uninstall_cli import main
+    from castellan_hermes.install_state import InstallState, install_state_path, write_install_state
+    from castellan_hermes.uninstall_cli import main
 
     monkeypatch.setitem(sys.modules, "hermes_librarian.graph_api", types.SimpleNamespace(stop_daemon=lambda: None))
     env_file = tmp_path / ".env"

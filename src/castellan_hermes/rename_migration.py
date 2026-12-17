@@ -38,7 +38,7 @@ from typing import Optional
 
 import yaml
 
-from . import yaml_text
+from hermes_librarian import yaml_text
 from .legacy_names import (
     CONFIG_BLOCK,
     LEGACY_CONFIG_BLOCK,

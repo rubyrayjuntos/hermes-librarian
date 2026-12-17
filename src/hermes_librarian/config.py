@@ -24,7 +24,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from .legacy_names import env_get
 
 logger = logging.getLogger(__name__)
 
@@ -180,15 +179,6 @@ def _load_yaml_block(config_path: Optional[str] = None) -> Dict[str, Any]:
     block = doc.get("hermes_librarian")
     if isinstance(block, dict):
         return dict(block)
-    legacy = doc.get("hybrid_age")
-    if isinstance(legacy, dict):
-        from .legacy_names import warn_once
-        warn_once(
-            "config:hybrid_age",
-            "The 'hybrid_age:' config block is deprecated; rename it to 'hermes_librarian:'. "
-            "The old block is still read. Run hermes-librarian-upgrade to migrate.",
-        )
-        return dict(legacy)
     return {}
 
 
@@ -322,7 +312,7 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
     cfg.extract_url_env = str(pick("extract_url_env", "", cfg.extract_url_env))
     cfg.extract_key_env = str(pick("extract_key_env", "", cfg.extract_key_env))
     cfg.extract_mode = str(
-        env_get(DEFAULT_EXTRACT_MODE_ENV)
+        os.environ.get(DEFAULT_EXTRACT_MODE_ENV)
         or raw.get("extract_mode")
         or cfg.extract_mode
     ).strip().lower()
@@ -332,7 +322,7 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
             "expected 'rules_only' or 'rules_then_model'"
         )
     cfg.extract_model_schema = str(
-        env_get(DEFAULT_EXTRACT_SCHEMA_ENV)
+        os.environ.get(DEFAULT_EXTRACT_SCHEMA_ENV)
         or raw.get("extract_model_schema")
         or cfg.extract_model_schema
     ).strip().lower()
@@ -342,7 +332,7 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
             "expected 'json_object' or 'json_schema'"
         )
     cfg.retrieval_mode = str(
-        env_get("HERMES_LIBRARIAN_RETRIEVAL_MODE")
+        os.environ.get("HERMES_LIBRARIAN_RETRIEVAL_MODE")
         or raw.get("retrieval_mode")
         or cfg.retrieval_mode
     ).strip().lower()
@@ -351,7 +341,7 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
             f"invalid retrieval_mode {cfg.retrieval_mode!r}; "
             "expected 'vector', 'shadow', or 'hybrid'"
         )
-    shadow_sample_rate = env_get("HERMES_LIBRARIAN_SHADOW_SAMPLE_RATE")
+    shadow_sample_rate = os.environ.get("HERMES_LIBRARIAN_SHADOW_SAMPLE_RATE")
     if shadow_sample_rate is None:
         shadow_sample_rate = raw.get("shadow_sample_rate", cfg.shadow_sample_rate)
     try:
@@ -361,7 +351,7 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
     if not 0.0 <= cfg.shadow_sample_rate <= 1.0:
         raise ValueError("shadow_sample_rate must be a number from 0.0 to 1.0")
 
-    explicit_dsn = env_get(cfg.dsn_env) or (
+    explicit_dsn = os.environ.get(cfg.dsn_env) or (
         raw.get("dsn") if isinstance(raw.get("dsn"), str) else None
     )
     if not explicit_dsn:
@@ -372,17 +362,17 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
         )
     cfg.dsn = explicit_dsn
     logger.info("hermes-librarian resolved Postgres target: %s", redacted_dsn(cfg.dsn))
-    cfg.embed_url = env_get(cfg.embed_url_env) or (
+    cfg.embed_url = os.environ.get(cfg.embed_url_env) or (
         raw.get("embed_url") if isinstance(raw.get("embed_url"), str) else None
     ) or cfg.embed_url
-    cfg.extract_url = env_get(cfg.extract_url_env) or (
+    cfg.extract_url = os.environ.get(cfg.extract_url_env) or (
         raw.get("extract_url") if isinstance(raw.get("extract_url"), str) else None
     ) or cfg.extract_url
-    cfg.extract_model = env_get("HERMES_LIBRARIAN_EXTRACT_MODEL") or (
+    cfg.extract_model = os.environ.get("HERMES_LIBRARIAN_EXTRACT_MODEL") or (
         raw.get("extract_model") if isinstance(raw.get("extract_model"), str) else None
     ) or cfg.extract_model
 
-    _assistant_raw = env_get("HERMES_LIBRARIAN_EXTRACT_ASSISTANT_REPLIES")
+    _assistant_raw = os.environ.get("HERMES_LIBRARIAN_EXTRACT_ASSISTANT_REPLIES")
     if _assistant_raw is None:
         _assistant_raw = raw.get("extract_assistant_replies")
     if _assistant_raw is not None:
@@ -390,7 +380,7 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
             "1", "true", "yes", "on",
         )
 
-    _work_capture_raw = env_get("HERMES_LIBRARIAN_WORK_CAPTURE")
+    _work_capture_raw = os.environ.get("HERMES_LIBRARIAN_WORK_CAPTURE")
     if _work_capture_raw is None:
         _work_capture_raw = raw.get("work_capture")
     if _work_capture_raw is not None:
@@ -398,7 +388,7 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
             "1", "true", "yes", "on",
         )
 
-    _verify_roots_raw = env_get("HERMES_LIBRARIAN_WORK_VERIFY_REPO_ROOTS")
+    _verify_roots_raw = os.environ.get("HERMES_LIBRARIAN_WORK_VERIFY_REPO_ROOTS")
     if _verify_roots_raw is None:
         _verify_roots_raw = raw.get("work_verify_repo_roots")
     if isinstance(_verify_roots_raw, str):
@@ -408,13 +398,13 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
 
     if raw.get("embed_model"):
         cfg.embed_model = str(raw["embed_model"])
-    elif env_get("HERMES_LIBRARIAN_EMBED_MODEL"):
-        cfg.embed_model = env_get("HERMES_LIBRARIAN_EMBED_MODEL")
+    elif os.environ.get("HERMES_LIBRARIAN_EMBED_MODEL"):
+        cfg.embed_model = os.environ.get("HERMES_LIBRARIAN_EMBED_MODEL")
 
     if raw.get("graph"):
         cfg.graph = str(raw["graph"])
-    elif env_get("HERMES_LIBRARIAN_GRAPH"):
-        cfg.graph = env_get("HERMES_LIBRARIAN_GRAPH")
+    elif os.environ.get("HERMES_LIBRARIAN_GRAPH"):
+        cfg.graph = os.environ.get("HERMES_LIBRARIAN_GRAPH")
 
     for key in ("vector_k", "min_similarity", "max_tokens", "embed_dim",
                 "queue_maxsize", "prefetch_timeout_s", "decay_half_life_days",
@@ -471,7 +461,7 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
         cfg.quantity_aggregate_routes = tuple(
             r for r in (str(x).strip().lower() for x in items) if r in QUANTITY_AGGREGATE_ROUTES)
 
-    _decision_log_raw = env_get("HERMES_LIBRARIAN_DECISION_LOG")
+    _decision_log_raw = os.environ.get("HERMES_LIBRARIAN_DECISION_LOG")
     if _decision_log_raw is None:
         _decision_log_raw = raw.get("decision_log")
     if _decision_log_raw is not None:
@@ -485,9 +475,9 @@ def load_config(config_path: Optional[str] = None) -> HermesLibrarianConfig:
             cfg.memory_scope = scope
 
     # also allow env override for decay_half_life_days
-    if env_get("HERMES_LIBRARIAN_DECAY_HALF_LIFE_DAYS"):
+    if os.environ.get("HERMES_LIBRARIAN_DECAY_HALF_LIFE_DAYS"):
         try:
-            cfg.decay_half_life_days = float(env_get("HERMES_LIBRARIAN_DECAY_HALF_LIFE_DAYS"))
+            cfg.decay_half_life_days = float(os.environ.get("HERMES_LIBRARIAN_DECAY_HALF_LIFE_DAYS"))
         except (TypeError, ValueError):
             pass
 

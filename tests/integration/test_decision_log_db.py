@@ -15,7 +15,7 @@ import uuid
 import asyncpg
 import pytest
 
-from hermes_librarian.decision_log import (
+from castellan_hermes.decision_log import (
     DecisionSink,
     Pseudonymizer,
     Scope,

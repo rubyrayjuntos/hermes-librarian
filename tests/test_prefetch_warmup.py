@@ -15,7 +15,7 @@ import time
 import pytest
 
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
 STORED = "The atlas lives in Card Nine."
 # Throwaway DSN. Port 9 is discard; never 5450 or 5452, never hermes_memory.
@@ -59,7 +59,7 @@ def _pay_prefetch_import_cost() -> None:
     ``_aprefetch`` imports the renderer and the token counter on first use.
     That cost is outside the cold-search budget this test is measuring.
     """
-    from hermes_librarian.provider_helpers import format_span_injection
+    from castellan_hermes.provider_helpers import format_span_injection
     from hermes_librarian.tokens import count_tokens, injection_token_cap
 
     count_tokens("warmup")
@@ -118,7 +118,7 @@ def test_embed_warm_overlaps_database_init(monkeypatch) -> None:
         _arm(self, _Pool(), Store())
 
     monkeypatch.setattr(
-        "hermes_librarian.provider.get_shared_embedder", lambda **_kwargs: Emb()
+        "castellan_hermes.provider.get_shared_embedder", lambda **_kwargs: Emb()
     )
     monkeypatch.setattr(HermesLibrarianMemoryProvider, "_ainit", slow_ainit)
     provider = HermesLibrarianMemoryProvider(config=_config(prefetch_timeout_s=2.0))
@@ -175,7 +175,7 @@ def test_first_prefetch_after_cold_init_returns_stored_context_within_timeout(
         _arm(self, _Pool(pings), Store())
 
     monkeypatch.setattr(
-        "hermes_librarian.provider.get_shared_embedder", lambda **_kwargs: emb
+        "castellan_hermes.provider.get_shared_embedder", lambda **_kwargs: emb
     )
     monkeypatch.setattr(HermesLibrarianMemoryProvider, "_ainit", fake_ainit)
     cfg = _config()
@@ -222,7 +222,7 @@ def test_sync_prefetch_timeout_is_logged_and_counted(monkeypatch, caplog) -> Non
         _arm(self, _Pool(), Store())
 
     monkeypatch.setattr(
-        "hermes_librarian.provider.get_shared_embedder",
+        "castellan_hermes.provider.get_shared_embedder",
         lambda **_kwargs: AlwaysSlow(),
     )
     monkeypatch.setattr(HermesLibrarianMemoryProvider, "_ainit", fake_ainit)
@@ -262,7 +262,7 @@ def test_warm_prefetch_block_is_unchanged_and_not_a_timeout(monkeypatch) -> None
         _arm(self, _Pool(), Store())
 
     monkeypatch.setattr(
-        "hermes_librarian.provider.get_shared_embedder", lambda **_kwargs: Emb()
+        "castellan_hermes.provider.get_shared_embedder", lambda **_kwargs: Emb()
     )
     monkeypatch.setattr(HermesLibrarianMemoryProvider, "_ainit", fake_ainit)
     provider = HermesLibrarianMemoryProvider(config=_config(prefetch_timeout_s=2.0))

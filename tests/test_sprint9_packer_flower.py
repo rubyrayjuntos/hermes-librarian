@@ -3,8 +3,8 @@ promotion, and a match-centred span window. Defaults reproduce recall-first main
 import re
 
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
-from hermes_librarian.provider_helpers import (
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider_helpers import (
     _pack_span_injection,
     format_span_injection,
     match_window,

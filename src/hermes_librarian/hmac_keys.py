@@ -20,15 +20,16 @@ other secret invalidates prior HMACs computed with it.
 """
 from __future__ import annotations
 
+import os
+
 from typing import Optional
 
 
 def _read_hex_key(env_var: str) -> Optional[bytes]:
     # Fall back to the pre-1.8.0 HYBRID_AGE_* name so an install that has not
     # been upgraded keeps its content_hash key (hashes stay comparable).
-    from hermes_librarian.legacy_names import env_get
 
-    secret_hex = env_get(env_var, "") or ""
+    secret_hex = os.environ.get(env_var, "") or ""
     try:
         secret = bytes.fromhex(secret_hex)
     except ValueError:

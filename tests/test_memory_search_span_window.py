@@ -7,8 +7,8 @@ import re
 import pytest
 
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
-from hermes_librarian.provider_helpers import format_span_injection
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider_helpers import format_span_injection
 from hermes_librarian.tokens import injection_token_cap
 
 QUERY = "Lisbon tram Alfama"

@@ -13,7 +13,6 @@ from typing import Optional
 
 from .about_concepts import AboutConceptLinker
 from .graph_api import classify_session_kind, is_synthetic_session
-from .legacy_names import env_get
 from .store import Store
 
 
@@ -36,7 +35,7 @@ async def run_backfill(dsn: Optional[str] = None, limit: int = 0) -> int:
     pw = os.environ.get("HERMES_PG_PASSWORD", "")
     dsn = (
         dsn
-        or env_get("HERMES_LIBRARIAN_DSN")
+        or os.environ.get("HERMES_LIBRARIAN_DSN")
         or cfg.dsn.replace("{pg_password}", pw).replace("***", pw)
     )
     pool = await asyncpg.create_pool(dsn, min_size=1, max_size=4)

@@ -12,7 +12,7 @@ from hypothesis import strategies as st
 from test_sprint9_packer_flower import _s9_yaml
 
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider_helpers import format_span_injection
+from castellan_hermes.provider_helpers import format_span_injection
 from hermes_librarian.tokens import count_tokens
 
 Q = "Which bike shop did I visit after the lake trip?"

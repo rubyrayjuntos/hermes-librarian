@@ -1,6 +1,6 @@
 import datetime
 
-from hermes_librarian.extraction_jobs import job_specs, should_enqueue_model
+from castellan_hermes.extraction_jobs import job_specs, should_enqueue_model
 
 
 def test_default_job_specs_only_enqueue_rules():
@@ -89,7 +89,7 @@ class _JobStore:
 
 
 def _provider():
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     p = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     p._agent_identity = "me"
@@ -230,7 +230,7 @@ async def test_enqueue_starts_standalone_batch_for_unpaired_reply():
 
 
 def test_session_end_hook_logs_observation(caplog):
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.store = None
@@ -255,7 +255,7 @@ def _run_session_end_with_real_loop(*, work_capture: bool):
     import threading
     from types import SimpleNamespace
 
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     loop = asyncio.new_event_loop()
     thread = threading.Thread(target=loop.run_forever, daemon=True)

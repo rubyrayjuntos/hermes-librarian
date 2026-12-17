@@ -12,7 +12,7 @@ import pytest
 
 def state_module():
     # Import in the test so RED records every missing contract independently.
-    return importlib.import_module("hermes_librarian.install_state")
+    return importlib.import_module("castellan_hermes.install_state")
 
 
 def example_state(home: Path):

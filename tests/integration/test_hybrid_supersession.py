@@ -4,8 +4,8 @@ from __future__ import annotations
 import pytest
 
 from hermes_librarian.embed import vec_to_literal
-from hermes_librarian.provider_helpers import format_facts
-from hermes_librarian.retrieve_hybrid import retrieve_hybrid
+from castellan_hermes.provider_helpers import format_facts
+from castellan_hermes.retrieve_hybrid import retrieve_hybrid
 from hermes_librarian.store_claims import write_fact_vectors
 from tests.integration.claims_helpers import current, history, span
 

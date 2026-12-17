@@ -210,7 +210,7 @@ def profile_holds_user_data(profile: Path, known: dict | None = None) -> bool:
             if name == ".env":
                 # Keys the installer owns do not count: --keep-db leaves the
                 # database password here on purpose.
-                from hermes_librarian.install_state import OWNED_ENV_KEYS
+                from castellan_hermes.install_state import OWNED_ENV_KEYS
                 text = (Path(root) / name).read_text(encoding="utf-8", errors="replace")
                 for line in text.splitlines():
                     stripped = line.strip()

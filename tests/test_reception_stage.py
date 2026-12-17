@@ -42,7 +42,7 @@ class FakeStore:
 
 
 def make_provider():
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     return HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
 

@@ -39,7 +39,7 @@ def test_tokens_import_survives_an_offline_tiktoken(monkeypatch, caplog):
 
 
 def test_front_door_accepts_a_local_wheel(tmp_path):
-    from hermes_librarian.librarian_install import _spec_from_direct_url
+    from castellan_hermes.librarian_install import _spec_from_direct_url
 
     wheel = tmp_path / "hermes_librarian-1.7.0-py3-none-any.whl"
     wheel.write_bytes(b"PK")
@@ -48,14 +48,14 @@ def test_front_door_accepts_a_local_wheel(tmp_path):
 
 
 def test_front_door_refuses_a_wheel_that_is_gone(tmp_path):
-    from hermes_librarian.librarian_install import _spec_from_direct_url
+    from castellan_hermes.librarian_install import _spec_from_direct_url
 
     gone = tmp_path / "hermes_librarian-1.8.0-py3-none-any.whl"
     assert _spec_from_direct_url(json.dumps({"url": gone.as_uri(), "archive_info": {}})) is None
 
 
 def test_front_door_accepts_the_documented_git_pin():
-    from hermes_librarian.librarian_install import _spec_from_direct_url
+    from castellan_hermes.librarian_install import _spec_from_direct_url
 
     direct_url = json.dumps({
         "url": "https://github.com/rubyrayjuntos/hermes-librarian",

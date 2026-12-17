@@ -4,7 +4,7 @@ from __future__ import annotations
 import pytest
 
 from hermes_librarian.extract_publish import publish_rules
-from hermes_librarian.extraction_jobs import job_specs
+from castellan_hermes.extraction_jobs import job_specs
 
 from .claims_helpers import current, span
 

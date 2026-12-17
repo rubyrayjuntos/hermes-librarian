@@ -13,7 +13,7 @@ import time
 
 import pytest
 
-import hermes_librarian.provider as provider_module
+import castellan_hermes.provider as provider_module
 
 pytestmark = pytest.mark.integration
 

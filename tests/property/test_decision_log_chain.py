@@ -17,7 +17,7 @@ import json
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from hermes_librarian.decision_log import (
+from castellan_hermes.decision_log import (
     ACTIONS,
     SCOPE_KINDS,
     Decision,

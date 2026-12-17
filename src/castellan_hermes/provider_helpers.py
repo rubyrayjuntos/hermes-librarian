@@ -1,4 +1,4 @@
-"""hermes_librarian.provider_helpers — agtype parsing and injection rendering."""
+"""castellan_hermes.provider_helpers — agtype parsing and injection rendering."""
 from __future__ import annotations
 
 import html
@@ -7,7 +7,7 @@ import re
 from datetime import datetime
 from typing import Any, Dict, Optional
 
-from .work_summarize import _redact_secrets
+from hermes_librarian.work_summarize import _redact_secrets
 
 _TRIPLE_ENDS = re.compile(
     r"\[(?:Noun\s+)?(.+?)\]\s*-.*?->\s*\[(?:Noun\s+)?(.+?)\]"
@@ -429,7 +429,7 @@ def _pointer_tag(item: dict, *, summary_chars: int = 140) -> str:
     (work_summarize.extractive_summary) instead of a second summarizer."""
     import html as _html
 
-    from .work_summarize import extractive_summary
+    from hermes_librarian.work_summarize import extractive_summary
 
     when = _when(item.get("created_at") or item.get("ts"))
     tid = _span_id_attr(item)
@@ -767,7 +767,7 @@ def format_span_injection(
     count fits. If even the strongest span does not fit whole, its body is
     shortened to the longest prefix that does. Never an overrun.
     """
-    from .tokens import count_tokens
+    from hermes_librarian.tokens import count_tokens
 
     kwargs = dict(
         neighbor_body_chars=neighbor_body_chars, full_span_cap=full_span_cap,
@@ -811,7 +811,7 @@ def _fit_span_injection(spans: list, limit: int, kwargs: dict) -> tuple[str, int
     The budget and spans are what produced the block, so a caller can repack the same
     block with extra pointer-only items; ("", None, []) when nothing fits.
     """
-    from .tokens import count_tokens
+    from hermes_librarian.tokens import count_tokens
 
     block = _pack_span_injection(spans, token_budget=limit, **kwargs)
     if not block:
@@ -962,7 +962,7 @@ def format_facts(
     max_facts: int = 12,
 ) -> str:
     """Render grounded claims first, with their evidence spans after them."""
-    from .tokens import count_tokens, truncate_tokens
+    from hermes_librarian.tokens import count_tokens, truncate_tokens
 
     fact_budget = max(0, min(int(fact_token_budget), int(total_token_budget)))
     if fact_budget == 0:
@@ -1133,7 +1133,7 @@ def format_supersession(rows: list[dict], *, token_budget: int) -> str:
     added only while the whole block fits token_budget; nothing is rendered
     without at least one current line.
     """
-    from .tokens import count_tokens, truncate_tokens
+    from hermes_librarian.tokens import count_tokens, truncate_tokens
 
     budget = int(token_budget)
     if budget <= 0 or not rows:

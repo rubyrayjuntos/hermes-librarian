@@ -17,7 +17,7 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from hermes_librarian.decision_log import COLUMNS, DecisionSink, Thresholds, verify_chain
+from castellan_hermes.decision_log import COLUMNS, DecisionSink, Thresholds, verify_chain
 
 
 class FakeDB:

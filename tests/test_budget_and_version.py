@@ -6,7 +6,7 @@ import logging
 
 import pytest
 
-from hermes_librarian.provider import (
+from castellan_hermes.provider import (
     HermesLibrarianMemoryProvider,
     _is_missing_embed_version_schema,
 )
@@ -142,7 +142,7 @@ def test_wrong_embedding_dim_is_rejected() -> None:
 
 
 def test_recall_frozen_turn_ids_survive_injection() -> None:
-    from hermes_librarian.provider_helpers import format_injection
+    from castellan_hermes.provider_helpers import format_injection
 
     block = format_injection([
         {

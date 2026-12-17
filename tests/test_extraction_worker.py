@@ -3,7 +3,7 @@ import asyncio
 import inspect
 
 from hermes_librarian import extraction_worker
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
 
 class FakeConn:

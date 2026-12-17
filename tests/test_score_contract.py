@@ -11,7 +11,7 @@ import ast
 from pathlib import Path
 
 from hermes_librarian.graph_api import unpack_expand_row
-from hermes_librarian.provider_helpers import internal_rank
+from castellan_hermes.provider_helpers import internal_rank
 from hermes_librarian.walk import beam_score
 
 _SRC = Path(__file__).resolve().parents[1] / "src" / "hermes_librarian"

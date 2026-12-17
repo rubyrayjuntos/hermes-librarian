@@ -7,10 +7,10 @@ import time
 from collections import defaultdict
 from typing import Any
 
-from .claim_walk import walk
-from .entities import normalize_name
-from .fusion import mmr, rrf
-from .store_vec import _parse_pgvector
+from hermes_librarian.claim_walk import walk
+from hermes_librarian.entities import normalize_name
+from hermes_librarian.fusion import mmr, rrf
+from hermes_librarian.store_vec import _parse_pgvector
 
 _STOPWORDS = {
     "a", "an", "and", "are", "does", "for", "how", "is", "of", "the", "to",

@@ -1,4 +1,4 @@
-"""hermes_librarian.decision_log — append-only, hash-chained log of memory decisions.
+"""castellan_hermes.decision_log — append-only, hash-chained log of memory decisions.
 
 v1.9 stub (feasibility report §14). Off by default (``decision_log: false``); when
 off the provider never builds a sink and every hook is a no-op.

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_librarian.retrieve_hybrid import retrieve_hybrid
+from castellan_hermes.retrieve_hybrid import retrieve_hybrid
 
 
 class FakeStore:

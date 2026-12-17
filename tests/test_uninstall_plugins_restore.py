@@ -9,9 +9,9 @@ from dataclasses import replace
 import pytest
 import yaml
 
-from hermes_librarian import plugin_lists
-from hermes_librarian.install_state import InstallState, install_state_path, write_install_state
-from hermes_librarian.uninstall_cli import main
+from castellan_hermes import plugin_lists
+from castellan_hermes.install_state import InstallState, install_state_path, write_install_state
+from castellan_hermes.uninstall_cli import main
 
 PRE_INSTALL = """\
 # Hermes Agent CLI Configuration

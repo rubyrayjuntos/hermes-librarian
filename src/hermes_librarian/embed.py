@@ -17,7 +17,6 @@ import threading
 from pathlib import Path
 from typing import List, Optional, Sequence
 
-from .legacy_names import env_get
 
 logger = logging.getLogger("hermes_librarian.embed")
 
@@ -81,7 +80,7 @@ class Embedder:
 
             self.client = AsyncOpenAI(
                 base_url=self.url,
-                api_key=env_get("HERMES_LIBRARIAN_EMBED_KEY", "ollama"),
+                api_key=os.environ.get("HERMES_LIBRARIAN_EMBED_KEY", "ollama"),
             )
 
     def _nomic_prefix(self, text: str, *, as_query: bool) -> str:

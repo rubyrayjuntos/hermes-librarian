@@ -13,7 +13,7 @@ import asyncio
 import pytest
 
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from tests.characterization._fakes import FakeEmbedder
 
 
@@ -48,7 +48,7 @@ def provider_factory(monkeypatch):
 
     def make(dsn: str, owner: str, **cfg_overrides) -> HermesLibrarianMemoryProvider:
         monkeypatch.setattr(
-            "hermes_librarian.provider.get_shared_embedder", lambda **_: FakeEmbedder(),
+            "castellan_hermes.provider.get_shared_embedder", lambda **_: FakeEmbedder(),
         )
         provider = HermesLibrarianMemoryProvider(
             config=HermesLibrarianConfig(dsn=dsn, **cfg_overrides),

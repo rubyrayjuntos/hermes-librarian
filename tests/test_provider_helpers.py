@@ -1,4 +1,4 @@
-from hermes_librarian.provider_helpers import format_triple, parse_agtype_vertex
+from castellan_hermes.provider_helpers import format_triple, parse_agtype_vertex
 
 
 def test_noun_dict_is_accepted_without_age_vertex_suffix() -> None:
@@ -17,7 +17,7 @@ def test_noun_dict_is_accepted_without_age_vertex_suffix() -> None:
 
 async def test_prefetch_expands_only_conversation_passports() -> None:
     from hermes_librarian.config import HermesLibrarianConfig
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
     from hermes_librarian.walk import WalkRow
 
     class FakeStore:
@@ -90,7 +90,7 @@ async def test_prefetch_expands_only_conversation_passports() -> None:
 
 async def test_prefetch_omits_debug_dsl_from_prompt() -> None:
     from hermes_librarian.config import HermesLibrarianConfig
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     class Store:
         async def vector_search(self, _literal, _k, *, agent_identity=None):
@@ -132,7 +132,7 @@ async def test_prefetch_omits_debug_dsl_from_prompt() -> None:
 
 async def test_prefetch_injects_provenance_turn_body_not_cypher() -> None:
     from hermes_librarian.config import HermesLibrarianConfig
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
     from hermes_librarian.walk import WalkRow
 
     class Store:
@@ -230,7 +230,7 @@ async def test_prefetch_injects_provenance_turn_body_not_cypher() -> None:
 
 def test_initialize_failed_ainit_leaves_uninitialized() -> None:
     from hermes_librarian.config import HermesLibrarianConfig
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     provider = HermesLibrarianMemoryProvider(
         config=HermesLibrarianConfig(dsn="postgres://hermes@localhost/none"),
@@ -255,7 +255,7 @@ def test_initialize_failed_ainit_leaves_uninitialized() -> None:
 
 
 def test_sync_turn_snapshots_agent_identity_before_enqueue() -> None:
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider._session_id = "session-a"
@@ -278,7 +278,7 @@ def test_sync_turn_snapshots_agent_identity_before_enqueue() -> None:
 
 
 def test_memory_write_snapshots_agent_identity_before_enqueue() -> None:
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider._session_id = "session-a"
@@ -299,7 +299,7 @@ def test_sync_turn_drops_messages_when_work_capture_is_off() -> None:
     session from a caller that always passes a (possibly large)
     messages transcript."""
     from hermes_librarian.config import HermesLibrarianConfig
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.config = HermesLibrarianConfig(dsn="unused", work_capture=False)
@@ -331,7 +331,7 @@ def test_sync_turn_attaches_messages_only_to_the_assistant_item_when_on() -> Non
     snapshot (that's the only item _capture_work_events reads it from) --
     the user item carrying the same reference would be pure waste."""
     from hermes_librarian.config import HermesLibrarianConfig
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     provider = HermesLibrarianMemoryProvider.__new__(HermesLibrarianMemoryProvider)
     provider.config = HermesLibrarianConfig(dsn="unused", work_capture=True)
@@ -361,7 +361,7 @@ def test_sync_turn_attaches_messages_only_to_the_assistant_item_when_on() -> Non
 async def test_prefetch_does_not_run_the_unrendered_graph_walk() -> None:
     """The walk's paths never reached the prompt; prefetch must not pay for it."""
     from hermes_librarian.config import HermesLibrarianConfig
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     class Store:
         async def vector_search(self, _literal, _k, *, agent_identity=None):

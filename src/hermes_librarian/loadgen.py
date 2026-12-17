@@ -34,7 +34,6 @@ from typing import Dict, Iterator, List, Optional
 import asyncpg
 
 from .age_cypher import cypher_statement, edge_merge_body, vertex_merge_body
-from .legacy_names import env_get
 from .store import savepoint_name, validate_graph_name
 from .write_outcome import note_graph_write_failed
 
@@ -365,7 +364,7 @@ class LoadGen:
 
 
 async def cmd(args: argparse.Namespace) -> int:
-    cfg_dsn = env_get("HERMES_LIBRARIAN_DSN")
+    cfg_dsn = os.environ.get("HERMES_LIBRARIAN_DSN")
     dsn = args.dsn or cfg_dsn or DEFAULT_DSN
     gen = LoadGen(dsn)
     await gen.connect()

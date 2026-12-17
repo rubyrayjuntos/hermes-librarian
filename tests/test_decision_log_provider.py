@@ -14,7 +14,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from hermes_librarian.config import CONFIG_SCHEMA_FIELDS, HermesLibrarianConfig, load_config
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
 
 class _Store:
@@ -187,7 +187,7 @@ def test_noise_turn_logs_retain_drop_without_content(monkeypatch):
     p._max_topics = 8
     queued = []
     p._enqueue_write = queued.append
-    monkeypatch.setattr("hermes_librarian.provider._is_noise", lambda content, role: role == "assistant")
+    monkeypatch.setattr("castellan_hermes.provider._is_noise", lambda content, role: role == "assistant")
     p.sync_turn("a real user question", "ok")
     assert [q["role"] for q in queued] == ["user"]
     assert rec.calls == [("agent-a", "retain_drop", None, {"reason": "noise", "role": "assistant"})]

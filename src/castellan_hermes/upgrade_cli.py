@@ -43,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     home = Path.home() / ".hermes"
-    from hermes_librarian.rename_migration import (
+    from castellan_hermes.rename_migration import (
         format_report,
         legacy_install_present,
         run_migration,
@@ -57,7 +57,7 @@ def main(argv: list[str] | None = None) -> int:
             print("Dry run: no pre-1.8.0 names found.")
         return 0
 
-    from hermes_librarian.install_cli import main as install_main
+    from castellan_hermes.install_cli import main as install_main
     forwarded = [arg for arg in rest if arg != "--yes"] + ["--yes"]
     return install_main(forwarded)
 

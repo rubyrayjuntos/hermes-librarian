@@ -1,6 +1,6 @@
 """Concept identity: no single-word hubs, slug snap."""
 from hermes_librarian.about_concepts import AboutConceptLinker
-from hermes_librarian.provider import (
+from castellan_hermes.provider import (
     SNAP_COSINE,
     HermesLibrarianMemoryProvider,
     _extract_concepts,

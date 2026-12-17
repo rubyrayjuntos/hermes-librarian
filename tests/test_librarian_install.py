@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_librarian.librarian_install import (
+from castellan_hermes.librarian_install import (
     INSTALL_OPTIONS,
     DatabaseTarget,
     InstallError,

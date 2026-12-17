@@ -10,7 +10,7 @@ import pytest
 
 from hermes_librarian.config import HermesLibrarianConfig
 from hermes_librarian.embed import vec_to_literal
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "shadow_replay.py"
 _SPEC = importlib.util.spec_from_file_location("shadow_replay_script", _SCRIPT)

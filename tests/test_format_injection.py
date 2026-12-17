@@ -1,8 +1,8 @@
 """Injection grammar: rendered notes for the model, debug DSL kept separate."""
 import re
 
-from hermes_librarian.provider import should_purge_concept
-from hermes_librarian.provider_helpers import format_debug_injection, format_injection
+from castellan_hermes.provider import should_purge_concept
+from castellan_hermes.provider_helpers import format_debug_injection, format_injection
 
 # Hermes agent.memory_manager.sanitize_context — copied as a contract test.
 # Do not wrap prefetch in hyphen <memory-context> tags.

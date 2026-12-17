@@ -7,7 +7,7 @@ them, loads the provider embedder, and for each historical user turn runs:
   (a) the provider's vector-mode _aprefetch
   (b) retrieve_hybrid + format_facts with the same owner/config
 
-Writes retrieval_shadow via hermes_librarian.shadow.record_shadow (HMAC query_key,
+Writes retrieval_shadow via castellan_hermes.shadow.record_shadow (HMAC query_key,
 never the raw query) unless --dry-run.
 
 Usage:
@@ -31,11 +31,11 @@ ERROR_RATE_MAX = 0.10
 
 from hermes_librarian.config import HermesLibrarianConfig, load_config
 from hermes_librarian.embed import Embedder, vec_to_literal
-from hermes_librarian.provider import SECRET_RE, HermesLibrarianMemoryProvider
-from hermes_librarian.provider_helpers import format_facts
-from hermes_librarian.retrieve_hybrid import retrieve_hybrid
+from castellan_hermes.provider import SECRET_RE, HermesLibrarianMemoryProvider
+from castellan_hermes.provider_helpers import format_facts
+from castellan_hermes.retrieve_hybrid import retrieve_hybrid
 from hermes_librarian.schema_guard import apply_pending_migrations
-from hermes_librarian.shadow import query_key, record_shadow
+from castellan_hermes.shadow import query_key, record_shadow
 from hermes_librarian.store import Store
 from hermes_librarian.tokens import (
     QUERY_TOKEN_CAP,

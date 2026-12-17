@@ -659,14 +659,14 @@ def _alias_help(argv: list[str] | None, note: str) -> None:
 def main_install(argv: list[str] | None = None) -> int:
     """Alias of hermes-memory-install."""
     _alias_help(argv, "Alias of hermes-memory-install.")
-    from hermes_librarian.install_cli import main
+    from castellan_hermes.install_cli import main
     return main(argv)
 
 
 def main_uninstall(argv: list[str] | None = None, **kwargs: object) -> int:
     """Alias of hermes-memory-uninstall."""
     _alias_help(argv, "Alias of hermes-memory-uninstall.")
-    from hermes_librarian.uninstall_cli import main
+    from castellan_hermes.uninstall_cli import main
     return main(argv, **kwargs)
 
 

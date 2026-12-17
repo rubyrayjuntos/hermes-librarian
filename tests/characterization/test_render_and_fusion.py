@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from hermes_librarian.lexical import RRF_K, fuse_seeds
-from hermes_librarian.provider_helpers import format_span_injection
+from castellan_hermes.provider_helpers import format_span_injection
 
 FIXTURES = Path(__file__).parent / "fixtures"
 

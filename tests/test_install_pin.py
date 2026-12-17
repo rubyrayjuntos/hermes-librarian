@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from hermes_librarian.install_cli import (
+from castellan_hermes.install_cli import (
     INSTALLED_CONTAINER,
     INSTALLED_DB,
     INSTALLED_PORT,
@@ -113,7 +113,7 @@ def test_resolve_and_export_pin_is_this_repo_head(tmp_path: Path) -> None:
 
 
 def test_checkout_preflight_accepts_worktree_git_file() -> None:
-    from hermes_librarian.install_cli import require_git_checkout
+    from castellan_hermes.install_cli import require_git_checkout
 
     require_git_checkout(REPO_ROOT)
 
@@ -121,7 +121,7 @@ def test_checkout_preflight_accepts_worktree_git_file() -> None:
 def test_noncheckout_preflight_precedes_all_hermes_mutation(tmp_path, monkeypatch, capsys):
     import pytest
 
-    from hermes_librarian import install_cli
+    from castellan_hermes import install_cli
 
     repo = tmp_path / "wheel" / "site-packages"
     repo.mkdir(parents=True)
@@ -143,8 +143,8 @@ def test_install_records_owned_values_and_failure_status(tmp_path, monkeypatch):
     import hashlib
     import subprocess
 
-    from hermes_librarian import install_cli
-    from hermes_librarian.install_state import install_state_path, load_install_state
+    from castellan_hermes import install_cli
+    from castellan_hermes.install_state import install_state_path, load_install_state
 
     home = tmp_path / "hermes-home"
     monkeypatch.setattr(install_cli, "HERMES_HOME", home)
@@ -188,8 +188,8 @@ def test_successful_reused_target_records_no_compose_ownership(tmp_path, monkeyp
     import sys
     from types import SimpleNamespace
 
-    from hermes_librarian import install_cli
-    from hermes_librarian.install_state import install_state_path, load_install_state
+    from castellan_hermes import install_cli
+    from castellan_hermes.install_state import install_state_path, load_install_state
 
     home = tmp_path / "hermes-home"
     monkeypatch.setattr(install_cli, "HERMES_HOME", home)
@@ -229,7 +229,7 @@ def isolated_install(tmp_path, monkeypatch):
     import sys
     from types import SimpleNamespace
 
-    from hermes_librarian import install_cli
+    from castellan_hermes import install_cli
 
     home = tmp_path / "hermes-home"
     monkeypatch.setattr(install_cli, "HERMES_HOME", home)
@@ -266,7 +266,7 @@ def isolated_install(tmp_path, monkeypatch):
 
 
 def test_failed_export_does_not_claim_untouched_existing_artifacts(isolated_install, monkeypatch):
-    from hermes_librarian.install_state import install_state_path, load_install_state
+    from castellan_hermes.install_state import install_state_path, load_install_state
 
     cli, home = isolated_install
     plugin = home / "plugins" / "hybrid-age"
@@ -296,7 +296,7 @@ def test_failed_export_does_not_claim_untouched_existing_artifacts(isolated_inst
 
 
 def test_skipped_skill_source_does_not_claim_existing_skill(isolated_install, monkeypatch):
-    from hermes_librarian.install_state import install_state_path, load_install_state
+    from castellan_hermes.install_state import install_state_path, load_install_state
 
     cli, home = isolated_install
     # A pre-1.8.0 setup skill is moved to the new name by the rename migration.
@@ -321,7 +321,7 @@ def test_skipped_skill_source_does_not_claim_existing_skill(isolated_install, mo
 
 
 def test_failed_reinstall_preserves_prior_artifact_ownership(isolated_install, monkeypatch):
-    from hermes_librarian.install_state import install_state_path, load_install_state
+    from castellan_hermes.install_state import install_state_path, load_install_state
 
     cli, home = isolated_install
     assert cli.main(["--yes", "--ref", "HEAD"]) == 0
@@ -346,7 +346,7 @@ def test_reinstall_preserves_only_still_matching_password_ownership(
 ):
     import hashlib
 
-    from hermes_librarian.install_state import install_state_path, load_install_state
+    from castellan_hermes.install_state import install_state_path, load_install_state
 
     cli, home = isolated_install
     assert cli.main(["--yes", "--ref", "HEAD"]) == 0
@@ -379,7 +379,7 @@ def test_reinstall_cleanup_preserves_edited_passwords(isolated_install, monkeypa
     import sys
     import types
 
-    from hermes_librarian.uninstall_cli import main as uninstall
+    from castellan_hermes.uninstall_cli import main as uninstall
 
     cli, home = isolated_install
     assert cli.main(["--yes", "--ref", "HEAD"]) == 0
@@ -405,7 +405,7 @@ def test_reinstall_cleanup_preserves_edited_passwords(isolated_install, monkeypa
 def test_reinstall_does_not_retain_missing_artifact_ownership(isolated_install, monkeypatch):
     import shutil
 
-    from hermes_librarian.install_state import install_state_path, load_install_state
+    from castellan_hermes.install_state import install_state_path, load_install_state
 
     cli, home = isolated_install
     assert cli.main(["--yes", "--ref", "HEAD"]) == 0

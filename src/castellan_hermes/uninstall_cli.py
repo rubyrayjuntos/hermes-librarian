@@ -14,8 +14,8 @@ import yaml
 from psycopg import Error as PsycopgError
 from psycopg.conninfo import conninfo_to_dict
 
-from hermes_librarian.config_cleanup import remove_hybrid_age_config, remove_owned_env_values
-from hermes_librarian.install_state import InstallState, install_state_path, load_install_state
+from castellan_hermes.config_cleanup import remove_hybrid_age_config, remove_owned_env_values
+from castellan_hermes.install_state import InstallState, install_state_path, load_install_state
 
 HERMES_HOME = Path.home() / ".hermes"
 
@@ -131,7 +131,7 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         print(f"Incomplete: uninstall refused: {exc}")
         return 1
 
-    from hermes_librarian import preinstall
+    from castellan_hermes import preinstall
     # This run edits the profile's config.yaml too; contents it writes over
     # installer-written contents still count as the installer's.
     profile_before = preinstall.profile_file_hashes(home)
@@ -195,7 +195,7 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
             raise ValueError("recorded configuration path is a symlink")
         return path
 
-    from hermes_librarian.rename_migration import profile_roots
+    from castellan_hermes.rename_migration import profile_roots
     roots = profile_roots(home)
     # New and pre-1.8.0 plugin and skill directories, in every profile.
     plugin_paths = tuple(root / "plugins" / name for root in roots
@@ -204,7 +204,7 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
                         for name in ("hermes-librarian-setup", "librarian-setup"))
     artifact_paths = plugin_paths + skill_paths
     steps = []
-    from hermes_librarian.plugin_lists import recorded_provider
+    from castellan_hermes.plugin_lists import recorded_provider
 
     def restore_config(path: Path) -> None:
         # F1: put back the memory.provider recorded before the first install.
@@ -247,7 +247,7 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
                 failed = True
 
     # Config backups written by the v1.8.0 rename migration belong to this plugin.
-    from hermes_librarian.rename_migration import BACKUP_MARK
+    from castellan_hermes.rename_migration import BACKUP_MARK
     for root in roots:
         if root.is_symlink():
             continue
@@ -260,7 +260,7 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
                 failed = True
 
     try:
-        from hermes_librarian.librarian_install import InstallError, remove_front_door
+        from castellan_hermes.librarian_install import InstallError, remove_front_door
         remove_front_door(home)
     except InstallError as exc:
         print(f"Hermes Librarian: {exc}")
@@ -270,7 +270,7 @@ def main(argv=None, *, home=None, runner=subprocess.run) -> int:
         failed = True
 
     try:
-        from hermes_librarian.plugin_lists import restore_plugins
+        from castellan_hermes.plugin_lists import restore_plugins
         configs = []
         for raw in (state.config_paths if state else ()):
             candidate = Path(raw)

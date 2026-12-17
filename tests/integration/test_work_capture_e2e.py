@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from tests.fixtures.hermes_messages_contract import ALL_SCENARIOS
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]
@@ -126,7 +126,7 @@ async def test_retrying_the_same_turn_never_duplicates_events(store, clean_herme
     provider = _make_provider(store, _FakeEmbedder(), work_capture=True)
     await _write_pair_with_messages(provider, "s4", ALL_SCENARIOS["simple_paired_batch"])
     # Simulate a retry: capture the exact same messages snapshot again under the same session.
-    from hermes_librarian.work_capture import compute_work_events
+    from castellan_hermes.work_capture import compute_work_events
 
     events, skipped, _ = compute_work_events(
         ALL_SCENARIOS["simple_paired_batch"], owner=OWNER, session_id="s4",

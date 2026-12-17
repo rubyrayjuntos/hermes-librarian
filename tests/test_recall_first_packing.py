@@ -6,7 +6,7 @@ Hybrid mode is unchanged (its seeds keep the floor).
 import json
 
 from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 OWNER = "agent-a"
@@ -114,7 +114,7 @@ async def test_hybrid_mode_keeps_the_floor_on_its_seeds(monkeypatch):
         seen["ids"] = [s["id"] for s in kept_seeds]
         return {"facts": [], "paths": []}
 
-    import hermes_librarian.retrieve_hybrid as rh
+    import castellan_hermes.retrieve_hybrid as rh
     monkeypatch.setattr(rh, "retrieve_hybrid", fake_retrieve_hybrid)
     p = _provider([_row(1, 0.90), _row(2, 0.40)], retrieval_mode="hybrid")
     await p._aprefetch("Lisbon trip")

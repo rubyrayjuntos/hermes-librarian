@@ -23,9 +23,9 @@ import yaml
 from hypothesis import HealthCheck, assume, example, given, settings
 from hypothesis import strategies as st
 
-from hermes_librarian.config_cleanup import remove_hybrid_age_config, remove_owned_env_values
-from hermes_librarian.install_cli import merge_env_file, write_hybrid_age_block
-from hermes_librarian.install_state import OWNED_ENV_KEYS
+from castellan_hermes.config_cleanup import remove_hybrid_age_config, remove_owned_env_values
+from castellan_hermes.install_cli import merge_env_file, write_hybrid_age_block
+from castellan_hermes.install_state import OWNED_ENV_KEYS
 
 pytestmark = pytest.mark.property
 
@@ -164,7 +164,7 @@ def test_uninstall_keeps_every_user_key_except_the_provider(tmp_path, cfg):
 @TMP
 @given(user_config, other_provider)
 def test_uninstall_restores_the_users_memory_provider(tmp_path_factory, cfg, provider):
-    from hermes_librarian import plugin_lists
+    from castellan_hermes import plugin_lists
 
     tmp_path = tmp_path_factory.mktemp("provider")
     path = tmp_path / "config.yaml"
@@ -213,7 +213,7 @@ owned_user_values = st.dictionaries(
        st.booleans())
 def test_env_users_own_values_for_owned_keys_come_back(tmp_path, user_env, owned, updates, keep_db):
     """F6: install overwrites the user's value for a key it owns; uninstall puts it back."""
-    from hermes_librarian import preinstall
+    from castellan_hermes import preinstall
 
     home = tmp_path / f"home-{len(list(tmp_path.iterdir()))}"
     home.mkdir()
@@ -235,7 +235,7 @@ def test_env_users_own_values_for_owned_keys_come_back(tmp_path, user_env, owned
 
 
 def test_preinstall_is_not_recorded_over_an_earlier_install(tmp_path):
-    from hermes_librarian import preinstall
+    from castellan_hermes import preinstall
 
     (tmp_path / ".env").write_text("HYBRID_AGE_GRAPH=ours\n", encoding="utf-8")
     preinstall.record(tmp_path, [tmp_path / ".env"], OWNED_ENV_KEYS, installed_before=True, runner=None)

@@ -74,7 +74,7 @@ def test_last_failed_only_updates_on_failed():
 
 
 async def test_awrite_turn_insert_failure_records_writes_failed():
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
     from hermes_librarian.write_outcome import LEDGER
 
     class BoomStore:
@@ -99,7 +99,7 @@ async def test_awrite_turn_insert_failure_records_writes_failed():
 
 
 async def test_awrite_turn_flower_failure_is_graph_degraded():
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
     from hermes_librarian.write_outcome import LEDGER
 
     class OkStore:

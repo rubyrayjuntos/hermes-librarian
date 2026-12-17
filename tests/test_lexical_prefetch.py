@@ -11,7 +11,7 @@ import pytest
 from hermes_librarian.config import CONFIG_SCHEMA_FIELDS, HermesLibrarianConfig, load_config
 from hermes_librarian.fusion import rrf
 from hermes_librarian.lexical import fuse_seeds
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from hermes_librarian.tokens import count_tokens, injection_token_cap
 
 RARE = "Zyzzogeton"

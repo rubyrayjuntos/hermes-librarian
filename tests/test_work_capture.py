@@ -11,7 +11,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 
-from hermes_librarian.work_capture import compute_work_events
+from castellan_hermes.work_capture import compute_work_events
 from tests.fixtures.hermes_messages_contract import ALL_SCENARIOS
 
 _TEST_HMAC_KEY = b"test-only-32-byte-key-not-prod-0"

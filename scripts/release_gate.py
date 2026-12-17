@@ -321,7 +321,7 @@ def live_plan(dsn: str, embed_url: str | None, *, output: TextIO) -> int:
     print("No commands executed. Re-run with --execute to run the lifecycle. No level-6 evidence.", file=output)
     for step in (
         "Stage a git snapshot of the reviewed tree; create a temporary venv.",
-        "install: venv python -m hermes_librarian.install_cli --ref HEAD --release-gate-target --dsn [REDACTED] --embed-url <isolated-loopback>",
+        "install: venv python -m castellan_hermes.install_cli --ref HEAD --release-gate-target --dsn [REDACTED] --embed-url <isolated-loopback>",
         "verify: venv python -m hermes_librarian.verify --dsn [REDACTED] --require-embed",
         "hermes memory status (temporary HOME) must report hybrid-age.",
         "uninstall --keep-db: plugin/config/env ownership removed; database volume retained.",
@@ -393,12 +393,12 @@ def live_run(dsn: str, embed_url: str, *, repo: Path, runner=subprocess_runner,
             checks(f"{prefix}: database volume {'retained' if keep_db else 'removed'}",
                    volume_exists() if keep_db else not volume_exists())
 
-        installer = [str(venv_python), "-m", "hermes_librarian.install_cli", "--ref", "HEAD",
+        installer = [str(venv_python), "-m", "castellan_hermes.install_cli", "--ref", "HEAD",
                      "--dsn", dsn, "--embed-url", embed_url, "--embed-model", "nomic-embed-text",
                      "--release-gate-target", "--yes"]
         verify = [str(venv_python), "-m", "hermes_librarian.verify", "--dsn", dsn, "--require-embed"]
-        uninstall_keep_db = [str(venv_python), "-m", "hermes_librarian.uninstall_cli", "--force", "--keep-db", "--dsn", dsn]
-        uninstall_full = [str(venv_python), "-m", "hermes_librarian.uninstall_cli", "--force", "--dsn", dsn]
+        uninstall_keep_db = [str(venv_python), "-m", "castellan_hermes.uninstall_cli", "--force", "--keep-db", "--dsn", dsn]
+        uninstall_full = [str(venv_python), "-m", "castellan_hermes.uninstall_cli", "--force", "--dsn", dsn]
         hermes_status = [hermes_bin, "memory", "status"]
 
         try:

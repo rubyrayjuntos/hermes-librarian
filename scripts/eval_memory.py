@@ -192,7 +192,7 @@ async def run(args) -> dict:
 
     from hermes_librarian.config import HermesLibrarianConfig, apply_pg_password
     from hermes_librarian.embed import vec_to_literal
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
     from hermes_librarian.tokens import count_tokens
 
     args.dsn = apply_pg_password(args.dsn)
@@ -342,7 +342,7 @@ async def run_durability(args) -> dict:
     import asyncpg
 
     from hermes_librarian.config import HermesLibrarianConfig, apply_pg_password
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     args.dsn = apply_pg_password(args.dsn)
     _validate_eval_dsn(args.dsn)

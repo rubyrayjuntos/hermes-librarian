@@ -21,7 +21,7 @@ BLOCKED = (
     "fastembed",
     "openai",
     "tiktoken",
-    "hermes_librarian.provider",
+    "castellan_hermes.provider",
     "hermes_librarian.config",
 )
 

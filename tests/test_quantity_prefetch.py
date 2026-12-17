@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 from hermes_librarian.config import HermesLibrarianConfig, load_config
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from hermes_librarian.quantities import AggregateResult
 from hermes_librarian.tokens import count_tokens, injection_token_cap
 

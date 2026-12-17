@@ -160,7 +160,7 @@ def test_reject_object_over_six_tokens():
 
 
 def test_format_facts_renders_self_as_you():
-    from hermes_librarian.provider_helpers import format_facts
+    from castellan_hermes.provider_helpers import format_facts
 
     out = format_facts([{
         "claim_id": 1,

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from tests.integration.claims_helpers import current, span, t
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]

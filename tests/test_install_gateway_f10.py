@@ -4,7 +4,7 @@ import io
 import subprocess
 from unittest.mock import patch
 
-from hermes_librarian import install_cli
+from castellan_hermes import install_cli
 
 NOT_RUNNING = "\u2717 Gateway is not running\n\nTo start:\n  hermes gateway run\n"
 RUNNING = "\u2713 Gateway is running (PID 4242)\n"

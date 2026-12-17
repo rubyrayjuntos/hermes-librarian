@@ -160,7 +160,7 @@ async def test_schedule_failure_is_counted_and_the_coroutine_is_closed(
             raise RuntimeError("simulated scheduling refusal")
         return real_rct(coro, loop)
 
-    import hermes_librarian.provider as provider_module
+    import castellan_hermes.provider as provider_module
     monkeypatch.setattr(provider_module.asyncio, "run_coroutine_threadsafe", _refuse)
     try:
         with caplog.at_level("DEBUG"):

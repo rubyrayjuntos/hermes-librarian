@@ -478,7 +478,7 @@ async def cmd_seed(args: argparse.Namespace) -> None:
     from pathlib import Path
 
     cfg = load_config()
-    dsn = args.dsn or env_get(cfg.dsn_env) or DEFAULT_DSN
+    dsn = args.dsn or os.environ.get(cfg.dsn_env) or DEFAULT_DSN
     harness = BenchHarness(dsn, cfg.embed_url, cfg.embed_model, cfg.embed_dim,
                            cfg.graph)
     await harness.connect()
@@ -531,7 +531,7 @@ async def cmd_seed(args: argparse.Namespace) -> None:
 async def cmd_run(args: argparse.Namespace, extra_cfgs: List[BenchConfig],
                   title: str) -> List[RunMetrics]:
     cfg = load_config()
-    dsn = args.dsn or env_get(cfg.dsn_env) or DEFAULT_DSN
+    dsn = args.dsn or os.environ.get(cfg.dsn_env) or DEFAULT_DSN
     harness = BenchHarness(dsn, cfg.embed_url, cfg.embed_model, cfg.embed_dim,
                            cfg.graph)
     await harness.connect()
@@ -584,7 +584,7 @@ async def cmd_optimize_budget(args: argparse.Namespace) -> None:
 async def cmd_throughput(args: argparse.Namespace) -> None:
     """256-turn burst write-path benchmark."""
     cfg = load_config()
-    dsn = args.dsn or env_get(cfg.dsn_env) or DEFAULT_DSN
+    dsn = args.dsn or os.environ.get(cfg.dsn_env) or DEFAULT_DSN
     harness = BenchHarness(dsn, cfg.embed_url, cfg.embed_model, cfg.embed_dim,
                            cfg.graph)
     await harness.connect()

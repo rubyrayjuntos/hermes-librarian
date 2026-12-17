@@ -2,7 +2,7 @@
 gated behind work_capture."""
 from __future__ import annotations
 
-from hermes_librarian.provider import _extract_work_op_id, _extract_work_payload
+from castellan_hermes.provider import _extract_work_op_id, _extract_work_payload
 
 
 def test_extract_work_op_id_is_stable_for_the_same_range():

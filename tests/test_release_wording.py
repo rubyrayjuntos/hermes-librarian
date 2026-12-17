@@ -18,7 +18,7 @@ def _package_version() -> str:
 def test_upgrade_cli_help_targets_package_version():
     version = _package_version()
     proc = subprocess.run(
-        [sys.executable, "-m", "hermes_librarian.upgrade_cli", "--help"],
+        [sys.executable, "-m", "castellan_hermes.upgrade_cli", "--help"],
         cwd=_ROOT,
         capture_output=True,
         text=True,

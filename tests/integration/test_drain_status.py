@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
+from castellan_hermes.provider import HermesLibrarianMemoryProvider
 from hermes_librarian.write_outcome import DRAIN_COMPLETE, LEDGER, Kind
 
 pytestmark = [pytest.mark.store, pytest.mark.integration]

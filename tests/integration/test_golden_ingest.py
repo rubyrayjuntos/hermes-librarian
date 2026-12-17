@@ -16,7 +16,7 @@ async def test_golden_provider_ingest_drains_and_is_owner_scoped(
     import asyncpg
 
     from hermes_librarian.config import HermesLibrarianConfig
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
 
     report = await run(
         hermes_test_dsn,

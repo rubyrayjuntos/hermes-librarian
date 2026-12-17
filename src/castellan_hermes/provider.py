@@ -1,4 +1,4 @@
-"""hermes_librarian.provider — HermesLibrarianMemoryProvider(MemoryProvider).
+"""castellan_hermes.provider — HermesLibrarianMemoryProvider(MemoryProvider).
 
 Port of the production-proven plugin (~/.hermes/plugins/hybrid-age/provider.py)
 to the packaged provider layout, per docs/plans/v0.1.md §3.1.
@@ -30,30 +30,29 @@ import time
 import uuid
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
-from .legacy_names import env_get
 
 try:
     from agent.memory_provider import MemoryProvider
 except ImportError:  # running outside the Hermes runtime (tests, CI)
     MemoryProvider = object  # type: ignore[assignment,misc]
 
-from . import extraction_worker
-from .about_concepts import (  # noqa: F401 — re-export for existing tests
+from hermes_librarian import extraction_worker
+from hermes_librarian.about_concepts import (  # noqa: F401 — re-export for existing tests
     SNAP_COSINE,
     _extract_concepts,
     _slug,
     is_one_word_concept,
     should_purge_concept,
 )
-from .config import CONFIG_SCHEMA_FIELDS, HermesLibrarianConfig, load_config, resolve_agent_identity
-from .embed import Embedder, get_shared_embedder, vec_to_literal
-from .extract_model_client import OpenAIChatModelExtractor
-from .reception import ReceptionStore
-from .schema_guard import apply_pending_migrations
-from .session_kind import classify_session_kind
-from .store import Store, clamp_hnsw_ef_search
-from .turn_filter import _is_noise
-from .write_outcome import DRAIN_COMPLETE, LEDGER, Kind, Stage, WriteOutcome
+from hermes_librarian.config import CONFIG_SCHEMA_FIELDS, HermesLibrarianConfig, load_config, resolve_agent_identity
+from hermes_librarian.embed import Embedder, get_shared_embedder, vec_to_literal
+from hermes_librarian.extract_model_client import OpenAIChatModelExtractor
+from hermes_librarian.reception import ReceptionStore
+from hermes_librarian.schema_guard import apply_pending_migrations
+from hermes_librarian.session_kind import classify_session_kind
+from hermes_librarian.store import Store, clamp_hnsw_ef_search
+from hermes_librarian.turn_filter import _is_noise
+from hermes_librarian.write_outcome import DRAIN_COMPLETE, LEDGER, Kind, Stage, WriteOutcome
 
 logger = logging.getLogger("hermes_librarian")
 
@@ -83,7 +82,7 @@ def _work_event_hmac_key() -> Optional[bytes]:
     delegates to hmac_keys.py, the shared module (provider.py already
     imports extraction_worker.py, so the key readers live in a leaf
     module neither needs to import the other to reach)."""
-    from .hmac_keys import work_event_hmac_key
+    from hermes_librarian.hmac_keys import work_event_hmac_key
     return work_event_hmac_key()
 
 
@@ -331,7 +330,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         self._shadow_enabled = False
         self._shadow_busy = False
         if self.config.retrieval_mode == "shadow" and self.config.shadow_sample_rate > 0:
-            secret_hex = env_get("HERMES_LIBRARIAN_SHADOW_HMAC_KEY", "")
+            secret_hex = os.environ.get("HERMES_LIBRARIAN_SHADOW_HMAC_KEY", "")
             try:
                 shadow_secret = bytes.fromhex(secret_hex)
             except ValueError:
@@ -379,7 +378,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             extract_key_env = str(getattr(self.config, "extract_key_env", "HERMES_LIBRARIAN_EXTRACT_KEY"))
             client = AsyncOpenAI(
                 base_url=extract_url,
-                api_key=env_get(extract_key_env, "ollama"),
+                api_key=os.environ.get(extract_key_env, "ollama"),
             )
             self._extraction_model = OpenAIChatModelExtractor(
                 client,
@@ -407,7 +406,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 missing,
             )
         try:
-            from .claims_migration import migrate_legacy_claims
+            from hermes_librarian.claims_migration import migrate_legacy_claims
 
             migrated = await migrate_legacy_claims(self.store)
             if not migrated.get("skipped"):
@@ -829,14 +828,14 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         ready|none. Assistant spans yield no claims here; model speech is
         evidence only through extraction jobs (Phase 2).
         """
-        from .reception import (
+        from hermes_librarian.reception import (
             classify_repair,
             extract_alias_equations,
             extract_assertions,
             extract_self_assertions,
             is_deictic_repair,
         )
-        from .turn_filter import segment_turn
+        from hermes_librarian.turn_filter import segment_turn
 
         async def _stamp(status: str) -> str:
             try:
@@ -1068,7 +1067,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
 
     async def _awrite_turn(self, store: Store, embedder: Embedder, item: dict) -> None:
         """Stages A–F. Never raises. B commits even if AGE / manifold fail."""
-        from .extract_nouns import candidate_label_slugs, extract_nouns
+        from hermes_librarian.extract_nouns import candidate_label_slugs, extract_nouns
 
         session_id = item.get("session_id") or ""
         content = item.get("content") or ""
@@ -1469,7 +1468,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         paths can never independently drift -- one query, one place.
         Returns (embedding, seeds) -- callers needing just the seeds can
         ignore the first element."""
-        from .tokens import QUERY_TOKEN_CAP, truncate_tokens
+        from hermes_librarian.tokens import QUERY_TOKEN_CAP, truncate_tokens
 
         enriched = self._enrich_query(query)
         emb = await self.embedder.embed_text(
@@ -1493,7 +1492,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         SECRET_RE; the packer's cap still bounds the block. lexical (Sprint 6) overrides
         lexical_arm for one call, so question_routing can turn the arm on per route.
         """
-        from .lexical import fuse_seeds
+        from hermes_librarian.lexical import fuse_seeds
 
         recency = bool(getattr(self.config, "recency_rrf", False))
         lexical_on = bool(getattr(self.config, "lexical_arm", False)) if lexical is None else bool(lexical)
@@ -1546,7 +1545,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         # Sprint 6 (spec 2026-12-13 §3.1): route the question when question_routing is on.
         route_q = None
         if bool(getattr(self.config, "question_routing", False)):
-            from .quantities import classify_aggregate
+            from hermes_librarian.quantities import classify_aggregate
 
             try:
                 route_q = classify_aggregate(query)
@@ -1779,7 +1778,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             except TimeoutError:
                 self._mark_prefetch_timeout(query)
                 return ""
-        from .tokens import count_tokens, injection_token_cap
+        from hermes_librarian.tokens import count_tokens, injection_token_cap
 
         # Sprint 4 (item 5): one SQL aggregate line for count/sum/date_diff/latest
         # questions, carved from the cap (never added to it). Flag off: "" and
@@ -1818,7 +1817,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 full_span_cap=10**9, pointer_cap=0, pointer_token_budget=0,
             )
 
-        from .quantities import attach_aggregate
+        from hermes_librarian.quantities import attach_aggregate
 
         if getattr(self.config, "retrieval_mode", "vector") == "hybrid":
             # hybrid_excerpts (Sprint 6): facts first, then the vector excerpts, in one cap.
@@ -1941,7 +1940,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         """
         if not bool(getattr(self.config, "quantity_aggregate", False)):
             return ""
-        from .quantities import classify_aggregate, format_aggregate_line
+        from hermes_librarian.quantities import classify_aggregate, format_aggregate_line
 
         aq = classify_aggregate(query)
         if aq.route == "lookup":
@@ -1990,7 +1989,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         q_vec: list[float] | None,
     ) -> List[dict]:
         from .provider_helpers import format_triple, parse_agtype_vertex
-        from .walk import WalkHypothesis, parse_embedding
+        from hermes_librarian.walk import WalkHypothesis, parse_embedding
 
         if not seeds or self.store is None or not q_vec:
             return []
@@ -2122,7 +2121,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         §3.3: a hit past vector_k never becomes a full span, above or below the floor, so the
         spans of a block are the flag-off spans).
         """
-        from .adaptive import gap_depth, sessions_depth
+        from hermes_librarian.adaptive import gap_depth, sessions_depth
 
         k = int(self.config.vector_k)
         k_max = max(k, int(getattr(self.config, "adaptive_k_max", 48)))
@@ -2163,7 +2162,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         return out
 
     def _budget_seeds(self, seeds: List[dict]) -> List[dict]:
-        from .tokens import count_tokens, injection_token_cap
+        from hermes_librarian.tokens import count_tokens, injection_token_cap
 
         out: List[dict] = []
         used = 40
@@ -2244,7 +2243,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         job_add = getattr(store, "job_add", None)
         if not callable(job_add):
             return
-        from .turn_boundaries import find_segment_boundaries
+        from hermes_librarian.turn_boundaries import find_segment_boundaries
         try:
             pool = getattr(store, "pool", None)
             if pool is None:
@@ -2425,7 +2424,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         tier. Owner/profile scope is this instance's self._agent_identity,
         bound at initialize()."""
         from .provider_helpers import format_fetched_spans, parse_span_ref, span_ref
-        from .tokens import injection_token_cap
+        from hermes_librarian.tokens import injection_token_cap
 
         results: Dict[str, str] = {}
         wanted: list[tuple[str, str, Any]] = []  # (key shown to caller, src, id)
@@ -2514,7 +2513,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         superseded note), ``doc`` speaker for memory_entry/doc_chunk -- and
         source-qualified ids that memory_get can follow."""
         from .provider_helpers import format_span_injection, span_ref
-        from .tokens import injection_token_cap
+        from hermes_librarian.tokens import injection_token_cap
 
         _emb, seeds = await self._aembed_and_search(query, k)
         items: list[dict] = []

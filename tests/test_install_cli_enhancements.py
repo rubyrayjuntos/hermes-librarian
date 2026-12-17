@@ -5,7 +5,7 @@ import subprocess
 import unittest
 from unittest.mock import patch
 
-from hermes_librarian import install_cli
+from castellan_hermes import install_cli
 
 
 class TestInstallCliEnhancements(unittest.TestCase):

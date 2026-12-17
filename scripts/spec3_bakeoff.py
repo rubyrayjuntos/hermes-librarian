@@ -122,7 +122,7 @@ async def run_case(
     import asyncpg
 
     from hermes_librarian.config import HermesLibrarianConfig
-    from hermes_librarian.provider import HermesLibrarianMemoryProvider
+    from castellan_hermes.provider import HermesLibrarianMemoryProvider
     from hermes_librarian.turn_filter import _noise_reason
 
     spec = json.loads(fixture_path.read_text(encoding="utf-8"))
