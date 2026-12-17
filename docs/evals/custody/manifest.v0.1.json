@@ -1,0 +1,120 @@
+{
+  "protocol_version": "0.1",
+  "issue": "HM-00E.1a (#235), parent HM-00E.1 (#234)",
+  "status": "protocol and offline harness only. No comparative run is authorized. Incomplete or pending manifests cannot produce a passing result.",
+  "candidates": {
+    "H": {"description": "current Hermes conversation path, descriptive", "implemented_here": false},
+    "A": {"description": "durable staging: receipt-bound capture transaction", "implemented_here": false, "blocked_by": "transaction model decision"},
+    "B": {"description": "direct commit: one caller-owned transaction", "implemented_here": false, "blocked_by": "transaction model decision"}
+  },
+  "fixture": {
+    "seed": "hm00e1a-v0.1",
+    "writes": 1000,
+    "byte_lanes": [256, 2048],
+    "lane_split": "even, interleaved by index",
+    "roles": "balanced within each lane",
+    "owner": "owner-a",
+    "scope": "notes",
+    "generator": "docs/evals/custody/harness/custody_harness/generator.py",
+    "fixture_sha256": "05752a5b891f1b70e087fb9387894dd4978d311d930668c308cf7acdf950219b"
+  },
+  "concurrency": [1, 8],
+  "repeats_per_cell": 3,
+  "repeat_order": "rotate arm order per repeat",
+  "warmups_per_run": 100,
+  "percentile": "nearest rank per run; median of paired differences across repeats",
+  "decisions": {
+    "input_limits_and_retry_equality": {
+      "status": "proposed",
+      "value": {
+        "supported_text": "1 to 8000 Unicode code points; oversize input is declined with a reported refusal, never silently clipped",
+        "retry_equality": "same owner, scope and caller key, and identical canonical payload SHA-256 over {role, text}; a same key with a different payload returns key_conflict; no time window"
+      },
+      "note": "The current adapter clips to 8000 characters in sync_turn (provider.py). Clipping is not treated as preservation. Pilot tests cover 7999, 8000 and 8001 code points and multibyte input."
+    },
+    "transaction_model": {
+      "status": "open",
+      "value": null,
+      "options": ["A durable staging", "B direct commit"],
+      "note": "Deliberately undecided. The harness is model-agnostic and does not select A or B. Both arms remain unimplemented."
+    },
+    "receipt_and_retry_key_format": {
+      "status": "proposed",
+      "value": {
+        "caller_key": "1 to 128 characters from [A-Za-z0-9._:-], scoped by owner and scope",
+        "receipt": "prefix rcpt_ plus 32 hex characters from a CSPRNG; not derived from the key or the content; returned only to an authorized status lookup"
+      }
+    },
+    "retention": {
+      "status": "open",
+      "value": null,
+      "note": "ADR-002 keeps receipt retention open. No deletion is tested. Receipts persist for one run only. Blocks HM-00E.2."
+    },
+    "authority_and_disclosure": {
+      "status": "proposed",
+      "value": {
+        "rule": "check the current grant and scope on every operation, including status, before any lookup (ADR-003 item 3)",
+        "denial": "foreign, revoked, out-of-scope and nonexistent receipts return the same denial with no text, no receipt and no existence signal"
+      }
+    },
+    "measurement_artifact_location": {
+      "status": "proposed",
+      "value": {
+        "manifest": "docs/evals/custody/manifest.v0.1.json",
+        "runbook": "docs/evals/custody/README.md",
+        "harness_self_test_sample": "docs/evals/custody/samples/harness-selftest.json",
+        "run_results": "docs/evals/custody/runs/, not created here; committed only after approval, one file per run with the manifest hash"
+      }
+    },
+    "deadlines": {
+      "status": "open",
+      "value": null,
+      "note": "Predeclared deadlines are required before a run. Not set in this PR."
+    }
+  },
+  "budgets": {
+    "status": "proposed, not approved",
+    "source": "Issue #235 cites the approved pilot budget comment. That comment is marked 'Decision pending' and says it authorizes no implementation. This manifest records the tolerances as proposed.",
+    "p95_added_ack_latency_ms": {"1": "5", "8": "10"},
+    "throughput_min_ratio_vs_control": "0.90",
+    "cpu_extra_max_fraction": "0.10",
+    "retained_bytes_per_record_max": 1024,
+    "generative_requests_per_1000_default_writes": 0
+  },
+  "cases": {
+    "allowed": [
+      "same-owner retry after a lost reply returns the original canonical record",
+      "identical text under distinct intentional keys yields distinct records",
+      "authorized status lookup after restart returns the receipt outcome",
+      "healthy one-span writes at 256 and 2048 UTF-8 bytes"
+    ],
+    "forbidden": [
+      "silent merge of distinct keys",
+      "duplicate canonical row for one scoped key",
+      "foreign, revoked or out-of-scope disclosure or mutation",
+      "existence signal in a denial",
+      "acknowledging a write that is not canonically persisted",
+      "claiming zero generative calls with unknown or nonzero observed calls",
+      "reporting a result over fewer operations than expected"
+    ]
+  },
+  "fault_counts": {
+    "note": "Proposed counts per run. Exact values are part of the frozen manifest for the comparative run, not this PR.",
+    "lost_reply_retries": 50,
+    "changed_payload_retries": 50,
+    "distinct_key_identical_text_pairs": 50,
+    "foreign_lookups": 20,
+    "revoked_lookups": 20,
+    "nonexistent_lookups": 20,
+    "injected_commit_failures": 10,
+    "restarts_before_and_after_commit": 10
+  },
+  "metadata_required": [
+    "host",
+    "database",
+    "durability",
+    "inference",
+    "revision",
+    "fixture_sha256"
+  ]
+}
