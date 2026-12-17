@@ -2662,10 +2662,13 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             return
         deadline = time.monotonic() + SHUTDOWN_DRAIN_S
         loop, q = self._loop, self._write_queue
-        loop_live = loop is not None and loop.is_running()
+        # Narrowed once: a live loop is required for every cross-thread call below.
+        live: asyncio.AbstractEventLoop | None = (
+            loop if loop is not None and loop.is_running() else None
+        )
 
         drained = False
-        if loop_live and q is not None:
+        if live is not None and q is not None:
             outcome = {"joined": False}
             drain_done = threading.Event()
 
@@ -2683,18 +2686,18 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                     drain_done.set()
 
             try:
-                asyncio.run_coroutine_threadsafe(_drain_then_stop(), loop)
+                asyncio.run_coroutine_threadsafe(_drain_then_stop(), live)
                 drain_done.wait(timeout=max(0.05, deadline - time.monotonic()))
             except Exception:
                 logger.debug("drain on shutdown failed", exc_info=True)
             # Conservative: a join that finishes after the wait gives up is not counted.
             drained = drain_done.is_set() and outcome["joined"]
 
-        if not drained and loop_live:
+        if not drained and live is not None:
             if self.store is not None:
                 try:
                     released = asyncio.run_coroutine_threadsafe(
-                        self.store.outbox_release(self._outbox_owner), loop
+                        self.store.outbox_release(self._outbox_owner), live
                     ).result(timeout=1.0)
                     logger.info("hermes-librarian shutdown: released %s outbox claim(s) for replay", released)
                 except Exception:
@@ -2707,7 +2710,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
 
         # Cancel and await every background task before the pool is released. Clean
         # shutdown: the drain has consumed the sentinel, so nothing is lost by cancelling.
-        if loop_live:
+        if live is not None:
             tasks = [
                 t for t in (self._drain_task, self._outbox_task, self._extraction_task)
                 if t is not None and not t.done()
@@ -2719,7 +2722,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                     await asyncio.gather(*tasks, return_exceptions=True)
 
                 try:
-                    asyncio.run_coroutine_threadsafe(_cancel_all(), loop).result(
+                    asyncio.run_coroutine_threadsafe(_cancel_all(), live).result(
                         timeout=max(0.2, deadline - time.monotonic()))
                 except Exception:
                     logger.debug("task cancel on shutdown failed", exc_info=True)
@@ -2728,10 +2731,10 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         # during the drain have already queued their retain/correct/delete entries.
         self._stop_decision_log()
 
-        if self.pool is not None and loop_live:
+        if self.pool is not None and live is not None:
             try:
                 asyncio.run_coroutine_threadsafe(
-                    self._pool_close(), loop
+                    self._pool_close(), live
                 ).result(timeout=max(0.2, deadline - time.monotonic()))
                 self.pool = None  # cleared only after the close is confirmed
             except Exception:
