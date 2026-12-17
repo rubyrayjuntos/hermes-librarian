@@ -96,3 +96,5 @@ From this directory run `python validate.py` with Python 3.11+ and jsonschema 4.
 - Compare restricted and absent controls across payloads, counts and reasons. Include multibyte text and a host that shortens the delivered result.
 
 The validator checks fixture structure and selected cross-field invariants only. It cannot verify actual durability, authorization, truthfulness or watermark ordering. The previous draft's volatile pending response is invalid in this unreleased revision. Do not silently translate it to accepted.
+
+Behavior baseline for the existing Hermes provider (HM-00D.1, observation only): [hermes-behavior-baseline.md](hermes-behavior-baseline.md).

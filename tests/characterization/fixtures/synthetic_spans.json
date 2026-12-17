@@ -1,0 +1,20 @@
+[
+  {
+    "id": 101,
+    "session_id": "sess-alpha",
+    "ts": "2026-11-01T10:00:00+00:00",
+    "role": "user",
+    "content": "I moved the deployment checklist into the runbook folder.",
+    "similarity": 0.91,
+    "src": "conversation"
+  },
+  {
+    "id": 102,
+    "session_id": "sess-alpha",
+    "ts": "2026-11-01T10:05:00+00:00",
+    "role": "assistant",
+    "content": "Noted. The runbook folder now holds the deployment checklist.",
+    "similarity": 0.84,
+    "src": "conversation"
+  }
+]
