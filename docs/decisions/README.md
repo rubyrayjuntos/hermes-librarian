@@ -18,6 +18,10 @@ Ray Swan accepted [ADR-002](ADR-002-memory-custody.md) as design direction on 16
 
 Use the [ADR template](TEMPLATE.md) for the next architectural decision.
 
+## Ownership and access
+
+[ADR-003](ADR-003-identity-and-authority.md) records the accepted embedded and standalone trust boundaries. Implementation and verification remain pending.
+
 ## How to keep a decision
 
 When a discussion changes product direction, update the relevant document and this index in the same pull request. Record the owner, decision date, alternatives, evidence, unresolved questions and next action. Link the review or superseding record. Keep private conversations and operational data out of the repository.

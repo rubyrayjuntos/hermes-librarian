@@ -58,6 +58,17 @@ These companion observations qualify every relevant KPI. No paired baseline has 
 | Transparent? | Can a person verify the source, scope and uncertainty, including an unsupported claim? | K6, K7 | Pending |
 | Responsive to correction? | Independent check after correction, restart and deletion, with residual effects disclosed | K3–K5, K9 | Pending |
 
+## Authority checks
+
+[ADR-003](docs/decisions/ADR-003-identity-and-authority.md) adds supporting checks to the existing scorecard. All are **unmeasured**. Report counts and denominators separately per mode with synthetic fixtures. Empty samples remain unmeasured.
+
+| Promise | Check | Target |
+|---|---|---|
+| Yours · K4 | Operations with an observed authority decision / all attempted operations across all seven calls | 100% |
+| Yours · K4 | Unauthorized disclosures, ranking influences and mutations across negative cases | 0 each |
+| Accountable · K6–K7 | Privileged successes with authorized, attributable evidence / all privileged successes | 100% |
+| Yours · K1 | External identity services required by a clean local install | 0 |
+
 ## Recording a measurement
 
 Use a versioned, nonempty test set. Record expected outcomes before running it. Include errors and dropped cases, identify exclusions, and report absolute failures alongside rates. A single unauthorized disclosure requires investigation regardless of the aggregate. For K8 report writes and recalls separately with actual operation counts. For K10 name each implementation and the contract version.

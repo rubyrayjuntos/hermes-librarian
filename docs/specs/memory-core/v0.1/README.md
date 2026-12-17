@@ -10,6 +10,12 @@ A trusted application binds one principal, owner and scope when opening a handle
 
 Use separate stores for separate trust domains while shared graph influence persists. A valid handle is no guarantee of full database isolation. Do not expose privileged inspector operations.
 
+### Authority on every call
+
+[ADR-003](../../../decisions/ADR-003-identity-and-authority.md) governs both deployments. The open fixture describes a binding after trusted identity resolution. Its fields cannot authenticate a caller. Bind the handle privately to the verified subject and integration. Check current grants for the operation and owner scope on each use, including receipt access. Reject a copied handle from another caller and deny the next call after revocation. Preserve custody of accepted writes during internal cleanup.
+
+Test with two clients, then repeat with missing authority, forged owner, revoked grant and a copied handle. Compare unauthorized status and get responses for hidden and nonexistent records. Verify no mutation or disclosure, including through counts and ranking. Schema validation cannot establish these properties.
+
 ## Operations
 
 The [schema](exchange.schema.json) describes request and response pairs for testing. The [examples](examples.json) are independent synthetic cases. The operation names describe logical calls, with no transport or async convention implied.
