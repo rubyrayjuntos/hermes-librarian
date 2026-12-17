@@ -1,10 +1,22 @@
-## Summary
+## Work type
+<!-- Choose one primary purpose. New behavior outside approved scope needs feature review. -->
+- [ ] Feature
+- [ ] Existing commitment
+- [ ] Defect
+- [ ] Engineering improvement
 
-<!-- What does this PR change? -->
+## Summary
+<!-- What changes, why now, and how can it be reversed? -->
+
+## Governance record
+- Issue: <!-- Refs #123 or Closes #123. Stop if the issue is missing. -->
+- Decision: <!-- For a feature link the recorded approval, for an existing commitment cite its approved source. Otherwise explain the defect or improvement. -->
+- Roadmap: <!-- Work ID or reason outside roadmap -->
+- Alignment: <!-- Vision outcome → K1 etc. Required for features. Otherwise explain if unrelated. -->
+- ADR: <!-- Decision and contract links if applicable, or explain why unnecessary -->
 
 ## Change types and risk
-
-<!-- Select all that apply. See docs/ops/pr-validation.md. These selections guide review only. -->
+<!-- Select every applicable risk. See docs/ops/pr-validation.md. -->
 - [ ] Editorial
 - [ ] Governance
 - [ ] Contract
@@ -13,28 +25,33 @@
 - [ ] Evaluation
 - [ ] Delivery
 
-<!-- Which guarantees change? Which checks or human evidence are needed? Explain any omissions. -->
+## Evidence
+<!-- Choose one. For tracked evidence keep one row per KPI. Use accumulated, measured or achieved. Remove the table for no claim. -->
+- [ ] No KPI claim
+- [ ] Tracked evidence
 
-## Related issue
+| KPI | State | Before | After | Evidence |
+|---|---|---|---|---|
+| K_ | ___ | ___ | ___ | ___ |
 
-<!-- e.g. Closes #123 -->
+- Method: <!-- Cases, denominator, units, exclusions and reproducible link, or scope of manual review -->
+- Performance: <!-- Results and simplest comparison, or reason outside scope -->
+- Stewardship: <!-- Allowed and withheld cases, losses, exposures, resource cost, or reason outside scope. No combined score. -->
 
-## Feature trace (new features only)
+## Property testing
+- Invariants: <!-- Property and test paths, justified alternative or why none apply. Flag calibrated thresholds. -->
 
-<!-- Vision outcome → KPI → roadmap objective → issue. Link baseline, result and tracker update, or state what remains unmeasured. -->
-
-## Changes made
-
-- Describe the change and how to reverse it.
+## Discoveries
+- Findings: <!-- None, or issue per finding and classification. For deferrals use “deferred because …, revisit …”. -->
 
 ## Validation
+- Checks: <!-- Commands, counts, skipped checks, expected failures, CI status, remaining risks and rollback -->
 
-- [ ] Tests added/updated
-- [ ] Local validation completed
-- [ ] Docs updated (if needed)
+## Reconciliation
+<!-- Before merge. Give a reference or specific reason for each omission. -->
+- Tracker: <!-- Updated in diff, or existing VISION_TRACKER.md link plus “because …” -->
+- Roadmap update: <!-- Change or reason -->
+- Issue disposition: <!-- Review status recorded on issue or reason pending -->
+- Release criteria: <!-- Affected row IDs and status, or reason none apply -->
 
-For memory changes, include the allowed and withheld cases, resource impact and a link to evidence. Identify skipped checks and known gaps. For architectural decisions, link the ADR and affected contracts.
-
-## Notes
-
-<!-- Any tradeoffs, follow-ups, or caveats -->
+<!-- After merge record final SHA, disposition, deferred checks and any new observations on the issue. -->
