@@ -74,7 +74,7 @@ def _blocks(out: str) -> tuple[str, str]:
     return grounded, unconfirmed
 
 
-# -- Context packing and byte-budget boundaries ------------------------------------
+# -- Context packing and token-budget boundaries ------------------------------------
 
 @_SETTINGS
 @given(spans=_spans(content=_ANY_TEXT), budget=st.integers(min_value=1, max_value=1500))
@@ -292,3 +292,54 @@ def test_fusion_is_deterministic_and_does_not_mutate_inputs(lists):
     b = fuse_seeds(vector, lexical, recency=False)
     assert a == b
     assert vector == before_v and lexical == before_l
+
+
+# -- Strategy coverage: the generators must exercise what the properties claim ---------
+
+def test_strategies_exercise_non_empty_outputs_and_boundaries():
+    """Guards against vacuous properties: the packing and fusion generators must
+    produce non-empty output, both evidence bins, budget-binding inputs, outputs that
+    reach the budget edge, and fusion overlaps. Counts are asserted, not assumed."""
+    stats = {"render_runs": 0, "nonempty": 0, "both_bins": 0,
+             "budget_binding": 0, "near_budget_edge": 0,
+             "fusion_runs": 0, "fusion_nonempty": 0, "fusion_overlap": 0}
+
+    @settings(max_examples=200, deadline=None, derandomize=True, database=None,
+              suppress_health_check=[HealthCheck.too_slow])
+    @given(spans=_spans(content=_ANY_TEXT), budget=st.integers(min_value=1, max_value=1500))
+    def probe_render(spans, budget):
+        stats["render_runs"] += 1
+        full = format_span_injection(copy.deepcopy(spans), token_budget=10**6, **_RENDER_KW)
+        out = format_span_injection(spans, token_budget=budget, **_RENDER_KW)
+        if out:
+            stats["nonempty"] += 1
+            grounded, unconfirmed = _blocks(out)
+            if "<span" in grounded and "<span" in unconfirmed:
+                stats["both_bins"] += 1
+            if count_tokens(out) >= 0.9 * budget:
+                stats["near_budget_edge"] += 1
+        if full and count_tokens(full) > budget:
+            stats["budget_binding"] += 1
+
+    @settings(max_examples=200, deadline=None, derandomize=True, database=None)
+    @given(lists=_seed_lists())
+    def probe_fusion(lists):
+        vector, lexical = lists
+        stats["fusion_runs"] += 1
+        fused = fuse_seeds(vector, lexical, recency=False)
+        if fused:
+            stats["fusion_nonempty"] += 1
+        if set(_unique_keys(vector)) & set(_unique_keys(lexical)):
+            stats["fusion_overlap"] += 1
+
+    probe_render()
+    probe_fusion()
+
+    assert stats["render_runs"] >= 200 and stats["fusion_runs"] >= 200
+    assert stats["nonempty"] >= 0.3 * stats["render_runs"], stats
+    assert stats["both_bins"] >= 0.1 * stats["render_runs"], stats
+    assert stats["budget_binding"] >= 0.2 * stats["render_runs"], stats
+    assert stats["near_budget_edge"] >= 0.03 * stats["render_runs"], stats
+    assert stats["fusion_nonempty"] >= 0.5 * stats["fusion_runs"], stats
+    assert stats["fusion_overlap"] >= 0.2 * stats["fusion_runs"], stats
+    print(f"\nCOVERAGE {stats}")

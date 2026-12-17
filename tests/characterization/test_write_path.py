@@ -12,9 +12,8 @@ import time
 
 import pytest
 
-from hermes_librarian.config import HermesLibrarianConfig
-from hermes_librarian.provider import HermesLibrarianMemoryProvider
-from tests.characterization._fakes import FakeEmbedder, RaisingEmbedder
+from tests.characterization._attribution import attributed_write_loss
+from tests.characterization._fakes import RaisingEmbedder
 
 pytestmark = pytest.mark.integration
 
@@ -22,15 +21,6 @@ LONG_USER = "user turn needs at least forty characters of real content for chara
 LONG_ASSISTANT = "assistant turn also needs at least forty characters of real content here"
 
 
-def _provider(dsn: str, owner: str, monkeypatch) -> HermesLibrarianMemoryProvider:
-    monkeypatch.setattr(
-        "hermes_librarian.provider.get_shared_embedder",
-        lambda **_: FakeEmbedder(),
-    )
-    cfg = HermesLibrarianConfig(dsn=dsn, work_capture=False, extract_mode="rules_only", queue_maxsize=8)
-    p = HermesLibrarianMemoryProvider(config=cfg)
-    p.initialize(session_id=f"{owner}-s0", agent_identity=owner)
-    return p
 
 
 def _wait_until(predicate, timeout: float = 10.0) -> None:
@@ -48,7 +38,7 @@ async def _row_count(store, owner: str) -> int:
             "SELECT count(*) FROM conversations WHERE agent_identity = $1", owner))
 
 
-async def test_reproduction_queue_full_without_outbox_drops_with_warning_only(
+async def test_reproduction_queue_full_without_outbox_drops_with_warning_only(provider_factory, 
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog, store,
 ):
     """KNOWN DEFECT #119 REPRODUCTION. Not a compatibility requirement.
@@ -61,7 +51,7 @@ async def test_reproduction_queue_full_without_outbox_drops_with_warning_only(
     inverted or removed.
     """
     owner = "characterization-drop"
-    p = _provider(hermes_test_dsn, owner, monkeypatch)
+    p = provider_factory(hermes_test_dsn, owner)
     try:
         async def _full(item):
             raise asyncio.QueueFull()
@@ -87,14 +77,14 @@ async def test_reproduction_queue_full_without_outbox_drops_with_warning_only(
     assert await _row_count(store, owner) == 0
 
 
-async def test_queue_full_with_outbox_available_defers_instead_of_dropping(
+async def test_queue_full_with_outbox_available_defers_instead_of_dropping(provider_factory, 
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, store,
 ):
     """COMPATIBILITY (durable outbox, V16). Observed: when the outbox row was
     recorded, QueueFull hands the row back via outbox_unclaim and nothing is
     counted as dropped."""
     owner = "characterization-defer"
-    p = _provider(hermes_test_dsn, owner, monkeypatch)
+    p = provider_factory(hermes_test_dsn, owner)
     calls: list[tuple] = []
     try:
         async def _full(item):
@@ -134,16 +124,19 @@ def _settle(predicate, timeout: float = 3.0) -> bool:
     reason="KNOWN DEFECT #119: queue full with outbox unavailable loses the turn "
     "with a WARNING only. Strict: a fix must remove this marker.",
 )
-async def test_no_silent_loss_when_queue_full_and_outbox_unavailable(
+async def test_no_silent_loss_when_queue_full_and_outbox_unavailable(provider_factory,
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch, caplog, store,
 ):
-    """Desired invariant (integrity, not current behavior): a turn that cannot be
-    queued is either persisted or reported at ERROR level. Silent WARNING-only
-    loss violates it."""
+    """Desired invariant (integrity, not current behavior): each enqueued turn is
+    either persisted, or its loss is reported at ERROR level in a record that names
+    that turn's op_id. That is an attributable write-loss failure. An unrelated
+    ERROR does not satisfy this, and a WARNING-only drop violates it."""
     owner = "characterization-no-silent-loss"
-    p = _provider(hermes_test_dsn, owner, monkeypatch)
+    p = provider_factory(hermes_test_dsn, owner)
+    enqueued: list[dict] = []
 
     async def _full(item):
+        enqueued.append(item)
         raise asyncio.QueueFull()
 
     def _outbox_unavailable(*_a, **_k):
@@ -157,10 +150,12 @@ async def test_no_silent_loss_when_queue_full_and_outbox_unavailable(
             _settle(lambda: p._dropped_writes >= 2)
     finally:
         p.shutdown()
+    op_ids = {str(item["op_id"]) for item in enqueued}
+    assert len(op_ids) == 2, "the turn did not reach the queue; the invariant cannot be checked"
     persisted = await _row_count(store, owner)
-    reported_loudly = any(r.levelno >= 40 for r in caplog.records)  # ERROR
-    assert persisted == 2 or reported_loudly, (
-        f"write loss: persisted={persisted}, no ERROR-level report"
+    attributed = attributed_write_loss(caplog.records, op_ids)
+    assert persisted == 2 or attributed, (
+        f"write loss: persisted={persisted}, no ERROR naming the lost op_id(s)"
     )
 
 
@@ -179,14 +174,14 @@ async def _turn_rows(p, owner: str) -> list[tuple]:
     return [(r["role"], r["no_vec"], r["drain_status"]) for r in rows]
 
 
-def test_turn_embedding_failure_persists_null_vector_with_embed_null_status(
+def test_turn_embedding_failure_persists_null_vector_with_embed_null_status(provider_factory, 
     hermes_test_dsn, clean_hermes_test_db, migrated_db, monkeypatch,
 ):
     """Spec L2 (HERMES_MEMORY_SPEC.md ~L134): an embedding failure is a NULL vector
     that is first-class, the SQL insert still happens, and drain_status is
     'embed_null'. Provider-level: the embedder fails inside _awrite_turn."""
     owner = "characterization-embed-null"
-    p = _provider(hermes_test_dsn, owner, monkeypatch)
+    p = provider_factory(hermes_test_dsn, owner)
     try:
         p.embedder = RaisingEmbedder()
         p.sync_turn(LONG_USER, LONG_ASSISTANT, session_id=f"{owner}-s0")
