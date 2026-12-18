@@ -43,6 +43,9 @@ Missing `HYBRID_AGE_DSN` after dotenv **raises** (`load_config`).
 ## Documentation Layers
 
 ### 1. Living Specifications & Governance (Authoritative)
+- [VISION.md](../VISION.md) · [PRINCIPLES.md](../PRINCIPLES.md) — Outcomes V1–V6 and tradeoff rules (why).
+- [VISION_TRACKER.md](../VISION_TRACKER.md) — KPI definitions, targets and observed values (how well).
+- [ROADMAP.md](../ROADMAP.md) · [GOVERNANCE.md](../GOVERNANCE.md) · [decisions/](decisions/README.md) — Objectives, sequencing, authority stack, classification workflow and ADRs (what next). See Governance for which layer owns which question.
 - [HERMES_MEMORY_SPEC.md](specs/HERMES_MEMORY_SPEC.md) — Governing specification & NOW contracts.
 - [RELEASE_CRITERIA.md](../RELEASE_CRITERIA.md) — The destination criteria and MVP/PROD track gates.
 - [ops/install-lifecycle.md](ops/install-lifecycle.md) — How install, upgrade and uninstall are tested, the CI lifecycle job, known leftovers, and the checklist for a real machine.

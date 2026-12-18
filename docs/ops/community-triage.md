@@ -13,7 +13,7 @@ Search for duplicates before creating work. Use one canonical issue for executio
 | P2 | Planned improvement with dependencies or an experiment to run first. |
 | P3 | Exploratory work awaiting a demonstrated need. |
 
-Explain priority in the issue. Use impact, affected scope, reversibility, available evidence and dependencies. When evidence is missing, prioritize the investigation separately. Do not rank requests automatically.
+Classify every issue at triage (defect / missing requirement / ambiguous / doc drift / feature / investigation) and set its trace fields or record a KPI exemption, per [governance](../../GOVERNANCE.md). Explain priority in the issue. Use impact, affected scope, reversibility, available evidence and dependencies. When evidence is missing, prioritize the investigation separately. Do not rank requests automatically.
 
 ## GitHub configuration checklist
 
