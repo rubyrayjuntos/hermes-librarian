@@ -15,6 +15,7 @@ import datetime
 import json
 import logging
 import math
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import asyncpg
@@ -271,6 +272,15 @@ def hnsw_ef_search_sql(ef: int) -> str:
 
 
 OUTBOX_MAX_ATTEMPTS = 5  # replays before a write_outbox row is parked
+
+
+@dataclass(frozen=True)
+class ReplaceOutcome:
+    """Result of a correct. ``updated`` is 0 or 1; ``matched`` counts every row that contained
+    the old text (more than ``updated`` means the correct touched only one of several)."""
+
+    updated: int
+    matched: int
 
 
 class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMixin,
@@ -1346,43 +1356,61 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
         content: str,
         vec_literal: Optional[str],
         metadata: Dict[str, Any] | None = None,
-    ) -> int:
-        """Replace entries whose content contains ``old_text``; insert if none matched.
+    ) -> "ReplaceOutcome":
+        """Correct one memory entry. Finds entries containing ``old_text``, then updates at most
+        ONE of them: an exact-content match first, otherwise the lowest id. Never rewrites several
+        rows to the same content (that collided on the content-hash unique index).
 
-        Returns the number of matched rows that were updated (decision ``n_targets``). 0 means
-        nothing matched and ``content`` was inserted as a new entry.
+        ``matched`` is every row that contained ``old_text``; ``updated`` is 0 or 1. ``updated``
+        is 0 when ``content`` already exists in this target (the fact is present, nothing to do),
+        or when nothing matched and ``content`` was inserted as a new entry.
         """
         async with self.pool.acquire() as conn:
-            n = await conn.execute(
+            rows = await conn.fetch(
                 """
-                UPDATE memory_entries
-                   SET content = $1, embedding = $2::vector, updated_at = now()
-                 WHERE agent_identity = $3 AND target = $4 AND content LIKE $5 ESCAPE '\'
+                SELECT id, content FROM memory_entries
+                 WHERE agent_identity = $1 AND target = $2 AND content LIKE $3 ESCAPE '\\'
+                 ORDER BY (content = $4) DESC, id ASC
                 """,
-                content,
-                vec_literal,
                 agent_identity,
                 target,
                 f"%{_escape_like(old_text)}%",
+                old_text,
             )
-            if n == "UPDATE 0":
+            matched = len(rows)
+            try:
+                if matched == 0:
+                    await conn.execute(
+                        """
+                        INSERT INTO memory_entries
+                            (agent_identity, target, content, embedding, metadata,
+                             embed_model, embed_dim)
+                        VALUES ($1, $2, $3, $4::vector, $5::jsonb, $6, $7)
+                        """,
+                        agent_identity,
+                        target,
+                        content,
+                        vec_literal,
+                        json.dumps(metadata or {}),
+                        self.embed_model,
+                        self.embed_dim,
+                    )
+                    return ReplaceOutcome(updated=0, matched=0)
+                chosen = rows[0]["id"]
                 await conn.execute(
                     """
-                    INSERT INTO memory_entries
-                        (agent_identity, target, content, embedding, metadata,
-                         embed_model, embed_dim)
-                    VALUES ($1, $2, $3, $4::vector, $5::jsonb, $6, $7)
+                    UPDATE memory_entries
+                       SET content = $1, embedding = $2::vector, updated_at = now()
+                     WHERE id = $3
                     """,
-                    agent_identity,
-                    target,
                     content,
                     vec_literal,
-                    json.dumps(metadata or {}),
-                    self.embed_model,
-                    self.embed_dim,
+                    chosen,
                 )
-                return 0
-            return int(n.split()[1])
+                return ReplaceOutcome(updated=1, matched=matched)
+            except asyncpg.exceptions.UniqueViolationError:
+                # `content` already exists in this target: the fact is present, so no rewrite.
+                return ReplaceOutcome(updated=0, matched=matched)
 
     async def remove_memory_entries(
         self, agent_identity: str, target: str, content_substr: str
@@ -1392,7 +1420,7 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
             status = await conn.execute(
                 """
                 DELETE FROM memory_entries
-                 WHERE agent_identity = $1 AND target = $2 AND content LIKE $3 ESCAPE '\'
+                 WHERE agent_identity = $1 AND target = $2 AND content LIKE $3 ESCAPE '\\'
                 """,
                 agent_identity,
                 target,

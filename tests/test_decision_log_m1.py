@@ -134,7 +134,8 @@ class _MemStore:
 
     async def replace_memory_entries(self, agent, target, old, content, vec, meta=None):
         self.calls.append("replace")
-        return self.matched
+        from hermes_librarian.store import ReplaceOutcome
+        return ReplaceOutcome(updated=min(1, self.matched), matched=self.matched)
 
     async def upsert_memory_entry(self, agent, target, content, vec, meta=None):
         self.calls.append("upsert")
@@ -154,7 +155,8 @@ async def test_correct_records_how_many_targets_it_replaced():
     p.store = _MemStore(matched=2)
     await p._awrite_item(_memory_item("replace", "old fact"))
     [(_, action, _t, meta)] = rec.calls
-    assert action == "correct" and meta["n_targets"] == 2
+    # two rows matched; the correct rewrote one and says so
+    assert action == "correct" and meta["n_targets"] == 1 and meta["matched"] == 2
 
 
 @pytest.mark.asyncio
@@ -164,7 +166,7 @@ async def test_correct_that_matched_nothing_records_zero_targets():
     p = _p([], sink=rec)
     p.store = _MemStore(matched=0)
     await p._awrite_item(_memory_item("replace", "absent"))
-    assert rec.calls[-1][3]["n_targets"] == 0
+    assert rec.calls[-1][3]["n_targets"] == 0 and rec.calls[-1][3]["matched"] == 0
 
 
 @pytest.mark.asyncio
@@ -176,7 +178,7 @@ async def test_correct_without_old_text_is_a_plain_insert_with_zero_targets():
     p.store = store
     await p._awrite_item(_memory_item("replace", None))
     assert store.calls == ["upsert"]
-    assert rec.calls[-1][3]["n_targets"] == 0
+    assert rec.calls[-1][3]["n_targets"] == 0 and rec.calls[-1][3]["matched"] == 0
 
 
 def test_memory_search_records_the_src_of_the_hits_it_returned():

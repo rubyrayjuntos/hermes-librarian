@@ -172,6 +172,7 @@ META_SCHEMA: Dict[str, Any] = {
     "latency_ms": float,
     "src": _REF_LIST,
     "n_targets": int,
+    "matched": int,
     # control rows (boot / exit / persisted gaps); counters are the exit snapshot
     "pid": int,
     "boot": frozenset({"start"}),
