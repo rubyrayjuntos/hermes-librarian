@@ -20,7 +20,8 @@ jobs:
       ${{
         github.event_name == 'workflow_dispatch' ||
         contains(github.event.issue.labels.*.name, 'enhancement') ||
-        contains(github.event.issue.labels.*.name, 'triage')
+        contains(github.event.issue.labels.*.name, 'work: feature') ||
+        github.event.issue.type.name == 'Feature'
       }}
     runs-on: ubuntu-latest
     steps:
@@ -65,18 +66,19 @@ jobs:
               "[feature]" in title.lower()
               or "feature request" in title.lower()
               or "enhancement" in labels
-              or "triage" in labels
+              or "work: feature" in labels
+              or (issue.get("type") or {}).get("name") == "Feature"
           )
           if not is_feature:
               raise SystemExit(0)
 
           def section(name):
-              pattern = rf"(?is)^##\s+{re.escape(name)}\s*$"
+              pattern = rf"(?is)^#{{2,3}}\s+{re.escape(name)}\s*$"
               match = re.search(pattern, body, re.M)
               if not match:
                   return ""
               rest = body[match.end():]
-              next_heading = re.search(r"(?m)^##\s+", rest)
+              next_heading = re.search(r"(?m)^#{2,3}\s+", rest)
               return rest[:next_heading.start()] if next_heading else rest
 
           def substantive(text):
@@ -166,7 +168,7 @@ jobs:
           COMMENT_ID=$(gh api \
             "repos/$GH_REPO/issues/$ISSUE_NUMBER/comments?per_page=100" \
             --paginate \
-            --jq '.[] | select(.body | contains("<!-- hermes-feature-intake:v1 -->")) | .id' \
+            --jq '.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- hermes-feature-intake:v1 -->")) | .id' \
             | head -n 1)
 
           if [ -n "$COMMENT_ID" ]; then
