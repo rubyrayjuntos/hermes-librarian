@@ -5,7 +5,7 @@ title: "[release]: "
 labels: ""
 ---
 
-Run `python scripts/release_check.py --mode pre-tag --version <version>` (or the Release check workflow, which does not create a tag) on the commit you intend to tag. It refuses the release unless every box below is true.
+Run `python scripts/release_check.py --mode pre-tag --version <version>` (or the Release check workflow, which does not create a tag) on the commit you intend to tag. The script enforces the machine-checkable release checks; the MVP Beta project gate below is a separate manual review.
 
 ## Seven checks
 
@@ -16,6 +16,16 @@ Run `python scripts/release_check.py --mode pre-tag --version <version>` (or the
 - [ ] `README.md` names `hermes-librarian-install` as the front door, and its pin equals the tag
 - [ ] Pre-tag: the `v*` ref does not already exist. Tag push: the ref points at this commit and was not moved
 - [ ] Defaults are unchanged unless `DEFAULTS` in `scripts/release_check.py` was edited on purpose: `retrieval_mode` vector, `extract_mode` rules_only, `tiered_injection` true, `GRAPH_EXPLORER_EXPERIMENTAL` false
+
+## MVP Beta project gate — Project 6 (manual; not checked by the release script)
+
+Complete this section when the release is the MVP Beta milestone, tracked on Project 6. This review is separate from the automated version and CI checks above. Name the maintainer recording the decision in the release-gate deliverable.
+
+- [ ] All `Deliverable` issues in the MVP milestone are accepted against the same candidate SHA; evidence and CI links are recorded on each issue
+- [ ] Related `Task` issues are complete, every native **blocked by** relationship is resolved, and all required PRs are merged to the candidate branch
+- [ ] Every MVP criteria row is mapped to its evidence and Open/Met status at the candidate SHA, including rows accepted earlier; no row rests on a stale snapshot
+- [ ] Open issues that touch an MVP criterion but sit outside the milestone have a recorded in-scope or out-of-scope decision
+- [ ] The final Beta decision and remaining gaps are recorded in the release-gate deliverable and on Project 6 before tagging
 
 ## Version files
 

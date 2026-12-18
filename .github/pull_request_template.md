@@ -8,8 +8,14 @@
 ## Summary
 <!-- What changes, why now, and how can it be reversed? -->
 
+## Dependency and merge plan
+- Hard prerequisites: <!-- Link issues with native "blocked by" relationships, or write "None" -->
+- Base branch / merge order: <!-- main for independent work, or name the required PR branch and why -->
+- Tested commit SHA: <!-- Exact commit used for evidence; update if the candidate changes -->
+
 ## Governance record
-- Issue: <!-- Refs #123 or Closes #123. Stop if the issue is missing. -->
+- Issue: <!-- Refs #123 or Closes #123. Stop if the issue is missing. Use Refs for partial work on a Deliverable; Closes only when this PR completes its acceptance condition. -->
+- Parent Deliverable: <!-- #123 when the issue is a Task under a Deliverable, or "None" -->
 - Decision: <!-- For a feature link the recorded approval, for an existing commitment cite its approved source. Otherwise explain the defect or improvement. -->
 - Roadmap: <!-- Work ID or reason outside roadmap -->
 - Alignment: <!-- Vision outcome → K1 etc. Required for features. Otherwise explain if unrelated. -->
