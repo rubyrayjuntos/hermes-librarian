@@ -16,7 +16,7 @@ The extension contract is the [module manifest](docs/superpowers/specs/2026-12-0
 
 The [readiness rule](ROADMAP.md#readiness) decides when this project actively invites module authors. Writing a doc or opening an issue is not that invitation. This page does not recruit.
 
-Design talk belongs in [GitHub Discussions](https://github.com/rubyrayjuntos/hermes-librarian/discussions). Bugs and tasks belong in issues. That is the channel for now. RFCs come later, once there are contributors. There is no governance board.
+Design talk belongs in [GitHub Discussions](https://github.com/rubyrayjuntos/hermes-librarian/discussions). Bugs and tasks belong in issues. That is the channel for now. RFCs come later, once there are contributors. Milestone delivery is tracked on the GitHub project board (Project 6 for MVP Beta); the board tracks status and dependencies, but it does not override `ROADMAP.md` or the binding rows in `RELEASE_CRITERIA.md`.
 
 Do not file a second roadmap. [`ROADMAP.md`](ROADMAP.md) is the plan. Binding Open/Met rows live only in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md). [`docs/plans/board.md`](docs/plans/board.md) is sprint scratch. A pane or other user-facing pull request needs a [`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md) level-6 artifact.
 
@@ -117,7 +117,7 @@ To report a run: commit the JSON under `docs/evals/`, name the machine from the 
 
 ## Labels
 
-The labels on the repository are `good first issue` and `help wanted`. This page does not create labels, milestones, or issues.
+Issues carry a `work:` label for the kind of work, an `area:` label when an existing one fits, and routing labels such as `governance` or `needs: maintainer review` where they apply. Do not invent a new label on a single issue to fill a gap; propose taxonomy changes separately so filtering stays meaningful. `good first issue` and `help wanted` are contributor-routing labels with the narrower rules below.
 
 `good first issue` fits when all of these are true:
 
@@ -128,6 +128,29 @@ The labels on the repository are `good first issue` and `help wanted`. This page
 `help wanted` fits a change that already has a spec and is larger than that, and still does not need the installed database or a secret.
 
 Neither label belongs on an issue that asks for a write to the installed database, a change to `~/.hermes`, or a printed credential. Applying a label is a maintainer action. This section does not ask anyone to take an issue.
+
+## Project management: Deliverables and Tasks
+
+Milestone work is tracked as two issue types. A **Deliverable** is a milestone outcome with acceptance criteria and evidence for release review; it closes only when the maintainer accepts that evidence. A **Task** is a specific piece of work. When a Task is part of a Deliverable, attach it as a sub-issue of that Deliverable instead of leaving the relationship in prose.
+
+Every Deliverable and milestone Task carries the same metadata, so the board can be filtered and audited:
+
+- Issue type (`Deliverable` or `Task`), milestone, and planning status.
+- An assignee once the work is claimed or is the next unblocked step. Unassigned Backlog work is not yet claimed.
+- `Spec ID`, `Spec URL`, and `Primary KPI` issue fields. The one exception is a release-gate Deliverable that spans criteria rows: it may omit `Spec ID` and `Primary KPI` when its `Spec URL` points at the gate (for example the Beta entry bar) and the issue body says it is the gate.
+- A `work:` label, plus an `area:` or routing label when an existing one fits.
+
+Use the Deliverable and Task issue templates. Both use the same body structure: **Met when** (the acceptance condition), **In scope**, **Out of scope**, **Depends on**, and **Evidence**. Evidence names the exact artifact paths, the tested commit SHA, the CI run, and the criteria row to update. If an artifact filename carries a date, it is the date of the run; rename it if the run slips instead of backdating evidence. A Deliverable also lists its sub-Tasks.
+
+Dependencies are native **blocked by** relationships, not only links in the body. Say explicitly whether a relationship is a hard prerequisite or coordination that does not block starting. Pull requests record hard prerequisites, base branch and merge order, and the tested commit SHA in the template's dependency section; a stacked pull request names the branch it must merge after.
+
+Status means: **Backlog** (not yet ready or claimed), **Todo** (ready, owned, and the next step is clear), **In progress**, **In review** (evidence or a pull request is awaiting review), and **Done**. There is no Blocked status; a blocked issue keeps its status, carries the native blocked-by relationship, and gets a comment naming what it waits on. Reference a Deliverable with `Refs #123` for partial work; use `Closes #123` only when the pull request completes the acceptance condition, and keep the Deliverable open until the maintainer accepts the evidence.
+
+Human gates name their approver in the issue: who authorizes a run over real conversation data or a model endpoint, who observes user-facing behavior for level-6 evidence, and who records the release decision. Authorization comes before the run, and artifacts stay redacted — no private conversation text on GitHub.
+
+Open issues that touch a milestone criterion but sit outside the milestone get an explicit in-scope or out-of-scope decision, linked from the Deliverable they affect. Silence is not a scope decision.
+
+For MVP Beta, Project 6 is the delivery board and the release gate is manual: every Deliverable is accepted against the same candidate SHA, every criteria row is mapped to its evidence at that SHA, and the final decision and remaining gaps are recorded in the release-gate Deliverable and on Project 6 before tagging. The automated release script does not check this gate.
 
 ## Migration and DDL
 
@@ -164,7 +187,7 @@ Beyond the next-free-V rule above:
 
 `main` on `rubyrayjuntos/hermes-librarian` is the branch Ray merges into. Contributors do not push it.
 
-Work is claimed on GitHub issues. Name the criteria row in the pull request when the change touches one (`closes D-MVP-5`, or `OC-MVP-4 still Open`). Interface sketches in [`docs/plans/v0.1.md`](docs/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
+Work is claimed on GitHub issues: assign the issue and move it to Todo or In progress when you start. Name the criteria row in the pull request when the change touches one (`closes D-MVP-5`, or `OC-MVP-4 still Open`). Interface sketches in [`docs/plans/v0.1.md`](docs/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
 
 Merged branches are removed by the weekly [`branch-cleanup`](.github/workflows/branch-cleanup.yml) workflow (Mondays 09:00 UTC) after the pull request merges. `wip/*` is exempt, along with `release/*`, `gh-pages`, protected branches, and any branch that still has an open pull request. A scheduled run only reports. Deletion runs when someone starts the workflow manually with **delete** enabled, or when the repository variable `BRANCH_CLEANUP_DELETE` is `true`. That variable starts unset.
 
