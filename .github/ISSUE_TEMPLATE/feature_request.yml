@@ -1,0 +1,73 @@
+name: Feature request
+description: Propose a memory improvement and describe how to verify it.
+type: Feature
+labels:
+- enhancement
+- 'work: feature'
+body:
+- type: markdown
+  attributes:
+    value: '[Vision and KPIs](https://github.com/rubyrayjuntos/hermes-librarian/blob/main/VISION_TRACKER.md) · [Roadmap](https://github.com/rubyrayjuntos/hermes-librarian/blob/main/ROADMAP.md).
+      Omit personal records, credentials and private conversations. Give at least 40 characters for each long answer.'
+- type: textarea
+  id: problem
+  attributes:
+    label: Vision outcome and user problem
+    description: Who encounters the problem and what outcome should change?
+  validations:
+    required: true
+- type: dropdown
+  id: kpi
+  attributes:
+    label: Target KPI
+    description: Choose the closest outcome. A maintainer confirms the alignment.
+    options:
+    - K1 · Application independence
+    - K2 · Open interoperability
+    - K3 · Knowledge continuity
+    - K4 · Ownership
+    - K5 · Verifiable forgetting
+    - K6 · Provenance
+    - K7 · Explainable recall
+    - K8 · Purposeful computation
+    - K9 · Purpose-aware memory
+    - K10 · Modular extensibility
+    - Needs maintainer guidance
+  validations:
+    required: true
+- type: textarea
+  id: objective
+  attributes:
+    label: KPI and roadmap objective
+    description: Explain your choice and name the roadmap objective or missing capability.
+  validations:
+    required: true
+- type: input
+  id: spec
+  attributes:
+    label: Spec file path
+    description: Optional repository-relative path, for example docs/PANE_INTERACTION_SPEC.md.
+  validations:
+    required: false
+- type: textarea
+  id: proposal
+  attributes:
+    label: Proposed change and alternatives
+    description: Describe the smallest useful change and a simpler alternative.
+  validations:
+    required: true
+- type: textarea
+  id: acceptance
+  attributes:
+    label: Acceptance and evidence
+    description: Describe the baseline, expected result, test and evidence location.
+  validations:
+    required: true
+- type: textarea
+  id: stewardship
+  attributes:
+    label: Stewardship and performance
+    description: Describe helpful and withheld behavior, owner correction, privacy, failure, cost and latency.
+  validations:
+    required: true
+
