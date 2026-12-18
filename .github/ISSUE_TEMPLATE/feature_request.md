@@ -2,11 +2,11 @@
 name: "🚀 Feature Request / Extension Idea"
 about: Connect a memory problem to a vision outcome and a measurable improvement.
 title: '[FEATURE]: '
-labels: 'enhancement, triage'
+labels: 'work: feature, triage'
 ---
 ## Vision outcome and user problem
 
-Which outcome in VISION.md would improve? Give a synthetic example.
+Which outcome in VISION.md would improve (V1–V6)? Give a synthetic example.
 
 ## KPI and roadmap objective
 

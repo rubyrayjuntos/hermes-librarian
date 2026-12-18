@@ -240,9 +240,9 @@ Start with one canonical GitHub issue. Record rationale, scope, exclusions, depe
 
 | Primary purpose | Required record |
 |---|---|
-| Feature | Vision outcome, KPI, feature request, explicit review decision and roadmap objective before coding |
+| Feature | Vision outcome (V1–V6), KPI, feature request, explicit review decision and roadmap objective before coding |
 | Existing commitment | Approved decision or roadmap item and scoped issue. Reopen review if behavior exceeds that approval. |
-| Defect | Expected and observed behavior, impact and reproduction or investigation plan |
+| Defect | The accepted requirement it violates (spec/criteria ID), affected KPI and release row, expected and observed behavior, impact, reproduction or investigation plan, and a regression test. No requirement covering it means missing requirement: decision record first, per [governance](GOVERNANCE.md). |
 | Engineering improvement | Justification, verification and unchanged product behavior |
 
 For every changed invariant cite a Hypothesis property or justify an alternative, such as a restart or concurrency test. Pure properties must run offline without a database. Keep database properties in the isolated integration tier. Include deliberate examples for boundary cases. Generator frequencies diagnose reach, never correctness. Disclose post-hoc floors and version sensitivity.

@@ -22,11 +22,11 @@ The developer should be able to change tools without reconstructing the project�
 
 ## What people should be able to count on
 
-1. **Freedom to change tools.** Applications can use memory independently, exchange evidence through an open contract and preserve decisions across sessions.
-2. **Control over information.** Owners choose what to share and can verify what remains after forgetting.
-3. **Understandable evidence.** People can see where information came from, why it was selected and where interpretation begins. If an answer cannot be traced to its evidence, that limit is visible.
-4. **Memory that respects context.** A temporary exception, a durable preference and a project decision keep their distinct scope and meaning.
-5. **Proportionate computation.** People can understand the cost of an operation and use essential memory functions without paying for unnecessary inference.
-6. **Room to contribute.** Developers can extend memory through documented interfaces and demonstrate the value of a change with reproducible examples.
+1. **V1 · Freedom to change tools.** Applications can use memory independently, exchange evidence through an open contract and preserve decisions across sessions.
+2. **V2 · Control over information.** Owners choose what to share and can verify what remains after forgetting.
+3. **V3 · Understandable evidence.** People can see where information came from, why it was selected and where interpretation begins. If an answer cannot be traced to its evidence, that limit is visible.
+4. **V4 · Memory that respects context.** A temporary exception, a durable preference and a project decision keep their distinct scope and meaning.
+5. **V5 · Proportionate computation.** People can understand the cost of an operation and use essential memory functions without paying for unnecessary inference.
+6. **V6 · Room to contribute.** Developers can extend memory through documented interfaces and demonstrate the value of a change with reproducible examples.
 
 [Vision tracker](VISION_TRACKER.md) · [Principles](PRINCIPLES.md) · [Roadmap](ROADMAP.md) · [Decision register](docs/decisions/README.md)

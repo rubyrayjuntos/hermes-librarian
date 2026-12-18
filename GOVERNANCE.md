@@ -2,6 +2,30 @@
 
 Ray Swan maintains the project, sets priorities, accepts architecture decisions and merges releases and pull requests. Contributors can propose changes, reproduce results and challenge decisions with new evidence. See the [code of conduct](CODE_OF_CONDUCT.md) and use the [private reporting process](SECURITY.md) for security concerns.
 
+## Authority stack and traceability
+
+Every piece of work traces back to the vision through one chain:
+
+**Vision outcome (V1–V6) → KPI (K1–K10) → roadmap objective → requirement or
+release-criteria ID → Deliverable/Task issue → PR evidence → tracker, criteria
+and roadmap updates.**
+
+| Layer | Controlling document | Owns | Does not own |
+|---|---|---|---|
+| Why | [VISION.md](VISION.md), [PRINCIPLES.md](PRINCIPLES.md) | Outcomes V1–V6 and tradeoff rules | Current behavior or release status |
+| How well | [VISION_TRACKER.md](VISION_TRACKER.md) | KPI definitions, targets, observed values, measurement log | Release gates |
+| What next | [ROADMAP.md](ROADMAP.md), decision register (`docs/decisions/`) | Objectives, sequencing, accepted decisions (ADRs) | Open/Met status |
+| What must be true | Governing spec NOW contracts, [RELEASE_CRITERIA.md](RELEASE_CRITERIA.md), [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md) | Current contracts, the only Open/Met table, evidence levels | Vision or priority |
+| Work and evidence | Issues, pull requests, `docs/evals/`, `docs/reports/` | Scope, dependencies, acceptance, artifacts | Redefining any layer above |
+
+`main` plus tests describe what the machine currently does; the vision
+describes where it is going. When documents disagree, the layer that owns the
+question wins, and the disagreement is filed as doc drift (below) rather than
+resolved by whichever file was read first. A project board tracks delivery; it
+never overrides these documents. Archived and working-note documents
+(`docs/archive/`, `docs/superpowers/`) are non-authoritative, and the wiki
+carries human how-tos only — binding status lives in the repository.
+
 ## Where to start
 
 | If you want to… | Start here |
@@ -15,11 +39,45 @@ Ray Swan maintains the project, sets priorities, accepts architecture decisions 
 
 ## How a request becomes work
 
-1. **Describe the problem.** Use a fictional example. For a feature, connect the expected benefit to a vision outcome, KPI and roadmap objective. Maintainers help with missing mappings. Bugs can enter directly.
-2. **Triage manually.** The maintainer links duplicates, checks existing commitments and records a reason for priority or deferral. A feature request creates no automatic score, commitment or release assignment.
+1. **Describe the problem.** Use a fictional example. For a feature, connect the expected benefit to a vision outcome, KPI and roadmap objective. Maintainers help with missing mappings. Bugs can enter directly, but triage still classifies them (step 2).
+2. **Classify and triage manually.** Every issue gets one classification, recorded in a comment with its trace fields (Spec ID, Spec URL, Primary KPI) or a documented exemption:
+
+   | Classification | Test | Route |
+   |---|---|---|
+   | Defect | Observed behavior violates an accepted requirement, spec contract or release-criteria row | Link the requirement ID, affected KPI and release row; regression test required. If it touches a Met row, that row is re-reviewed, not left silently Met. |
+   | Missing requirement | No accepted requirement covers the behavior | Spec/Governance issue and an ADR or spec amendment **before** implementation; Tasks spawn from the recorded decision. |
+   | Ambiguous or conflicting requirement | A requirement exists but does not settle the case, or documents disagree on intent | Decision issue first; update the controlling document, then the work. |
+   | Doc drift | Documentation and code disagree about current behavior | Decide which is intended; fix the other. Verified-wrong claims also land in `docs/CORRECTIONS.md`. |
+   | Feature | New capability within the vision | Vision outcome → KPI → roadmap objective, ranked by the rubric below. |
+   | Investigation | Cause or requirement status unknown | Carries an evidence label (hypothesis / observed / confirmed) and exits by reclassifying into one of the above. |
+
+   The maintainer links duplicates, checks existing commitments, records
+   explicit in-scope/out-of-scope decisions for adjacent issues touching a
+   release gate, and records a reason for priority or deferral. A feature
+   request creates no automatic score, commitment or release assignment.
+   Ranking is manual, against: KPI gap, gate-blocking, stewardship risk,
+   evidence confidence, and effort/dependencies — with the P0–P3 priority
+   definitions in the [maintainer guide](docs/ops/community-triage.md).
+   Pure doc-drift fixes, governance work and the release-gate Deliverable are
+   exempt from Primary KPI; the exemption is recorded on the issue instead of
+   forcing a KPI that means nothing.
 3. **Define readiness.** Record the scope, dependencies, acceptance checks and evidence location in the issue. For a memory change include both an allowed and a prohibited case. Changes to public contracts, ownership, data exposure or release policy need an explicit decision record.
 4. **Review the evidence.** Use the [contribution guide](CONTRIBUTING.md) and [definition of done](DEFINITION_OF_DONE.md). A reviewer checks the original requirement against the result, including failures and exclusions. Link the revision and reproducible evidence. Unverified work stays visible.
 5. **Close the loop.** Record the disposition in the issue. Update the tracker for measured changes, the decision register for changed direction and the changelog for shipped behavior. A merged design establishes intent. Implementation and release each need their own evidence.
+
+## Keeping controlling documents current
+
+Controlling documents (vision, tracker, roadmap, governance, spec, release
+criteria, definition of done, ADRs) carry an owner, a status, and a
+last-verified date or revision, and name their review trigger — the event
+that makes them stale. A pull request that changes behavior, scope, a gate or
+a decision reconciles every controlling document it touches in the same PR, or
+files the follow-up issue before merge. Currency is also checked on a
+recurring reconciliation pass: open issues missing trace fields, roadmap
+current-direction date, tracker measurements, criteria snapshot age, and
+links/anchors. Until automated link and ID-reference checks land (shadow mode
+first, per [PR validation](docs/ops/pr-validation.md)), that pass is manual
+and its findings are filed as classified issues, not fixed silently.
 
 ## Review depth
 
