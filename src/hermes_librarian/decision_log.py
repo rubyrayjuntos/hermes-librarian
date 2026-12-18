@@ -455,6 +455,7 @@ class Decision:
     created_at: datetime.datetime
     enqueued_mono: float
     event_id: str = ""  # uuid4, set by emit(); stable across retries of the same entry
+    seq: int = 0  # barrier sequence, assigned under the sink lock by emit()
 
 
 @dataclass(frozen=True)
@@ -515,10 +516,15 @@ class DecisionSink:
         self.counters: Dict[str, int] = {
             "enqueued": 0, "dropped": 0, "written": 0, "writer_errors": 0,
             "consecutive_errors": 0, "lost_on_error": 0, "batches": 0,
-            "meta_dropped": 0, "discarded_on_trip": 0,
+            "meta_dropped": 0, "discarded_on_trip": 0, "emit_errors": 0,
         }
         self.last_lag_s = 0.0
         self.log_bytes: Optional[int] = None
+        # Evidence barrier state (castellan v0.1 flush). Process-wide for now. A gap is a
+        # (min_seq, max_seq, reason) range for entries that will never be written.
+        self._issued = 0
+        self._written_seq = 0
+        self._gaps: list[tuple[int, int, str]] = []
 
     # -- caller's thread -------------------------------------------------------
 
@@ -532,27 +538,33 @@ class DecisionSink:
             if action not in ACTIONS or not owner:
                 return
             cleaned, meta_dropped = clean_meta_counted(meta)
-            decision = Decision(
-                owner=str(owner)[:256],
-                action=action,
-                target_ref=None if target_ref is None else str(target_ref)[:256],
-                meta=cleaned,
-                created_at=datetime.datetime.now(datetime.timezone.utc),
-                enqueued_mono=self._clock(),
-                event_id=str(uuid.uuid4()),
-            )
-            try:
-                self._queue.put_nowait(decision)
-                dropped = False
-            except queue.Full:
-                dropped = True
             with self._lock:
+                # Seq and queue position are assigned together, so queue order is seq order.
+                self._issued += 1
+                decision = Decision(
+                    owner=str(owner)[:256],
+                    action=action,
+                    target_ref=None if target_ref is None else str(target_ref)[:256],
+                    meta=cleaned,
+                    created_at=datetime.datetime.now(datetime.timezone.utc),
+                    enqueued_mono=self._clock(),
+                    event_id=str(uuid.uuid4()),
+                    seq=self._issued,
+                )
+                try:
+                    self._queue.put_nowait(decision)
+                    dropped = False
+                except queue.Full:
+                    dropped = True
+                    self._gaps.append((decision.seq, decision.seq, "queue full"))
                 self.counters["dropped" if dropped else "enqueued"] += 1
                 self.counters["meta_dropped"] += meta_dropped
                 self._outcomes.append(dropped)
                 self._emit_ns.append(time.perf_counter_ns() - start)
                 self._check_emit_side()
-        except Exception:  # pragma: no cover - fail-open backstop
+        except Exception:  # fail-open backstop; counted so a broken emit shows in snapshot()
+            with self._lock:
+                self.counters["emit_errors"] += 1
             logger.debug("decision_log emit failed", exc_info=True)
 
     def _check_emit_side(self) -> None:
@@ -576,15 +588,20 @@ class DecisionSink:
         self.trip_reason = reason
         logger.warning("decision_log turned itself off for this process: %s", reason)
         discarded = 0
+        lo = hi = None
         while True:
             try:
-                self._queue.get_nowait()
+                item = self._queue.get_nowait()
             except queue.Empty:
                 break
             discarded += 1
+            lo = item.seq if lo is None else min(lo, item.seq)
+            hi = item.seq if hi is None else max(hi, item.seq)
         # Counted so enqueued == written + lost_on_error + discarded_on_trip + queued holds.
         with self._lock:
             self.counters["discarded_on_trip"] += discarded
+            if discarded:
+                self._gaps.append((lo, hi, "discarded on trip"))
 
     def snapshot(self) -> Dict[str, Any]:
         """Health counters (process-local, like LEDGER), never content."""
@@ -596,6 +613,9 @@ class DecisionSink:
                 "principal": self.principal,
                 "policy_id": self.policy.policy_id,
                 "queued": self._queue.qsize(),
+                "issued": self._issued,
+                "written_seq": self._written_seq,
+                "gaps": len(self._gaps),
                 **self.counters,
                 "last_lag_s": round(self.last_lag_s, 3),
                 "emit_p50_ms": round(_pct_ms(self._emit_ns, 0.50), 4),
@@ -648,6 +668,8 @@ class DecisionSink:
                 self.counters["writer_errors"] += 1
                 self.counters["consecutive_errors"] += 1
                 self.counters["lost_on_error"] += len(items)
+                self._gaps.append((min(d.seq for d in items), max(d.seq for d in items),
+                                   "lost on writer error"))
                 consecutive = self.counters["consecutive_errors"]
             logger.debug("decision_log batch failed: %s", type(exc).__name__)
             if consecutive >= self.thresholds.consecutive_errors:
@@ -657,6 +679,7 @@ class DecisionSink:
             self.counters["written"] += written
             self.counters["batches"] += 1
             self.counters["consecutive_errors"] = 0
+            self._written_seq = max(self._written_seq, max(d.seq for d in items))
         if lag > self.thresholds.max_lag_s:
             self._trip(f"writer lag {lag:.1f} s over {self.thresholds.max_lag_s} s")
         await self._maybe_check_size()
@@ -749,6 +772,35 @@ class DecisionSink:
         except BaseException:
             logger.debug("decision_log final flush skipped", exc_info=True)
         await self._drop_conn()
+
+    async def barrier(self, timeout_s: float = 5.0, poll_s: float = 0.05) -> Dict[str, Any]:
+        """Evidence barrier (castellan v0.1 ``flush``), process-wide for now.
+
+        Freezes the watermark at entry and waits until every decision issued up to it is
+        written. ``settled`` only if nothing up to the watermark was dropped, discarded or
+        lost. Missing, disabled or discarded capture is ``unsettled``, and a timeout is too.
+        Never discards queued work and never raises. Not called on the recall path.
+        """
+        with self._lock:
+            watermark = self._issued
+        deadline = time.monotonic() + max(0.0, float(timeout_s))
+        while True:
+            with self._lock:
+                if not self.enabled:
+                    return self._barrier_result("unsettled", f"capture off: {self.trip_reason}", watermark)
+                for lo, hi, why in self._gaps:
+                    if lo <= watermark:
+                        return self._barrier_result("unsettled", f"seqs {lo}-{hi} {why}", watermark)
+                if self._written_seq >= watermark:
+                    return self._barrier_result("settled", "", watermark)
+            if time.monotonic() >= deadline:
+                return self._barrier_result("unsettled", "timeout", watermark)
+            await asyncio.sleep(poll_s)
+
+    def _barrier_result(self, state: str, reason: str, watermark: int) -> Dict[str, Any]:
+        with self._lock:
+            return {"state": state, "reason": reason, "watermark": watermark,
+                    "written_seq": self._written_seq}
 
 
 def _pct_ms(samples: Iterable[int], q: float) -> float:
