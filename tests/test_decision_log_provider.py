@@ -130,7 +130,9 @@ def test_prefetch_output_is_identical_with_log_off_on_or_broken(texts, query):
     assert (owner, action, target) == ("agent-a", "recall_expose", None)
     assert meta["tool"] == "prefetch" and meta["chars"] == len(off)
     # Metadata only: nothing from the query or the recalled text.
-    assert set(meta) == {"tool", "outcome", "spans", "chars"}
+    assert set(meta) == {"tool", "outcome", "spans", "chars", "latency_ms", "src"}
+    assert isinstance(meta["latency_ms"], float) and meta["latency_ms"] >= 0.0
+    assert isinstance(meta["src"], list) and all(isinstance(x, str) for x in meta["src"])
     assert all(not isinstance(v, str) or v in ("prefetch", "", "hit", "empty", "miss")
                or v.isidentifier() for v in meta.values())
 

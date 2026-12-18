@@ -67,6 +67,7 @@ import json
 import logging
 import os
 import queue
+import re
 import secrets
 import threading
 import time
@@ -87,6 +88,13 @@ LOCAL_TENANT = "local"
 CANONICAL_FORMAT = "dl/1"  # bump if the hashed field list ever changes
 
 LOCK_NAMESPACE = "hermes_librarian:decision:"
+
+# Schema version written as meta.m on every event (STEWARDSHIP_METRICS §1, §4): readers treat
+# a missing m as 1 for rows written before m existed.
+SCHEMA_VERSION = 1
+SRC_REF_MAX = 32
+# Source refs are a prefix and a local row id, never content: conv:<id>, entry:<id>, doc:<id>.
+_SRC_REF = re.compile(r"^(conv|entry|doc):[0-9]{1,18}$")
 
 # Process-level control rows (boot / exit markers, persisted gaps) live in one chain owned
 # by this raw name, pseudonymized like any owner. They are audit rows (spec §4).
@@ -137,6 +145,8 @@ class AllowAllPolicy:
 # -- meta allowlist (spec STEWARDSHIP_METRICS §1.1, §8) ---------------------------
 
 # key -> allowed values (a frozenset of strings), or the allowed scalar type.
+_REF_LIST = object()  # rule marker: a list of at most SRC_REF_MAX source refs
+
 META_SCHEMA: Dict[str, Any] = {
     "reason": frozenset({"noise", "non_primary_context"}),
     "role": frozenset({"user", "assistant", "system", "tool"}),
@@ -150,9 +160,10 @@ META_SCHEMA: Dict[str, Any] = {
     "chars": int,
     "k": int,
     "ids": int,
-    "n_targets": int,
     "m": int,
     "latency_ms": float,
+    "src": _REF_LIST,
+    "n_targets": int,
     # control rows (boot / exit / persisted gaps); counters are the exit snapshot
     "pid": int,
     "boot": frozenset({"start"}),
@@ -334,6 +345,12 @@ def _ts(value: datetime.datetime) -> str:
 
 def _clean_value(rule: Any, value: Any) -> Any:
     """The stored form of ``value`` under ``rule``, or ``_DROP``."""
+    if rule is _REF_LIST:
+        if not isinstance(value, (list, tuple)) or len(value) > SRC_REF_MAX:
+            return _DROP
+        if not all(isinstance(v, str) and _SRC_REF.match(v) for v in value):
+            return _DROP
+        return list(value)
     if isinstance(rule, frozenset):
         return value if isinstance(value, str) and value in rule else _DROP
     if rule is bool:
@@ -606,6 +623,8 @@ class DecisionSink:
                 self._issued += 1
                 seq = self._issued
                 cleaned, meta_dropped = clean_meta_counted(meta)
+                cleaned["m"] = SCHEMA_VERSION
+                cleaned["m"] = SCHEMA_VERSION
                 decision = Decision(
                     owner=str(owner)[:256],
                     action=action,
@@ -850,7 +869,8 @@ class DecisionSink:
 
     def _control(self, meta: Dict[str, Any]) -> Decision:
         return Decision(
-            owner=SINK_OWNER, action="audit", target_ref=None, meta=clean_meta(meta),
+            owner=SINK_OWNER, action="audit", target_ref=None,
+            meta=clean_meta({**meta, "m": SCHEMA_VERSION}),
             created_at=datetime.datetime.now(datetime.timezone.utc),
             enqueued_mono=self._clock(), event_id=str(uuid.uuid4()), seq=0,
         )

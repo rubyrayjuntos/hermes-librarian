@@ -235,8 +235,8 @@ async def test_unclean_exit_of_a_dead_process_is_a_recorded_gap(monkeypatch):
     r = await sink.barrier(timeout_s=5)
     assert r["state"] == "unsettled" and r["reason"] == "history has 1 recorded gap(s)"
     metas = [x["meta"] for x in _control(db)]
-    assert {"gap_why": "unclean_exit", "pid": 4242} in metas
-    assert {"exit": "recovered", "pid": 4242} in metas
+    assert {"gap_why": "unclean_exit", "pid": 4242, "m": 1} in metas
+    assert {"exit": "recovered", "pid": 4242, "m": 1} in metas
     await sink.aclose()
 
 
