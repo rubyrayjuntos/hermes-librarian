@@ -38,7 +38,7 @@ def _control(db: FakeDB) -> list[dict]:
 def _seed_marker(db: FakeDB, n: int, meta: dict) -> None:
     db.rows.append({"tenant_id": "local", "action": "audit", "meta": meta,
                     "chain_partition_id": "seed", "seq": n, "entry_hash": f"h{n}",
-                    "event_id": f"seed-{n}"})
+                    "event_id": f"seed-{n}", "id": len(db.rows) + 1})
 
 
 def _emit(sink: DecisionSink, n: int) -> None:

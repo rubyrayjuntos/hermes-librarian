@@ -9,9 +9,11 @@ writer starts, a ``gap`` row for each gap range (``gap_lo``, ``gap_hi``, ``gap_w
 pid) once it is recorded, and an ``exit`` marker with the counters on clean close. On
 start, a boot whose pid has no exit and is no longer alive is recorded as an
 ``unclean_exit`` gap and closed as ``recovered``. A recorded gap from any earlier
-process keeps the barrier unsettled ("history has N recorded gap(s)"); clearing that
-needs an acknowledgement mechanism that does not exist yet. Pids are host-local, so
-the crash check assumes one host per database.
+process keeps the barrier unsettled ("history has N recorded gap(s)"). Clearing that is
+an explicit ``ack`` audit row (``ack_through`` = highest gap row id it covers), written by
+``DecisionSink.acknowledge_gaps`` or ``acknowledge_history``. Gap rows at or below the
+highest ack are no longer counted. The ack is not a workflow: no rule decides when to ack.
+Pids are host-local, so the crash check assumes one host per database.
 
 Safety valves, each covered by tests/test_decision_log*.py:
 
@@ -108,8 +110,14 @@ _GAP_WHY = {  # in-memory gap text -> stored enum
 }
 _MARKERS_SQL = ("SELECT meta FROM decision_log WHERE tenant_id = $1 AND action = 'audit' "
                 "AND (meta ? 'boot' OR meta ? 'exit') ORDER BY id")
+# Gap rows at or below the highest acknowledged id are history the operator has accepted, so
+# they no longer keep the barrier unsettled (spec STEWARDSHIP_METRICS §7, gap-ack).
+_ACK_THROUGH = ("(SELECT COALESCE(max((meta->>'ack_through')::bigint), 0) FROM decision_log"
+                " WHERE tenant_id = $1 AND action = 'audit' AND meta ? 'ack')")
+_LAST_GAP_ID_SQL = ("SELECT COALESCE(max(id), 0) FROM decision_log WHERE tenant_id = $1 "
+                    "AND action = 'audit' AND meta ? 'gap_why'")
 _GAP_COUNT_SQL = ("SELECT count(*) FROM decision_log WHERE tenant_id = $1 "
-                  "AND action = 'audit' AND meta ? 'gap_why'")
+                  "AND action = 'audit' AND meta ? 'gap_why' AND id > " + _ACK_THROUGH)
 
 # Column order shared by the INSERT and by tests' fakes.
 COLUMNS = (
@@ -172,6 +180,8 @@ META_SCHEMA: Dict[str, Any] = {
                           "cancelled_in_flight", "emit_failed", "unclean_exit"}),
     "gap_lo": int,
     "gap_hi": int,
+    "ack": frozenset({"gap"}),
+    "ack_through": int,
     "issued": int,
     "written_seq": int,
     "gaps": int,
@@ -593,11 +603,13 @@ class DecisionSink:
         # (min_seq, max_seq, reason) range for entries that will never be written.
         self._issued = 0
         self._written_seq = 0
+        self._queued_seq = 0         # highest seq accepted into the queue (never a dropped one)
         self._gaps: list[tuple[int, int, str]] = []
         # Durable gap state. _gaps[:_gaps_persisted] are in the log; _gaps[:_gaps_frozen]
         # are in flight or persisted and must not be coalesced into any more.
         self._gaps_persisted = 0
         self._gaps_frozen = 0
+        self._persist_lock = asyncio.Lock()  # serializes gap writes with acknowledge_gaps
         self._pid = os.getpid()
         self._boot_checked = False
         self._booted = False
@@ -638,6 +650,7 @@ class DecisionSink:
                 try:
                     self._queue.put_nowait(decision)
                     queued = True
+                    self._queued_seq = seq
                     dropped = False
                 except queue.Full:
                     dropped = True
@@ -912,6 +925,44 @@ class DecisionSink:
         self._boot_checked = True
 
     async def _persist_gaps(self) -> None:
+        async with self._persist_lock:
+            await self._persist_gaps_unlocked()
+
+    async def acknowledge_gaps(self) -> int:
+        """Explicit operator acknowledge: one audit row covering every gap row in the log up
+        to the current highest id. Gaps still in memory are persisted first, so they are
+        covered too. Clears this process's acknowledged gaps; returns the ``ack_through`` id,
+        or 0 when there was nothing to acknowledge or the write failed.
+
+        Accepted limit: the highest id is read, then the ack is written. A gap row from
+        another process that committed under a lower id after that read, but was not yet
+        visible, is acknowledged unseen. Operator action only, not a workflow."""
+        async with self._persist_lock:
+            await self._persist_gaps_unlocked()
+            try:
+                conn = await self._connection()
+                through = int(await conn.fetchval(_LAST_GAP_ID_SQL, self.tenant_id))
+            except Exception:
+                await self._drop_conn()
+                logger.debug("decision_log ack read failed", exc_info=True)
+                return 0
+            if through == 0:
+                return 0
+            try:
+                await self._append([self._control({"ack": "gap", "ack_through": through})])
+            except Exception:
+                await self._drop_conn()
+                logger.debug("decision_log ack write failed", exc_info=True)
+                return 0
+            with self._lock:
+                n = self._gaps_persisted
+                del self._gaps[:n]
+                self._gaps_persisted = 0
+                self._gaps_frozen = max(0, self._gaps_frozen - n)
+                self._history_gaps = 0
+            return through
+
+    async def _persist_gaps_unlocked(self) -> None:
         """Write gaps not yet in the log as audit rows. Retried on the next call if the
         write fails; the in-memory gap stays, so the barrier stays unsettled meanwhile."""
         with self._lock:
@@ -987,6 +1038,10 @@ class DecisionSink:
         """
         with self._lock:
             watermark = self._issued
+            # Writes owed: every seq queued up to the watermark. A dropped tail (queue full) is
+            # never queued, so waiting for written_seq >= watermark would never settle, even
+            # after the gap is acknowledged.
+            queued_mark = min(watermark, self._queued_seq)
         deadline = time.monotonic() + max(0.0, float(timeout_s))
         while True:
             with self._lock:
@@ -1001,7 +1056,7 @@ class DecisionSink:
                         return self._barrier_result("unsettled", "history unknown: boot check failed", watermark)
                     if self._history_gaps:
                         return self._barrier_result("unsettled", f"history has {self._history_gaps} recorded gap(s)", watermark)
-                    if self._written_seq >= watermark:
+                    if self._written_seq >= queued_mark:
                         return self._barrier_result("settled", "", watermark)
             if time.monotonic() >= deadline:
                 return self._barrier_result("unsettled", "timeout", watermark)
@@ -1042,3 +1097,13 @@ async def fetch_chain(conn: Any, owner: str, tenant_id: str = LOCAL_TENANT) -> L
             d["event_id"] = str(d["event_id"])  # asyncpg returns a UUID object
         out.append(d)
     return out
+
+
+async def acknowledge_history(connect: Connect, pseudonymizer: Optional["Pseudonymizer"] = None) -> int:
+    """Operator acknowledge for a database with no running sink (e.g. after an unclean exit).
+    Writes one ``ack`` audit row through a throwaway sink. Returns ``ack_through``, or 0."""
+    sink = DecisionSink(connect, pseudonymizer=pseudonymizer)
+    try:
+        return await sink.acknowledge_gaps()
+    finally:
+        await sink._drop_conn()

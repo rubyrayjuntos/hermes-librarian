@@ -19,6 +19,7 @@ from hypothesis import strategies as st
 
 from hermes_librarian.decision_log import (
     _GAP_COUNT_SQL,
+    _LAST_GAP_ID_SQL,
     _MARKERS_SQL,
     COLUMNS,
     DecisionSink,
@@ -86,12 +87,20 @@ class FakeConn:
             assert len(values) == len(COLUMNS)
             row = dict(zip(COLUMNS, values))
             row["meta"] = json.loads(row["meta"])
+            row["id"] = len(self.db.rows) + len(self.pending) + 1  # bigserial stand-in
             self.pending.append(row)
 
     async def fetchval(self, sql, *args):
+        acks = [int(r["meta"]["ack_through"]) for r in self.db.rows
+                if r["action"] == "audit" and "ack" in r["meta"]]
+        threshold = max(acks, default=0)
         if sql == _GAP_COUNT_SQL:
             return sum(1 for r in self.db.rows
-                       if r["action"] == "audit" and "gap_why" in r["meta"])
+                       if r["action"] == "audit" and "gap_why" in r["meta"]
+                       and r.get("id", 0) > threshold)
+        if sql == _LAST_GAP_ID_SQL:
+            return max((r.get("id", 0) for r in self.db.rows
+                        if r["action"] == "audit" and "gap_why" in r["meta"]), default=0)
         return self.db.size
 
     async def fetch(self, sql, *args):
