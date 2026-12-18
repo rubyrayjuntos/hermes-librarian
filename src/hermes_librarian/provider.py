@@ -70,6 +70,14 @@ OUTBOX_REPLAY_INTERVAL_S = 30.0
 EMBED_WARMUP_JOIN_S = 15.0
 
 
+def _ms_since(t0: float) -> float:
+    """Milliseconds since ``t0`` (a ``time.perf_counter()`` reading), for decision metadata."""
+    return (time.perf_counter() - t0) * 1000.0
+
+
+SRC_REF_MAX = 32  # decision_log.SRC_REF_MAX: the bound on one recall's src list
+
+
 def _is_missing_embed_version_schema(exc: BaseException) -> bool:
     name = type(exc).__name__.lower()
     msg = str(exc).lower()
@@ -743,6 +751,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         if item["type"] == "memory":
             action = item["action"]
             target = item["target"]
+            n_targets: Optional[int] = None
             content = item["content"]
             metadata = item.get("metadata") or {}
             agent_identity = item.get("agent_identity") or self._agent_identity
@@ -763,16 +772,17 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                             agent_identity, target, content, vec_literal, metadata,
                         )
                 elif action == "remove":
-                    await store.remove_memory_entries(
+                    n_targets = int(await store.remove_memory_entries(
                         agent_identity, target, content,
-                    )
+                    ) or 0)
                 item["_persisted"] = True
                 self._decide(
                     {"add": "retain_admit", "replace": "correct", "remove": "delete"}.get(
                         str(action), "retain_admit"),
                     owner=agent_identity,
                     target_ref=f"memory_entry:{target}",
-                    meta={"memory_action": str(action)},
+                    meta={"memory_action": str(action),
+                          **({"n_targets": n_targets} if n_targets is not None else {})},
                 )
             except Exception as exc:
                 LEDGER.record(
@@ -1412,21 +1422,22 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         """Sync recall. Never raises — returns "" on any failure."""
         if not (query or "").strip():
             return ""
+        t0 = time.perf_counter()
         try:
             result = self._run(self._aprefetch(query), timeout=self.config.prefetch_timeout_s + 1.0)
             result = result or ""
             # After the string is built: the log can never change what is returned.
-            self._decide_recall("prefetch", result)
+            self._decide_recall("prefetch", result, latency_ms=_ms_since(t0))
             return result
         except TimeoutError:
             self._mark_prefetch_timeout(query)
-            self._decide_recall("prefetch", "", outcome="timeout")
+            self._decide_recall("prefetch", "", outcome="timeout", latency_ms=_ms_since(t0))
             return ""
         except Exception:
             # Read-path failure. Same return as empty recall (""). Log is the distinguish.
             self.last_prefetch_outcome = "error"
             logger.exception("prefetch failed")
-            self._decide_recall("prefetch", "", outcome="error")
+            self._decide_recall("prefetch", "", outcome="error", latency_ms=_ms_since(t0))
             return ""
 
     async def _aembed_and_search(self, query: str, k: int) -> tuple[Optional[list], List[dict]]:
@@ -1498,6 +1509,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
 
     async def _aprefetch(self, query: str) -> str:
         t0 = time.perf_counter()
+        self._last_recall_src = []
         self.last_lexical_ms = None
         self.last_route = None
         self._last_lexical_turn_ids = []
@@ -1660,7 +1672,12 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         else:
             seed_payload.sort(key=lambda x: x["score"], reverse=True)
         selected = self._budget_seeds(seed_payload)
+        from .provider_helpers import src_ref
+
         self._last_recall_count = len(selected)
+        self._last_recall_src = [
+            ref for ref in (src_ref(s.get("ref")) for s in selected) if ref is not None
+        ][:SRC_REF_MAX]
         tail_payload = self._adaptive_tail_payload(tail_rows, selected)
         # Provenance-first packing: speaker + ±1 neighbor per hit, two bins.
         # Neighbors are packed context (never embedded); uptake stays unknown
@@ -2325,16 +2342,18 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                     offset = max(0, int(args.get("offset") or 0))
                 except (TypeError, ValueError):
                     return json.dumps({"error": "memory_get offset must be a non-negative integer"})
+                t0 = time.perf_counter()
                 result = self._run(self._amemory_get(raw_ids, offset), timeout=timeout)
-                self._decide_recall("memory_get", result, ids=raw_ids)
+                self._decide_recall("memory_get", result, ids=raw_ids, latency_ms=_ms_since(t0))
                 return result
             query = str(args.get("query") or "")
             k = int(args.get("k") or 5)
             max_k = int(getattr(self.config, "memory_search_max_k", 10))
             if k > max_k:
                 return json.dumps({"error": f"memory_search k must be <= {max_k}"})
+            t0 = time.perf_counter()
             result = self._run(self._amemory_search(query, k), timeout=timeout)
-            self._decide_recall("memory_search", result, k=k)
+            self._decide_recall("memory_search", result, k=k, latency_ms=_ms_since(t0))
             return result
         except Exception:
             logger.exception("memory tool call failed: %s", tool_name)
@@ -2621,16 +2640,21 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             self._warn_decision_hook_once("decision_log hook failed")
 
     def _decide_recall(self, tool: str, result: Any, *, outcome: Optional[str] = None,
-                       ids: Any = None, k: Any = None) -> None:
+                       ids: Any = None, k: Any = None, latency_ms: Any = None) -> None:
         """Recall hook. Builds its metadata inside the guard, so even a provider
         missing attributes cannot turn logging into a recall failure. Never raises."""
         if getattr(self, "_decisions", None) is None:
             return
         try:
             meta: Dict[str, Any] = {"tool": tool, "chars": len(result or "")}
+            if latency_ms is not None:
+                meta["latency_ms"] = float(latency_ms)
             if tool == "prefetch":
                 meta["outcome"] = outcome or str(getattr(self, "last_prefetch_outcome", "") or "")
                 meta["spans"] = 0 if outcome else int(getattr(self, "_last_recall_count", 0) or 0)
+                if not outcome:
+                    # Seed spans chosen for the prompt (the tail neighbours are not listed).
+                    meta["src"] = list(getattr(self, "_last_recall_src", []) or [])
             if ids is not None:
                 meta["ids"] = len(ids)
             if k is not None:

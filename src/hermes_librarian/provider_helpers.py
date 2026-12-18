@@ -304,6 +304,23 @@ def span_ref(src: str | None, raw_id: object) -> str:
     return _REF_PREFIX.get(str(src or ""), "") + rid
 
 
+_SRC_DIGITS = re.compile(r"^[0-9]{1,18}$")
+
+
+def src_ref(span: object) -> str | None:
+    """The spec's ``src`` form (STEWARDSHIP_METRICS §1.1) of a span ref: ``conv:<id>``,
+    ``entry:<id>`` or ``doc:<id>``. Local row ids only; ``None`` for anything else, so a
+    malformed ref is dropped rather than logged."""
+    text = str(span or "")
+    if text.startswith("mem:") and _SRC_DIGITS.match(text[4:]):
+        return "entry:" + text[4:]
+    if text.startswith("doc:") and _SRC_DIGITS.match(text[4:]):
+        return text
+    if _SRC_DIGITS.match(text):
+        return "conv:" + text
+    return None
+
+
 def parse_span_ref(raw: object) -> tuple[str, int | str] | None:
     """Inverse of :func:`span_ref` for memory_get input. Returns
     ``(src, key)`` or ``None`` for anything malformed (negative numbers,

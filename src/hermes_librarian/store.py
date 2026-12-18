@@ -1382,9 +1382,10 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
 
     async def remove_memory_entries(
         self, agent_identity: str, target: str, content_substr: str
-    ) -> None:
+    ) -> int:
+        """Delete matching entries; returns how many rows were removed (decision ``n_targets``)."""
         async with self.pool.acquire() as conn:
-            await conn.execute(
+            status = await conn.execute(
                 """
                 DELETE FROM memory_entries
                  WHERE agent_identity = $1 AND target = $2 AND content LIKE $3 ESCAPE '\'
@@ -1393,6 +1394,10 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
                 target,
                 f"%{_escape_like(content_substr)}%",
             )
+        try:
+            return int(str(status).rsplit(" ", 1)[-1])  # asyncpg status: "DELETE <n>"
+        except (TypeError, ValueError):
+            return 0
 
     async def librarian_health(self) -> Dict[str, int]:
         """Librarian-scoped health counts — file-backed rows only (issue #17).

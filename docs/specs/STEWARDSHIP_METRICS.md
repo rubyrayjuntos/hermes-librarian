@@ -70,10 +70,10 @@ do not set `m`; readers treat a missing `m` as `1` for rows written before it la
 | `spans` | int, memories injected | recall_expose (prefetch) | captured |
 | `chars` | int, characters returned | recall_expose | captured |
 | `k`, `ids` | int, requested size / ids asked for | recall_expose (tools) | captured |
-| `m` | int, schema version | all | **new** |
-| `latency_ms` | float, hook-to-result wall time | recall_expose | **new** |
-| `src` | list of ≤ 32 source refs (`conv:<id>`, `entry:<name>`, `doc:<id>`) actually returned | recall_expose | **new**, needs `clean_meta` to allow one bounded list |
-| `n_targets` | int, items affected | delete, correct | **new** |
+| `m` | int, schema version | all | captured (m1): stamped on every row, control rows too |
+| `latency_ms` | float, hook-to-result wall time | recall_expose (prefetch, memory_get, memory_search) | captured (m1) |
+| `src` | list of ≤ 32 source refs (`conv:<id>`, `entry:<id>`, `doc:<id>`; numeric row ids, never content) | recall_expose (prefetch: seed spans chosen for the prompt) | captured (m1); memory_get and memory_search not yet |
+| `n_targets` | int, items affected | delete (captured, m1); correct (not yet: the replace path returns no count) | partial |
 
 `src` holds local row ids, not content. It is the provenance link and the input to the
 erasure probe. It never leaves the machine (§5).
@@ -246,7 +246,7 @@ Envelope (same shape for every path, so outputs compare):
 ## 7. Build order (MVP first)
 
 0. **Capture hygiene** (§8): meta allowlist and owner pseudonym. Done (V29).
-1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event.
+1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event. Done for prefetch and delete; the exit `audit` shape landed with durable gap state (#247). Open: `src` and `latency_ms` on memory_search and memory_get `src`, and `n_targets` on correct.
    Meta-only; no migration. Property tests: recall output identical on/off; `src` never
    exceeds bound; envelope round-trips.
 2. **Pure metric functions** `metrics.compute(events, window) -> envelope` with property

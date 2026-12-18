@@ -82,6 +82,6 @@ async def test_a_process_that_dies_without_closing_is_an_unclean_exit(migrated_d
             "SELECT meta FROM decision_log WHERE action = 'audit' AND meta->>'pid' = $1 "
             "ORDER BY id", str(dead_pid))
     kinds = [_meta(r) for r in rows]
-    assert {"gap_why": "unclean_exit", "pid": dead_pid} in kinds
-    assert {"exit": "recovered", "pid": dead_pid} in kinds
+    assert {"gap_why": "unclean_exit", "pid": dead_pid, "m": 1} in kinds
+    assert {"exit": "recovered", "pid": dead_pid, "m": 1} in kinds
     await sink.aclose()
