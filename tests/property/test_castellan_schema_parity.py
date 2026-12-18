@@ -28,7 +28,7 @@ def test_required_set_equals_repository_migration_set() -> None:
 
 
 def test_required_set_covers_current_head() -> None:
-    assert REQUIRED_MIGRATION_VERSIONS[-1] == "V29"
+    assert REQUIRED_MIGRATION_VERSIONS[-1] == "V30"
     assert len(REQUIRED_MIGRATION_VERSIONS) == len(set(REQUIRED_MIGRATION_VERSIONS))
 
 
