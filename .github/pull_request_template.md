@@ -1,12 +1,17 @@
 ## Work type
 <!-- Choose one primary purpose. New behavior outside approved scope needs feature review. -->
 - [ ] Feature
-- [ ] Existing commitment
+- [x] Existing commitment
 - [ ] Defect
 - [ ] Engineering improvement
 
 ## Summary
 <!-- What changes, why now, and how can it be reversed? -->
+
+## Dependency and merge plan
+- Hard prerequisites: <!-- Link issues with native "blocked by" relationships, or write "None" -->
+- Base branch / merge order: <!-- main for independent work, or name the required PR branch and why -->
+- Tested commit SHA: <!-- Exact commit used for evidence; update if the candidate changes -->
 
 ## Governance record
 - Issue: <!-- Refs #123 or Closes #123. Stop if the issue is missing. -->
