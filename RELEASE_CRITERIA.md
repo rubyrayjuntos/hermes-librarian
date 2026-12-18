@@ -1,25 +1,24 @@
 # Release criteria — Hermes Librarian
 
-> The Open/Met table below is still the snapshot at `58e2662` (2026-09-08). Re-check a row before treating it as closed. The public plan is [`ROADMAP.md`](ROADMAP.md).
+## Release status
 
-This is a **destination**, not a status label and not a roadmap.
+**Phase 1 · MVP closure · Beta on hold**  
+Reviewed 2026-12-18 against the criteria and retrieval source on main. The local operator release is v1.8.0. No Beta candidate has been verified here.
 
-**`v1.0.0` means "stable for a single local operator."** It is not a Production
-claim: the Production-only rows below (fleet deploys, auth on non-loopback
-ports, a human-judged golden set in CI) remain explicitly open after this tag.
-It is also not a claim that the MVP bar is Met. `OC-MVP-3` and `OC-MVP-4` stay
-Open in the table below; Beta entry still requires every MVP row to be Met.
-The tag does not change what Production requires.
+**Next action — D-MVP-8.** Run an opt-in batch of eight eligible real turns. Trace published claims to their source turns, inspect the relationships by hand and capture the health and usage output. Link the observation and candidate CI run in [Criteria](#criteria).
 
-The package on this tree is `pyproject.toml` `1.8.0`. The README and the
-package classifier no longer say Alpha. This file says what **done** means,
-on two independent tracks plus one **derived** seam (Observability & Control),
-at two bars.
+| Work remaining before Beta | Evidence needed |
+| --- | --- |
+| 1. Model extraction · D-MVP-8 | Live batch and inspected results as described above. |
+| 2. Live graph · OC-MVP-3 | Record a human walkthrough of all four conditions below. Capture labels, edge values, layout and the observer’s interpretation. |
+| 3. Graph interactions · OC-MVP-4 | Map Graph Explorer to pane spec §§1–3. Demonstrate hover, click and search in a level-6 artifact. Reuse the walkthrough for both rows if it covers each condition. |
+| 4. One scoring formula · D-MVP-4 and RQ-MVP-1 | One shared review. Trace ranking from candidate selection to final scores. Document where fusion acts and resolve any competing formula before closing both rows. |
 
-When a change lands, name the row it closes (or say it is out of scope). Do not
-treat a trail of verified incident-fixes as arrival. A Met flip also needs
-[`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md): user-facing rows need level 6
-and an artifact, not “the code claims to.”
+**Exit check** — 5 of 14 MVP rows are open across these four work items. The other 9 have prior evidence. Recheck all 14 at one candidate SHA, including CI and human evidence. Then verify the [Beta release requirements](#beta-entry-bar).
+
+**Scope until Beta entry** — Prioritize MVP gaps, evidence and demonstrated defects. Keep Production work queued, including decision status, recovery, soak and metrics, erasure and human-judged recall. Resume core integration with scoped `get()` after MVP acceptance. MCP waits for Phase 1 Production clearance. See the [roadmap](ROADMAP.md) for sequencing.
+
+**How to update this page** — The [criteria table](#criteria) owns each verdict. In the same change that affects a gate, update its row with the tested SHA, evidence link and remaining gap, then refresh this summary, date and next action. Reopen a row if its evidence no longer supports it. Keep issue and roadmap updates linked here.
 
 ## Beta entry bar
 
@@ -80,7 +79,7 @@ telemetry is most of the *view* half; it is not 75% of a view-and-control pane.
 
 ## Criteria
 
-Status column is a **snapshot against `origin/main` @ `58e2662` (2026-09-08)** (merges #75–#81). Delivery Met *landing* evidence for `D-MVP-5/6/7` remains `207e635`. Installed-pin table below records pin `8c3e0de` on `:5452` as of 2026-09-07; the live install is now a bundled build (see `~/.hermes/plugins/hybrid-age/.hermes-memory-version`). Documents `:5450` / `hermes_memory` for the large graph.
+Earlier evidence includes the 2026-09-08 snapshot at `58e2662`. Delivery Met *landing* evidence for `D-MVP-5/6/7` remains `207e635`. Installed-pin table below records pin `8c3e0de` on `:5452` as of 2026-09-07; the live install is now a bundled build (see `~/.hermes/plugins/hybrid-age/.hermes-memory-version`). Documents `:5450` / `hermes_memory` for the large graph.
 Re-check before treating a row as closed. Execution state, not opinion.
 Narrative (why a row exists) is [`docs/specs/HERMES_MEMORY_SPEC.md`](docs/specs/HERMES_MEMORY_SPEC.md) §5;
 **Open/Met lives only in this table.** `*-PROD-*` rows are out of the MVP cut.
@@ -90,7 +89,7 @@ Narrative (why a row exists) is [`docs/specs/HERMES_MEMORY_SPEC.md`](docs/specs/
 | `D-MVP-1` | Delivery | MVP | **Turn-drain writes** fail loud **or** are durably marked. L0 never raises. L1 = no row + process `writes_failed` (accepted loss). L2 = row + `embed_null`. L3 = row + `drain_status='graph_degraded'`. Scope is `insert_turn` / flower / nouns / mentions. Mentions dim-mismatch and ingest stamps are `D-MVP-6` / `D-MVP-7`. | Silent loss was the original lie. | **Met** for this narrowed drain. Installed path: 4/4 turns `drain_status='complete'`; `/api/health` `writes_failed=0` `embed_null=0` `graph_degraded=0`. The two named holes are **Met** at `207e635` (`D-MVP-6`/`D-MVP-7`). Note (2026-11-14, `e1f2e53`): failed turn inserts are now retried from the V16 `write_outbox` (up to 5 replay attempts, then the row is parked); "accepted loss" in the L1 clause no longer describes the behavior. Status unchanged. |
 | `D-MVP-2` | Delivery | MVP | Boot refuses to start on schema drift (`apply_pending_migrations` then `Store.require_schema_head`). | Compose init is first-boot only; live migrate is a backstop. | **Met.** Installed plugin has no copied `sql/` tree. Head check is `CONSUMER_HEAD_VERSIONS` vs live `migration_history` (`8c3e0de`). |
 | `D-MVP-3` | Delivery | MVP | CI on every merge runs the write-path tests (L1/L3 names collectable; `integration or store or idempotent` including `test_drain_status`). | A red `main` with “36 passed” is not a green write path until the failure is opened. | **Met** on `origin/main` `207e635` — CI [34187637800](https://github.com/rubyrayjuntos/hermes-librarian/actions/runs/34187637800) success (ruff+mypy, property 3.11/3.12, integration). PR CI for #76: [34183424291](https://github.com/rubyrayjuntos/hermes-librarian/actions/runs/34183424291). |
-| `D-MVP-4` | Delivery | MVP | One scoring function in-tree (`beam_score`). No dead competing formulas. | Four-formula split-brain. | **Met** (also `RQ-MVP-1`) |
+| `D-MVP-4` | Delivery | MVP | One scoring function in-tree (`beam_score`). No dead competing formulas. | Four-formula split-brain. | **Open — recheck prior Met.** [Configuration](src/hermes_librarian/config.py) enables optional lexical and recency ranking. [Hybrid retrieval](src/hermes_librarian/retrieve_hybrid.py) uses RRF. Verify the boundary between candidate fusion and `beam_score` against the one-formula rule. Default-off alone cannot close this row. |
 | `D-MVP-5` | Delivery | MVP | **Ship-blocker ([#74](https://github.com/rubyrayjuntos/hermes-librarian/issues/74)).** After an explicit dotenv load, a missing `HYBRID_AGE_DSN` (or yaml-named `dsn_env`) must **raise**. It must not fall back to `_DEFAULT_DSN` `:5450/hermes_memory` while that container still answers. | Same failure shape as I-INSTALL-1, one layer out. | **Met** at `207e635` (`config.py` `load_config` / `dotenv_paths`). Clone `.env` first. Documents `.env` names `:5450/hermes_memory`. TCP connect to that DB succeeded (869 conversations). Issue comment on #74.
 | `D-MVP-6` | Delivery | MVP | **[#70](https://github.com/rubyrayjuntos/hermes-librarian/issues/70).** Dim mismatch on an existing `semantic_edge` UPDATE must fail loud or stamp `graph_degraded` / LEDGER — not `continue`. | Same invariant as `D-MVP-1`, on the mentions EMA path that `D-MVP-1` no longer pretends to cover. | **Met** at `207e635`, verified `store.py:623-628`. Raises `ValueError`; drain maps to `graph_degraded`. Issue comment on #70. |
 | `D-MVP-7` | Delivery | MVP | **[#71](https://github.com/rubyrayjuntos/hermes-librarian/issues/71).** Ingest stamps `embed_model`/`embed_dim` on `doc_chunks` and file-backed `memory_entries`. `trust_nomic_768` stays legacy-NULL only. | New NULL rows keep growing the “legacy” set. | **Met** at `207e635`, verified `ingest.py:516-529` and `:554-576`. Issue comment on #71. |
@@ -99,7 +98,7 @@ Narrative (why a row exists) is [`docs/specs/HERMES_MEMORY_SPEC.md`](docs/specs/
 | `D-PROD-2` | Delivery | Production | CD runs migrations against live, not boot-time backstop only. | GitHub CD does not migrate live. | **Open** |
 | `D-PROD-3` | Delivery | Production | Auth on the ports that are not loopback-only; secrets handling remains file-local (no `.env` in git). | Alpha binds `127.0.0.1:5450` / `:7890`. Loopback is not an auth story. | **Open** as Production. Loopback bind is an Alpha control, not this row. |
 | `D-PROD-4` | Delivery | Production | Versioned release tags whose changelog matches `pyproject.toml`. | Tags `v0.1.0` (2026-08-24) and `v0.9.0`; `v0.9.0` matches `pyproject.toml` version `0.9.0` and its changelog section. `main` has commits after `v0.9.0` (CHANGELOG `[Unreleased]`). | **Open** — changelog exists; version/tag have not caught `main`. |
-| `RQ-MVP-1` | Retrieval Quality | MVP | One named, documented scoring function (`beam_score` in walk / architecture / manifold spec). | Same split-brain as `D-MVP-4`. | **Met.** [#72](https://github.com/rubyrayjuntos/hermes-librarian/issues/72) (adjacent-only mention chains + `MAX_NOUNS=5`) is an RQ *construction* ceiling, **not** an MVP ship-blocker and **not** a second scoring formula. Do not promote #72 into Delivery/OC because it has an issue number. |
+| `RQ-MVP-1` | Retrieval Quality | MVP | One named, documented scoring function (`beam_score` in walk / architecture / manifold spec). | Same split-brain as `D-MVP-4`. | **Open — recheck prior Met with `D-MVP-4`.** Reconcile the documented formula with the executable ranking paths and link the same review here. [#72](https://github.com/rubyrayjuntos/hermes-librarian/issues/72) (adjacent-only mention chains + `MAX_NOUNS=5`) is an RQ *construction* ceiling, **not** an MVP ship-blocker and **not** a second scoring formula. Do not promote #72 into Delivery/OC because it has an issue number. |
 | `RQ-MVP-2` | Retrieval Quality | MVP | Synthetic ANN / verify path passes in CI (`hermes-librarian-verify`, walk/score tests). This proves the *pipe*, not that recall is good. | Needed so Delivery hardening cannot ship a broken retriever unnoticed. | **Met** as mechanism smoke on `207e635` CI [34187637800](https://github.com/rubyrayjuntos/hermes-librarian/actions/runs/34187637800). **Not** a quality floor. Installed-path recall: `/api/librarian/search?q=Nightingale` on `:5452` returned conv 5–8. |
 | `RQ-PROD-1` | Retrieval Quality | Production | Live-shaped golden set with human-judged expected memories, a defined bar, enforced in CI. | Spec Injection-Hit ≥ 0.85 is advisory until that set exists (≥50 was the sprint gate). `assert_live_shaped_eval_allowed` must keep refusing while the V9 gap remains. | **Open** — must not be locked yet. |
 | `RQ-PROD-2` | Retrieval Quality | Production | Documented, measured behavior for the V9-gap window (passport anti-join, not `drain_status`). | Historical unpassported turns vs this-drain C–F are two facts. | **Documented**; gap **not closed**. Closing the gap is backfill work, not a formula merge. |
@@ -130,7 +129,7 @@ Pin `8c3e0de` (`~/.hermes/plugins/hybrid-age/.hermes-memory-version`, `ref=origi
 
 CI on docs commit `8c86181`: [34181809245](https://github.com/rubyrayjuntos/hermes-librarian/actions/runs/34181809245) green. Pin `8c3e0de`: [34162339003](https://github.com/rubyrayjuntos/hermes-librarian/actions/runs/34162339003) green. Fail-loud merge `207e635`: [34187637800](https://github.com/rubyrayjuntos/hermes-librarian/actions/runs/34187637800) green.
 
-**MVP cut is not Met.** Open MVP rows: `OC-MVP-3` (meaning bar, needs level-6 graph artifact), `OC-MVP-4` (interaction landed; level-6 + [#80](https://github.com/rubyrayjuntos/hermes-librarian/issues/80) still open). [#73](https://github.com/rubyrayjuntos/hermes-librarian/issues/73) is naming only — does not gate any row.
+See [Release status](#release-status) for the current work order.
 
 ---
 
@@ -159,6 +158,8 @@ That is the right MVP shape.
 ---
 
 ## How a future session uses this
+
+Start at [Release status](#release-status). Use the [Definition of Done](DEFINITION_OF_DONE.md) for evidence levels.
 
 1. Classify the change: **Delivery**, **Retrieval Quality**, or **Observability & Control** (derived — then say which source field the pane must read).
 2. Classify the bar: **MVP** or **Production**. View vs control: control is `OC-PROD-*`.
@@ -244,7 +245,7 @@ the install path, not Open/Met changes.
 | Source distribution and checkout provenance | sdist -> wheel keeps the pinned commit; dirty builds stay refused | 4 (automated) |
 
 Not evidence of Met for any user-facing row. Level 6 needs a human-observed
-transcript (`DEFINITION_OF_DONE.md`). Remaining release blockers:
+transcript (`DEFINITION_OF_DONE.md`). Historical install review findings follow. See [Release status](#release-status) for current work.
 
 - No human-observed transcript of a clean install on a machine without a prior Hermes runtime.
 - Resolved: tag `v0.9.0` contains the bundled installer (PRs #87–#89). `v0.1.0` predates it (`D-PROD-4`).
@@ -260,3 +261,4 @@ transcript (`DEFINITION_OF_DONE.md`). Remaining release blockers:
 | 1.4 | 2026-09-05 | 2026-11-14 | Claude | Note V16 outbox retry under `D-MVP-1`; record tag `v0.9.0` (matches `pyproject.toml` 0.9.0) under `D-PROD-4` and in the blocker list; point the installed pin at the bundled build's version file. No status changes. |
 | 1.5 | 2026-09-05 | 2026-11-27 | Claude | Add a note that `v1.0.0` means "stable for a single local operator," not a Production claim. No criteria status changes. |
 | 1.6 | 2026-09-05 | 2026-12-03 | Cursor Agent | Note that the static release gate also runs in Actions. No criteria status changes. |
+| 1.7 | 2026-09-05 | 2026-12-18 | Codex | Add release status, surface D-MVP-8 and reopen the paired scoring rows for review. |
