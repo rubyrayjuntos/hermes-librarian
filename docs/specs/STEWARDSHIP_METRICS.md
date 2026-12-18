@@ -246,7 +246,7 @@ Envelope (same shape for every path, so outputs compare):
 ## 7. Build order (MVP first)
 
 0. **Capture hygiene** (§8): meta allowlist and owner pseudonym. Done (V29).
-1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event. Done for prefetch and delete; the exit `audit` shape landed with durable gap state (#247). Open: `src` and `latency_ms` on memory_search and memory_get `src`, and `n_targets` on correct.
+1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event. Done for prefetch and delete; the exit `audit` shape landed with durable gap state (#247). Gap-ack landed: one explicit `ack` audit row (`ack_through` = highest gap row id it covers); later gap rows still count, and a running sink clears its own persisted gaps. Not a workflow. Open: `src` and `latency_ms` on memory_search and memory_get `src`, and `n_targets` on correct.
    Meta-only; no migration. Property tests: recall output identical on/off; `src` never
    exceeds bound; envelope round-trips.
 2. **Pure metric functions** `metrics.compute(events, window) -> envelope` with property
@@ -301,6 +301,8 @@ report, plus a deletion token the user keeps).
 | R11 | Clock jumps reorder events | partly | order by `seq`, never by `created_at`; lag uses a monotonic clock | done |
 | R12 | Self-reported metrics flatter a provider | n/a | cross-provider claims use `probe` metrics only (§0 rule 4) | designed |
 | R13 | Health exporter exposes data on the network | n/a | §10: off by default, loopback only, counters only | designed |
+| R14 | Crash check reads a pid from another host as dead, or reuses a pid, and records a false unclean exit | yes: `history has N recorded gap(s)` | one host per database is assumed (decision_log docstring). Breaks with two hosts: boot markers then need a stable `install_id`/`host_id` | assumed, documented |
+| R15 | An ack covers a gap row another process committed under a lower id after the ack read it, so it is acked unseen | no | operator action only; the ack is explicit and never automatic | accepted |
 
 ## 10. Optional health export (OpenTelemetry / Prometheus)
 
