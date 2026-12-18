@@ -1,7 +1,7 @@
 ## Work type
 <!-- Choose one primary purpose. New behavior outside approved scope needs feature review. -->
 - [ ] Feature
-- [x] Existing commitment
+- [ ] Existing commitment
 - [ ] Defect
 - [ ] Engineering improvement
 
