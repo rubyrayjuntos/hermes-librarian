@@ -1,5 +1,7 @@
 # Documentation map
 
+[Governance and release decisions](governance/README.md) covers issue types, evidence review and milestone acceptance.
+
 Start at the repo [README](../README.md) (Quick start). The public plan is
 [ROADMAP.md](../ROADMAP.md). Human how-tos live on the
 [GitHub wiki](https://github.com/rubyrayjuntos/hermes-librarian/wiki). Binding
