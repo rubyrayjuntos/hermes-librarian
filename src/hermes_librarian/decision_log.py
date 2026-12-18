@@ -607,7 +607,7 @@ class DecisionSink:
         # Counted so enqueued == written + lost_on_error + discarded_on_trip + queued holds.
         with self._lock:
             self.counters["discarded_on_trip"] += discarded
-            if discarded:
+            if discarded and lo is not None and hi is not None:
                 self._gaps.append((lo, hi, "discarded on trip"))
 
     def snapshot(self) -> Dict[str, Any]:
