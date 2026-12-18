@@ -534,13 +534,17 @@ class DecisionSink:
         if not self.enabled:
             return
         start = time.perf_counter_ns()
+        seq = 0          # set once this call holds a seq; a failure after that is a gap
+        queued = False   # True once the decision is in the queue and will be written
         try:
             if action not in ACTIONS or not owner:
                 return
-            cleaned, meta_dropped = clean_meta_counted(meta)
+            # Seq, cleaning and queue position are assigned under one lock, so queue order is
+            # seq order and every accepted call holds a seq before anything can fail.
             with self._lock:
-                # Seq and queue position are assigned together, so queue order is seq order.
                 self._issued += 1
+                seq = self._issued
+                cleaned, meta_dropped = clean_meta_counted(meta)
                 decision = Decision(
                     owner=str(owner)[:256],
                     action=action,
@@ -549,22 +553,25 @@ class DecisionSink:
                     created_at=datetime.datetime.now(datetime.timezone.utc),
                     enqueued_mono=self._clock(),
                     event_id=str(uuid.uuid4()),
-                    seq=self._issued,
+                    seq=seq,
                 )
                 try:
                     self._queue.put_nowait(decision)
+                    queued = True
                     dropped = False
                 except queue.Full:
                     dropped = True
-                    self._gaps.append((decision.seq, decision.seq, "queue full"))
+                    self._gaps.append((seq, seq, "queue full"))
                 self.counters["dropped" if dropped else "enqueued"] += 1
                 self.counters["meta_dropped"] += meta_dropped
                 self._outcomes.append(dropped)
                 self._emit_ns.append(time.perf_counter_ns() - start)
                 self._check_emit_side()
-        except Exception:  # fail-open backstop; counted so a broken emit shows in snapshot()
+        except Exception:  # fail-open backstop; counted, and a gap if a seq was issued
             with self._lock:
                 self.counters["emit_errors"] += 1
+                if seq and not queued and not any(lo == seq for lo, _, _ in self._gaps):
+                    self._gaps.append((seq, seq, "emit failed"))
             logger.debug("decision_log emit failed", exc_info=True)
 
     def _check_emit_side(self) -> None:
@@ -662,6 +669,14 @@ class DecisionSink:
         self.last_lag_s = max(0.0, lag)
         try:
             written = await self._append(items)
+        except asyncio.CancelledError:
+            # aclose() cancelled us mid-append. The batch may or may not have committed;
+            # count it as a gap so a later write cannot establish settlement over it.
+            with self._lock:
+                self.counters["lost_on_error"] += len(items)
+                self._gaps.append((min(d.seq for d in items), max(d.seq for d in items),
+                                   "cancelled in flight"))
+            raise
         except Exception as exc:
             await self._drop_conn()
             with self._lock:

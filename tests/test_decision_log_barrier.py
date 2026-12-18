@@ -121,7 +121,7 @@ def test_settled_iff_nothing_was_dropped(n: int, maxsize: int) -> None:
         assert r["state"] == "settled" and r["watermark"] == n
 
 
-def test_emit_internal_failure_is_counted_not_raised(monkeypatch) -> None:
+def test_emit_failure_before_queueing_is_a_gap(monkeypatch) -> None:
     import hermes_librarian.decision_log as dl
 
     sink, _ = _sink()
@@ -133,3 +133,45 @@ def test_emit_internal_failure_is_counted_not_raised(monkeypatch) -> None:
     sink.emit("alice", "retain_drop", meta={"reason": "noise"})  # must not raise
     assert sink.counters["emit_errors"] == 1
     assert sink.snapshot()["emit_errors"] == 1
+    # The call held seq 1 and never queued it, so the barrier must not settle over it.
+    r = asyncio.run(sink.barrier(timeout_s=0.1))
+    assert r["state"] == "unsettled" and r["reason"] == "seqs 1-1 emit failed"
+
+
+@pytest.mark.asyncio
+async def test_emit_failure_after_queueing_is_not_a_gap(monkeypatch) -> None:
+    sink, db = _sink()
+
+    def boom():
+        raise RuntimeError("injected")
+
+    monkeypatch.setattr(sink, "_check_emit_side", boom)
+    sink.emit("alice", "retain_drop", meta={"reason": "noise"})  # queued, then fails
+    assert sink.counters["emit_errors"] == 1
+    sink.start()
+    r = await sink.barrier(timeout_s=5)  # the queued decision is written, so it settles
+    assert r["state"] == "settled" and r["written_seq"] == 1
+    assert len(db.rows) == 1
+    await sink.aclose()
+
+
+@pytest.mark.asyncio
+async def test_cancelled_in_flight_batch_is_a_gap_even_if_later_writes_succeed() -> None:
+    sink, db = _sink(batch=1)
+    _emit(sink, 2)  # seq 1 and seq 2, one per batch
+    real_append = sink._append
+    calls = {"n": 0}
+
+    async def cancel_first(items):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise asyncio.CancelledError()  # what aclose() does to a writer mid-append
+        return await real_append(items)
+
+    sink._append = cancel_first
+    with pytest.raises(asyncio.CancelledError):
+        await sink.flush_once()
+    await sink.flush_once()  # the drain writes seq 2 and advances _written_seq past seq 1
+    assert sink.counters["written"] == 1 and sink.counters["lost_on_error"] == 1
+    r = await sink.barrier(timeout_s=0.1)
+    assert r["state"] == "unsettled" and r["reason"] == "seqs 1-1 cancelled in flight"
