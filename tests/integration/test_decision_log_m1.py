@@ -18,7 +18,7 @@ async def test_m1_meta_round_trips_and_the_chain_verifies(migrated_db, db_pool):
     sink = DecisionSink(lambda: asyncpg.connect(migrated_db), interval_s=0.0)
     sink.emit(owner, "recall_expose", None, {
         "tool": "prefetch", "chars": 12, "outcome": "ok", "spans": 2,
-        "latency_ms": 3.5, "src": ["conv:1", "entry:2", "doc:3"],
+        "latency_ms": 3.5, "src": ["1", "mem:2", "doc:3"],
     })
     sink.emit(owner, "delete", "memory_entry:notes",
               {"memory_action": "remove", "n_targets": 3})
@@ -32,7 +32,7 @@ async def test_m1_meta_round_trips_and_the_chain_verifies(migrated_db, db_pool):
     assert verify_chain(rows)["ok"], verify_chain(rows)
     recall, delete = rows[0]["meta"], rows[1]["meta"]
     assert recall["m"] == 1 and recall["latency_ms"] == 3.5
-    assert recall["src"] == ["conv:1", "entry:2", "doc:3"]
+    assert recall["src"] == ["1", "mem:2", "doc:3"]
     assert delete["m"] == 1 and delete["n_targets"] == 3
 
 
