@@ -246,7 +246,7 @@ Envelope (same shape for every path, so outputs compare):
 ## 7. Build order (MVP first)
 
 0. **Capture hygiene** (§8): meta allowlist and owner pseudonym. Done (V29).
-1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event. Done on all recall tools and on delete and correct; the exit `audit` shape landed with durable gap state (#247). Gap-ack landed: one explicit `ack` audit row (`ack_through` = highest gap row id it covers); later gap rows still count, and a running sink clears its own persisted gaps. Not a workflow. Open: `src` entry form is `entry:<row id>`, the spec says `entry:<name>` (needs sign-off). Known defect, pinned by a test: a correct that matches two or more entries collides on the content-hash unique index and records no decision.
+1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event. Done on all recall tools and on delete and correct; the exit `audit` shape landed with durable gap state (#247). Gap-ack landed: one explicit `ack` audit row (`ack_through` = highest gap row id it covers); later gap rows still count, and a running sink clears its own persisted gaps. Not a workflow. Open: `src` entry form is `entry:<row id>`, the spec says `entry:<name>` (needs sign-off). Correct rule: one exact match or one match is rewritten; two or more matches with no exact one are rejected (nothing written, the decision records `replace: rejected` and `matched`). Nothing is ever deleted to resolve a correct.
    Meta-only; no migration. Property tests: recall output identical on/off; `src` never
    exceeds bound; envelope round-trips.
 2. **Pure metric functions** `metrics.compute(events, window) -> envelope` with property

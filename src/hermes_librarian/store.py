@@ -276,11 +276,18 @@ OUTBOX_MAX_ATTEMPTS = 5  # replays before a write_outbox row is parked
 
 @dataclass(frozen=True)
 class ReplaceOutcome:
-    """Result of a correct. ``updated`` is 0 or 1; ``matched`` counts every row that contained
-    the old text (more than ``updated`` means the correct touched only one of several)."""
+    """Result of a correct.
+
+    ``updated`` is 0 or 1. ``matched`` counts every row that contained the old text.
+    ``result`` is one of: ``applied`` (one row rewritten), ``rejected`` (several rows matched and
+    none was an exact or sole match: nothing written, the caller must be more specific),
+    ``present`` (the new content already exists in the target: nothing to do), ``inserted``
+    (nothing matched: stored as a new entry).
+    """
 
     updated: int
     matched: int
+    result: str = "applied"
 
 
 class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMixin,
@@ -1357,13 +1364,14 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
         vec_literal: Optional[str],
         metadata: Dict[str, Any] | None = None,
     ) -> "ReplaceOutcome":
-        """Correct one memory entry. Finds entries containing ``old_text``, then updates at most
-        ONE of them: an exact-content match first, otherwise the lowest id. Never rewrites several
-        rows to the same content (that collided on the content-hash unique index).
+        """Correct one memory entry, refusing to guess.
 
-        ``matched`` is every row that contained ``old_text``; ``updated`` is 0 or 1. ``updated``
-        is 0 when ``content`` already exists in this target (the fact is present, nothing to do),
-        or when nothing matched and ``content`` was inserted as a new entry.
+        Matches are rows whose content contains ``old_text``. Rule:
+        - exactly one exact match (content == old_text): rewrite it;
+        - otherwise exactly one match: rewrite it;
+        - two or more matches with no exact one: write nothing, result ``rejected``. The caller
+          must give a more specific old text. Silently picking one is a custody risk.
+        Never deletes. If ``content`` already exists in the target: ``present``, no write.
         """
         async with self.pool.acquire() as conn:
             rows = await conn.fetch(
@@ -1378,8 +1386,8 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
                 old_text,
             )
             matched = len(rows)
-            try:
-                if matched == 0:
+            if matched == 0:
+                try:
                     await conn.execute(
                         """
                         INSERT INTO memory_entries
@@ -1395,8 +1403,15 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
                         self.embed_model,
                         self.embed_dim,
                     )
-                    return ReplaceOutcome(updated=0, matched=0)
-                chosen = rows[0]["id"]
+                    return ReplaceOutcome(updated=0, matched=0, result="inserted")
+                except asyncpg.exceptions.UniqueViolationError:
+                    return ReplaceOutcome(updated=0, matched=0, result="present")
+            exact = [r for r in rows if r["content"] == old_text]
+            if len(exact) == 1 or matched == 1:
+                chosen = exact[0]["id"] if exact else rows[0]["id"]
+            else:
+                return ReplaceOutcome(updated=0, matched=matched, result="rejected")
+            try:
                 await conn.execute(
                     """
                     UPDATE memory_entries
@@ -1407,10 +1422,9 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
                     vec_literal,
                     chosen,
                 )
-                return ReplaceOutcome(updated=1, matched=matched)
             except asyncpg.exceptions.UniqueViolationError:
-                # `content` already exists in this target: the fact is present, so no rewrite.
-                return ReplaceOutcome(updated=0, matched=matched)
+                return ReplaceOutcome(updated=0, matched=matched, result="present")
+            return ReplaceOutcome(updated=1, matched=matched, result="applied")
 
     async def remove_memory_entries(
         self, agent_identity: str, target: str, content_substr: str

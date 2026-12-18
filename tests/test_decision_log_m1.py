@@ -138,7 +138,11 @@ class _MemStore:
     async def replace_memory_entries(self, agent, target, old, content, vec, meta=None):
         self.calls.append("replace")
         from hermes_librarian.store import ReplaceOutcome
-        return ReplaceOutcome(updated=min(1, self.matched), matched=self.matched)
+        if self.matched >= 2:
+            return ReplaceOutcome(updated=0, matched=self.matched, result="rejected")
+        if self.matched == 0:
+            return ReplaceOutcome(updated=0, matched=0, result="inserted")
+        return ReplaceOutcome(updated=1, matched=1, result="applied")
 
     async def upsert_memory_entry(self, agent, target, content, vec, meta=None):
         self.calls.append("upsert")
@@ -151,15 +155,27 @@ def _memory_item(action: str, old_text: str | None) -> dict:
 
 
 @pytest.mark.asyncio
-async def test_correct_records_how_many_targets_it_replaced():
+async def test_correct_refused_when_ambiguous_records_zero_targets():
     from tests.test_decision_log_provider import _provider as _p
     rec = _RecordingSink()
     p = _p([], sink=rec)
     p.store = _MemStore(matched=2)
     await p._awrite_item(_memory_item("replace", "old fact"))
     [(_, action, _t, meta)] = rec.calls
-    # two rows matched; the correct rewrote one and says so
-    assert action == "correct" and meta["n_targets"] == 1 and meta["matched"] == 2
+    # two rows matched and none was exact: refused, nothing rewritten, and the decision says so
+    assert action == "correct" and meta["n_targets"] == 0 and meta["matched"] == 2
+    assert meta["replace"] == "rejected"
+
+
+@pytest.mark.asyncio
+async def test_a_single_match_correct_records_one_target_applied():
+    from tests.test_decision_log_provider import _provider as _p
+    rec = _RecordingSink()
+    p = _p([], sink=rec)
+    p.store = _MemStore(matched=1)
+    await p._awrite_item(_memory_item("replace", "old fact"))
+    meta = rec.calls[-1][3]
+    assert meta["n_targets"] == 1 and meta["matched"] == 1 and meta["replace"] == "applied"
 
 
 @pytest.mark.asyncio

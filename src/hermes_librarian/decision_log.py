@@ -174,6 +174,7 @@ META_SCHEMA: Dict[str, Any] = {
     "src": _REF_LIST,
     "n_targets": int,
     "matched": int,
+    "replace": frozenset({"applied", "rejected", "present", "inserted"}),
     # control rows (boot / exit / persisted gaps); counters are the exit snapshot
     "pid": int,
     "boot": frozenset({"start"}),
