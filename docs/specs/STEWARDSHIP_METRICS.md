@@ -253,7 +253,7 @@ Envelope (same shape for every path, so outputs compare):
    tests (e.g. RET-1 in [0,1]; n/a when inputs absent; adding unrelated owners never
    changes another owner's metrics).
 3. **CLI**: `decisions status | verify | report`.
-4. **Soak run** (on vs off), then default on (`OC-PROD-3`).
+4. **Soak run** (on vs off), then default on (`OC-PROD-3`). Before the soak: V30 (partial index on audit rows) is in place; the boot checks drop from ~1 s per start to ~0.2 ms on 2M rows (measured; index used for all three queries). Emit p95 measured at ~0.008 ms over 50k emits with no concurrent writer, under the 1 ms breaker. Re-measure both during the soak on the production host, with the writer running.
 5. **Harness probes**: ERA-3 and PRV-2 alongside LongMemEval/BEAM.
 6. **Opt-in research share** (separate release, consent + PRIVACY.md first).
 
