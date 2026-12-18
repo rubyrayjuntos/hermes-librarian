@@ -17,7 +17,14 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from hermes_librarian.decision_log import COLUMNS, DecisionSink, Thresholds, verify_chain
+from hermes_librarian.decision_log import (
+    _GAP_COUNT_SQL,
+    _MARKERS_SQL,
+    COLUMNS,
+    DecisionSink,
+    Thresholds,
+    verify_chain,
+)
 
 
 class FakeDB:
@@ -81,8 +88,16 @@ class FakeConn:
             row["meta"] = json.loads(row["meta"])
             self.pending.append(row)
 
-    async def fetchval(self, sql):
+    async def fetchval(self, sql, *args):
+        if sql == _GAP_COUNT_SQL:
+            return sum(1 for r in self.db.rows
+                       if r["action"] == "audit" and "gap_why" in r["meta"])
         return self.db.size
+
+    async def fetch(self, sql, *args):
+        assert sql == _MARKERS_SQL
+        return [{"meta": r["meta"]} for r in self.db.rows
+                if r["action"] == "audit" and ("boot" in r["meta"] or "exit" in r["meta"])]
 
     async def close(self):
         self.closed = True
@@ -252,7 +267,7 @@ async def test_background_task_writes_and_aclose_flushes():
         await asyncio.sleep(0.01)
     sink.emit("o", "recall_expose")
     await sink.aclose()
-    assert len(db.rows) == 2
+    assert len([r for r in db.rows if r["action"] != "audit"]) == 2
     assert verify_chain(_chains(db)["o"])["ok"]
 
 
@@ -272,7 +287,7 @@ async def test_aclose_flushes_every_queued_batch():
     for i in range(201):
         sink.emit("o", "recall_expose", i)
     await sink.aclose(timeout_s=5.0)
-    assert len(db.rows) == 201
+    assert len([r for r in db.rows if r["action"] != "audit"]) == 201  # plus boot/exit rows
     assert verify_chain(_chains(db)["o"])["ok"]
 
 

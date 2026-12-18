@@ -3,6 +3,16 @@
 v1.9 stub (feasibility report §14). Off by default (``decision_log: false``); when
 off the provider never builds a sink and every hook is a no-op.
 
+Durable gap state (STEWARDSHIP_METRICS §4). The sink writes process-level control rows
+as ``audit`` rows in the ``_sink`` owner's chain: a ``boot`` marker (with pid) when the
+writer starts, a ``gap`` row for each gap range (``gap_lo``, ``gap_hi``, ``gap_why``,
+pid) once it is recorded, and an ``exit`` marker with the counters on clean close. On
+start, a boot whose pid has no exit and is no longer alive is recorded as an
+``unclean_exit`` gap and closed as ``recovered``. A recorded gap from any earlier
+process keeps the barrier unsettled ("history has N recorded gap(s)"); clearing that
+needs an acknowledgement mechanism that does not exist yet. Pids are host-local, so
+the crash check assumes one host per database.
+
 Safety valves, each covered by tests/test_decision_log*.py:
 
 1. Fail-open. ``DecisionSink.emit`` is the only call made on a caller's thread: a
@@ -78,6 +88,21 @@ CANONICAL_FORMAT = "dl/1"  # bump if the hashed field list ever changes
 
 LOCK_NAMESPACE = "hermes_librarian:decision:"
 
+# Process-level control rows (boot / exit markers, persisted gaps) live in one chain owned
+# by this raw name, pseudonymized like any owner. They are audit rows (spec §4).
+SINK_OWNER = "_sink"
+_GAP_WHY = {  # in-memory gap text -> stored enum
+    "queue full": "queue_full",
+    "discarded on trip": "discarded_on_trip",
+    "lost on writer error": "lost_on_writer_error",
+    "cancelled in flight": "cancelled_in_flight",
+    "emit failed": "emit_failed",
+}
+_MARKERS_SQL = ("SELECT meta FROM decision_log WHERE tenant_id = $1 AND action = 'audit' "
+                "AND (meta ? 'boot' OR meta ? 'exit') ORDER BY id")
+_GAP_COUNT_SQL = ("SELECT count(*) FROM decision_log WHERE tenant_id = $1 "
+                  "AND action = 'audit' AND meta ? 'gap_why'")
+
 # Column order shared by the INSERT and by tests' fakes.
 COLUMNS = (
     "tenant_id", "subject_id", "owner", "scope_kind", "scope_id", "chain_partition_id",
@@ -128,6 +153,22 @@ META_SCHEMA: Dict[str, Any] = {
     "n_targets": int,
     "m": int,
     "latency_ms": float,
+    # control rows (boot / exit / persisted gaps); counters are the exit snapshot
+    "pid": int,
+    "boot": frozenset({"start"}),
+    "exit": frozenset({"clean", "recovered"}),
+    "gap_why": frozenset({"queue_full", "discarded_on_trip", "lost_on_writer_error",
+                          "cancelled_in_flight", "emit_failed", "unclean_exit"}),
+    "gap_lo": int,
+    "gap_hi": int,
+    "issued": int,
+    "written_seq": int,
+    "gaps": int,
+    "written": int,
+    "dropped": int,
+    "lost_on_error": int,
+    "discarded_on_trip": int,
+    "emit_errors": int,
 }
 
 
@@ -475,6 +516,17 @@ class Thresholds:
 Connect = Callable[[], Awaitable[Any]]
 
 
+def _pid_alive(pid: int) -> bool:
+    """Best effort, same host only: a dead pid means its boot marker never got an exit."""
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:  # PermissionError: the process exists, we just cannot signal it
+        return True
+    return True
+
+
 class DecisionSink:
     """Bounded, fail-open queue plus a background writer. See module docstring."""
 
@@ -525,6 +577,15 @@ class DecisionSink:
         self._issued = 0
         self._written_seq = 0
         self._gaps: list[tuple[int, int, str]] = []
+        # Durable gap state. _gaps[:_gaps_persisted] are in the log; _gaps[:_gaps_frozen]
+        # are in flight or persisted and must not be coalesced into any more.
+        self._gaps_persisted = 0
+        self._gaps_frozen = 0
+        self._pid = os.getpid()
+        self._boot_checked = False
+        self._booted = False
+        self._history_gaps = 0       # gap rows in the log from earlier processes (+ new unclean)
+        self._history_unknown = False  # the boot check could not read or write the log
 
     # -- caller's thread -------------------------------------------------------
 
@@ -561,7 +622,7 @@ class DecisionSink:
                     dropped = False
                 except queue.Full:
                     dropped = True
-                    self._gaps.append((seq, seq, "queue full"))
+                    self._add_gap(seq, seq, "queue full")
                 self.counters["dropped" if dropped else "enqueued"] += 1
                 self.counters["meta_dropped"] += meta_dropped
                 self._outcomes.append(dropped)
@@ -570,9 +631,20 @@ class DecisionSink:
         except Exception:  # fail-open backstop; counted, and a gap if a seq was issued
             with self._lock:
                 self.counters["emit_errors"] += 1
-                if seq and not queued and not any(lo == seq for lo, _, _ in self._gaps):
-                    self._gaps.append((seq, seq, "emit failed"))
+                if seq and not queued:
+                    self._add_gap(seq, seq, "emit failed")
             logger.debug("decision_log emit failed", exc_info=True)
+
+    def _add_gap(self, lo: int, hi: int, why: str) -> None:
+        """Caller holds the lock. Extends the last gap when it is the same reason and
+        adjacent and not yet frozen (in flight or persisted), so a drop storm stays one
+        range instead of one tuple per dropped decision."""
+        if len(self._gaps) > self._gaps_frozen:
+            plo, phi, pwhy = self._gaps[-1]
+            if pwhy == why and phi + 1 == lo:
+                self._gaps[-1] = (plo, hi, why)
+                return
+        self._gaps.append((lo, hi, why))
 
     def _check_emit_side(self) -> None:
         t = self.thresholds
@@ -608,7 +680,7 @@ class DecisionSink:
         with self._lock:
             self.counters["discarded_on_trip"] += discarded
             if discarded and lo is not None and hi is not None:
-                self._gaps.append((lo, hi, "discarded on trip"))
+                self._add_gap(lo, hi, "discarded on trip")
 
     def snapshot(self) -> Dict[str, Any]:
         """Health counters (process-local, like LEDGER), never content."""
@@ -623,6 +695,10 @@ class DecisionSink:
                 "issued": self._issued,
                 "written_seq": self._written_seq,
                 "gaps": len(self._gaps),
+                "gaps_persisted": self._gaps_persisted,
+                "booted": self._booted,
+                "history_gaps": self._history_gaps,
+                "history_unknown": self._history_unknown,
                 **self.counters,
                 "last_lag_s": round(self.last_lag_s, 3),
                 "emit_p50_ms": round(_pct_ms(self._emit_ns, 0.50), 4),
@@ -639,10 +715,12 @@ class DecisionSink:
             self._task = asyncio.get_running_loop().create_task(self._run())
 
     async def _run(self) -> None:
+        await self._boot()
         while self.enabled:
             try:
                 await asyncio.sleep(self._interval_s)
                 await self.flush_once()
+                await self._persist_gaps()
             except asyncio.CancelledError:
                 raise
             except Exception:  # pragma: no cover - flush_once already contains errors
@@ -674,8 +752,8 @@ class DecisionSink:
             # count it as a gap so a later write cannot establish settlement over it.
             with self._lock:
                 self.counters["lost_on_error"] += len(items)
-                self._gaps.append((min(d.seq for d in items), max(d.seq for d in items),
-                                   "cancelled in flight"))
+                self._add_gap(min(d.seq for d in items), max(d.seq for d in items),
+                              "cancelled in flight")
             raise
         except Exception as exc:
             await self._drop_conn()
@@ -683,8 +761,8 @@ class DecisionSink:
                 self.counters["writer_errors"] += 1
                 self.counters["consecutive_errors"] += 1
                 self.counters["lost_on_error"] += len(items)
-                self._gaps.append((min(d.seq for d in items), max(d.seq for d in items),
-                                   "lost on writer error"))
+                self._add_gap(min(d.seq for d in items), max(d.seq for d in items),
+                              "lost on writer error")
                 consecutive = self.counters["consecutive_errors"]
             logger.debug("decision_log batch failed: %s", type(exc).__name__)
             if consecutive >= self.thresholds.consecutive_errors:
@@ -768,8 +846,95 @@ class DecisionSink:
             self.size_warned = True
             logger.warning("decision_log is over 80%% of its size cap (%d bytes)", size)
 
+    # -- durable control rows (spec STEWARDSHIP_METRICS §4, §7 step 1) --------------
+
+    def _control(self, meta: Dict[str, Any]) -> Decision:
+        return Decision(
+            owner=SINK_OWNER, action="audit", target_ref=None, meta=clean_meta(meta),
+            created_at=datetime.datetime.now(datetime.timezone.utc),
+            enqueued_mono=self._clock(), event_id=str(uuid.uuid4()), seq=0,
+        )
+
+    async def _boot(self) -> None:
+        """Read earlier processes' markers, record any unclean exit as a gap, then write this
+        process's boot marker. A failure here makes the history unknown (barrier unsettled)."""
+        if self._boot_checked:
+            return
+        try:
+            conn = await self._connection()
+            rows = await conn.fetch(_MARKERS_SQL, self.tenant_id)
+            n_gaps = int(await conn.fetchval(_GAP_COUNT_SQL, self.tenant_id))
+            pending: set[int] = set()
+            for row in rows:
+                meta = row["meta"]
+                if isinstance(meta, str):
+                    meta = json.loads(meta)
+                pid = int(meta.get("pid", -1))
+                if "boot" in meta:
+                    pending.add(pid)
+                elif "exit" in meta:
+                    pending.discard(pid)
+            dead = sorted(p for p in pending if p != self._pid and not _pid_alive(p))
+            decisions: List[Decision] = []
+            for p in dead:  # the gap is written first, then the boot is closed as recovered
+                decisions.append(self._control({"gap_why": "unclean_exit", "pid": p}))
+                decisions.append(self._control({"exit": "recovered", "pid": p}))
+            decisions.append(self._control({"boot": "start", "pid": self._pid}))
+            await self._append(decisions)
+            self._booted = True
+            self._history_gaps = n_gaps + len(dead)
+        except Exception:
+            await self._drop_conn()
+            self._history_unknown = True
+            logger.debug("decision_log boot check failed", exc_info=True)
+        # Set only when the check ran to completion: a cancelled check (aclose before the
+        # writer's first step) leaves it unset, so aclose runs it.
+        self._boot_checked = True
+
+    async def _persist_gaps(self) -> None:
+        """Write gaps not yet in the log as audit rows. Retried on the next call if the
+        write fails; the in-memory gap stays, so the barrier stays unsettled meanwhile."""
+        with self._lock:
+            start = self._gaps_persisted
+            pending = list(self._gaps[start:])
+            self._gaps_frozen = len(self._gaps)
+        if not pending:
+            return
+        decisions = [
+            self._control({"gap_lo": lo, "gap_hi": hi, "gap_why": _GAP_WHY[why], "pid": self._pid})
+            for lo, hi, why in pending
+        ]
+        try:
+            await self._append(decisions)
+        except Exception:
+            await self._drop_conn()
+            logger.debug("decision_log gap persist failed", exc_info=True)
+            return
+        with self._lock:
+            self._gaps_persisted = start + len(pending)
+
+    async def _exit_marker(self) -> None:
+        if not self._booted:
+            return
+        with self._lock:
+            meta = {
+                "exit": "clean", "pid": self._pid,
+                "issued": self._issued, "written_seq": self._written_seq,
+                "gaps": len(self._gaps), "written": self.counters["written"],
+                "dropped": self.counters["dropped"],
+                "lost_on_error": self.counters["lost_on_error"],
+                "discarded_on_trip": self.counters["discarded_on_trip"],
+                "emit_errors": self.counters["emit_errors"],
+            }
+        try:
+            await self._append([self._control(meta)])
+        except Exception:
+            await self._drop_conn()
+            logger.debug("decision_log exit marker failed", exc_info=True)
+
     async def aclose(self, timeout_s: float = 1.0) -> None:
-        """Best-effort: flush every queued batch within ``timeout_s``, then close. Never raises."""
+        """Best-effort: flush every queued batch, persist gaps and the exit marker within
+        ``timeout_s``, then close. Never raises."""
         task, self._task = self._task, None
         if task is not None:
             task.cancel()
@@ -777,13 +942,17 @@ class DecisionSink:
                 await task
             except BaseException:
                 pass
-        async def _drain() -> None:
+
+        async def _finish() -> None:
+            await self._boot()
             while self.enabled and self._queue.qsize():
                 if not await self.flush_once():
                     break  # writer failed (counted); don't spin on it
+            await self._persist_gaps()
+            await self._exit_marker()
 
         try:
-            await asyncio.wait_for(_drain(), timeout=timeout_s)
+            await asyncio.wait_for(_finish(), timeout=timeout_s)
         except BaseException:
             logger.debug("decision_log final flush skipped", exc_info=True)
         await self._drop_conn()
@@ -806,8 +975,14 @@ class DecisionSink:
                 for lo, hi, why in self._gaps:
                     if lo <= watermark:
                         return self._barrier_result("unsettled", f"seqs {lo}-{hi} {why}", watermark)
-                if self._written_seq >= watermark:
-                    return self._barrier_result("settled", "", watermark)
+                # A started sink is not judged until its boot check has read the history.
+                if self._task is None or self._boot_checked:
+                    if self._history_unknown:
+                        return self._barrier_result("unsettled", "history unknown: boot check failed", watermark)
+                    if self._history_gaps:
+                        return self._barrier_result("unsettled", f"history has {self._history_gaps} recorded gap(s)", watermark)
+                    if self._written_seq >= watermark:
+                        return self._barrier_result("settled", "", watermark)
             if time.monotonic() >= deadline:
                 return self._barrier_result("unsettled", "timeout", watermark)
             await asyncio.sleep(poll_s)

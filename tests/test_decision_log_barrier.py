@@ -26,6 +26,21 @@ def _sink(db: FakeDB | None = None, **kw) -> tuple[DecisionSink, FakeDB]:
     return DecisionSink(connect, interval_s=0.0, **kw), db
 
 
+def _decisions(db: FakeDB) -> list[dict]:
+    """Decision rows only; boot, exit and gap rows are control rows (action 'audit')."""
+    return [r for r in db.rows if r["action"] != "audit"]
+
+
+def _control(db: FakeDB) -> list[dict]:
+    return [r for r in db.rows if r["action"] == "audit"]
+
+
+def _seed_marker(db: FakeDB, n: int, meta: dict) -> None:
+    db.rows.append({"tenant_id": "local", "action": "audit", "meta": meta,
+                    "chain_partition_id": "seed", "seq": n, "entry_hash": f"h{n}",
+                    "event_id": f"seed-{n}"})
+
+
 def _emit(sink: DecisionSink, n: int) -> None:
     for _ in range(n):
         sink.emit("alice", "retain_drop", meta={"reason": "noise", "role": "user"})
@@ -46,7 +61,7 @@ async def test_barrier_settles_once_the_writer_drains():
     r = await sink.barrier(timeout_s=5)
     assert r["state"] == "settled"
     assert r["watermark"] == 5 and r["written_seq"] == 5
-    assert len(db.rows) == 5
+    assert len(_decisions(db)) == 5
     await sink.aclose()
 
 
@@ -57,7 +72,7 @@ async def test_queue_full_drop_is_a_gap():
     sink.start()
     r = await sink.barrier(timeout_s=5)
     assert r["state"] == "unsettled"
-    assert r["reason"] == "seqs 3-3 queue full"
+    assert r["reason"] == "seqs 3-4 queue full"  # consecutive drops are one range
     assert r["watermark"] == 4
     await sink.aclose()
 
@@ -151,7 +166,7 @@ async def test_emit_failure_after_queueing_is_not_a_gap(monkeypatch) -> None:
     sink.start()
     r = await sink.barrier(timeout_s=5)  # the queued decision is written, so it settles
     assert r["state"] == "settled" and r["written_seq"] == 1
-    assert len(db.rows) == 1
+    assert len(_decisions(db)) == 1
     await sink.aclose()
 
 
@@ -175,3 +190,98 @@ async def test_cancelled_in_flight_batch_is_a_gap_even_if_later_writes_succeed()
     assert sink.counters["written"] == 1 and sink.counters["lost_on_error"] == 1
     r = await sink.barrier(timeout_s=0.1)
     assert r["state"] == "unsettled" and r["reason"] == "seqs 1-1 cancelled in flight"
+
+
+# -- durable gap state (boot / exit markers, persisted gaps, history) --------------
+
+@pytest.mark.asyncio
+async def test_boot_and_clean_exit_markers_are_written():
+    sink, db = _sink()
+    _emit(sink, 2)
+    sink.start()
+    await sink.barrier(timeout_s=5)
+    await sink.aclose()
+    metas = [r["meta"] for r in _control(db)]
+    assert metas[0].get("boot") == "start" and metas[0].get("pid") == sink._pid
+    assert metas[-1].get("exit") == "clean"
+    assert metas[-1]["issued"] == 2 and metas[-1]["written_seq"] == 2 and metas[-1]["gaps"] == 0
+
+
+@pytest.mark.asyncio
+async def test_persisted_gap_is_an_audit_row_and_stays_unsettled():
+    sink, db = _sink(maxsize=2)
+    _emit(sink, 4)  # seqs 1-2 queued, 3-4 dropped as one coalesced gap
+    sink.start()
+    r = await sink.barrier(timeout_s=5)
+    assert r["state"] == "unsettled" and r["reason"] == "seqs 3-4 queue full"
+    await sink.aclose()  # the writer persists gaps on its next pass and on close
+    gap_rows = [x["meta"] for x in _control(db) if "gap_why" in x["meta"]]
+    assert len(gap_rows) == 1
+    assert {k: gap_rows[0][k] for k in ("gap_lo", "gap_hi", "gap_why")} == {
+        "gap_lo": 3, "gap_hi": 4, "gap_why": "queue_full"}
+    assert gap_rows[0]["pid"] == sink._pid
+    assert sink.snapshot()["gaps_persisted"] == 1
+
+
+@pytest.mark.asyncio
+async def test_unclean_exit_of_a_dead_process_is_a_recorded_gap(monkeypatch):
+    import hermes_librarian.decision_log as dl
+
+    db = FakeDB()
+    _seed_marker(db, 1, {"boot": "start", "pid": 4242})  # never got an exit
+    monkeypatch.setattr(dl, "_pid_alive", lambda pid: False)
+    sink, _ = _sink(db)
+    sink.start()
+    r = await sink.barrier(timeout_s=5)
+    assert r["state"] == "unsettled" and r["reason"] == "history has 1 recorded gap(s)"
+    metas = [x["meta"] for x in _control(db)]
+    assert {"gap_why": "unclean_exit", "pid": 4242} in metas
+    assert {"exit": "recovered", "pid": 4242} in metas
+    await sink.aclose()
+
+
+@pytest.mark.asyncio
+async def test_live_other_process_is_not_treated_as_a_crash(monkeypatch):
+    import hermes_librarian.decision_log as dl
+
+    db = FakeDB()
+    _seed_marker(db, 1, {"boot": "start", "pid": 4242})  # another profile, still running
+    monkeypatch.setattr(dl, "_pid_alive", lambda pid: True)
+    sink, _ = _sink(db)
+    sink.start()
+    r = await sink.barrier(timeout_s=5)
+    assert r["state"] == "settled"
+    assert not [x for x in _control(db) if "gap_why" in x["meta"]]
+    await sink.aclose()
+
+
+@pytest.mark.asyncio
+async def test_previous_clean_exit_leaves_no_history_gap():
+    db = FakeDB()
+    _seed_marker(db, 1, {"boot": "start", "pid": 4242})
+    _seed_marker(db, 2, {"exit": "clean", "pid": 4242})
+    sink, _ = _sink(db)
+    sink.start()
+    r = await sink.barrier(timeout_s=5)
+    assert r["state"] == "settled"
+    await sink.aclose()
+
+
+@pytest.mark.asyncio
+async def test_history_is_unknown_when_the_boot_check_cannot_write():
+    from tests.test_decision_log_sink import _sink as _failing_sink
+
+    sink = _failing_sink(FakeDB(), fail=RuntimeError("db down"))
+    sink.start()
+    r = await sink.barrier(timeout_s=0.2)
+    assert r["state"] == "unsettled"
+    assert r["reason"] == "history unknown: boot check failed"
+    await sink.aclose()
+
+
+def test_drop_storm_is_one_gap_range_not_one_entry_per_drop():
+    # min_window above the storm size: this test is about coalescing, not the breaker.
+    sink, _ = _sink(maxsize=1, thresholds=Thresholds(min_window=10**6))
+    _emit(sink, 1000)  # seq 1 queued; 2..1000 dropped
+    assert len(sink._gaps) == 1
+    assert sink._gaps[0] == (2, 1000, "queue full")
