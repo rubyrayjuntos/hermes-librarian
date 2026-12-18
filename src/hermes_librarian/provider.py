@@ -752,6 +752,8 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             action = item["action"]
             target = item["target"]
             n_targets: Optional[int] = None
+            matched: Optional[int] = None
+            replace_result: Optional[str] = None
             content = item["content"]
             metadata = item.get("metadata") or {}
             agent_identity = item.get("agent_identity") or self._agent_identity
@@ -763,12 +765,17 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 elif action == "replace":
                     old_text = metadata.get("old_text") or metadata.get("replaces")
                     if old_text:
-                        n_targets = int(await store.replace_memory_entries(
+                        outcome = await store.replace_memory_entries(
                             agent_identity, target, old_text,
                             content, vec_literal, metadata,
-                        ) or 0)
+                        )
+                        # n_targets: rows this correct rewrote (0 or 1). matched: rows that
+                        # contained old_text. matched > n_targets means the rest were left alone.
+                        n_targets, matched = outcome.updated, outcome.matched
+                        replace_result = outcome.result
                     else:
-                        n_targets = 0  # nothing to correct: a plain insert
+                        n_targets, matched = 0, 0  # nothing to correct: a plain insert
+                        replace_result = "inserted"
                         await store.upsert_memory_entry(
                             agent_identity, target, content, vec_literal, metadata,
                         )
@@ -783,7 +790,9 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                     owner=agent_identity,
                     target_ref=f"memory_entry:{target}",
                     meta={"memory_action": str(action),
-                          **({"n_targets": n_targets} if n_targets is not None else {})},
+                          **({"n_targets": n_targets} if n_targets is not None else {}),
+                          **({"matched": matched} if matched is not None else {}),
+                          **({"replace": replace_result} if replace_result else {})},
                 )
             except Exception as exc:
                 LEDGER.record(

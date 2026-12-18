@@ -308,16 +308,16 @@ _SRC_DIGITS = re.compile(r"^[0-9]{1,18}$")
 
 
 def src_ref(span: object) -> str | None:
-    """The spec's ``src`` form (STEWARDSHIP_METRICS §1.1) of a span ref: ``conv:<id>``,
-    ``entry:<id>`` or ``doc:<id>``. Local row ids only; ``None`` for anything else, so a
-    malformed ref is dropped rather than logged."""
+    """The ``src`` form (STEWARDSHIP_METRICS §1.1) of a span ref, which is the span ref itself:
+    a bare conversation id, ``mem:<id>`` or ``doc:<id>``, exactly what memory_get resolves.
+    ``None`` for anything else, so a malformed ref is dropped rather than logged."""
     text = str(span or "")
     if text.startswith("mem:") and _SRC_DIGITS.match(text[4:]):
-        return "entry:" + text[4:]
+        return text
     if text.startswith("doc:") and _SRC_DIGITS.match(text[4:]):
         return text
     if _SRC_DIGITS.match(text):
-        return "conv:" + text
+        return text
     return None
 
 

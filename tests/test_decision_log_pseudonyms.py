@@ -76,7 +76,7 @@ def test_any_changed_input_changes_the_pseudonym(k1, k2, o1, o2, s1, s2):
 anything = st.one_of(st.none(), st.booleans(), st.integers(), st.floats(), st.text(max_size=50),
                      st.lists(st.integers(), max_size=2),
                      st.lists(st.one_of(st.text(max_size=20), st.from_regex(
-                         r"^(conv|entry|doc):[0-9]{1,6}$", fullmatch=True)), max_size=40))
+                         r"^([0-9]{1,6}|mem:[0-9]{1,6}|doc:[0-9]{1,6})$", fullmatch=True)), max_size=40))
 any_meta = st.dictionaries(
     st.one_of(st.sampled_from(sorted(META_SCHEMA)), st.text(max_size=12)), anything, max_size=8)
 

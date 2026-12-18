@@ -95,8 +95,9 @@ LOCK_NAMESPACE = "hermes_librarian:decision:"
 # a missing m as 1 for rows written before m existed.
 SCHEMA_VERSION = 1
 SRC_REF_MAX = 32
-# Source refs are a prefix and a local row id, never content: conv:<id>, entry:<id>, doc:<id>.
-_SRC_REF = re.compile(r"^(conv|entry|doc):[0-9]{1,18}$")
+# Source refs are exactly the ids memory_get resolves (span refs): a bare conversation id,
+# mem:<id> (memory entry), doc:<id> (doc chunk). Local row ids only, never content.
+_SRC_REF = re.compile(r"^([0-9]{1,18}|mem:[0-9]{1,18}|doc:[0-9]{1,18})$")
 
 # Process-level control rows (boot / exit markers, persisted gaps) live in one chain owned
 # by this raw name, pseudonymized like any owner. They are audit rows (spec §4).
@@ -172,6 +173,8 @@ META_SCHEMA: Dict[str, Any] = {
     "latency_ms": float,
     "src": _REF_LIST,
     "n_targets": int,
+    "matched": int,
+    "replace": frozenset({"applied", "rejected", "present", "inserted"}),
     # control rows (boot / exit / persisted gaps); counters are the exit snapshot
     "pid": int,
     "boot": frozenset({"start"}),

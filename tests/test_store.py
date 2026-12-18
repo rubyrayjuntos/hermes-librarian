@@ -84,8 +84,8 @@ async def test_replace_and_remove_memory_entries(db_pool, store, clean_hermes_te
     vec = "[" + ",".join(["0.3"] * 768) + "]"
     vec2 = "[" + ",".join(["0.9"] * 768) + "]"
     await store.upsert_memory_entry("default", "target-b", "old content hello", vec)
-    updated = await store.replace_memory_entries("default", "target-b", "old content", "new content hello", vec2)
-    assert updated >= 1
+    outcome = await store.replace_memory_entries("default", "target-b", "old content", "new content hello", vec2)
+    assert outcome.updated == 1 and outcome.matched == 1
     async with db_pool.acquire() as conn:
         rows = await conn.fetch("SELECT content FROM memory_entries WHERE target=$1", "target-b")
     assert any(r["content"] == "new content hello" for r in rows)
