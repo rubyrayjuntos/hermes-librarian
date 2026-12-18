@@ -14,8 +14,11 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from hermes_librarian.decision_log import (
+    _REF_LIST,
+    _SRC_REF,
     KEY_ENV,
     META_SCHEMA,
+    SRC_REF_MAX,
     Pseudonymizer,
     clean_meta,
     clean_meta_counted,
@@ -71,7 +74,9 @@ def test_any_changed_input_changes_the_pseudonym(k1, k2, o1, o2, s1, s2):
 
 
 anything = st.one_of(st.none(), st.booleans(), st.integers(), st.floats(), st.text(max_size=50),
-                     st.lists(st.integers(), max_size=2))
+                     st.lists(st.integers(), max_size=2),
+                     st.lists(st.one_of(st.text(max_size=20), st.from_regex(
+                         r"^(conv|entry|doc):[0-9]{1,6}$", fullmatch=True)), max_size=40))
 any_meta = st.dictionaries(
     st.one_of(st.sampled_from(sorted(META_SCHEMA)), st.text(max_size=12)), anything, max_size=8)
 
@@ -87,6 +92,9 @@ def test_clean_meta_is_an_allowlist(meta):
             assert value in rule  # no free text, ever
         elif rule is float:
             assert isinstance(value, float)
+        elif rule is _REF_LIST:  # src: bounded, ref-shaped strings only, never content
+            assert isinstance(value, list) and len(value) <= SRC_REF_MAX
+            assert all(isinstance(v, str) and _SRC_REF.match(v) for v in value)
         else:
             assert type(value) is rule
     assert clean_meta(cleaned) == cleaned
