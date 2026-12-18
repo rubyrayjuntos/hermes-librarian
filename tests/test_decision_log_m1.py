@@ -7,6 +7,7 @@ recall output is unchanged by the log (covered in test_decision_log_provider).
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 
 import pytest
@@ -120,3 +121,122 @@ async def test_remove_memory_entries_returns_the_rows_removed():
     store.pool = _Pool()
     assert await store.remove_memory_entries("agent", "memory", "x") == 3
     assert asyncio.iscoroutinefunction(_Real.remove_memory_entries)
+
+
+# ---- m1 completion: src on memory_get / memory_search, n_targets on correct -------------
+
+class _MemStore:
+    """Records the write; replace reports how many rows matched (0 = inserted)."""
+
+    def __init__(self, matched: int):
+        self.matched = matched
+        self.calls: list[str] = []
+
+    async def replace_memory_entries(self, agent, target, old, content, vec, meta=None):
+        self.calls.append("replace")
+        return self.matched
+
+    async def upsert_memory_entry(self, agent, target, content, vec, meta=None):
+        self.calls.append("upsert")
+
+
+def _memory_item(action: str, old_text: str | None) -> dict:
+    metadata = {"old_text": old_text} if old_text else {}
+    return {"type": "memory", "action": action, "target": "memory", "content": "new fact",
+            "metadata": metadata, "agent_identity": "agent-a"}
+
+
+@pytest.mark.asyncio
+async def test_correct_records_how_many_targets_it_replaced():
+    from tests.test_decision_log_provider import _provider as _p
+    rec = _RecordingSink()
+    p = _p([], sink=rec)
+    p.store = _MemStore(matched=2)
+    await p._awrite_item(_memory_item("replace", "old fact"))
+    [(_, action, _t, meta)] = rec.calls
+    assert action == "correct" and meta["n_targets"] == 2
+
+
+@pytest.mark.asyncio
+async def test_correct_that_matched_nothing_records_zero_targets():
+    from tests.test_decision_log_provider import _provider as _p
+    rec = _RecordingSink()
+    p = _p([], sink=rec)
+    p.store = _MemStore(matched=0)
+    await p._awrite_item(_memory_item("replace", "absent"))
+    assert rec.calls[-1][3]["n_targets"] == 0
+
+
+@pytest.mark.asyncio
+async def test_correct_without_old_text_is_a_plain_insert_with_zero_targets():
+    from tests.test_decision_log_provider import _provider as _p
+    rec = _RecordingSink()
+    p = _p([], sink=rec)
+    store = _MemStore(matched=0)
+    p.store = store
+    await p._awrite_item(_memory_item("replace", None))
+    assert store.calls == ["upsert"]
+    assert rec.calls[-1][3]["n_targets"] == 0
+
+
+def test_memory_search_records_the_src_of_the_hits_it_returned():
+    async def seeds(_query, _k):
+        return None, [
+            {"id": "1", "src": "conversation", "content": "alpha", "ts": "2026-12-01",
+             "similarity": 0.9},
+            {"id": "7", "src": "memory_entry", "content": "beta", "ts": "2026-12-01",
+             "similarity": 0.8},
+        ]
+
+    rec = _RecordingSink()
+    p = _provider([], sink=rec, tiered_injection=True)
+    p._memory_tool_calls_this_turn = 0
+    p._aembed_and_search = seeds
+
+    async def no_overlays(_items):
+        return None
+
+    p._aspan_overlays = no_overlays
+    p.handle_tool_call("memory_search", {"query": "x", "k": 3})
+    meta = rec.calls[-1][3]
+    assert meta["tool"] == "memory_search" and meta["src"] == ["conv:1", "entry:7"]
+    assert isinstance(meta["latency_ms"], float)
+
+
+class _GetStore:
+    async def conversations_by_ids(self, ids, agent_identity=None):
+        return [{"id": i, "role": "user", "ts": "2026-12-01", "content": "alpha"}
+                for i in ids if i == 1]
+
+    async def memory_entries_by_ids(self, ids, agent_identity=None):
+        return [{"id": i, "created_at": "2026-12-01", "content": "beta"}
+                for i in ids if i == 7]
+
+
+def test_memory_get_records_only_the_src_of_bodies_it_found():
+    rec = _RecordingSink()
+    p = _provider([], sink=rec, tiered_injection=True)
+    p._memory_tool_calls_this_turn = 0
+    p.store = _GetStore()
+
+    async def no_overlays(_items):
+        return None
+
+    p._aspan_overlays = no_overlays
+    p.handle_tool_call("memory_get", {"ids": ["1", "mem:7", "99"]})
+    meta = rec.calls[-1][3]
+    assert meta["tool"] == "memory_get" and meta["src"] == ["conv:1", "entry:7"]
+
+
+def test_a_later_memory_call_does_not_inherit_an_earlier_src():
+    rec = _RecordingSink()
+    p = _provider([], sink=rec, tiered_injection=True)
+    p._memory_tool_calls_this_turn = 0
+    p._last_recall_src = ["conv:9"]  # left over from some earlier recall
+
+    async def fake_get(ids, offset=0):
+        return json.dumps({"result": "no matches"})
+
+    p._amemory_get = fake_get
+    p.handle_tool_call("memory_get", {"ids": ["404"]})
+    assert rec.calls[-1][3]["src"] == []

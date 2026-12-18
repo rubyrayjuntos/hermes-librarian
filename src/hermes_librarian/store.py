@@ -1347,7 +1347,11 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
         vec_literal: Optional[str],
         metadata: Dict[str, Any] | None = None,
     ) -> int:
-        """Replace entries whose content contains ``old_text``; insert if none matched."""
+        """Replace entries whose content contains ``old_text``; insert if none matched.
+
+        Returns the number of matched rows that were updated (decision ``n_targets``). 0 means
+        nothing matched and ``content`` was inserted as a new entry.
+        """
         async with self.pool.acquire() as conn:
             n = await conn.execute(
                 """
@@ -1377,7 +1381,7 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
                     self.embed_model,
                     self.embed_dim,
                 )
-                return 1
+                return 0
             return int(n.split()[1])
 
     async def remove_memory_entries(

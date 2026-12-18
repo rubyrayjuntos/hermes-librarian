@@ -763,11 +763,12 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 elif action == "replace":
                     old_text = metadata.get("old_text") or metadata.get("replaces")
                     if old_text:
-                        await store.replace_memory_entries(
+                        n_targets = int(await store.replace_memory_entries(
                             agent_identity, target, old_text,
                             content, vec_literal, metadata,
-                        )
+                        ) or 0)
                     else:
+                        n_targets = 0  # nothing to correct: a plain insert
                         await store.upsert_memory_entry(
                             agent_identity, target, content, vec_literal, metadata,
                         )
@@ -2343,6 +2344,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 except (TypeError, ValueError):
                     return json.dumps({"error": "memory_get offset must be a non-negative integer"})
                 t0 = time.perf_counter()
+                self._last_recall_src = []
                 result = self._run(self._amemory_get(raw_ids, offset), timeout=timeout)
                 self._decide_recall("memory_get", result, ids=raw_ids, latency_ms=_ms_since(t0))
                 return result
@@ -2352,6 +2354,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             if k > max_k:
                 return json.dumps({"error": f"memory_search k must be <= {max_k}"})
             t0 = time.perf_counter()
+            self._last_recall_src = []
             result = self._run(self._amemory_search(query, k), timeout=timeout)
             self._decide_recall("memory_search", result, k=k, latency_ms=_ms_since(t0))
             return result
@@ -2409,7 +2412,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         truncation + offset pagination), not through another disclosure
         tier. Owner/profile scope is this instance's self._agent_identity,
         bound at initialize()."""
-        from .provider_helpers import format_fetched_spans, parse_span_ref, span_ref
+        from .provider_helpers import format_fetched_spans, parse_span_ref, span_ref, src_ref
         from .tokens import injection_token_cap
 
         results: Dict[str, str] = {}
@@ -2479,6 +2482,10 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             )
             if items else ("", {}, [])
         )
+        # src = refs of the bodies actually rendered (omitted ones were not exposed).
+        self._last_recall_src = [
+            s for s in (src_ref(i["ref"]) for i in items if i["ref"] not in omitted) if s
+        ]
         payload: Dict[str, Any] = {"result": block or "no matches"}
         if truncated:
             payload["truncated"] = truncated
@@ -2498,7 +2505,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         overlays (so a repaired assistant attempt still renders as a
         superseded note), ``doc`` speaker for memory_entry/doc_chunk -- and
         source-qualified ids that memory_get can follow."""
-        from .provider_helpers import format_span_injection, span_ref
+        from .provider_helpers import format_span_injection, span_ref, src_ref
         from .tokens import injection_token_cap
 
         _emb, seeds = await self._aembed_and_search(query, k)
@@ -2545,6 +2552,8 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             match_query=(query if getattr(self.config, "span_window", "head") == "match" else None),
             span_chars=int(getattr(self.config, "span_chars", 600)),
         ) if items else ""
+        # src = refs of the hits returned (k is capped by memory_search_max_k, under pointer_cap).
+        self._last_recall_src = [s for s in (src_ref(i["ref"]) for i in items) if s]
         return json.dumps({"result": block or "no matches"})
 
     # -- config schema (powers `hermes memory setup`) -------------------------------
@@ -2655,6 +2664,8 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                 if not outcome:
                     # Seed spans chosen for the prompt (the tail neighbours are not listed).
                     meta["src"] = list(getattr(self, "_last_recall_src", []) or [])
+            if tool in ("memory_get", "memory_search"):
+                meta["src"] = list(getattr(self, "_last_recall_src", []) or [])
             if ids is not None:
                 meta["ids"] = len(ids)
             if k is not None:

@@ -72,8 +72,8 @@ do not set `m`; readers treat a missing `m` as `1` for rows written before it la
 | `k`, `ids` | int, requested size / ids asked for | recall_expose (tools) | captured |
 | `m` | int, schema version | all | captured (m1): stamped on every row, control rows too |
 | `latency_ms` | float, hook-to-result wall time | recall_expose (prefetch, memory_get, memory_search) | captured (m1) |
-| `src` | list of ≤ 32 source refs (`conv:<id>`, `entry:<id>`, `doc:<id>`; numeric row ids, never content) | recall_expose (prefetch: seed spans chosen for the prompt) | captured (m1); memory_get and memory_search not yet |
-| `n_targets` | int, items affected | delete (captured, m1); correct (not yet: the replace path returns no count) | partial |
+| `src` | list of ≤ 32 source refs (`conv:<id>`, `entry:<id>`, `doc:<id>`; numeric row ids, never content) | recall_expose (prefetch: seed spans chosen for the prompt; memory_get: bodies found and rendered; memory_search: hits returned) | captured (m1) |
+| `n_targets` | int, items affected | delete (rows removed); correct (matched rows updated; 0 for an insert) | captured (m1) |
 
 `src` holds local row ids, not content. It is the provenance link and the input to the
 erasure probe. It never leaves the machine (§5).
@@ -227,7 +227,7 @@ Envelope (same shape for every path, so outputs compare):
 
 ## 6. Gaps to close before the metrics are trustworthy
 
-1. **Provenance ids (`src`).** Without them PRV-1/2, REC-5 and the log form of ERA-3 are
+1. **Provenance ids (`src`).** Done (m1): prefetch, memory_get and memory_search. Without them PRV-1/2, REC-5 and the log form of ERA-3 were
    n/a. Needs a bounded list in `clean_meta` and the recall paths to pass returned ids.
    Recall output must stay byte-identical (existing on/off/broken test covers it).
 2. **Erasure paths.** Inferred from a code search, not a full audit: deletions also
@@ -235,8 +235,8 @@ Envelope (same shape for every path, so outputs compare):
    found), `purge_verify_turns` (verify cleanup), and doc re-ingest (doc tables are
    shared, not per owner). None are hooked. ERA-2 needs that audit; ERA-3 needs the
    probe either way.
-3. **Recall latency** (`latency_ms`) is not recorded.
-4. **Schema version** (`meta.m`) is not recorded.
+3. **Recall latency** (`latency_ms`) is recorded on prefetch, memory_get and memory_search (m1).
+4. **Schema version** (`meta.m`) is recorded on every row (m1).
 5. **Counters are process-local** (fix: `audit` event, §4).
 6. **No reader yet**: no status/report/verify CLI; metrics are only definable, not
    computable by a user.
@@ -246,7 +246,7 @@ Envelope (same shape for every path, so outputs compare):
 ## 7. Build order (MVP first)
 
 0. **Capture hygiene** (§8): meta allowlist and owner pseudonym. Done (V29).
-1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event. Done for prefetch and delete; the exit `audit` shape landed with durable gap state (#247). Gap-ack landed: one explicit `ack` audit row (`ack_through` = highest gap row id it covers); later gap rows still count, and a running sink clears its own persisted gaps. Not a workflow. Open: `src` and `latency_ms` on memory_search and memory_get `src`, and `n_targets` on correct.
+1. **m1 fields**: `m`, `latency_ms`, `n_targets`, bounded `src`, exit `audit` event. Done on all recall tools and on delete and correct; the exit `audit` shape landed with durable gap state (#247). Gap-ack landed: one explicit `ack` audit row (`ack_through` = highest gap row id it covers); later gap rows still count, and a running sink clears its own persisted gaps. Not a workflow. Open: `src` entry form is `entry:<row id>`, the spec says `entry:<name>` (needs sign-off). Known defect, pinned by a test: a correct that matches two or more entries collides on the content-hash unique index and records no decision.
    Meta-only; no migration. Property tests: recall output identical on/off; `src` never
    exceeds bound; envelope round-trips.
 2. **Pure metric functions** `metrics.compute(events, window) -> envelope` with property
