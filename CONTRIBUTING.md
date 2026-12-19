@@ -142,6 +142,18 @@ Every Deliverable and milestone Task carries the same metadata, so the board can
 
 Use the Deliverable and Task issue templates. Both use the same body structure: **Met when** (the acceptance condition), **In scope**, **Out of scope**, **Depends on**, and **Evidence**. Evidence names the exact artifact paths, the tested commit SHA, the CI run, and the criteria row to update. If an artifact filename carries a date, it is the date of the run; rename it if the run slips instead of backdating evidence. A Deliverable also lists its sub-Tasks.
 
+**Decompose every Deliverable into Task sub-issues before it leaves Backlog.**
+Each acceptance checklist item becomes a Task sub-issue with its own Met when,
+scope, evidence and dependencies — not a checkbox in the Deliverable body.
+That is what gives the board card its sub-issue progress bar (for example
+0/4, 0%), and it is how progress is read at a glance: a Deliverable card
+without a progress bar is not yet decomposed and is not ready. Sub-Tasks
+inherit the Deliverable's milestone, labels and trace fields (Spec ID, Spec
+URL, Primary KPI, or the documented gate exemption), sit in Backlog until
+claimed, and are listed in the Deliverable's Sub-tasks section in dependency
+order. Closing a sub-Task records its evidence; the Deliverable itself still
+closes only on maintainer acceptance of the whole.
+
 Dependencies are native **blocked by** relationships, not only links in the body. Say explicitly whether a relationship is a hard prerequisite or coordination that does not block starting. Pull requests record hard prerequisites, base branch and merge order, and the tested commit SHA in the template's dependency section; a stacked pull request names the branch it must merge after.
 
 Status means: **Backlog** (not yet ready or claimed), **Todo** (ready, owned, and the next step is clear), **In progress**, **In review** (evidence or a pull request is awaiting review), and **Done**. There is no Blocked status; a blocked issue keeps its status, carries the native blocked-by relationship, and gets a comment naming what it waits on. Reference a Deliverable with `Refs #123` for partial work; use `Closes #123` only when the pull request completes the acceptance condition, and keep the Deliverable open until the maintainer accepts the evidence.
