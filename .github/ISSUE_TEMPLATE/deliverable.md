@@ -45,4 +45,10 @@ text. If a filename carries a date, it is the run date.
 
 ## Sub-tasks
 
-<!-- Task sub-issues that decompose this deliverable, in dependency order. -->
+<!--
+Required before this Deliverable leaves Backlog: decompose each acceptance
+checklist item into a Task sub-issue (not a checkbox here), inheriting this
+issue's milestone, labels and trace fields. The sub-issues give the board
+card its progress bar; a Deliverable without one is not yet decomposed.
+List them here in dependency order.
+-->

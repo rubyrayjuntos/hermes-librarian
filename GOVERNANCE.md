@@ -61,7 +61,7 @@ carries human how-tos only — binding status lives in the repository.
    Pure doc-drift fixes, governance work and the release-gate Deliverable are
    exempt from Primary KPI; the exemption is recorded on the issue instead of
    forcing a KPI that means nothing.
-3. **Define readiness.** Record the scope, dependencies, acceptance checks and evidence location in the issue. For a memory change include both an allowed and a prohibited case. Changes to public contracts, ownership, data exposure or release policy need an explicit decision record.
+3. **Define readiness.** Record the scope, dependencies, acceptance checks and evidence location in the issue. A Deliverable is decomposed into Task sub-issues — one per acceptance checklist item — before it leaves Backlog, so board progress is visible as sub-issue completion rather than checkboxes. For a memory change include both an allowed and a prohibited case. Changes to public contracts, ownership, data exposure or release policy need an explicit decision record.
 4. **Review the evidence.** Use the [contribution guide](CONTRIBUTING.md) and [definition of done](DEFINITION_OF_DONE.md). A reviewer checks the original requirement against the result, including failures and exclusions. Link the revision and reproducible evidence. Unverified work stays visible.
 5. **Close the loop.** Record the disposition in the issue. Update the tracker for measured changes, the decision register for changed direction and the changelog for shipped behavior. A merged design establishes intent. Implementation and release each need their own evidence.
 

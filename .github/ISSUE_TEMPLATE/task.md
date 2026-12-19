@@ -8,6 +8,8 @@ labels: ""
 <!--
 After creating this issue, set:
 - Type: Task, attached as a sub-issue of its parent Deliverable when it has one
+  (milestone Tasks always have one; the sub-issue link drives the parent
+  card's progress bar)
 - Milestone and planning status (Backlog until ready and claimed)
 - Assignee, once claimed or when it is the next unblocked step
 - Spec ID, Spec URL, and Primary KPI fields, matching the parent Deliverable
