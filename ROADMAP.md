@@ -25,11 +25,11 @@ Use these outcomes for new work. The detailed sprint plans below retain earlier 
 
 This is the public plan and the file dev agents work from. `main` stays a working plugin. Features ship as release updates. New behavior merges turned off until its own benchmark says to turn it on.
 
-Rules for agents working on the maintainer's machine (contributors can skip this paragraph): the maintainer's installed DB is `hermes_memory_installed` on 5452. Make no writes there without a fresh `pg_dump -Fc` into `~/hermes-memory-backups/` and the maintainer's explicit yes after you've shown the counts. Never touch 5450. Evals run only on `*_eval` databases. Make no edits in `src/`, `~/.hermes`, or profile configs. Print no secrets. Don't open PRs or push to main.
+Rules for agents working on the maintainer's machine (contributors can skip this paragraph): the maintainer's installed DB is `hermes_memory_installed` on 5452. Make no writes there without a fresh `pg_dump -Fc` into `~/hermes-memory-backups/` and the maintainer's explicit yes after you've shown the counts. Never touch 5450. Evals run only on `*_eval` databases. Print no secrets. Agent workflow, branch rules and PR approval are governed by [GOVERNANCE.md](GOVERNANCE.md) and [CONTRIBUTING.md](CONTRIBUTING.md), not by this roadmap.
 
 Also: tests first (RED then GREEN). Migrations take the next free V number (on 2026-12-03 the highest file in `sql/migrations/` is `V24`; V4 and V5 were never used; re-check `ls sql/migrations` at merge). Every reported number cites its source file, otherwise write `not run` or `unknown`. Red CI blocks merge.
 
-Ray opens and merges PRs. Agents push the working branch and stop.
+Agents work on throwaway branches and open PRs composed of Deliverables; the maintainer approves against the release criteria issue, and merging purges the head branch (see [GOVERNANCE.md](GOVERNANCE.md#sprints)).
 
 The version in `pyproject.toml` on `main` at the v1.0.1 tag is `1.0.1`. Sprint tags below start from that. They are the intended next tags, not tags that exist.
 
