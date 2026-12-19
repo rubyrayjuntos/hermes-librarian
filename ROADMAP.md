@@ -4,7 +4,7 @@
 
 ## Current direction
 
-- **Current as of 2026-12-19.** MVP Beta entry is tracked as Deliverables [#258](https://github.com/rubyrayjuntos/hermes-librarian/issues/258)–[#262](https://github.com/rubyrayjuntos/hermes-librarian/issues/262) on Project 6, gated by [#262](https://github.com/rubyrayjuntos/hermes-librarian/issues/262) at a single candidate SHA. Adjacent issues carry recorded in/out decisions: #107 and #245 are out as prerequisites, in as evidence constraints/checks. Traceability classification for every issue type is defined in [GOVERNANCE.md](GOVERNANCE.md). The latest published release is [v1.8.0](https://github.com/rubyrayjuntos/hermes-librarian/releases/tag/v1.8.0), published 2026-12-16. Use GitHub Releases and `CHANGELOG.md` for actual release history. The dated sprint tables below are original forecasts, not active release commitments.
+- **Current as of 2026-12-19.** MVP is redefined (#310) as parity across castellan-mem + castellan-api + castellan-adapter; Deliverables D1-D6 replace #258-#262. New endpoints (MCP, Python) need not be fleshed out for MVP; at parity the maintainer decides again. v1.8.0 (`2ab4b34`) is the frozen benchmark baseline. Visualizer parked; OC-MVP-3/4 deferred out of MVP. Post-MVP direction, not to be blocked by MVP: prompt capture/optimization + three-tier model router (proven by quantified benchmark), and breaker stewardship telemetry for fully owned, portable contextual memory. Traceability classification is defined in [GOVERNANCE.md](GOVERNANCE.md). Latest published release is [v1.8.0](https://github.com/rubyrayjuntos/hermes-librarian/releases/tag/v1.8.0). Dated sprint tables below are forecasts, not commitments.
 
 ### Sprints
 

@@ -4,7 +4,7 @@ This file is auto-loaded by OpenCode for every agent and command in this repo. I
 
 ## What this repo is
 
-**The Hermes Librarian — `hermes-memory`** — a Postgres + Apache AGE + pgvector hybrid memory provider for Hermes Agent (`hybrid-age` provider), an unofficial community plugin that is not part of Hermes. It provides durable vector semantic recall injected into the prompt; the graph (claims, nouns) stays off the prompt path. The dev stack runs on `apache/age:release_PG17_1.6.0` + pgvector at `127.0.0.1:5450` with in-process `nomic-embed-text` embeddings (768-dim via fastembed/ONNX; optional `HYBRID_AGE_EMBED_URL` for HTTP/Ollama/OpenAI).
+**The Hermes Librarian** — being redefined (#310) as castellan-mem (standalone memory core) + castellan-api (thin seven-operation interface, shared injection packing) + castellan-adapter (per-endpoint shims; Hermes is the current adapter). Dependency rule: adapter -> api -> mem; do not re-couple the core to Hermes or any endpoint, and do not assume the raw user prompt is the only future input. v1.8.0 (`2ab4b34`) is the frozen benchmark baseline. Underneath: Postgres + Apache AGE + pgvector (`hybrid-age` provider id retained for installs), unofficial community plugin, not part of Hermes. It provides durable vector semantic recall injected into the prompt; the graph (claims, nouns) stays off the prompt path. The dev stack runs on `apache/age:release_PG17_1.6.0` + pgvector at `127.0.0.1:5450` with in-process `nomic-embed-text` embeddings (768-dim via fastembed/ONNX; optional `HYBRID_AGE_EMBED_URL` for HTTP/Ollama/OpenAI).
 
 Key files an agent should read for context:
 - `docs/specs/HERMES_MEMORY_SPEC.md` — narrative: what the machine is and why (NOW contracts, destination deltas). Do not quote §6 as `main`.
