@@ -7,7 +7,7 @@ Provider name `hermes-librarian`. Package `hermes-librarian`. License MIT.
 
 Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Research.
 
-**v1.8.0** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+**v1.9.0** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
 [Vision](VISION.md) · [KPI tracker](VISION_TRACKER.md) · [Roadmap](ROADMAP.md#outcome-map) · [Decisions](docs/decisions/README.md) · [Governance](GOVERNANCE.md) · [Contribute](CONTRIBUTING.md)
 
@@ -20,7 +20,7 @@ You need Python 3.11+, Docker, and Hermes Agent. The installer starts the databa
 ```bash
 python3 -m venv ~/hermes-librarian-cli
 . ~/hermes-librarian-cli/bin/activate
-pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.8.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.9.0"
 hermes-librarian-install --yes
 hermes-librarian-verify --require-embed
 hermes chat
@@ -54,7 +54,7 @@ Today's install path is the wheel built from the `v1.8.0` tag, then `hermes-libr
 ```bash
 python3 -m venv ~/hermes-librarian-cli
 . ~/hermes-librarian-cli/bin/activate
-pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.8.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.9.0"
 hermes-librarian-install --yes
 ```
 
@@ -99,7 +99,7 @@ Upgrade with one command, whether you installed v1.8.0 or an earlier release tha
 
 ```bash
 . ~/hermes-librarian-cli/bin/activate   # installed with v1.7.x? use ~/hermes-memory-cli
-pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.8.0"
+pip install "git+https://github.com/rubyrayjuntos/hermes-librarian@v1.9.0"
 hermes-librarian-upgrade
 ```
 

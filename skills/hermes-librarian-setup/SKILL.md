@@ -1,7 +1,7 @@
 ---
 name: hermes-librarian-setup
 description: "Walks hermes-librarian setup; user seeds memory in chat."
-version: 1.8.0
+version: 1.9.0
 author: Ray Swan (rubyrayjuntos)
 license: MIT
 platforms: [linux, macos]
