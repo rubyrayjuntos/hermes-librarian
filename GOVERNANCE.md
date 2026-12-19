@@ -65,6 +65,69 @@ carries human how-tos only — binding status lives in the repository.
 4. **Review the evidence.** Use the [contribution guide](CONTRIBUTING.md) and [definition of done](DEFINITION_OF_DONE.md). A reviewer checks the original requirement against the result, including failures and exclusions. Link the revision and reproducible evidence. Unverified work stays visible.
 5. **Close the loop.** Record the disposition in the issue. Update the tracker for measured changes, the decision register for changed direction and the changelog for shipped behavior. A merged design establishes intent. Implementation and release each need their own evidence.
 
+## Spawning an issue while working
+
+Agents and contributors regularly discover, mid-issue, that another issue is
+needed. The discovery is not handled by expanding the current issue silently,
+and it is not handled by filing a bare title. Work through these steps in
+order; the originating issue may add stricter instructions in its
+**Discoveries** section, and those win where they are stricter.
+
+1. **Check the exits first.** Search open and closed issues for a duplicate;
+   link it instead of filing. A suspected security issue goes through the
+   private process in [SECURITY.md](SECURITY.md), never a public issue. If the
+   discovery is already inside the current issue's stated scope and acceptance
+   condition, handle it there and note it in a comment — do not spawn.
+2. **Classify** using the table above, then create the issue with the matching
+   type and template:
+
+   | Classification | Issue type | Template | Link to origin |
+   |---|---|---|---|
+   | Defect | Bug | Bug Report | Blocked-by if it blocks the origin; otherwise reference both ways |
+   | Missing requirement | Spec | Spec | Origin is blocked by it when implementation must wait for the decision |
+   | Ambiguous or conflicting requirement | Governance (policy) or Spec (contract) | Governance / Spec | Origin is blocked by it until the decision is recorded |
+   | Doc drift | Task | Task | Reference both ways; sub-issue only if it is part of the origin Deliverable's acceptance |
+   | Feature | Feature | Feature Request | Reference only, unless the origin Deliverable's acceptance requires it — then it is a scope decision for the maintainer, not a silent sub-issue |
+   | Investigation | Task | Task | Reference both ways; blocked-by only if the origin cannot proceed without the answer |
+   | Decomposed acceptance item | Task | Task | Sub-issue of its Deliverable (see readiness, step 3 above) |
+
+   A spawned issue is a sub-issue only when it is a decomposed part of the
+   origin's acceptance condition. Everything else links by native
+   **blocked by** (hard prerequisite) or by mutual reference (coordination).
+   Say which, in both issues.
+3. **Creation is done only when all of these are true:**
+   - Duplicate search recorded (searched terms or the duplicate linked).
+   - Type set per the table; `work:` label set, plus an existing `area:` or
+     routing label when one fits — never an invented label.
+   - Trace fields set — Spec ID, Spec URL, Primary KPI — or the documented
+     exemption recorded in the body (doc drift, governance, release gate).
+     Inheriting the origin's fields is correct only when the spawn serves the
+     same requirement and KPI; otherwise map its own.
+   - Classification recorded in the body or a comment, with the evidence that
+     forced it (observed behavior, failing check, contradicting documents),
+     redacted per the evidence rules.
+   - Planning status set (Backlog unless ready and claimed); milestone set
+     only when the maintainer has scoped it into one.
+   - Linkage set per the table, and a comment on the origin issue naming the
+     new issue, its classification, and whether the origin is blocked,
+     unaffected, or scope-changed.
+   - If it touches a release-gate criterion, an explicit in-scope or
+     out-of-scope decision is requested from the maintainer and recorded
+     before the gate is evaluated; silence is not a scope decision.
+   - Next step is named: who decides, who is assigned once claimed, or what
+     evidence would move it out of Backlog.
+4. **Stop or continue.** Continue the origin issue when the spawn does not
+   block its acceptance condition. Stop and mark the origin blocked (native
+   blocked-by plus a comment naming what it waits on) when the spawn is a
+   hard prerequisite, a missing/ambiguous requirement governing the work, or
+   a defect that invalidates evidence already gathered. Never implement
+   around a missing requirement to keep moving; the decision record comes
+   first.
+5. **Close the loop.** When the spawned issue resolves, comment on the origin
+   with the disposition. If the spawn changed a requirement, KPI mapping or
+   gate status, reconcile the controlling documents in the same change, per
+   the currency rules below.
+
 ## Keeping controlling documents current
 
 Controlling documents (vision, tracker, roadmap, governance, spec, release

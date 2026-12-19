@@ -164,6 +164,24 @@ Open issues that touch a milestone criterion but sit outside the milestone get a
 
 For MVP Beta, Project 6 is the delivery board and the release gate is manual: every Deliverable is accepted against the same candidate SHA, every criteria row is mapped to its evidence at that SHA, and the final decision and remaining gaps are recorded in the release-gate Deliverable and on Project 6 before tagging. The automated release script does not check this gate.
 
+### Spawning an issue from work in progress
+
+When work on an issue reveals that another issue is needed — a defect, a
+missing or ambiguous requirement, doc drift, a feature idea, an open
+question — follow the spawn protocol in
+[GOVERNANCE.md](GOVERNANCE.md#spawning-an-issue-while-working): check for
+duplicates and the security route first, classify, create the matching issue
+type from its template, link it correctly (sub-issue only for decomposed
+acceptance items; otherwise blocked-by or mutual reference), and finish the
+creation checklist (type, labels, trace fields or recorded exemption,
+classification with evidence, status, origin comment, gate scope decision,
+named next step) before considering the spawn done. The originating issue's
+**Discoveries** section may give stricter per-issue instructions; follow
+those where they apply. Continue the origin issue unless the spawn blocks
+its acceptance condition — then mark it blocked and say what it waits on.
+Do not expand the origin issue's scope silently, and do not implement around
+a missing requirement.
+
 ## Migration and DDL
 
 Beyond the next-free-V rule above:

@@ -4,6 +4,19 @@ about: Something in the memory pipeline misbehaved.
 title: '[BUG]: '
 labels: 'bug, triage'
 ---
+<!--
+After creating this issue, set:
+- Type: Bug
+- Spec ID, Spec URL, and Primary KPI fields for the violated requirement
+- Planning status (Backlog until ready and claimed)
+- If spawned from another issue: link both ways, set native blocked-by when
+  it blocks the origin, and comment on the origin per GOVERNANCE.md
+  "Spawning an issue while working".
+-->
+## Spawned from
+
+<!-- Origin issue and the evidence that forced this filing, or "not spawned". -->
+
 ## What happened?
 
 Describe what you expected and what you observed. For suspected security issues use SECURITY.md privately.
