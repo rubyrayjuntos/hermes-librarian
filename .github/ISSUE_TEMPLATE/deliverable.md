@@ -8,7 +8,10 @@ labels: ""
 <!--
 After creating this issue, set:
 - Type: Deliverable
-- Milestone and planning status (Backlog until ready and claimed)
+- Sprint milestone when assigned to a sprint (the Deliverable adopts the
+  sprint timebox; Task sub-issues inherit the milestone) and planning
+  status (Backlog until ready and claimed). Board visibility comes from
+  sprint assignment.
 - Assignee, once claimed
 - Spec ID, Spec URL, and Primary KPI fields. A release-gate deliverable that
   spans criteria rows may omit Spec ID and Primary KPI when Spec URL points
@@ -17,6 +20,15 @@ After creating this issue, set:
 Keep this issue open until the maintainer accepts the evidence. Partial work
 references it with Refs, not Closes.
 -->
+
+## Sprint
+
+<!-- Sprint name, start and end dates once assigned, or "Backlog". -->
+
+## Release criteria issue
+
+<!-- Linked criteria issue naming RELEASE_CRITERIA rows, evidence required
+and candidate-SHA rule. PR approval is review against it. -->
 
 ## Met when
 

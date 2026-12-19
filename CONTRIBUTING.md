@@ -185,6 +185,13 @@ its acceptance condition — then mark it blocked and say what it waits on.
 Do not expand the origin issue's scope silently, and do not implement around
 a missing requirement.
 
+### Sprints
+
+Sprints, the sprint board, Deliverable timeboxes, release criteria issues
+and criteria-based PR approval are governed by
+[GOVERNANCE.md](GOVERNANCE.md#sprints). Current sprint: Sprint 1 (MVP),
+2026-12-19 to 2027-01-02.
+
 ## Migration and DDL
 
 Beyond the next-free-V rule above:

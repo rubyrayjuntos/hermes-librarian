@@ -21,6 +21,12 @@
 - Alignment: <!-- Vision outcome → K1 etc. Required for features. Otherwise explain if unrelated. -->
 - ADR: <!-- Decision and contract links if applicable, or explain why unnecessary -->
 
+## Release criteria verdict
+<!-- Approval is review against the Deliverable's release criteria issue. -->
+- Criteria issue: <!-- #123 linked to the Deliverable, or "None" with reason -->
+- Rows claimed Met: <!-- RELEASE_CRITERIA row IDs + evidence links, or "None" -->
+- Rows explicitly not claimed: <!-- Row IDs this PR does not move -->
+
 ## Change types and risk
 <!-- Select every applicable risk. See docs/ops/pr-validation.md. -->
 - [ ] Editorial
