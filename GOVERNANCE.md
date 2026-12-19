@@ -107,7 +107,12 @@ order; the originating issue may add stricter instructions in its
      forced it (observed behavior, failing check, contradicting documents),
      redacted per the evidence rules.
    - Planning status set (Backlog unless ready and claimed); milestone set
-     only when the maintainer has scoped it into one.
+     only when the maintainer has scoped it into one. Status then tracks
+     the work, not the filing: when a PR implementing or deciding the issue
+     opens, move it to In progress (In review once the PR is ready); when
+     that PR merges and the issue's acceptance is met, close it (Done) —
+     use a closing keyword in the PR when merge alone completes it, and
+     `Refs` plus a manual close when acceptance needs a separate check.
    - Linkage set per the table, and a comment on the origin issue naming the
      new issue, its classification, and whether the origin is blocked,
      unaffected, or scope-changed.

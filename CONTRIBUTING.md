@@ -175,7 +175,10 @@ type from its template, link it correctly (sub-issue only for decomposed
 acceptance items; otherwise blocked-by or mutual reference), and finish the
 creation checklist (type, labels, trace fields or recorded exemption,
 classification with evidence, status, origin comment, gate scope decision,
-named next step) before considering the spawn done. The originating issue's
+named next step) before considering the spawn done. An issue with an open
+implementing/deciding PR is In progress, not Backlog; when that PR merges
+and acceptance is met, the issue closes (Done) — closing keyword when merge
+alone completes it, otherwise `Refs` and a manual close after the check. The originating issue's
 **Discoveries** section may give stricter per-issue instructions; follow
 those where they apply. Continue the origin issue unless the spawn blocks
 its acceptance condition — then mark it blocked and say what it waits on.
