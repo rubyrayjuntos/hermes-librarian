@@ -1,10 +1,15 @@
-# Weekly branch cleanup. Dry-run unless a maintainer opts in.
-# Deletion happens only when workflow_dispatch input `delete` is true,
-# or the repository variable BRANCH_CLEANUP_DELETE is the string true.
-# That variable starts unset, so the Monday run only reports.
+---
+# Throwaway branches are purged when their PR merges; the weekly sweep is
+# the backstop. The merged-head job re-verifies the merge in
+# scripts/branch_cleanup.py before deleting exactly that head branch.
+# The weekly sweep is dry-run unless a maintainer opts in: deletion happens
+# only when workflow_dispatch input `delete` is true, or the repository
+# variable BRANCH_CLEANUP_DELETE is the string true.
 name: branch-cleanup
 
 on:
+  pull_request:
+    types: [closed]
   schedule:
     - cron: "0 9 * * 1" # Mondays 09:00 UTC
   workflow_dispatch:
@@ -20,12 +25,42 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: branch-cleanup
+  group: branch-cleanup-${{ github.event.pull_request.number || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
+  purge-merged-head:
+    name: purge merged head branch
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      # Check out the default branch, never the PR head: the script that
+      # runs with a write token is the reviewed one on main.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+      - name: Delete the merged head branch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: >-
+          python scripts/branch_cleanup.py
+          --merged-head "$HEAD_REF"
+          --merged-head-sha "$HEAD_SHA"
+          --merged-pr "$PR_NUMBER"
+
   cleanup:
     name: report or delete merged branches
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -36,7 +71,7 @@ jobs:
           python-version: "3.12"
       - name: Clean merged branches
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
           BRANCH_CLEANUP_INPUT_DELETE: ${{ inputs.delete }}
           BRANCH_CLEANUP_DELETE: ${{ vars.BRANCH_CLEANUP_DELETE }}
         run: python scripts/branch_cleanup.py
