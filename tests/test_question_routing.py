@@ -237,8 +237,10 @@ def test_format_supersession_drops_a_previous_without_its_current_and_fits_budge
 
 async def test_hybrid_facts_only_drops_the_vector_excerpts_when_no_claim_matches():
     # The Sprint 3 hybrid arm's failure, reproduced: no claim -> empty block.
-    out = await _provider(_Store(), retrieval_mode="hybrid")._aprefetch(LOOKUP_Q)
+    provider = _provider(_Store(), retrieval_mode="hybrid")
+    out = await provider._aprefetch(LOOKUP_Q)
     assert "<span" not in out
+    assert provider.last_hybrid_outcome == "ok"
 
 
 async def test_hybrid_excerpts_keep_the_vector_spans_under_the_facts():
@@ -248,6 +250,21 @@ async def test_hybrid_excerpts_keep_the_vector_spans_under_the_facts():
     assert "<span" in out
     assert "seed turn number 1" in out and "seed turn number 1" in vector_only
     assert count_tokens(out) <= injection_token_cap(p.config.max_tokens)
+    assert p.last_hybrid_outcome == "ok"
+
+
+async def test_hybrid_excerpts_report_graph_failure_when_falling_back(monkeypatch):
+    async def fail_retrieval(*_args, **_kwargs):
+        raise RuntimeError("graph store unavailable")
+
+    monkeypatch.setattr(
+        "hermes_librarian.retrieve_hybrid.retrieve_hybrid",
+        fail_retrieval,
+    )
+    provider = _provider(_Store(), retrieval_mode="hybrid", hybrid_excerpts=True)
+    out = await provider._aprefetch(LOOKUP_Q)
+    assert "<span" in out
+    assert provider.last_hybrid_outcome == "fallback"
 
 
 async def test_hybrid_with_lexical_arm_feeds_lexical_turns_as_a_fourth_list():

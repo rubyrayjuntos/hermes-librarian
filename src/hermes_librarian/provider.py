@@ -162,6 +162,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
         # Timeout is not an empty recall: same "" return, different marker.
         self.prefetch_timeouts = 0
         self.last_prefetch_outcome = ""
+        self.last_hybrid_outcome = "not_run"
         # Sprint 5: wall time of the last lexical_search (None when it did not run).
         self.last_lexical_ms: Optional[float] = None
         # Sprint 6: the last prefetch's question route (route name only, never query text);
@@ -1519,6 +1520,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
 
     async def _aprefetch(self, query: str) -> str:
         t0 = time.perf_counter()
+        self.last_hybrid_outcome = "not_run"
         self._last_recall_src = []
         self.last_lexical_ms = None
         self.last_route = None
@@ -1817,6 +1819,7 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
             # hybrid_excerpts (Sprint 6): facts first, then the vector excerpts, in one cap.
             # Off: facts only, exactly as before (the Sprint 3 arm's 0.012 coverage).
             excerpts_on = bool(getattr(self.config, "hybrid_excerpts", False))
+            self.last_hybrid_outcome = "running"
             try:
                 from .provider_helpers import format_facts
                 from .retrieve_hybrid import retrieve_hybrid
@@ -1841,10 +1844,13 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                         hybrid_result["facts"],
                         total_token_budget=cap,
                     )
+                self.last_hybrid_outcome = "ok"
             except TimeoutError:
+                self.last_hybrid_outcome = "timeout"
                 self._mark_prefetch_timeout(query, hybrid=True)
                 return ""
             except Exception:
+                self.last_hybrid_outcome = "fallback" if excerpts_on else "error"
                 if not excerpts_on:
                     self.last_prefetch_outcome = "error"
                     logger.exception("hybrid prefetch failed")
