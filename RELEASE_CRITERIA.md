@@ -13,7 +13,7 @@ It is also not a claim that the MVP bar is Met. `OC-MVP-3` and `OC-MVP-4` stay
 Open in the table below; Beta entry still requires every MVP row to be Met.
 The tag does not change what Production requires.
 
-The package on this tree is `pyproject.toml` `1.9.0.dev0` (post-v1.8.0 development; v1.8.0 remains the frozen benchmark baseline). The README and the
+The package on this tree is `pyproject.toml` `1.9.0`. The README and the
 package classifier no longer say Alpha. This file says what **done** means,
 on two independent tracks plus one **derived** seam (Observability & Control),
 at two bars.
