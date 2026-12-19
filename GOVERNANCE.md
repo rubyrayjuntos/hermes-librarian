@@ -133,6 +133,43 @@ order; the originating issue may add stricter instructions in its
    gate status, reconcile the controlling documents in the same change, per
    the currency rules below.
 
+## Sprints
+
+Work is timeboxed in **two-week sprints**. The sprint board is Project 6
+filtered/grouped by the current sprint milestone; the roadmap marks each
+sprint's start and end. The unit of a sprint is the **Deliverable**:
+Deliverables assigned to a sprint adopt its timebox, decompose into Task
+tickets/subtickets that inherit the sprint milestone, and PRs are composed
+of Deliverables.
+
+- **Backlog to sprint.** Backlog items enter planning by being added to a
+  Deliverable — as sub-issues when part of its acceptance, otherwise as
+  linked spawns. They become visible on the sprint board when the
+  Deliverable is assigned a sprint. Nothing reaches the sprint board except
+  through a Deliverable.
+- **Scope discipline.** Mid-sprint discoveries follow the spawn protocol and
+  land in Backlog under their Deliverable. Pulling one into the current
+  sprint is a visible maintainer decision recorded on the Deliverable, never
+  silent expansion. Unfinished Deliverables carry to the next sprint by
+  explicit re-assignment, with the reason recorded; the timebox does not
+  silently stretch.
+- **Release criteria issue.** Each sprint Deliverable links a release
+  criteria issue naming the RELEASE_CRITERIA.md rows it must move, the
+  evidence required, and the candidate-SHA rule. The criteria issue is the
+  per-Deliverable checklist; RELEASE_CRITERIA.md remains the only Open/Met
+  table.
+- **PR approval.** Approval is the maintainer reviewing the PR against its
+  release criteria issue: Deliverable(s) composed, rows claimed Met with
+  evidence links, rows explicitly not claimed. Merge then closes the loop
+  per the status lifecycle above.
+- **Ceremonies, minimal.** Planning: maintainer assigns Deliverables to the
+  sprint milestone. Review: criteria verdicts plus tracker measurements.
+  Retro: a short note in the milestone description each sprint; a full
+  post-mortem at the end of the MVP.
+
+Current sprint: **Sprint 1 (MVP), 2026-12-19 to 2027-01-02**, Deliverables
+#258–#262, gate #262 at a single candidate SHA. See issue #300.
+
 ## Spec fragments and generated views
 
 Specifications are authored as ticket-sized fragments, one contract per file

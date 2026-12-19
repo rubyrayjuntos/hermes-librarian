@@ -4,7 +4,18 @@
 
 ## Current direction
 
-- **Current as of 2026-12-18.** MVP Beta entry is tracked as Deliverables [#258](https://github.com/rubyrayjuntos/hermes-librarian/issues/258)–[#262](https://github.com/rubyrayjuntos/hermes-librarian/issues/262) on Project 6, gated by [#262](https://github.com/rubyrayjuntos/hermes-librarian/issues/262) at a single candidate SHA. Adjacent issues carry recorded in/out decisions: #107 and #245 are out as prerequisites, in as evidence constraints/checks. Traceability classification for every issue type is defined in [GOVERNANCE.md](GOVERNANCE.md). The latest published release is [v1.8.0](https://github.com/rubyrayjuntos/hermes-librarian/releases/tag/v1.8.0), published 2026-12-16. Use GitHub Releases and `CHANGELOG.md` for actual release history. The dated sprint tables below are original forecasts, not active release commitments.
+- **Current as of 2026-12-19.** MVP Beta entry is tracked as Deliverables [#258](https://github.com/rubyrayjuntos/hermes-librarian/issues/258)–[#262](https://github.com/rubyrayjuntos/hermes-librarian/issues/262) on Project 6, gated by [#262](https://github.com/rubyrayjuntos/hermes-librarian/issues/262) at a single candidate SHA. Adjacent issues carry recorded in/out decisions: #107 and #245 are out as prerequisites, in as evidence constraints/checks. Traceability classification for every issue type is defined in [GOVERNANCE.md](GOVERNANCE.md). The latest published release is [v1.8.0](https://github.com/rubyrayjuntos/hermes-librarian/releases/tag/v1.8.0), published 2026-12-16. Use GitHub Releases and `CHANGELOG.md` for actual release history. The dated sprint tables below are original forecasts, not active release commitments.
+
+### Sprints
+
+Two-week sprints; Deliverable is the sprint unit (see
+[GOVERNANCE.md](GOVERNANCE.md#sprints)). Project 6 is the current sprint
+board.
+
+| Sprint | Start | End | Deliverables | Release rows in play |
+|---|---|---|---|---|
+| Sprint 1 (MVP) | 2026-12-19 | 2027-01-02 | #258–#262 | All 14 MVP rows, gate #262 |
+
 - **Open work, not a priority ranking:** rendering contract work [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229) and the design-only custody review [#234](https://github.com/rubyrayjuntos/hermes-librarian/issues/234) must be resolved before related runtime work. The accepted information-fidelity policy is recorded in [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229#issuecomment-7795549659).
 - **Governance handoff:** use [Ready for implementation](CONTRIBUTING.md#ready-for-implementation) before coding and [Review and closure](CONTRIBUTING.md#review-and-closure) after implementation. These were added in [PR #237](https://github.com/rubyrayjuntos/hermes-librarian/pull/237). [#233](https://github.com/rubyrayjuntos/hermes-librarian/issues/233) remains advisory shadow-mode work; enforcement needs a separate review and decision.
 - **Next, after those gates** — Demonstrate standalone persistence and evidence-backed recall. Measure efficiency and responsible handling together. The only early MCP work allowed is the [isolated experiment](docs/decisions/ADR-001-independent-memory-core.md#accepted-exception-to-release-sequencing).
@@ -14,11 +25,11 @@ Use these outcomes for new work. The detailed sprint plans below retain earlier 
 
 This is the public plan and the file dev agents work from. `main` stays a working plugin. Features ship as release updates. New behavior merges turned off until its own benchmark says to turn it on.
 
-Rules for agents working on the maintainer's machine (contributors can skip this paragraph): the maintainer's installed DB is `hermes_memory_installed` on 5452. Make no writes there without a fresh `pg_dump -Fc` into `~/hermes-memory-backups/` and the maintainer's explicit yes after you've shown the counts. Never touch 5450. Evals run only on `*_eval` databases. Make no edits in `src/`, `~/.hermes`, or profile configs. Print no secrets. Don't open PRs or push to main.
+Rules for agents working on the maintainer's machine (contributors can skip this paragraph): the maintainer's installed DB is `hermes_memory_installed` on 5452. Make no writes there without a fresh `pg_dump -Fc` into `~/hermes-memory-backups/` and the maintainer's explicit yes after you've shown the counts. Never touch 5450. Evals run only on `*_eval` databases. Print no secrets. Agent workflow, branch rules and PR approval are governed by [GOVERNANCE.md](GOVERNANCE.md) and [CONTRIBUTING.md](CONTRIBUTING.md), not by this roadmap.
 
 Also: tests first (RED then GREEN). Migrations take the next free V number (on 2026-12-03 the highest file in `sql/migrations/` is `V24`; V4 and V5 were never used; re-check `ls sql/migrations` at merge). Every reported number cites its source file, otherwise write `not run` or `unknown`. Red CI blocks merge.
 
-Ray opens and merges PRs. Agents push the working branch and stop.
+Agents work on throwaway branches and open PRs composed of Deliverables; the maintainer approves against the release criteria issue, and merging purges the head branch (see [GOVERNANCE.md](GOVERNANCE.md#sprints)).
 
 The version in `pyproject.toml` on `main` at the v1.0.1 tag is `1.0.1`. Sprint tags below start from that. They are the intended next tags, not tags that exist.
 
