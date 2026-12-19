@@ -28,12 +28,11 @@ Ray Swan accepted [ADR-004](ADR-004-information-fidelity.md) on 17 December 2026
 
 ## Spec ecosystem
 
-[ADR-005](ADR-005-spec-fragments-generated-views.md) proposes ticket-sized
+[ADR-005](ADR-005-spec-fragments-generated-views.md) establishes ticket-sized
 spec fragments under `docs/specs/fragments/` with generated index/matrix
 views and machine-readable currency checks, replacing manual reconciliation
-between issues and monolith specs. Status: proposed 2026-12-19, tracked in
-[#289](https://github.com/rubyrayjuntos/hermes-librarian/issues/289);
-maintainer acceptance pending.
+between issues and monolith specs. Accepted by Ray Swan 2026-12-19 in PR #290; tracked in
+[#289](https://github.com/rubyrayjuntos/hermes-librarian/issues/289).
 
 ## How to keep a decision
 

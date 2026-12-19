@@ -1,6 +1,6 @@
 # ADR-005 — Ticket-sized spec fragments with generated views
 
-**Status** · Proposed
+**Status** · Accepted
 
 **Owner** · Ray Swan (maintainer decision); drafted by Boone at Ray's request
 
@@ -101,8 +101,8 @@ replaced by a pointer to the fragment, never kept as a second copy.
 
 ## Disposition and reconsideration
 
-Proposed 2026-12-19. Maintainer acceptance, rejection or amendment is
-recorded here and in the decision register, with date and review link.
+Proposed 2026-12-19; accepted by Ray Swan 2026-12-19 in PR #290, tracked
+by issue #289 (closed on merge).
 Revisit if fragment count or frontmatter burden makes authoring heavier
 than the monolith, or if a structured issue-form system supersedes
 frontmatter as the trace source.
