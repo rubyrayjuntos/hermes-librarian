@@ -201,9 +201,9 @@ Beyond the next-free-V rule above:
 
 Work is claimed on GitHub issues: assign the issue and move it to Todo or In progress when you start. Name the criteria row in the pull request when the change touches one (`closes D-MVP-5`, or `OC-MVP-4 still Open`). Interface sketches in [`docs/plans/v0.1.md`](docs/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
 
-Merged branches are removed by the weekly [`branch-cleanup`](.github/workflows/branch-cleanup.yml) workflow (Mondays 09:00 UTC) after the pull request merges. `wip/*` is exempt, along with `release/*`, `gh-pages`, protected branches, and any branch that still has an open pull request. A scheduled run only reports. Deletion runs when someone starts the workflow manually with **delete** enabled, or when the repository variable `BRANCH_CLEANUP_DELETE` is `true`. That variable starts unset.
+`main` is the only durable branch. Every other branch is throwaway: one branch per pull request, named `<type>/<issue>-<slug>` (for example `fix/245-turn-attribution`, `docs/262-beta-gate`), branched from current `main`, and deleted when its pull request merges. Agents follow the same rule — no long-lived agent branches, no stacking work for a second issue onto a merged branch, and no pushing `stash/*`, `local-sync/*`, or snapshot branches. Work that is not on `main` is not done; if a branch holds unique unmerged work, it gets a pull request or an issue recording what is unique and why, before anyone deletes it.
 
-Enable **Settings → General → Pull Requests → Automatically delete head branches** so GitHub removes the head branch at merge time. The weekly job is the backstop for squash merges and for branches that setting leaves behind.
+Deletion is automatic. The [`branch-cleanup`](.github/workflows/branch-cleanup.yml) workflow purges the head branch when a same-repository pull request merges, after re-verifying the merge, the head SHA, and that no open pull request still uses the branch. Enable **Settings → General → Pull Requests → Automatically delete head branches** as well; whichever fires first wins and the other is a no-op. The weekly sweep (Mondays 09:00 UTC) is the backstop for squash merges and branches the merge-time purge leaves behind: it deletes branches reachable from `main` or matching a merged pull request's head, and only reports stale unmerged branches — those are never auto-deleted. Unmerged `wip/*` is exempt from the sweep, along with `release/*`, `gh-pages`, protected branches, and any branch with an open pull request; a merged `wip/*` head is purged like any other throwaway. A scheduled sweep only reports unless the repository variable `BRANCH_CLEANUP_DELETE` is `true`; deletion also runs when someone starts the workflow manually with **delete** enabled.
 
 External contributors use a fork:
 
@@ -225,7 +225,7 @@ Do not push `stash/*`, `local-sync/*`, or snapshot branches. If the pull request
 1. Fork, branch from `main`, write the test first.
 2. Property tests pass. Integration tests pass when the change touches the database.
 3. Fill in the pull request template. No secrets in the description. See [SECURITY.md](SECURITY.md).
-4. Ray merges. The weekly branch cleanup above is what removes a merged head that GitHub left behind.
+4. Ray merges. The merged head branch is purged automatically at merge time; the weekly sweep above removes anything left behind.
 
 ## Code style
 

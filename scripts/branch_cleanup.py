@@ -7,7 +7,14 @@ when this process is inside GitHub Actions and either the workflow input
 ``delete`` is true or the repository variable ``BRANCH_CLEANUP_DELETE`` is
 ``true``. That variable starts unset.
 
-Edit ``PROTECTED_PATTERNS`` to change which names are never deleted.
+``--merged-head`` is the throwaway-branch path: given a merged pull request
+number, its head branch and head SHA, it deletes exactly that head branch
+after re-verifying the merge against the API. Unmerged and stale branches
+are never deleted by either path.
+
+Edit ``PROTECTED_PATTERNS`` to change which names the weekly sweep never
+deletes. A merged ``wip/*`` head is still purged: wip branches are
+disposable, and the exemption only protects unmerged work in progress.
 """
 from __future__ import annotations
 
@@ -119,13 +126,16 @@ def protected_reason(branch: Branch, default_branch: str) -> str | None:
     return None
 
 
-def _guard_delete(name: str, default_branch: str) -> None:
+def _guard_delete(name: str, default_branch: str, *, allow_wip: bool = False) -> None:
+    protected = is_protected_name(name) and not (
+        allow_wip and name.startswith("wip/")
+    )
     if (
         not name
         or name == "main"
         or name == default_branch
         or name.startswith("refs/")
-        or is_protected_name(name)
+        or protected
     ):
         raise RefusedDelete(name or "<empty>")
 
@@ -196,6 +206,46 @@ def run(api, *, dry_run: bool, now: datetime | None = None) -> Report:
         stale_unmerged=stale_unmerged,
         skipped_protected=skipped,
     )
+
+
+def delete_merged_head(api, *, branch: str, sha: str, pr_number: int) -> str:
+    """Delete one throwaway head branch after re-verifying its merge.
+
+    Returns a short outcome string. Refuses (by returning a ``skipped``
+    outcome, not by deleting) when the pull request is not a same-repo
+    merged PR with exactly this head, when another open PR still uses the
+    branch, when the branch has moved since the merge, or when the name is
+    protected. A branch that is already gone is a success: GitHub's
+    auto-delete setting may have beaten this job to it.
+    """
+    default = api.default_branch()
+    pulls = api.pull_requests()
+    matched = [
+        pull
+        for pull in pulls
+        if pull.number == pr_number
+        and pull.same_repo
+        and pull.merged
+        and pull.head_ref == branch
+        and pull.head_sha == sha
+    ]
+    if not matched:
+        return f"skipped {branch}: PR #{pr_number} is not a merged same-repo PR for this head"
+    if any(pull.state == "open" and pull.head_ref == branch and pull.same_repo for pull in pulls):
+        return f"skipped {branch}: an open pull request still uses it"
+    current = api.branch(branch)
+    if current is None:
+        return f"already gone {branch}"
+    if current.sha != sha:
+        return f"skipped {branch}: branch moved since PR #{pr_number} merged"
+    if current.protected:
+        return f"skipped {branch}: protected branch"
+    try:
+        _guard_delete(branch, default, allow_wip=True)
+    except RefusedDelete:
+        return f"skipped {branch}: protected name"
+    api.delete_branch(branch, default_branch=default, allow_wip=True)
+    return f"deleted {branch} (merged PR #{pr_number})"
 
 
 def render_summary(report: Report) -> str:
@@ -370,8 +420,29 @@ class GitHubRest:
         _status, body = self._request("GET", f"{self._base}/compare/{base}...{head}")
         return reachable_from_status(str(body.get("status", "")))
 
-    def delete_branch(self, name: str, *, default_branch: str) -> None:
-        _guard_delete(name, default_branch)
+    def branch(self, name: str) -> Branch | None:
+        encoded = quote(name, safe="/")
+        try:
+            _status, item = self._request("GET", f"{self._base}/branches/{encoded}")
+        except GitHubError as exc:
+            if "HTTP 404" in str(exc):
+                return None
+            raise
+        sha = item["commit"]["sha"]
+        _status, commit = self._request(
+            "GET", f"{self._base}/commits/{quote(sha, safe='')}"
+        )
+        return Branch(
+            name=item["name"],
+            sha=sha,
+            committed_at=_parse_time(commit["commit"]["committer"]["date"]),
+            protected=bool(item.get("protected", False)),
+        )
+
+    def delete_branch(
+        self, name: str, *, default_branch: str, allow_wip: bool = False
+    ) -> None:
+        _guard_delete(name, default_branch, allow_wip=allow_wip)
         encoded = quote(name, safe="/")
         self._request("DELETE", f"{self._base}/git/refs/heads/{encoded}")
 
@@ -406,13 +477,37 @@ def main(
         action="store_true",
         help="Report only, even if --delete or BRANCH_CLEANUP_DELETE is set.",
     )
+    parser.add_argument("--merged-head", default="", help="Head branch of a merged PR to purge.")
+    parser.add_argument("--merged-head-sha", default="", help="Head SHA the PR merged at.")
+    parser.add_argument("--merged-pr", type=int, default=0, help="Merged PR number.")
     args = parser.parse_args(argv)
+    merged_head = bool(args.merged_head or args.merged_head_sha or args.merged_pr)
+    if merged_head and not (args.merged_head and args.merged_head_sha and args.merged_pr):
+        parser.error("--merged-head, --merged-head-sha and --merged-pr go together")
     if api is None:
         token = environ.get("GITHUB_TOKEN") or environ.get("GH_TOKEN") or ""
         if not token or not args.repo:
             print("A GitHub token is not set.", file=sys.stderr)
             return 2
         api = GitHubRest(args.repo, token=token)
+    if merged_head:
+        try:
+            outcome = delete_merged_head(
+                api,
+                branch=args.merged_head,
+                sha=args.merged_head_sha,
+                pr_number=args.merged_pr,
+            )
+        except (GitHubError, RefusedDelete) as exc:
+            print(_redact(str(exc), environ), file=sys.stderr)
+            return 1
+        text = f"# Branch cleanup\n\n{outcome}\n"
+        sys.stdout.write(text)
+        summary_path = environ.get("GITHUB_STEP_SUMMARY")
+        if summary_path:
+            with open(summary_path, "a", encoding="utf-8") as handle:
+                handle.write(text)
+        return 0
     delete = deletion_requested(
         cli_delete=args.delete,
         cli_dry_run=args.dry_run,

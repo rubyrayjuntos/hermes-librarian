@@ -53,6 +53,12 @@ class FakeGitHub:
     def branches(self):
         return list(self._branches)
 
+    def branch(self, name):
+        for item in self._branches:
+            if item.name == name:
+                return item
+        return None
+
     def pull_requests(self):
         return list(self._pulls)
 
@@ -60,7 +66,7 @@ class FakeGitHub:
         self.compared.append(sha)
         return self._reachable.get(sha, False)
 
-    def delete_branch(self, name: str, *, default_branch: str) -> None:
+    def delete_branch(self, name: str, *, default_branch: str, allow_wip: bool = False) -> None:
         if (
             not name
             or name in {"main", default_branch}
@@ -716,6 +722,61 @@ def test_request_puts_the_token_in_the_header_and_hides_it_from_errors(cleanup, 
     assert "super-secret-token" not in str(caught.value)
 
 
+def test_merged_head_is_deleted_after_reverification(cleanup):
+    sha = "headsha"
+    api = FakeGitHub(
+        branches=[_branch(cleanup, "fix/thing", sha, NOW)],
+        pulls=[_pull(cleanup, 42, "fix/thing", sha, state="closed", merged=True)],
+    )
+    outcome = cleanup.delete_merged_head(api, branch="fix/thing", sha=sha, pr_number=42)
+    assert outcome.startswith("deleted fix/thing")
+    assert api.deleted == ["fix/thing"]
+
+
+def test_merged_wip_head_is_purged_but_unmerged_wip_is_kept(cleanup):
+    sha = "wipsha"
+    api = FakeGitHub(
+        branches=[_branch(cleanup, "wip/scratch", sha, NOW)],
+        pulls=[_pull(cleanup, 43, "wip/scratch", sha, state="closed", merged=True)],
+    )
+    outcome = cleanup.delete_merged_head(api, branch="wip/scratch", sha=sha, pr_number=43)
+    assert outcome.startswith("deleted wip/scratch")
+    assert api.deleted == ["wip/scratch"]
+
+
+def test_merged_head_refuses_moved_branch_and_open_pr(cleanup):
+    api = FakeGitHub(
+        branches=[_branch(cleanup, "fix/thing", "newsha", NOW)],
+        pulls=[_pull(cleanup, 42, "fix/thing", "oldsha", state="closed", merged=True)],
+    )
+    outcome = cleanup.delete_merged_head(api, branch="fix/thing", sha="oldsha", pr_number=42)
+    assert outcome.startswith("skipped")
+    assert api.deleted == []
+
+    sha = "headsha"
+    api = FakeGitHub(
+        branches=[_branch(cleanup, "fix/thing", sha, NOW)],
+        pulls=[
+            _pull(cleanup, 42, "fix/thing", sha, state="closed", merged=True),
+            _pull(cleanup, 44, "fix/thing", sha, state="open"),
+        ],
+    )
+    outcome = cleanup.delete_merged_head(api, branch="fix/thing", sha=sha, pr_number=42)
+    assert outcome.startswith("skipped")
+    assert api.deleted == []
+
+
+def test_merged_head_already_gone_is_success(cleanup):
+    sha = "headsha"
+    api = FakeGitHub(
+        branches=[],
+        pulls=[_pull(cleanup, 42, "fix/thing", sha, state="closed", merged=True)],
+    )
+    outcome = cleanup.delete_merged_head(api, branch="fix/thing", sha=sha, pr_number=42)
+    assert outcome.startswith("already gone")
+    assert api.deleted == []
+
+
 def test_workflow_is_weekly_dry_run_with_least_privilege():
     text = WORKFLOW.read_text()
     assert 'cron: "0 9 * * 1"' in text
@@ -730,6 +791,10 @@ def test_workflow_is_weekly_dry_run_with_least_privilege():
     assert "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in text
     assert "python scripts/branch_cleanup.py" in text
     assert "--delete" not in text
+    assert "pull_request:" in text
+    assert "types: [closed]" in text
+    assert "github.event.pull_request.merged == true" in text
+    assert "--merged-head" in text
     for forbidden in ("issues:", "id-token:", "packages:", "actions:"):
         assert forbidden not in text
 
