@@ -133,6 +133,30 @@ order; the originating issue may add stricter instructions in its
    gate status, reconcile the controlling documents in the same change, per
    the currency rules below.
 
+## Spec fragments and generated views
+
+Specifications are authored as ticket-sized fragments, one contract per file
+under `docs/specs/fragments/<SPEC-ID>.md`, with trace frontmatter (vision
+outcome, Primary KPI, roadmap objective, status, linked issues, release
+rows, supersession). The spawning issue carries scope, acceptance and
+evidence and links to the fragment through its Spec ID/Spec URL fields; the
+fragment links back. Neither duplicates the other, and a missing-requirement
+spawn creates the fragment stub with the Spec issue.
+
+Readers never assemble a feature's specification by clicking through
+issues: `scripts/spec_index.py` generates the spec index and traceability
+matrix from fragment frontmatter, and generated views are never hand-edited.
+Currency is checked, not remembered: `--check` validates frontmatter, ID
+uniqueness, supersession and links, and `--check --json` emits a
+machine-readable anomaly report for CI and repo-traversing agents. Checks
+run in shadow mode until the maintainer promotes them to gates. A change to
+governed behavior touches its fragment in the same PR or declares no
+contract change. Migration from monolith specs is incremental: sections are
+carved into fragments when a ticket touches them, replaced by a pointer,
+never kept as a second copy. See
+[ADR-005](docs/decisions/ADR-005-spec-fragments-generated-views.md) and
+issue #289.
+
 ## Keeping controlling documents current
 
 Controlling documents (vision, tracker, roadmap, governance, spec, release
