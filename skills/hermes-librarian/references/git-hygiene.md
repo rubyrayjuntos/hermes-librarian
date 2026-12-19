@@ -1,6 +1,6 @@
 # Git hygiene — trunk-based (from CONTRIBUTING.md, .cursor/rules/git-trunk-hygiene.mdc)
 
-`main` is the only durable branch. `wip/<card>` are disposable, deleted same day they squash-merge.
+`main` is the only durable branch. Every other branch is throwaway — one per PR, named `<type>/<issue>-<slug>` — and is purged automatically when its PR merges (branch-cleanup workflow plus GitHub auto-delete). `wip/<card>` is exempt from the weekly sweep while unmerged, and purged on merge like any other throwaway. Unique unmerged work gets a PR or an issue before anyone deletes its branch; stale unmerged branches are report-only, never auto-deleted.
 
 Before/after:
 
