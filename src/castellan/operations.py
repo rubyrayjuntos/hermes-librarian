@@ -1,0 +1,662 @@
+"""Castellan seven-operation core: remember/status/recall/get/flush (D2, #313).
+
+``open``/``close`` live in :mod:`castellan.lifecycle`; this module implements the
+other five operations of the v0.1 contract
+(docs/specs/memory-core/v0.1/README.md) as async functions taking an opaque
+handle plus the caller's :class:`~castellan.authority.Subject`.
+
+Authority: every call re-authorizes. The bound context is re-checked first
+(copied handle presented by another subject -> ``AccessDenied``; revoked grant
+-> ``AccessRevoked``; closed handle -> ``HandleClosed``), then the policy must
+hold a current grant for the specific operation on the handle's owner/scope.
+Hosts must therefore grant each operation name (``remember``, ``status``,
+``recall``, ``get``, ``flush``) in addition to ``open``; an ``open``-only grant
+opens a handle but cannot use it. Owner/scope always come from the handle,
+never from caller arguments, so a forged owner cannot be expressed.
+
+Results are dataclasses whose ``to_dict()`` matches the closed exchange schema
+(exchange.schema.json) field-for-field. Domain outcomes are returned, not
+raised: ``durable`` / ``rejected(key_conflict)`` / ``unconfirmed`` for remember,
+``not_found`` for status/get, ``ok`` / ``empty`` / ``budget_exhausted`` /
+``error(unavailable)`` for recall. Authority, closed-handle and validation
+failures raise (``AccessDenied``/``AccessRevoked``/``HandleClosed``/
+``InvalidRequest``), matching the lifecycle module's style.
+
+Storage: writes are direct commits to ``memory_entries`` (hence ``durable``,
+never ``accepted`` -- there is no queue). The submitted text is stored verbatim
+as ``content``; provenance (owner/scope/key/source/origin/at, receipt, ref,
+payload hash) rides in ``metadata['castellan']``. Receipt and ref are
+deterministic derivations of (owner, scope, key), so a retry with the same
+payload converges on the same receipt/ref and a changed payload under a bound
+key is ``key_conflict``. Deterministic receipts are guessable from the key;
+they disclose nothing by themselves because status/get/recall all require a
+currently authorized handle for the same owner/scope, and foreign and
+nonexistent receipts/refs return the identical ``not_found``.
+
+Honest limits (no migration was added for D2):
+- No receipt table and no unique index on the castellan key. In-process
+  remembers are serialized with a lock, so concurrent retries in one process
+  converge; concurrent writers in *different* processes can still race, and
+  metadata lookups are unindexed scans filtered by agent_identity.
+- The existing ``(agent_identity, target, md5(content))`` dedup means the same
+  text under a second key in the same scope cannot bind a second receipt on
+  the real store; that case returns ``unconfirmed`` rather than claiming
+  custody it cannot prove. A receipt table / key unique index is the fix.
+- No embedding is computed on the remember path (``embedding`` is NULL), so
+  castellan entries are invisible to ``Store.vector_search``. Recall here is
+  lexical over castellan entries only; it does not search conversations or
+  doc_chunks, whose rows carry no castellan scope/provenance.
+- No audit sink exists yet, so status reports audit capture ``unconfirmed``
+  and flush reports ``unsettled`` with zero pending work: per the contract,
+  missing capture is unsettled even when every write committed. Flush never
+  claims ``settled`` until decision capture is confirmed.
+- Extraction is not run; status reports it ``unknown``.
+
+Store seam: operations talk to a small async protocol (``castellan_find`` /
+``castellan_insert`` / ``castellan_get`` / ``castellan_find_receipt`` /
+``castellan_search``) when the handle's store provides it, which is how tests
+fake storage. The real :class:`hermes_librarian.store.Store` does not provide
+those methods (its ``lexical_search`` covers conversation turns only and
+``memory_entries_by_ids`` returns no metadata), so for a real store this module
+issues parameterized SQL against ``memory_entries`` through ``store.pool``.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Protocol
+
+from .authority import Subject
+from .errors import AccessDenied, HandleClosed, InvalidRequest
+from .lifecycle import CastellanHandle
+
+OPERATIONS: tuple[str, ...] = ("remember", "status", "recall", "get", "flush")
+
+# Recall fetches a bounded candidate window beyond max_items so truncation and
+# counts are honest without scanning unboundedly. `selected` is therefore the
+# count within this window, a lower bound on all eligible matches.
+_RECALL_FETCH_CAP = 200
+
+_TOKEN_RE = re.compile(r"[a-z0-9]+")
+
+
+# --------------------------------------------------------------------------
+# Result types (to_dict() == exchange.schema.json shapes)
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class RememberResult:
+    status: str  # durable | rejected | unconfirmed
+    receipt: str | None = None
+    ref: str | None = None
+    reason: str | None = None  # key_conflict
+
+    def to_dict(self) -> dict[str, Any]:
+        if self.status == "durable":
+            return {"status": "durable", "receipt": self.receipt, "ref": self.ref}
+        if self.status == "rejected":
+            return {"status": "rejected", "reason": self.reason}
+        return {"status": "unconfirmed"}
+
+
+@dataclass(frozen=True)
+class StatusResult:
+    status: str  # ok | not_found | error
+    receipt: str | None = None
+    code: str | None = None  # unavailable
+
+    def to_dict(self) -> dict[str, Any]:
+        if self.status == "ok":
+            return {
+                "status": "ok",
+                "receipt": self.receipt,
+                "operation": "remember",
+                "custody": "durable",
+                # Direct commit: a resolvable receipt means the row committed.
+                "persistence": "committed",
+                # Lexical recall in this module can find it; it is not
+                # vector-indexed (no embedding on the remember path).
+                "retrieval": "available",
+                "extraction": "unknown",
+                "audit": {
+                    "capture": "unconfirmed",
+                    "chain_integrity": "unknown",
+                    "coverage": "unknown",
+                },
+            }
+        if self.status == "error":
+            return {"status": "error", "code": self.code}
+        return {"status": "not_found"}
+
+
+@dataclass(frozen=True)
+class EvidenceItem:
+    ref: str
+    text: str
+    source: str
+    validity: str = "active"
+    basis: str = "unknown"  # explicit | derived | unknown
+    reasons: tuple[str, ...] = ("lexical",)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ref": self.ref,
+            "text": self.text,
+            "source": self.source,
+            "validity": self.validity,
+            "basis": self.basis,
+            "reasons": list(self.reasons),
+        }
+
+
+@dataclass(frozen=True)
+class RecallResult:
+    status: str  # ok | empty | budget_exhausted | error
+    policy: str | None = None
+    items: tuple[EvidenceItem, ...] = ()
+    counts: dict[str, int] = field(default_factory=dict)
+    truncated: bool = False
+    truncated_by: str = "none"
+    code: str | None = None  # unavailable
+
+    def to_dict(self) -> dict[str, Any]:
+        if self.status == "error":
+            return {"status": "error", "code": self.code}
+        out: dict[str, Any] = {
+            "status": self.status,
+            "policy": self.policy,
+            "counts": dict(self.counts),
+            "truncated": self.truncated,
+            "truncated_by": self.truncated_by,
+        }
+        if self.status == "ok":
+            out["items"] = [item.to_dict() for item in self.items]
+        return out
+
+
+@dataclass(frozen=True)
+class GetResult:
+    status: str  # ok | not_found | error
+    item: EvidenceItem | None = None
+    code: str | None = None  # unavailable
+
+    def to_dict(self) -> dict[str, Any]:
+        if self.status == "ok":
+            assert self.item is not None
+            return {"status": "ok", "item": self.item.to_dict()}
+        if self.status == "error":
+            return {"status": "error", "code": self.code}
+        return {"status": "not_found"}
+
+
+@dataclass(frozen=True)
+class FlushResult:
+    status: str  # unsettled (see module docstring: no audit capture yet)
+    watermark: str
+    writes_pending: int = 0
+    outbox_pending: int = 0
+    decisions_pending: int = 0
+    writes_failed: int = 0
+    timed_out: bool = False
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "status": self.status,
+            "boundary": {
+                "watermark": self.watermark,
+                "writes_pending": self.writes_pending,
+                "outbox_pending": self.outbox_pending,
+                "decisions_pending": self.decisions_pending,
+                "writes_failed": self.writes_failed,
+                "timed_out": self.timed_out,
+                "audit": {
+                    "capture": "unconfirmed",
+                    "chain_integrity": "unknown",
+                    "coverage": "unknown",
+                },
+            },
+        }
+
+
+# --------------------------------------------------------------------------
+# Store protocol (fake seam) -- rows are dicts:
+#   {"ref": str, "content": str, "metadata": {"castellan": {...}}, "score": float?}
+# --------------------------------------------------------------------------
+
+class CastellanStore(Protocol):
+    async def castellan_find(self, owner: str, scope: str, key: str) -> dict | None: ...
+    async def castellan_insert(self, owner: str, scope: str, content: str,
+                               metadata: dict) -> dict | None: ...
+    async def castellan_get(self, owner: str, scope: str, ref: str) -> dict | None: ...
+    async def castellan_find_receipt(self, owner: str, scope: str,
+                                     receipt: str) -> dict | None: ...
+    async def castellan_search(self, owner: str, scope: str, query: str,
+                               k: int) -> list[dict]: ...
+
+
+# --------------------------------------------------------------------------
+# Validation / derivation helpers
+# --------------------------------------------------------------------------
+
+def _nonblank(name: str, value: object) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise InvalidRequest(f"{name} must be a nonblank string")
+    return value
+
+
+def _positive_int(name: str, value: object) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise InvalidRequest(f"{name} must be a positive integer")
+    return value
+
+
+def _validate_at(value: object) -> str:
+    text = _nonblank("at", value)
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        raise InvalidRequest("at must be an ISO 8601 date-time") from None
+    if parsed.tzinfo is None:
+        raise InvalidRequest("at must carry a UTC or offset timezone")
+    return text
+
+
+def _derive(kind: str, owner: str, scope: str, key: str) -> str:
+    digest = hashlib.sha256("\0".join((kind, owner, scope, key)).encode("utf-8"))
+    return f"{kind}_{digest.hexdigest()[:32]}"
+
+
+def receipt_for(owner: str, scope: str, key: str) -> str:
+    """Deterministic receipt binding (owner, scope, key). See module limits."""
+    return _derive("rcpt", owner, scope, key)
+
+
+def ref_for(owner: str, scope: str, key: str) -> str:
+    """Deterministic memory reference binding (owner, scope, key)."""
+    return _derive("ref", owner, scope, key)
+
+
+def _payload_hash(source: str, origin: str, text: str, at: str) -> str:
+    canonical = json.dumps(
+        {"source": source, "origin": origin, "text": text, "at": at},
+        ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _castellan_meta(row: dict | None) -> dict:
+    if not row:
+        return {}
+    metadata = row.get("metadata") or {}
+    if isinstance(metadata, str):
+        try:
+            metadata = json.loads(metadata)
+        except ValueError:
+            return {}
+    meta = metadata.get("castellan") if isinstance(metadata, dict) else None
+    return meta if isinstance(meta, dict) else {}
+
+
+def _row_is_ours(row: dict | None, owner: str, scope: str) -> bool:
+    meta = _castellan_meta(row)
+    return meta.get("owner") == owner and meta.get("scope") == scope
+
+
+def _item_from_row(row: dict) -> EvidenceItem:
+    meta = _castellan_meta(row)
+    origin = str(meta.get("origin") or "")
+    return EvidenceItem(
+        ref=str(meta.get("ref") or row.get("ref") or ""),
+        text=str(row.get("content") or ""),
+        source=str(meta.get("source") or "unknown"),
+        validity="active",
+        # Assistant/model speech stays unconfirmed (unknown basis) until an
+        # explicit uptake/promotion policy exists; only human origin is explicit.
+        basis="explicit" if origin in ("user", "human") else "unknown",
+        reasons=("lexical",),
+    )
+
+
+# --------------------------------------------------------------------------
+# Authorization
+# --------------------------------------------------------------------------
+
+def _authorize(handle: CastellanHandle, caller: Subject, operation: str) -> int:
+    """Re-check current authority for this call. Returns the policy revision."""
+    if not isinstance(handle, CastellanHandle) or not handle.is_open:
+        raise HandleClosed("handle is closed")
+    # Bound-context check first: copied handle / wrong subject / revoked grant.
+    revision = handle._policy.reauthorize(handle._context, caller)
+    # Then a current grant for this specific operation on owner/scope.
+    handle._policy.authorize(
+        caller, owner=handle.owner, scope=handle.scope, action=operation,
+        principal=handle.principal,
+    )
+    if handle._store is None:
+        raise HandleClosed("handle is closed")
+    return revision
+
+
+# --------------------------------------------------------------------------
+# Store access: protocol if provided, else SQL via the real Store's pool
+# --------------------------------------------------------------------------
+
+def _has_protocol(store: Any) -> bool:
+    return all(
+        callable(getattr(store, name, None))
+        for name in ("castellan_find", "castellan_insert", "castellan_get",
+                     "castellan_find_receipt", "castellan_search")
+    )
+
+
+_TARGET_PREFIX = "castellan:"
+
+
+_META_FIELDS = {"key": "key", "receipt": "receipt", "ref": "ref"}
+
+
+async def _sql_find(store: Any, owner: str, scope: str, meta_key: str,
+                    meta_value: str) -> dict | None:
+    field = _META_FIELDS[meta_key]  # whitelist; never caller-controlled SQL
+    async with store.pool.acquire() as conn:
+        row = await conn.fetchrow(
+            f"""
+            SELECT id::text AS id, content, metadata
+              FROM memory_entries
+             WHERE agent_identity = $1
+               AND metadata->'castellan'->>'scope' = $2
+               AND metadata->'castellan'->>'{field}' = $3
+             ORDER BY id ASC
+             LIMIT 1
+            """,
+            owner, scope, meta_value,
+        )
+    return dict(row) if row is not None else None
+
+
+async def _find(store: Any, owner: str, scope: str, key: str) -> dict | None:
+    if _has_protocol(store):
+        return await store.castellan_find(owner, scope, key)
+    return await _sql_find(store, owner, scope, "key", key)
+
+
+async def _find_receipt(store: Any, owner: str, scope: str, receipt: str) -> dict | None:
+    if _has_protocol(store):
+        return await store.castellan_find_receipt(owner, scope, receipt)
+    return await _sql_find(store, owner, scope, "receipt", receipt)
+
+
+async def _get_row(store: Any, owner: str, scope: str, ref: str) -> dict | None:
+    if _has_protocol(store):
+        return await store.castellan_get(owner, scope, ref)
+    return await _sql_find(store, owner, scope, "ref", ref)
+
+
+async def _insert(store: Any, owner: str, scope: str, content: str,
+                  metadata: dict) -> dict | None:
+    """Insert one memory_entries row. None means the dedup constraint refused
+    it (same text already present under this agent/target) and no row was
+    written by this call."""
+    if _has_protocol(store):
+        return await store.castellan_insert(owner, scope, content, metadata)
+    async with store.pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """
+            INSERT INTO memory_entries
+                (agent_identity, target, content, embedding, metadata,
+                 embed_model, embed_dim)
+            VALUES ($1, $2, $3, NULL, $4::jsonb, $5, $6)
+            ON CONFLICT (agent_identity, target, md5(content)) DO NOTHING
+            RETURNING id::text AS id, content, metadata
+            """,
+            owner,
+            f"{_TARGET_PREFIX}{scope}",
+            content,
+            json.dumps(metadata),
+            getattr(store, "embed_model", None),
+            getattr(store, "embed_dim", None),
+        )
+    return dict(row) if row is not None else None
+
+
+async def _search(store: Any, owner: str, scope: str, query: str, k: int) -> list[dict]:
+    if _has_protocol(store):
+        return await store.castellan_search(owner, scope, query, k)
+    tokens = sorted(set(_TOKEN_RE.findall(query.lower())))
+    if not tokens:
+        return []
+    # Tokens are [a-z0-9]+ by construction, safe to join into a tsquery.
+    tsquery = " | ".join(tokens)
+    async with store.pool.acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT id::text AS id, content, metadata,
+                   ts_rank_cd(to_tsvector('simple', content),
+                              to_tsquery('simple', $3)) AS score
+              FROM memory_entries
+             WHERE agent_identity = $1
+               AND metadata->'castellan'->>'scope' = $2
+               AND to_tsvector('simple', content) @@ to_tsquery('simple', $3)
+             ORDER BY score DESC, id ASC
+             LIMIT $4
+            """,
+            owner, scope, tsquery, k,
+        )
+    return [dict(r) for r in rows]
+
+
+# Serialize remembers within this process so concurrent identical retries
+# converge on one row despite the missing key unique index. Keyed by loop so
+# test runners that create fresh loops never reuse a lock bound to a dead loop.
+_remember_locks: dict[int, asyncio.Lock] = {}
+
+
+def _remember_lock() -> asyncio.Lock:
+    loop = asyncio.get_running_loop()
+    lock = _remember_locks.get(id(loop))
+    if lock is None:
+        lock = asyncio.Lock()
+        _remember_locks[id(loop)] = lock
+    return lock
+
+
+# --------------------------------------------------------------------------
+# Operations
+# --------------------------------------------------------------------------
+
+async def remember(
+    handle: CastellanHandle,
+    caller: Subject,
+    *,
+    key: str,
+    source: str,
+    origin: str,
+    text: str,
+    at: str,
+) -> RememberResult:
+    """Durably commit one memory under a scoped retry key.
+
+    Same key + same payload (source/origin/text/at) converges on the original
+    receipt/ref; same key + changed payload is ``rejected``/``key_conflict``
+    and writes nothing. A storage failure is ``unconfirmed`` (the write may
+    have succeeded; retry with the identical key and payload).
+    """
+    _authorize(handle, caller, "remember")
+    key = _nonblank("key", key)
+    source = _nonblank("source", source)
+    origin = _nonblank("origin", origin)
+    text = _nonblank("text", text)
+    at = _validate_at(at)
+    owner, scope = handle.owner, handle.scope
+    receipt = receipt_for(owner, scope, key)
+    ref = ref_for(owner, scope, key)
+    payload_hash = _payload_hash(source, origin, text, at)
+    store = handle._store
+
+    async with _remember_lock():
+        # Re-authorize inside the lock: revocation while queued must deny.
+        _authorize(handle, caller, "remember")
+        try:
+            existing = await _find(store, owner, scope, key)
+            if existing is not None and _row_is_ours(existing, owner, scope):
+                if _castellan_meta(existing).get("payload_hash") == payload_hash:
+                    return RememberResult(status="durable", receipt=receipt, ref=ref)
+                return RememberResult(status="rejected", reason="key_conflict")
+            metadata = {
+                "castellan": {
+                    "version": "0.1",
+                    "owner": owner,
+                    "scope": scope,
+                    "key": key,
+                    "source": source,
+                    "origin": origin,
+                    "at": at,
+                    "receipt": receipt,
+                    "ref": ref,
+                    "payload_hash": payload_hash,
+                }
+            }
+            inserted = await _insert(store, owner, scope, text, metadata)
+            if inserted is None:
+                # Dedup refused the insert. If the bound row is now visible
+                # (concurrent identical retry), converge; otherwise identical
+                # text is bound to another key and this key has no custody.
+                existing = await _find(store, owner, scope, key)
+                if (
+                    existing is not None
+                    and _row_is_ours(existing, owner, scope)
+                    and _castellan_meta(existing).get("payload_hash") == payload_hash
+                ):
+                    return RememberResult(status="durable", receipt=receipt, ref=ref)
+                return RememberResult(status="unconfirmed")
+        except (AccessDenied, HandleClosed, InvalidRequest):
+            raise
+        except Exception:
+            return RememberResult(status="unconfirmed")
+    return RememberResult(status="durable", receipt=receipt, ref=ref)
+
+
+async def status(
+    handle: CastellanHandle, caller: Subject, *, receipt: str
+) -> StatusResult:
+    """Resolve a receipt under a currently authorized handle, without content.
+
+    Foreign, expired and nonexistent receipts are the identical ``not_found``;
+    an unavailable store is ``error``/``unavailable``, never evidence of absence.
+    """
+    _authorize(handle, caller, "status")
+    receipt = _nonblank("receipt", receipt)
+    try:
+        row = await _find_receipt(handle._store, handle.owner, handle.scope, receipt)
+    except Exception:
+        return StatusResult(status="error", code="unavailable")
+    if row is None or not _row_is_ours(row, handle.owner, handle.scope):
+        return StatusResult(status="not_found")
+    return StatusResult(status="ok", receipt=receipt)
+
+
+async def recall(
+    handle: CastellanHandle,
+    caller: Subject,
+    *,
+    query: str,
+    max_items: int,
+    max_bytes: int,
+) -> RecallResult:
+    """Ranked lexical evidence with provenance and honest counts.
+
+    Whole-item prefix within both limits; UTF-8 text bytes only (metadata
+    excluded). ``budget_exhausted`` when candidates exist but the first cannot
+    fit ``max_bytes``; ``empty`` only when a completed search found nothing;
+    a failed search is ``error``/``unavailable``. Foreign rows are never
+    counted. Ties break by stable ref.
+    """
+    revision = _authorize(handle, caller, "recall")
+    query = _nonblank("query", query)
+    max_items = _positive_int("max_items", max_items)
+    max_bytes = _positive_int("max_bytes", max_bytes)
+    policy = f"policy-rev-{revision}"
+    fetch_k = min(_RECALL_FETCH_CAP, max(max_items + 1, max_items * 4))
+    try:
+        rows = await _search(handle._store, handle.owner, handle.scope, query, fetch_k)
+    except Exception:
+        return RecallResult(status="error", code="unavailable")
+
+    candidates = [r for r in rows if _row_is_ours(r, handle.owner, handle.scope)]
+    candidates.sort(
+        key=lambda r: (
+            -float(r.get("score") or 0.0),
+            str(_castellan_meta(r).get("ref") or r.get("ref") or ""),
+        )
+    )
+    counts = {
+        "requested": max_items,
+        "selected": len(candidates),
+        "authorized": len(candidates),
+        "delivered": 0,
+    }
+    if not candidates:
+        return RecallResult(
+            status="empty", policy=policy, counts=counts,
+            truncated=False, truncated_by="none",
+        )
+
+    items: list[EvidenceItem] = []
+    used_bytes = 0
+    truncated_by = "none"
+    for row in candidates:
+        if len(items) >= max_items:
+            truncated_by = "max_items"
+            break
+        item = _item_from_row(row)
+        size = len(item.text.encode("utf-8"))
+        if used_bytes + size > max_bytes:
+            truncated_by = "max_bytes"
+            break
+        items.append(item)
+        used_bytes += size
+    counts["delivered"] = len(items)
+    truncated = truncated_by != "none"
+    if not items:
+        return RecallResult(
+            status="budget_exhausted", policy=policy, counts=counts,
+            truncated=True, truncated_by="max_bytes",
+        )
+    return RecallResult(
+        status="ok", policy=policy, items=tuple(items), counts=counts,
+        truncated=truncated, truncated_by=truncated_by,
+    )
+
+
+async def get(handle: CastellanHandle, caller: Subject, *, ref: str) -> GetResult:
+    """Fetch one item by ref. Missing, foreign and removed refs share the
+    identical ``not_found``; a failed lookup is ``error``/``unavailable``."""
+    _authorize(handle, caller, "get")
+    ref = _nonblank("ref", ref)
+    try:
+        row = await _get_row(handle._store, handle.owner, handle.scope, ref)
+    except Exception:
+        return GetResult(status="error", code="unavailable")
+    if row is None or not _row_is_ours(row, handle.owner, handle.scope):
+        return GetResult(status="not_found")
+    return GetResult(status="ok", item=_item_from_row(row))
+
+
+async def flush(
+    handle: CastellanHandle, caller: Subject, *, timeout_ms: int
+) -> FlushResult:
+    """Report the submission boundary; the handle stays open.
+
+    Writes are synchronous direct commits, so there is never pending write,
+    outbox or decision work to drain and the deadline is never consumed.
+    The result is nevertheless ``unsettled``: no audit/decision capture exists
+    yet, and the contract makes missing capture unsettled even when every
+    write committed. It becomes ``settled`` only when capture is confirmed.
+    """
+    revision = _authorize(handle, caller, "flush")
+    _positive_int("timeout_ms", timeout_ms)
+    return FlushResult(status="unsettled", watermark=f"rev-{revision}")
