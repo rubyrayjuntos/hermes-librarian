@@ -26,6 +26,14 @@ Use the [ADR template](TEMPLATE.md) for the next architectural decision.
 
 Ray Swan accepted [ADR-004](ADR-004-information-fidelity.md) on 17 December 2026. Preserve submitted source within its authorized retention period; transformations remain attributable derived work with explicit status. Define receipt fields and rendering behavior in [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229) and [HM-00E.1 #234](https://github.com/rubyrayjuntos/hermes-librarian/issues/234) before runtime implementation.
 
+## Spec ecosystem
+
+[ADR-005](ADR-005-spec-fragments-generated-views.md) establishes ticket-sized
+spec fragments under `docs/specs/fragments/` with generated index/matrix
+views and machine-readable currency checks, replacing manual reconciliation
+between issues and monolith specs. Accepted by Ray Swan 2026-12-19 in PR #290; tracked in
+[#289](https://github.com/rubyrayjuntos/hermes-librarian/issues/289).
+
 ## How to keep a decision
 
 When a discussion changes product direction, update the relevant document and this index in the same pull request. Record the owner, decision date, alternatives, evidence, unresolved questions and next action. Link the review or superseding record. Keep private conversations and operational data out of the repository.
