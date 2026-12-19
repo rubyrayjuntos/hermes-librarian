@@ -4,6 +4,20 @@ about: Connect a memory problem to a vision outcome and a measurable improvement
 title: '[FEATURE]: '
 labels: 'work: feature, triage'
 ---
+<!--
+After creating this issue, set:
+- Type: Feature
+- Primary KPI field (and Spec ID/URL when a governing spec section exists;
+  never invent a Spec ID)
+- Planning status: Backlog. A feature request is not a commitment, a score,
+  or a release assignment; ranking is manual per GOVERNANCE.md.
+- If spawned from another issue: reference both ways and comment on the
+  origin. It becomes part of a Deliverable only by maintainer scope decision.
+-->
+## Spawned from
+
+<!-- Origin issue and why this surfaced there, or "not spawned". -->
+
 ## Vision outcome and user problem
 
 Which outcome in VISION.md would improve (V1–V6)? Give a synthetic example.

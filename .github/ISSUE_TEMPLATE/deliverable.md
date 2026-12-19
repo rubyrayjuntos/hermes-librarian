@@ -52,3 +52,17 @@ issue's milestone, labels and trace fields. The sub-issues give the board
 card its progress bar; a Deliverable without one is not yet decomposed.
 List them here in dependency order.
 -->
+
+## Discoveries
+
+<!--
+Instructions for whoever works this issue when another issue turns out to be
+needed. Defaults: follow GOVERNANCE.md "Spawning an issue while working" —
+classify, file the matching type, link correctly, finish the creation
+checklist, comment here. Override below where this issue needs stricter
+handling, for example:
+- Defects found here: file as Bug, link blocked-by only if they block Met when.
+- Missing/ambiguous requirement: stop, file Spec/Governance, wait for decision.
+- Feature ideas: file as Feature, reference only, keep working.
+- Security: private process in SECURITY.md, never a public issue.
+-->
