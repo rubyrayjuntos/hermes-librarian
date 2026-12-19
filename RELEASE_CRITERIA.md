@@ -1,6 +1,8 @@
 # Release criteria — Hermes Librarian
 
 > The Open/Met table below is still the snapshot at `58e2662` (2026-09-08). Re-check a row before treating it as closed. The public plan is [`ROADMAP.md`](ROADMAP.md).
+>
+> **MVP redefined 2026-12-19 (#310).** MVP is parity across castellan-mem (standalone core), castellan-api (thin seven-operation interface + shared packing), and castellan-adapter (per-endpoint shims). New endpoints need not be fleshed out for MVP; at parity the maintainer decides next scope. `v1.8.0` (`2ab4b34`) is the frozen benchmark baseline; committed artifacts reproduce offline. `OC-MVP-3`/`OC-MVP-4` (visualizer) are deferred out of MVP, not Met. This table is rewritten to the Castellan bar at the Beta gate (D6); until then rows below are historical evidence, not the MVP definition.
 
 This is a **destination**, not a status label and not a roadmap.
 
@@ -11,7 +13,7 @@ It is also not a claim that the MVP bar is Met. `OC-MVP-3` and `OC-MVP-4` stay
 Open in the table below; Beta entry still requires every MVP row to be Met.
 The tag does not change what Production requires.
 
-The package on this tree is `pyproject.toml` `1.8.0`. The README and the
+The package on this tree is `pyproject.toml` `1.9.0.dev0` (post-v1.8.0 development; v1.8.0 remains the frozen benchmark baseline). The README and the
 package classifier no longer say Alpha. This file says what **done** means,
 on two independent tracks plus one **derived** seam (Observability & Control),
 at two bars.
