@@ -4,6 +4,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "bot" / "lib"))
 
+from benchmark_contract import (
+    result_skeleton,
+    select_questions,
+    validate_execution_manifest,
+    validate_result_contract,
+)
+
 from hermes_memory import (
     _benchmark_dsn,
     _dispatch,
@@ -13,6 +20,23 @@ from hermes_memory import (
     _summarize_lme_arm,
     validate_benchmark_target,
 )
+
+
+def retrieval_manifest(**overrides):
+    value = {
+        "profile": "retrieval",
+        "baseline_revision": "a" * 40,
+        "candidate_revision": "b" * 40,
+        "question_ids": ["q2"],
+        "retrieval_arms": ["vector", "hybrid"],
+        "checkpoint_policy": "compatible_reuse",
+        "answer_model": "not-called",
+        "judge_model": "not-called",
+        "max_spend_usd": 0,
+        "timeout_seconds": 300,
+    }
+    value.update(overrides)
+    return value
 
 
 class BenchmarkTargetTests(unittest.TestCase):
@@ -54,6 +78,12 @@ class BenchmarkTargetTests(unittest.TestCase):
                 _benchmark_dsn("postgres://localhost/hermes_memory"),
                 "postgres://localhost/hermes_memory_eval",
             )
+
+    def test_benchmark_dsn_never_falls_back_to_operational_memory(self):
+        from unittest.mock import patch
+
+        with patch.dict("os.environ", {}, clear=True), self.assertRaises(ValueError):
+            _benchmark_dsn("postgres://localhost/hermes_memory")
 
     def test_longmemeval_turn_ids_include_vector_spans_and_graph_fact_spans(self):
         rendered = (
@@ -123,9 +153,60 @@ class BenchmarkTargetTests(unittest.TestCase):
         self.assertEqual(summary["foreign_owner_turns"], 1)
         self.assertEqual(_percentile([10.0, 20.0], 0.95), 20.0)
 
-    def test_benchmark_rejects_boolean_question_limit(self):
+    def test_benchmark_rejects_legacy_question_limit(self):
         with self.assertRaises(ValueError):
             _dispatch({"mode": "benchmark", "limit": True})
+
+
+class BenchmarkContractTests(unittest.TestCase):
+    def test_manifest_is_hashed_and_rapid_sizes_are_fixed(self):
+        manifest = validate_execution_manifest(retrieval_manifest())
+        self.assertEqual(len(manifest["configuration_sha256"]), 64)
+        for size in (1, 10, 30):
+            validate_execution_manifest(retrieval_manifest(
+                profile="rapid",
+                question_ids=[f"q{i}" for i in range(size)],
+                max_spend_usd=1,
+                answer_model="provider/answer",
+                judge_model="provider/judge",
+            ))
+        with self.assertRaises(ValueError):
+            validate_execution_manifest(retrieval_manifest(
+                profile="rapid", question_ids=["q1", "q2"], max_spend_usd=1,
+                answer_model="provider/answer", judge_model="provider/judge",
+            ))
+
+    def test_question_selection_follows_manifest_order_not_dataset_order(self):
+        dataset = [{"question_id": "q1"}, {"question_id": "q2"}]
+        self.assertEqual(
+            [row["question_id"] for row in select_questions(dataset, ["q2", "q1"])],
+            ["q2", "q1"],
+        )
+
+    def test_full_profile_is_an_explicit_authorized_500_row_release_gate(self):
+        full = retrieval_manifest(
+            profile="full",
+            question_ids=[f"q{i}" for i in range(500)],
+            checkpoint_policy="fresh",
+            max_spend_usd=10,
+            answer_model="provider/answer",
+            judge_model="provider/judge",
+            release_gate_authorized=True,
+        )
+        self.assertEqual(len(validate_execution_manifest(full)["question_ids"]), 500)
+        with self.assertRaisesRegex(ValueError, "all 500"):
+            validate_execution_manifest({**full, "question_ids": full["question_ids"][:-1]})
+        with self.assertRaisesRegex(ValueError, "release_gate_authorized"):
+            validate_execution_manifest({**full, "release_gate_authorized": False})
+
+    def test_result_denominators_must_reconcile(self):
+        result = result_skeleton(retrieval_manifest())
+        result.update({"run_id": "run-1", "status": "completed"})
+        result["answer_evaluation"] = {
+            "correct": 1, "incorrect": 1, "failed": 0, "unjudged": 0, "total": 3
+        }
+        with self.assertRaises(ValueError):
+            validate_result_contract(result)
 
 
 if __name__ == "__main__":

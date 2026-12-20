@@ -192,18 +192,17 @@ def _generate(args, namespace: str) -> None:
 
     done = load_trace(namespace)
     remaining = [qid for qid in dataset_by_id if qid in ingested_qids and qid not in done]
-    remaining = restrict_to_qids(remaining, getattr(args, "qids_file", None))
+    remaining = restrict_to_qids(
+        remaining, getattr(args, "qids_file", None), preserve_file_order=True
+    )
     if args.limit is not None:
         remaining = remaining[:args.limit]
     not_yet_ingested = [qid for qid in dataset_by_id if qid not in ingested_qids]
     print(f"{label}: {len(done)} done, {len(remaining)} remaining "
           f"(ingested so far), {len(not_yet_ingested)} not yet ingested", flush=True)
 
-    if arm:
-        ledger = Ledger(f"{namespace}", cap_usd=float(args.answer_cap_usd))
-    else:
-        ledger_name = "main_three__cpu" if args.cpu_only else "main_three"
-        ledger = Ledger(ledger_name, cap_usd=15.0)
+    ledger_name = namespace
+    ledger = Ledger(ledger_name, cap_usd=float(args.answer_cap_usd))
     cfg = load_config()
     preflight_schema(
         cfg.dsn,

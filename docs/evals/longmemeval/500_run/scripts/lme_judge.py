@@ -148,11 +148,8 @@ def _judge(args, namespace: str, judged_namespace: str, judge_model: str) -> Non
     already = {r["question_id"] for r in load_jsonl(out_path)}
 
     cond = args.arm or args.condition
-    if args.arm or judged_namespace != namespace:
-        ledger = Ledger(f"judge_{judged_namespace}", cap_usd=float(args.judge_cap_usd))
-    else:
-        ledger_name = "judge__cpu" if args.cpu_only else "judge"
-        ledger = Ledger(ledger_name, cap_usd=3.0)  # small separate cap; judge calls are tiny
+    ledger_name = f"judge_{judged_namespace}"
+    ledger = Ledger(ledger_name, cap_usd=float(args.judge_cap_usd))
     n_done = 0
     judgments = []
     for entry in hypotheses:

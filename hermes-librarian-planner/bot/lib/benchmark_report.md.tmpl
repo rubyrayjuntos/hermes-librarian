@@ -1,0 +1,29 @@
+# Castellan rapid benchmark — {{run_id}}
+
+Status: **{{status}}**  
+Evidence class: **exploratory**
+
+## Execution
+
+- Candidate revision: `{{candidate_revision}}`
+- Baseline revision: `{{baseline_revision}}`
+- Frozen questions: {{question_count}}
+- Mandatory property gate: {{property_gate}}
+- Zero-model Tier 1 gate: {{tier1_gate}}
+
+## Answer evaluation
+
+- Correct: {{correct}}
+- Total: {{total}}
+
+Numerical values above are transferred directly from `benchmark-result.json` without recalculation.
+
+## Limitations
+
+{{limitations}}
+
+## Changelog
+
+| Version | Created | Modified | Author | Notes |
+| --- | --- | --- | --- | --- |
+| 1.1 | 2026-12-18 | 2026-12-19 | Hermes Librarian Planner | Render the enforced zero-model Tier 1 gate from canonical JSON |

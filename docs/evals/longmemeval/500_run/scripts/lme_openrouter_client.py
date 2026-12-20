@@ -22,7 +22,7 @@ LEDGER_DIR.mkdir(parents=True, exist_ok=True)
 
 # anthropic/claude-sonnet-5 via OpenRouter, confirmed 2026-11-28 (web_search):
 # $2.00 / 1M input tokens, $10.00 / 1M output tokens.
-ANSWER_MODEL = "anthropic/claude-sonnet-5"
+ANSWER_MODEL = os.environ.get("LME_ANSWER_MODEL", "anthropic/claude-sonnet-5").strip()
 ANSWER_INPUT_PRICE_PER_TOK = 2.00 / 1_000_000
 ANSWER_OUTPUT_PRICE_PER_TOK = 10.00 / 1_000_000
 

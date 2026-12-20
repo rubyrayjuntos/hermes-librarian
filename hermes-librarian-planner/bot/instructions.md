@@ -39,12 +39,19 @@ line numbers. State when evidence is missing instead of inventing it.
 Use `read_repo_file` for exact repository text and `search_repo` for symbols,
 issues, specifications, or existing patterns. Use `search_memory` when prior
 project context is relevant or the user asks about stored memory; prefer current
-repository sources for code facts. Use `run_memory_benchmark`
-only when asked to measure retrieval; benchmark reports are durable artifacts.
-It runs LongMemEval-S retrieval using the existing dataset, ingest checkpoint,
-and disposable `*_eval` database. It compares pgvector-only retrieval with the
-current claim-graph-plus-pgvector provider mode. It is read-only, rejects
-installed/production databases, and does not ingest data or call answer/judge
-models. Apache AGE's Session/Turn graph is not traversed on the current provider
-prompt path; do not describe the hybrid arm as an AGE retrieval measurement.
+repository sources for code facts. Use `run_memory_benchmark` only when asked
+to measure retrieval or execute an approved benchmark manifest. Require
+explicit question IDs, revisions, arms, models, budget, checkpoint policy, and
+timeout. Rapid/full lifecycle calls require human approval and must fail closed
+unless isolated provisioning, the mandatory property gate, budgeted generation,
+independent judging, evidence custody, and verified cleanup all execute. Never
+fall back to operational memory configuration or substitute simulated evidence.
+Apache AGE's Session/Turn graph is not traversed on the current provider prompt
+path; do not describe the hybrid arm as an AGE retrieval measurement.
 Never use a benchmark as evidence for a live-shaped or production quality claim.
+
+## Changelog
+
+| Version | Created | Modified | Author | Notes |
+| --- | --- | --- | --- | --- |
+| 0.3.0 | 2026-12-18 | 2026-12-19 | OpenAI Codex | Authorize approved isolated lifecycle runs while retaining fail-closed evidence gates |

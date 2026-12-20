@@ -16,8 +16,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
+from benchmark_contract import (
+    NOT_MEASURED,
+    select_questions,
+    validate_execution_manifest,
+    validate_result_contract,
+)
+from retrieval_metrics import score_retrieval, summarize_scores
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(REPO_ROOT / "src"))
+IMPLEMENTATION_ROOT = Path(
+    os.environ.get("HERMES_BENCH_IMPLEMENTATION_ROOT", str(REPO_ROOT))
+).expanduser().resolve()
+sys.path.insert(0, str(IMPLEMENTATION_ROOT / "src"))
 sys.path.insert(0, str(REPO_ROOT))
 
 SPAN_TAG_RE = re.compile(r'<span[^>]*\bid="(\d+)"')
@@ -51,8 +62,13 @@ def _owner_for_config(config) -> tuple[str, str]:
     return owner, "explicit owner" if explicit else "configured profile"
 
 
-def _benchmark_dsn(config_dsn: str) -> str:
-    return os.environ.get("HERMES_LIBRARIAN_BENCH_DSN", "").strip() or config_dsn
+def _benchmark_dsn(_config_dsn: str) -> str:
+    dsn = os.environ.get("HERMES_LIBRARIAN_BENCH_DSN", "").strip()
+    if not dsn:
+        raise ValueError(
+            "HERMES_LIBRARIAN_BENCH_DSN is required; operational memory DSNs are never benchmark targets."
+        )
+    return dsn
 
 
 def _python_tree_sha256(directory: Path) -> str:
@@ -114,7 +130,7 @@ async def _run_benchmark(payload: dict) -> dict:
     import asyncpg
 
     from hermes_librarian.config import apply_pg_password, load_config
-    from hermes_librarian.embed import Embedder
+    from hermes_librarian.embed import Embedder, model_cache_dir, resolve_local_model_id
     from hermes_librarian.provider import HermesLibrarianMemoryProvider
     from hermes_librarian.store import Store
     from hermes_librarian.tokens import count_tokens
@@ -133,10 +149,8 @@ async def _run_benchmark(payload: dict) -> dict:
     done = checkpoint.get("done")
     if not isinstance(owner_map, dict) or not isinstance(done, dict):
         raise ValueError("LongMemEval ingest checkpoint is missing owner_map or done.")
-    limit = payload["limit"]
-    if limit > len(dataset):
-        raise ValueError(f"Question limit {limit} exceeds dataset size {len(dataset)}.")
-    questions = dataset[:limit]
+    manifest = validate_execution_manifest(payload["execution_manifest"])
+    questions = select_questions(dataset, manifest["question_ids"])
     question_ids = [q.get("question_id") for q in questions if isinstance(q, dict)]
     if (
         len(question_ids) != len(questions)
@@ -204,6 +218,15 @@ async def _run_benchmark(payload: dict) -> dict:
             setattr(config, flag, False)
         provider = HermesLibrarianMemoryProvider(config=config)
         provider.embedder = Embedder(config.embed_url, config.embed_model, config.embed_dim)
+        if os.environ.get("HERMES_BENCH_FORCE_CPU") == "1" and not config.embed_url:
+            from fastembed import TextEmbedding
+
+            provider.embedder._fe = TextEmbedding(
+                model_name=resolve_local_model_id(config.embed_model),
+                cache_dir=model_cache_dir(),
+                providers=["CPUExecutionProvider"],
+                cuda=False,
+            )
         provider.store = Store(
             pool,
             config.graph,
@@ -251,19 +274,22 @@ async def _run_benchmark(payload: dict) -> dict:
                     "injected_spans": len(turn_ids),
                     "rendered_facts": len(FACT_TAG_RE.findall(injected)),
                     "hybrid_outcome": provider.last_hybrid_outcome,
+                    "deterministic_retrieval": score_retrieval(
+                        question, injected, rows, owner, k=8
+                    ),
                     **evidence,
                 })
     finally:
         await pool.close()
 
     revision = subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "rev-parse", "HEAD"],
+        ["git", "-C", str(IMPLEMENTATION_ROOT), "rev-parse", "HEAD"],
         check=True,
         capture_output=True,
         text=True,
     ).stdout.strip()
     working_tree_dirty = bool(subprocess.run(
-        ["git", "-C", str(REPO_ROOT), "status", "--porcelain"],
+        ["git", "-C", str(IMPLEMENTATION_ROOT), "status", "--porcelain"],
         check=True,
         capture_output=True,
         text=True,
@@ -272,13 +298,17 @@ async def _run_benchmark(payload: dict) -> dict:
     elapsed_s = round(time.perf_counter() - started, 2)
     report = {
         "run_id": f"lme-{uuid.uuid4().hex[:12]}",
+        "schema_version": "1.0",
+        "status": "completed",
+        "evidence_class": "exploratory",
+        "execution_manifest": manifest,
         "created_at": created_at,
         "benchmark": "LongMemEval-S retrieval",
         "repository": "rubyrayjuntos/hermes-librarian",
         "repository_revision": revision,
         "working_tree_dirty": working_tree_dirty,
         "provider_python_tree_sha256": _python_tree_sha256(
-            REPO_ROOT / "src" / "hermes_librarian"
+            IMPLEMENTATION_ROOT / "src" / "hermes_librarian"
         ),
         "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         "benchmark_source": "LongMemEval-S dataset and current Hermes provider retrieval",
@@ -353,7 +383,34 @@ async def _run_benchmark(payload: dict) -> dict:
             "This is not a judged LongMemEval accuracy result or a production quality claim."
         ),
     }
-    return report
+    report.update({
+        "revisions": {"candidate": revision, "baseline": manifest["baseline_revision"], "working_tree_dirty": working_tree_dirty},
+        "environment": {"database_target": target, "extensions": extensions, "age_graph_name": config.graph, "read_only": True},
+        "checkpoint": report["ingest_checkpoint"],
+        "models": {
+            "embedding": {"name": config.embed_model, "dimension": config.embed_dim},
+            "answer": {"name": manifest["answer_model"], "calls": 0},
+            "judge": {"name": manifest["judge_model"], "calls": 0},
+        },
+        "property_test_gate": {"status": "not_run", "reason": "retrieval-only compatibility slice"},
+        "ingestion": {"status": "compatible_checkpoint_reused"},
+        "inference": {"status": "compatible_checkpoint_reused"},
+        "pgvector": {"query_count": len(questions), "index_size": NOT_MEASURED},
+        "graph": {"traversed_apache_age": False, "construction_counts": NOT_MEASURED},
+        "retrieval": report["retrieval_arms"],
+        "answer_evaluation": {},
+        "comparison": {"status": "retrieval_arms_only"},
+        "resources": {"elapsed_seconds": elapsed_s, "cpu": NOT_MEASURED, "peak_memory": NOT_MEASURED, "storage": NOT_MEASURED},
+        "cost": {"model_calls": 0, "reported_expenditure_usd": 0},
+        "limitations": [
+            "Retrieval-only compatibility slice; no answer or judge calls were made.",
+            "This standalone Tier 1 run reuses a caller-supplied checkpoint and does not itself run the rapid/full disposable lifecycle property gate.",
+            "Window Hit is not measured where the frozen answer is not an exact normalized substring of an answer-bearing source turn.",
+        ],
+        "artifacts": [],
+        "cleanup": {"status": "not_applicable", "reason": "runner did not provision resources"},
+    })
+    return validate_result_contract(report)
 
 
 def _longmemeval_sources() -> tuple[Path, Path]:
@@ -388,6 +445,24 @@ def _longmemeval_sources() -> tuple[Path, Path]:
             "run the eval-only ingest described in the LongMemEval runbook."
         )
     return dataset, checkpoint
+
+
+def _longmemeval_dataset() -> Path:
+    dataset_env = os.environ.get("LME_DATASET_PATH")
+    candidates = (
+        [Path(dataset_env).expanduser().resolve()]
+        if dataset_env
+        else [
+            REPO_ROOT.parent / "LongMemEval" / "data" / "longmemeval_s_cleaned.json",
+            Path.home() / "Documents" / "Codex" / "LongMemEval" / "data" / "longmemeval_s_cleaned.json",
+        ]
+    )
+    dataset = next((path.resolve() for path in candidates if path.is_file()), None)
+    if dataset is None:
+        raise FileNotFoundError(
+            "LongMemEval-S dataset not found. Set LME_DATASET_PATH to the pinned dataset."
+        )
+    return dataset
 
 
 def _injected_turn_ids(injected: str) -> list[int]:
@@ -455,7 +530,7 @@ def _summarize_lme_arm(rows: list[dict]) -> dict:
     by_type: dict[str, list[dict]] = {}
     for row in rows:
         by_type.setdefault(row["question_type"], []).append(row)
-    return {
+    summary = {
         "questions": len(rows),
         "questions_with_gold_sessions": len(with_sessions),
         "questions_with_gold_turns": len(with_turns),
@@ -499,6 +574,9 @@ def _summarize_lme_arm(rows: list[dict]) -> dict:
             for question_type, group in sorted(by_type.items())
         },
     }
+    deterministic = [row["deterministic_retrieval"] for row in rows if "deterministic_retrieval" in row]
+    summary["tier1"] = summarize_scores(deterministic)
+    return summary
 
 
 def _dispatch(payload: dict) -> dict:
@@ -512,10 +590,12 @@ def _dispatch(payload: dict) -> dict:
             raise ValueError("Limit must be an integer from 1 to 10.")
         return asyncio.run(_search_memory(payload))
     if mode == "benchmark":
-        limit = payload.get("limit")
-        if type(limit) is not int or not 1 <= limit <= 500:
-            raise ValueError("Question limit must be an integer from 1 to 500.")
-        return asyncio.run(_run_benchmark({"limit": limit}))
+        manifest = validate_execution_manifest(payload.get("execution_manifest"))
+        if manifest["profile"] == "retrieval":
+            return asyncio.run(_run_benchmark({"execution_manifest": manifest}))
+        from benchmark_lifecycle import BenchmarkLifecycle
+
+        return BenchmarkLifecycle(manifest, _longmemeval_dataset()).execute()
     raise ValueError("Unsupported operation.")
 
 
@@ -531,6 +611,9 @@ def main() -> int:
         return 1
     except Exception as exc:
         # Exception messages from database drivers can contain connection details.
+        if type(exc).__name__ == "LifecycleError":
+            print(json.dumps({"ok": False, "error": str(exc)}))
+            return 1
         print(json.dumps({
             "ok": False,
             "error": f"{type(exc).__name__}: operation failed; connection details were suppressed.",

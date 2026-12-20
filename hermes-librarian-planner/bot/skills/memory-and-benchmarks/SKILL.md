@@ -17,15 +17,17 @@ description: "Use Hermes Librarian memory and run evidence-backed retrieval benc
 
 ## Run a benchmark
 
-- Use `run_memory_benchmark` only when the user asks to measure retrieval.
+- Use `run_memory_benchmark` only when the user asks to measure retrieval or
+  supplies or approves a benchmark execution manifest.
 - It runs the pinned LongMemEval-S dataset against the existing ingest
   checkpoint and compares the provider's pgvector-only and hybrid modes. The
   hybrid arm combines vector retrieval with the grounded claim graph currently
   stored in PostgreSQL tables.
-- Set `LME_DATASET_PATH` and `LME_INGEST_CHECKPOINT` when the dataset or
+- Supply explicit question IDs; never substitute the first N dataset rows.
+  Set `LME_DATASET_PATH` and `LME_INGEST_CHECKPOINT` when the dataset or
   checkpoint is not in the repository runbook's default locations. Set
-  `HERMES_LIBRARIAN_BENCH_DSN` to a disposable evaluation database; if unset,
-  the tool checks the provider DSN. It accepts only `*_eval` database names,
+  `HERMES_LIBRARIAN_BENCH_DSN` to a disposable evaluation database. It is
+  mandatory and never inherits the provider DSN. The runner accepts only `*_eval` database names,
   refuses installed/production ports, requires Apache AGE and pgvector
   extensions, and runs PostgreSQL read-only.
 - The database must already contain the LongMemEval memories. The agent does
@@ -39,5 +41,13 @@ description: "Use Hermes Librarian memory and run evidence-backed retrieval benc
   a judged LongMemEval accuracy result, or a live-shaped/production quality
   claim. Follow `DEFINITION_OF_DONE.md` and `docs/evals/README.md` for evidence
   limits.
-- Never run seeding, throughput, durability, ingestion, migration, or other
-  write-path benchmarks through this agent.
+- Rapid and full lifecycle runs require approval, disposable runner-owned
+  resources, the mandatory property gate, explicit spend authorization, trace
+  custody, and verified cleanup. Fail closed if any gate cannot execute; never
+  approximate missing stages or report unmeasured values as zero.
+
+## Changelog
+
+| Version | Created | Modified | Author | Notes |
+| --- | --- | --- | --- | --- |
+| 0.3.0 | 2026-12-18 | 2026-12-19 | OpenAI Codex | Require approved isolated lifecycle execution and fail-closed evidence gates |

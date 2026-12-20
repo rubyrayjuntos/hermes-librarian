@@ -308,7 +308,7 @@ def install_injection_cap(tokens_module, cap: int):
     return restore
 
 
-def restrict_to_qids(remaining, qids_file):
+def restrict_to_qids(remaining, qids_file, *, preserve_file_order=False):
     """Keep only the question ids listed in qids_file (one per line; blank and # lines skipped).
 
     Used to answer and judge only the questions whose injection an arm changed. The file holds
@@ -316,9 +316,13 @@ def restrict_to_qids(remaining, qids_file):
     """
     if qids_file is None:
         return list(remaining)
-    wanted = {ln.strip() for ln in Path(qids_file).read_text().splitlines()
-              if ln.strip() and not ln.strip().startswith("#")}
-    return [q for q in remaining if q in wanted]
+    wanted = [ln.strip() for ln in Path(qids_file).read_text().splitlines()
+              if ln.strip() and not ln.strip().startswith("#")]
+    if preserve_file_order:
+        available = set(remaining)
+        return [q for q in wanted if q in available]
+    wanted_set = set(wanted)
+    return [q for q in remaining if q in wanted_set]
 
 
 def apply_arm(cfg, arm: Arm):

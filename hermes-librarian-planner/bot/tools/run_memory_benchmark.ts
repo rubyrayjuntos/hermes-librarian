@@ -4,13 +4,27 @@ import { callHermesMemoryRunner } from "../lib/python_bridge.js";
 
 export default defineTool({
   description:
-    "Run a citable, retrieval-only LongMemEval-S benchmark against the current provider. Compares pgvector-only retrieval with the opt-in claim-graph plus pgvector path. Requires a disposable *_eval database, the pinned dataset, and its completed ingest checkpoint. No answer or judge model calls are made.",
-  effect: "read",
+    "Run an exploratory LongMemEval-S benchmark from an explicit, reproducible execution manifest. Retrieval uses a preloaded disposable database; rapid/full profiles provision and clean up an isolated database and require approval, a pinned dataset, Docker, and model credentials.",
+  effect: ({ profile }) => (profile === "retrieval" ? "read" : "write"),
+  needsApproval: ({ profile }) => profile !== "retrieval",
   inputSchema: z.object({
-    limit: z.number().int().min(1).max(500).default(500),
+    profile: z.enum(["retrieval", "rapid", "full"]),
+    baseline_revision: z.string().min(1),
+    candidate_revision: z.string().min(1),
+    question_ids: z.array(z.string().min(1)).min(1).max(500),
+    retrieval_arms: z.array(z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/)).min(1),
+    checkpoint_policy: z.enum(["fresh", "compatible_reuse", "auto"]),
+    answer_model: z.string().min(1),
+    judge_model: z.string().min(1),
+    max_spend_usd: z.number().min(0),
+    timeout_seconds: z.number().int().min(30).max(86400),
+    release_gate_authorized: z.boolean().optional(),
   }),
-  async execute({ limit }, ctx) {
-    const report = await callHermesMemoryRunner({ mode: "benchmark", limit });
+  async execute(manifest, ctx) {
+    const report = await callHermesMemoryRunner(
+      { mode: "benchmark", execution_manifest: manifest },
+      { timeoutMs: manifest.timeout_seconds * 1000 },
+    );
     const runId = String(report.run_id);
     const artifact = await ctx.artifacts.tag({
       kind: "memory-benchmark",
@@ -18,8 +32,13 @@ export default defineTool({
       title: `LongMemEval-S retrieval ${runId}`,
       data: {
         runId,
-        benchmark: "LongMemEval-S retrieval",
-        repositoryRevision: String(report.repository_revision),
+        suite: "LongMemEval-S retrieval",
+        repositoryRevision: String(
+          report.repository_revision ??
+            (report.revisions as Record<string, unknown> | undefined)?.candidate ??
+            manifest.candidate_revision,
+        ),
+        result: report,
       },
       contents: JSON.stringify(report, null, 2),
       contentType: "application/json",

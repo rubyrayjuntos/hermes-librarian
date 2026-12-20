@@ -164,15 +164,24 @@ def main():
                      choices=["no_memory", "full_context", "tiered_off", "tiered_on"])
     ap.add_argument("--cpu-only", action="store_true")
     ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--qids-file", default=None)
+    ap.add_argument("--answer-cap-usd", type=float, default=15.0)
     args = ap.parse_args()
 
     def _run() -> None:
         dataset = load_dataset()
         dataset_by_id = {q["question_id"]: q for q in dataset}
+        question_ids = None
+        if args.qids_file:
+            selected = json.load(open(args.qids_file))
+            question_ids = selected["question_ids"]
+            missing = [qid for qid in question_ids if qid not in dataset_by_id]
+            if missing:
+                raise ValueError(f"unknown question_ids: {missing}")
 
         if args.condition == "no_memory":
-            ledger = Ledger("main_three", cap_usd=15.0)
-            run_no_memory(ledger, None, dataset_by_id, args.limit)
+            ledger = Ledger("main_three", cap_usd=float(args.answer_cap_usd))
+            run_no_memory(ledger, question_ids, dataset_by_id, args.limit)
         elif args.condition == "full_context":
             subset = json.load(open(SUBSET_50_PATH))["question_ids"]
             ledger = Ledger("full_context", cap_usd=12.0)
