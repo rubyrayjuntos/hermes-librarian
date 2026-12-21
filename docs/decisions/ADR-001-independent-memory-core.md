@@ -14,9 +14,9 @@
 
 ## Decision
 
-Build a local-first memory backend that applications can use independently of Hermes Agent. Keep **Hermes Librarian** as the first supported integration. Expose the core through a documented Python interface and validate the same contract through an experimental local Model Context Protocol (MCP) adapter.
+Build a local-first memory backend that applications can use independently of Hermes Agent. Keep **Hermes Librarian** as the first supported integration. Expose the complete existing independent core through a thin, capability-derived in-process Python port. The previously accepted isolated MCP experiment is retained as a separate exception, not an MVP deliverable.
 
-The core decides which evidence an authorized caller may receive and why it qualifies. Each adapter decides how its host receives that evidence. The host remains responsible for the answer it generates.
+The core decides which evidence an authorized caller may receive and why it qualifies; it owns embeddings, packing, budget enforcement and evidence rendering. Each adapter translates host inputs and places/delivers authorized output, including any host-only envelope; it must not recreate memory behavior. The host remains responsible for the answer it generates.
 
 Keep one repository, one implementation of memory policy and the existing PostgreSQL storage stack. Start with an in-process library. A separate service, new product name and repository migration are independent decisions.
 
@@ -34,15 +34,15 @@ Dependencies run from adapters through the public contract into the core. The co
 
 | Component | Owns | Boundary |
 |---|---|---|
-| Memory core | Write receipts, scope enforcement, persistence, extraction, ranking, evidence selection, validity and provenance | Returns structured records and explicit outcomes. Host-specific prompt markup stays outside. |
+| Memory core | Write receipts, scope enforcement, persistence, extraction, ranking, embedding, evidence selection, packing, budgeting, rendering, validity and provenance | Returns structured records, existing rendered evidence and explicit outcomes. Host-only envelope and placement stay outside. |
 | Python interface | Versioned request and response types, lifecycle, configuration and errors | Applications can open and close a local instance without installing an agent. |
-| Hermes adapter | Plugin registration, profile mapping, automatic turn capture, prefetch, rendering and shutdown callbacks | Preserves existing supported behavior and uses the same core policy as other callers. |
+| Hermes adapter | Plugin registration, profile mapping, automatic turn capture, prefetch invocation, host placement and shutdown callbacks | Preserves existing supported behavior and uses the same core policy as other callers. |
 | MCP adapter | Local transport, tool schemas, input validation and capability discovery | Exposes only configured operations. A tool call provides no visibility into unsubmitted conversation turns. |
 | Host application | Consent, capture policy, prompt placement and answer generation | May report which sources support an answer only when it has evidence for that attribution. |
 
 ### What crosses the boundary
 
-Start with a small, versioned contract. Operation names below describe required behavior. Exact signatures belong in the API specification.
+The following historical starting contract is not a coverage quota. #310 requires full functional coverage derived from the reviewed inventory. Operation names below describe required behavior. Exact signatures belong in the API specification.
 
 | Operation | Minimum contract |
 |---|---|
@@ -58,7 +58,7 @@ Document contract versions independently of product releases. Additive optional 
 
 ### Evidence selected, evidence delivered, conclusions drawn
 
-For a fixed request, the core returns ranked evidence with stable references. An adapter may shorten or omit evidence to meet its host budget. It must preserve the mapping from delivered spans to source references and identify omissions or truncation when tracing is enabled. Shared selection rules belong in the core.
+For a fixed request, the core returns ranked evidence with stable references. Core packing enforces the requested budget and renders evidence. An adapter may narrow disclosure for host delivery, without repacking or changing the memory algorithm. It must preserve the mapping from delivered spans to source references and identify omissions or truncation when tracing is enabled. Shared selection rules belong in the core.
 
 For example, a user first says “Use the office address” and later says “Use my home address for this delivery.” A caller needs both the source and the limited scope of the exception. If the system cannot establish a permanent preference change, it must preserve that uncertainty. A trace can show which statements the host received. Establishing why a generated answer chose one requires additional evidence from the host.
 
@@ -79,24 +79,26 @@ The standalone Python example can establish independence before MCP is ready. In
 
 ## Migration and verification
 
-Capture current behavior before extraction. Move one operation at a time behind the new interface. Keep the existing provider as the compatibility entry point. Avoid writing the same turn through both paths.
+The [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) amendment controls MVP sequencing and acceptance: complete inventory first, full core/API parity via standalone direct API; host integration delivery and cutover deferred to #353. HM-00 milestones below retain engineering/evidence intent, not a second release gate. No new integration or service is required.
+
+Capture current behavior before extraction. Move one operation at a time behind the new interface. Keep the existing provider operational and unchanged as comparator until the separately approved #353 integration cutover. Avoid writing the same turn through both paths.
 
 | Work | Evidence required for completion |
 |---|---|
 | HM-00A · Record the decision | Maintainer records acceptance and date. The specification, roadmap and MCP proposal agree on the exception and its limits. |
 | HM-00B · Define the contract | Publish versioned schemas, errors and examples covering successful, empty, unavailable, pending, rejected and unauthorized outcomes. |
 | HM-00C · Remove host dependencies | CI installs and opens the core without Hermes Agent, an MCP SDK, a Hermes home directory or host configuration. An import check prevents reverse dependencies. |
-| HM-00D · Preserve Hermes behavior | Compare old and new providers on fixed synthetic fixtures. Require identical rendered bytes, selected references and ordering under the same configuration. Review intentional changes separately. |
+| HM-00D · Preserve Hermes behavior | MVP: compare frozen legacy provider behavior with standalone API on matched fixtures using real migrated stores; #353 separately verifies the new Hermes provider. Require identical rendered bytes, selected references and ordering under the same configuration. Review intentional changes separately. |
 | HM-00E · Prove standalone persistence | A Python process stores a unique fact and confirms durability. A fresh process recalls it and resolves the original source. Retry the write and confirm one stored record. Observe zero generative calls. |
-| HM-00F · Prove common semantics | Run the same fixtures through Python and Hermes with matched owner, snapshot, budget and policy. Compare ordered references before rendering. Require zero unexplained differences and zero unauthorized records. |
+| HM-00F · Prove common semantics | MVP: compare independent API to the frozen legacy Hermes behavior with matched owner, snapshot, budget and policy; #353 later repeats through the new Hermes adapter. Compare ordered references before rendering. Require zero unexplained differences and zero unauthorized records. |
 | HM-00G · Validate MCP experimentally | An independent client repeats the persistence and scope tests without Hermes installed. Missing owner fails at startup. A supplied owner override cannot expand access. Document which lifecycle events the client supplies. |
-| HM-00H · Protect existing installations | Verify clean install, upgrade and rollback on disposable data. Preserve plugin ID, configuration, source identifiers and stored memories. Confirm the advertised install reference resolves. |
+| HM-00H · Protect existing installations | MVP: verify isolated core package and persistence/restart; preserve existing installs. #353 separately verifies Hermes adapter install, upgrade and rollback on disposable data. Preserve plugin ID, configuration, source identifiers and stored memories. Confirm the advertised install reference resolves. |
 
 For each check, retain the revision, environment, fixture version, command and result. If parity fails, keep the existing Hermes path active and isolate the failing change. Rehearse restoration from backup before any irreversible schema change. The first extraction should require no database migration.
 
 ### Launch decision
 
-Resume broad publicity for an **independent backend** once HM-00A through HM-00F and HM-00H have recorded evidence and applicable release blockers are resolved. Include a runnable standalone example, the Hermes integration and the known trust boundaries. Claim experimental MCP compatibility only after HM-00G passes under the approved exception. A production MCP announcement requires its separate release gate.
+Resume broad publicity for an **independent backend** once the #310 standalone gate is accepted with required HM-00 evidence and applicable release blockers resolved. Include a runnable standalone example and known trust boundaries; new Hermes adapter claims await #353. Claim experimental MCP compatibility only after HM-00G passes under the approved exception. A production MCP announcement requires its separate release gate.
 
 ## Alternatives and consequences
 
