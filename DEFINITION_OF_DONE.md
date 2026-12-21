@@ -1,6 +1,6 @@
 # Definition of Done — evidence levels
 
-This file is the **gate**, not a third status table.
+This file is the **evidence gate**, not a third status table. [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) defines the current Castellan scope and MVP-AC-01–11; [RELEASE_CRITERIA.md](RELEASE_CRITERIA.md) alone records binding status. Static capability audit or prior historical verdict is not candidate acceptance. Real-store evidence and applicable property tests are required; no fake-only proof or paid benchmark without separate authorization.
 
 - [`docs/specs/HERMES_MEMORY_SPEC.md`](docs/specs/HERMES_MEMORY_SPEC.md) — what the machine is and why
 - [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md) — the only Open/Met cells

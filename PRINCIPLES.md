@@ -1,5 +1,7 @@
 # Principles
 
+The current Castellan sprint scope is [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310): architectural independence without functionality reduction. These principles remain unchanged; the [sprint contract](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md) translates them into preservation and verification obligations, not a new vision or KPI claim.
+
 The Hermes Librarian is a local-first, modular memory platform. The core stays small. These seven principles are the philosophy a module is expected to keep.
 
 ## 1. Intelligence should be accessible

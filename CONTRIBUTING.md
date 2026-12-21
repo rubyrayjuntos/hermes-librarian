@@ -37,7 +37,7 @@ The module flag is `enabled` in the module manifest, default `false`. Tests that
 - **Module flag defaults off.** The flag is `enabled` on the manifest entry. `ManifestModule.enabled` defaults to `False` in `src/hermes_librarian/librarian_install.py`. New behavior merges dark. Turning it on waits for that module's benchmark file, and the flip is its own commit. If the manifest loader renames the field, that pull request updates this paragraph.
 - **`*_eval` for evals. `hermes_test` for integration tests.** Do not use port 5450. Do not write `hermes_memory_installed` on port 5452, and do not point pytest or an eval at it. Do not pass `--reuse-dsn`.
 - **Tests first.** Write the failing test, then the change. Property tests need no database: `pytest tests/property -q`.
-- **Migrations take the next free V number.** `ls sql/migrations/V*.sql` and add one past the highest file. On this tree the highest file is `V29`, so the next file is `V30` until another pull request takes it. `V4` and `V5` were never used. Do not fill those holes. Re-check the directory at merge. The SQL is idempotent (`IF NOT EXISTS`, advisory locks, `CREATE OR REPLACE`). `sql/init/` is first-boot compose only.
+- **Migrations take the next free V number.** `ls sql/migrations/V*.sql` and add one past the highest file. On this tree the highest file is `V30`, so the next file is `V31` until another pull request takes it. `V4` and `V5` were never used. Do not fill those holes. Re-check the directory at merge. The SQL is idempotent (`IF NOT EXISTS`, advisory locks, `CREATE OR REPLACE`). `sql/init/` is first-boot compose only.
 - **No raw text in shadow tables.** A derived or shadow row stores a short summary plus a hash, and the ids it came from. `retrieval_shadow.query_key` is a 16-byte hash, not the query (`sql/migrations/V20__retrieval_shadow.sql`). `work_event` stores `summary` and `content_hash`, not the raw tool output (`sql/migrations/V23__work_memory.sql`). Do not paste turn text into an eval JSON.
 - **Ray merges.** Do not push to `main` on `rubyrayjuntos/hermes-librarian`. Do not move tags. A red required check blocks merge.
 
@@ -189,8 +189,7 @@ a missing requirement.
 
 Sprints, the sprint board, Deliverable timeboxes, release criteria issues
 and criteria-based PR approval are governed by
-[GOVERNANCE.md](GOVERNANCE.md#sprints). Current sprint: Sprint 1 (MVP),
-2026-12-19 to 2027-01-02.
+[GOVERNANCE.md](GOVERNANCE.md#sprints). Current sprint: Sprint 1 (MVP), 2026-12-19 to 2027-01-02. [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) controls scope and MVP-AC-01–11, with [contract, inventory and source evidence](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md). D1–D6 are #312–#317. Review inventory before API design; no existing functionality reduction, new integration or paid benchmark. Release status remains in RELEASE_CRITERIA.md; MVP acceptance and Beta publication require separate maintainer decisions.
 
 ## Migration and DDL
 
@@ -227,7 +226,7 @@ Beyond the next-free-V rule above:
 
 `main` on `rubyrayjuntos/hermes-librarian` is the branch Ray merges into. Contributors do not push it.
 
-Work is claimed on GitHub issues: assign the issue and move it to Todo or In progress when you start. Name the criteria row in the pull request when the change touches one (`closes D-MVP-5`, or `OC-MVP-4 still Open`). Interface sketches in [`docs/plans/v0.1.md`](docs/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
+Work is claimed on GitHub issues: assign the issue and move it to Todo or In progress when you start. Name the criteria row in the pull request when the change touches one (for current MVP, cite `MVP-AC-01`–`MVP-AC-11` and CAP IDs; legacy IDs refer to historical evidence). Interface sketches in [`docs/plans/v0.1.md`](docs/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
 
 `main` is the only durable branch. Every other branch is throwaway: one branch per pull request, named `<type>/<issue>-<slug>` (for example `fix/245-turn-attribution`, `docs/262-beta-gate`), branched from current `main`, and deleted when its pull request merges. Agents follow the same rule — no long-lived agent branches, no stacking work for a second issue onto a merged branch, and no pushing `stash/*`, `local-sync/*`, or snapshot branches. Work that is not on `main` is not done; if a branch holds unique unmerged work, it gets a pull request or an issue recording what is unique and why, before anyone deletes it.
 
