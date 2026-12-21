@@ -1,0 +1,3 @@
+# Castellan capability parity verification ledger (#343)
+
+Controlling scope: [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310). Start with [contract](Castellan-MVP-Sprint-Contract-Reconciliation.md), [CAP-001–059 inventory](Castellan-MVP-Capability-Matrix.md), and [pinned source evidence](Castellan-MVP-Source-Evidence-Index.md). These are static audit evidence at v1.8.0 and `ae0ab34641b9a8109396ced7ad1def2ccd229286`, not a completed candidate audit. Do not create a second capability inventory. D5 must review/extend the denominator, classify core versus adapter-only versus non-memory, and hydrate per-capability evidence at the candidate SHA. Status is exclusively in RELEASE_CRITERIA.md. No current verification verdict.
