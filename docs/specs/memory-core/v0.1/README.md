@@ -1,5 +1,7 @@
 # HM-00B · Memory core contract v0.1
 
+**Approved MVP lifecycle amendment:** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) requires complete host-independent core, session and turn lifecycle, configuration and typed outcomes; [CAP mapping](../../../reports/castellan-capability-parity.md). Existing v0.1 exchange schema remains a historical draft, not an operation-count constraint; no silent schema redesign. #353 Hermes adapter and cutover occur only after independent API acceptance. Existing provider remains operational.
+
 **Draft for review · 17 December 2026** · [ADR-001](../../../decisions/ADR-001-independent-memory-core.md) · [ADR-002](../../../decisions/ADR-002-memory-custody.md) · [ADR-004](../../../decisions/ADR-004-information-fidelity.md) · [K1–K9](../../../../VISION_TRACKER.md)
 
 This is a draft exchange contract for an in-process library. No new runtime, service, database migration or model dependency is introduced. Hermes keeps its current callbacks and output contract; core owns memory packing, budgeting and rendering. The isolated MCP experiment remains subject to [§§7 and 10](../../HERMES_MEMORY_SPEC.md).

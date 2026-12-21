@@ -1,5 +1,7 @@
 # HM-00C · Embedded Castellan lifecycle (provisional)
 
+**Approved MVP lifecycle amendment:** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) requires complete host-independent core, session and turn lifecycle, configuration and typed outcomes; [CAP mapping](../../../reports/castellan-capability-parity.md). Existing v0.1 exchange schema remains a historical draft, not an operation-count constraint; no silent schema redesign. #353 Hermes adapter and cutover occur only after independent API acceptance. Existing provider remains operational.
+
 **Status** · Implemented on branch `hm-00c/castellan-embedded-lifecycle` for review · 16 December 2026
 **Scope** · Open and close only. Governing decisions: [ADR-001](../../../decisions/ADR-001-independent-memory-core.md), [ADR-002](../../../decisions/ADR-002-memory-custody.md), [ADR-003](../../../decisions/ADR-003-identity-and-authority.md). Contract: [README](README.md).
 

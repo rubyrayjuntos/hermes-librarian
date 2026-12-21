@@ -167,7 +167,7 @@ of Deliverables.
   Retro: a short note in the milestone description each sprint; a full
   post-mortem at the end of the MVP.
 
-Current sprint: **Sprint 1 (MVP), 2026-12-19 to 2027-01-02**; [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) is the controlling sprint contract, D1–D6 #312–#317, #331/#348 documentation first, D5 inventory before implementation, D6 gate at a single candidate SHA. Only Ray may change scope or acceptance; `RELEASE_CRITERIA.md` owns binding status; no deadline waives evidence. #258–#262 and #300 are historical sprint records.
+Current sprint: **Sprint 1 (MVP), 2026-12-19 to 2027-01-02**; [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) is the controlling sprint contract, D1–D6 #312–#317, #331/#348 documentation first, D5 inventory before implementation, D4 standalone real API parity, D6 gate at a single candidate SHA; #353 new Hermes adapter/cutover separately gated after MVP. Only Ray may change scope or acceptance; `RELEASE_CRITERIA.md` owns binding status; no deadline waives evidence. #258–#262 and #300 are historical sprint records.
 
 ## Spec fragments and generated views
 

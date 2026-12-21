@@ -189,7 +189,7 @@ a missing requirement.
 
 Sprints, the sprint board, Deliverable timeboxes, release criteria issues
 and criteria-based PR approval are governed by
-[GOVERNANCE.md](GOVERNANCE.md#sprints). Current sprint: Sprint 1 (MVP), 2026-12-19 to 2027-01-02. [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) controls scope and MVP-AC-01–11, with [contract, inventory and source evidence](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md). D1–D6 are #312–#317. Review inventory before API design; no existing functionality reduction, new integration or paid benchmark. Release status remains in RELEASE_CRITERIA.md; MVP acceptance and Beta publication require separate maintainer decisions.
+[GOVERNANCE.md](GOVERNANCE.md#sprints). Current sprint: Sprint 1 (MVP), 2026-12-19 to 2027-01-02. [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) controls scope and MVP-AC-01–11, with [contract, inventory and source evidence](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md). D1–D6 are #312–#317. D4 verifies standalone API parity; #353 new Hermes adapter/cutover is post-MVP. Keep legacy provider operational. Review inventory before API design; no existing functionality reduction, new integration or paid benchmark. Release status remains in RELEASE_CRITERIA.md; MVP acceptance and Beta publication require separate maintainer decisions.
 
 ## Migration and DDL
 

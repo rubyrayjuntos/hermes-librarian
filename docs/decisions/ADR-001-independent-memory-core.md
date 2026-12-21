@@ -79,26 +79,26 @@ The standalone Python example can establish independence before MCP is ready. In
 
 ## Migration and verification
 
-The [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) amendment controls MVP sequencing and acceptance: complete inventory first, full core/API parity, existing consumers only. HM-00 milestones below retain engineering/evidence intent, not a second release gate. No new integration or service is required.
+The [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) amendment controls MVP sequencing and acceptance: complete inventory first, full core/API parity via standalone direct API; host integration delivery and cutover deferred to #353. HM-00 milestones below retain engineering/evidence intent, not a second release gate. No new integration or service is required.
 
-Capture current behavior before extraction. Move one operation at a time behind the new interface. Keep the existing provider as the compatibility entry point. Avoid writing the same turn through both paths.
+Capture current behavior before extraction. Move one operation at a time behind the new interface. Keep the existing provider operational and unchanged as comparator until the separately approved #353 integration cutover. Avoid writing the same turn through both paths.
 
 | Work | Evidence required for completion |
 |---|---|
 | HM-00A · Record the decision | Maintainer records acceptance and date. The specification, roadmap and MCP proposal agree on the exception and its limits. |
 | HM-00B · Define the contract | Publish versioned schemas, errors and examples covering successful, empty, unavailable, pending, rejected and unauthorized outcomes. |
 | HM-00C · Remove host dependencies | CI installs and opens the core without Hermes Agent, an MCP SDK, a Hermes home directory or host configuration. An import check prevents reverse dependencies. |
-| HM-00D · Preserve Hermes behavior | Compare old and new providers on fixed synthetic fixtures. Require identical rendered bytes, selected references and ordering under the same configuration. Review intentional changes separately. |
+| HM-00D · Preserve Hermes behavior | MVP: compare frozen legacy provider behavior with standalone API on matched fixtures using real migrated stores; #353 separately verifies the new Hermes provider. Require identical rendered bytes, selected references and ordering under the same configuration. Review intentional changes separately. |
 | HM-00E · Prove standalone persistence | A Python process stores a unique fact and confirms durability. A fresh process recalls it and resolves the original source. Retry the write and confirm one stored record. Observe zero generative calls. |
-| HM-00F · Prove common semantics | Run the same fixtures through Python and Hermes with matched owner, snapshot, budget and policy. Compare ordered references before rendering. Require zero unexplained differences and zero unauthorized records. |
+| HM-00F · Prove common semantics | MVP: compare independent API to the frozen legacy Hermes behavior with matched owner, snapshot, budget and policy; #353 later repeats through the new Hermes adapter. Compare ordered references before rendering. Require zero unexplained differences and zero unauthorized records. |
 | HM-00G · Validate MCP experimentally | An independent client repeats the persistence and scope tests without Hermes installed. Missing owner fails at startup. A supplied owner override cannot expand access. Document which lifecycle events the client supplies. |
-| HM-00H · Protect existing installations | Verify clean install, upgrade and rollback on disposable data. Preserve plugin ID, configuration, source identifiers and stored memories. Confirm the advertised install reference resolves. |
+| HM-00H · Protect existing installations | MVP: verify isolated core package and persistence/restart; preserve existing installs. #353 separately verifies Hermes adapter install, upgrade and rollback on disposable data. Preserve plugin ID, configuration, source identifiers and stored memories. Confirm the advertised install reference resolves. |
 
 For each check, retain the revision, environment, fixture version, command and result. If parity fails, keep the existing Hermes path active and isolate the failing change. Rehearse restoration from backup before any irreversible schema change. The first extraction should require no database migration.
 
 ### Launch decision
 
-Resume broad publicity for an **independent backend** once HM-00A through HM-00F and HM-00H have recorded evidence and applicable release blockers are resolved. Include a runnable standalone example, the Hermes integration and the known trust boundaries. Claim experimental MCP compatibility only after HM-00G passes under the approved exception. A production MCP announcement requires its separate release gate.
+Resume broad publicity for an **independent backend** once the #310 standalone gate is accepted with required HM-00 evidence and applicable release blockers resolved. Include a runnable standalone example and known trust boundaries; new Hermes adapter claims await #353. Claim experimental MCP compatibility only after HM-00G passes under the approved exception. A production MCP announcement requires its separate release gate.
 
 ## Alternatives and consequences
 
