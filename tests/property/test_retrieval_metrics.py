@@ -54,6 +54,24 @@ class TestRetrievalMetricsProperties:
         if metrics["ndcg_at_k"] != NOT_MEASURED:
             assert 0.0 <= metrics["ndcg_at_k"] <= 1.0
 
+    def test_duplicate_content_across_distinct_span_ids_does_not_inflate_recall(self):
+        """Different span IDs with identical gold content must count as one matched gold item."""
+        rendered = '<span id="101">gold snippet</span> <span id="102">gold snippet</span>'
+        dummy_q = {
+            "haystack_session_ids": ["s1"],
+            "haystack_sessions": [[{"content": "gold snippet", "has_answer": True}]],
+            "answer": "gold snippet",
+        }
+        # Two distinct turn IDs with identical session and content
+        dummy_rows = [
+            {"id": 101, "session_id": "s1", "agent_identity": "owner1", "content": "gold snippet"},
+            {"id": 102, "session_id": "s1", "agent_identity": "owner1", "content": "gold snippet"},
+        ]
+
+        metrics = score_retrieval(dummy_q, rendered, dummy_rows, "owner1", k=8)
+        # Recall must be exactly 1.0 (1 gold item matched), NEVER 2.0
+        assert metrics["recall_at_k"] == 1.0
+
 
 @pytest.mark.property
 class TestDSNIsolationProperties:

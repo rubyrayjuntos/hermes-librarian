@@ -199,7 +199,21 @@ def score_retrieval(
             continue
         session = str(row["session_id"] or "").split(":", 1)[-1]
         ranked.append((session, _normalized(str(row["content"] or ""))) in gold)
-    relevant = sum(ranked)
+    # Deduplicate matches across unique gold items so multiple retrieved turns
+    # sharing identical gold content cannot inflate recall beyond 1.0
+    matched_gold = {
+        item
+        for turn_id in ordered_ids[:k]
+        if (row := by_id.get(turn_id)) is not None
+        and (
+            item := (
+                str(row["session_id"] or "").split(":", 1)[-1],
+                _normalized(str(row["content"] or "")),
+            )
+        )
+        in gold
+    }
+    relevant = len(matched_gold)
     recall = relevant / len(gold) if gold else NOT_MEASURED
     reciprocal_rank = next((1.0 / rank for rank, hit in enumerate(ranked, 1) if hit), 0.0)
     dcg = sum(1.0 / math.log2(rank + 1) for rank, hit in enumerate(ranked, 1) if hit)
@@ -318,6 +332,23 @@ class MLflowLogger:
             self._post("runs/set-tag", {"run_id": self.run_id, "key": key, "value": value})
         except Exception:
             pass
+
+    def upload_artifact(self, filename: str, data_bytes: bytes) -> bool:
+        if not self.run_id or not self.experiment_id:
+            return False
+        url = f"{self.base_uri}/api/2.0/mlflow-artifacts/artifacts/{self.experiment_id}/{self.run_id}/artifacts/{filename}"
+        req = urllib.request.Request(
+            url,
+            data=data_bytes,
+            headers={"Content-Type": "application/json"},
+            method="PUT",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                return resp.status in (200, 201)
+        except Exception as ex:
+            print(f"Warning: Failed to upload artifact to MLflow: {ex}", file=sys.stderr)
+            return False
 
     def finish_run(self, status: str = "FINISHED"):
         if not self.run_id:
@@ -576,7 +607,7 @@ async def run_benchmark(
     print("=" * 80)
 
     # Save durable per-question JSON artifact
-    artifacts_dir = REPO_ROOT / "docs/evals/proto_bench_artifacts"
+    artifacts_dir = REPO_ROOT / "docs/evals/longmemeval/500_run/artifacts/proto_bench"
     artifacts_dir.mkdir(parents=True, exist_ok=True)
     timestamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%SZ")
     run_flavor = "canary" if is_canary_run else ("full" if is_full_run else f"limit{n}")
@@ -644,6 +675,10 @@ async def run_benchmark(
                     "spend_usd": 0.0,
                 },
             )
+            with open(artifact_path, "rb") as af:
+                uploaded = logger.upload_artifact(artifact_filename, af.read())
+            if uploaded:
+                print(f"Durable Artifact Uploaded to MLflow: {artifact_filename}")
             logger.set_tag("artifact_json_path", str(artifact_path))
             logger.finish_run()
             mlflow_url = f"{MLFLOW_URI}/#/experiments/{logger.experiment_id}/runs/{run_id}"
