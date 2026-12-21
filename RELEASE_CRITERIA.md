@@ -4,6 +4,8 @@
 
 See [lifecycle hydration and scope amendment](docs/reports/castellan-capability-parity.md). No Hermes adapter delivery/cutover required for MVP; #353 remains blocked until acceptance.
 
+The package on this tree is `pyproject.toml` `1.8.0`. This identifies the current package version, not Castellan MVP acceptance, Beta publication, or a new release.
+
 ## Binding MVP acceptance status
 
 All 11 criteria must be Met at one candidate SHA with required evidence and Ray's explicit acceptance. No current row is assessed by this documentation change. Apply DEFINITION_OF_DONE (level 6 for user-facing work). Beta publication is a separate maintainer decision, requires matching tag/version/changelog/install pin and protected checks. Production quality floors and new visualizer/control are not MVP gates. No paid evaluation without separate approval.
