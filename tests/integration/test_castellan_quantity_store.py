@@ -157,10 +157,15 @@ async def test_quantity_aggregate_reads_match_legacy_on_real_rows(
             alice_spans.append(await seed(
                 alice, ts, text, write, f"cap031-{key}-{index}"))
         spans[alice] = alice_spans
-        # Bob's rows must never leak into Alice's aggregates.
-        spans[bob] = [await seed(
-            bob, "2026-01-01T00:01:00+00:00",
-            "I spent $99 on coffee.", True, f"cap031-{key}-bob")]
+        # Bob's rows must never leak into Alice's aggregates. Two rows:
+        # a multi ("in total") sum resting on one row abstains by design
+        # (select_rows), in core and legacy alike.
+        spans[bob] = [
+            await seed(bob, "2026-01-01T00:01:00+00:00",
+                       "I spent $60 on coffee.", True, f"cap031-{key}-bob-0"),
+            await seed(bob, "2026-01-01T00:02:00+00:00",
+                       "I spent $39 on coffee.", True, f"cap031-{key}-bob-1"),
+        ]
 
         date_span_ids = []
         for index, (ts, text) in enumerate(DATE_TURNS):
@@ -198,7 +203,8 @@ async def test_quantity_aggregate_reads_match_legacy_on_real_rows(
         assert result.value == Decimal(30) and result.rows == 2
         assert set(result.span_ids) == {alice_spans[0], alice_spans[1]}
         bob_result = await matched(bob, "How much did I spend on coffee in total?")
-        assert bob_result.value == Decimal(99) and bob_result.rows == 1
+        assert bob_result.value == Decimal(99) and bob_result.rows == 2
+        assert set(bob_result.span_ids) == set(spans[bob])
 
         # Restatement collapse: recap of the $40 bike lights counts once.
         result = await matched(alice, "How much did I spend on my bike in total?")
