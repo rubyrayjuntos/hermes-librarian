@@ -36,6 +36,7 @@ from ._quantities import (
     token_variants,
 )
 from ._quantities import stem as _stem
+from ._store_merge import _StoreMergeMixin
 
 logger = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ def _parse_pgvector(raw: Any) -> list[float]:
 
 
 @dataclass(frozen=True)
-class _StorageContext:
+class _StorageContext(_StoreMergeMixin):
     pool: Any
     graph_name: str
     embed_model: str
@@ -104,6 +105,10 @@ class _StorageContext:
         object.__setattr__(self, "graph_name", validate_graph_name(self.graph_name))
         object.__setattr__(self, "embed_dim", int(self.embed_dim))
         object.__setattr__(self, "hnsw_ef_search", clamp_hnsw_ef_search(self.hnsw_ef_search))
+
+    async def load_age(self, conn) -> None:
+        await conn.execute("LOAD 'age';")
+        await conn.execute("SET search_path = ag_catalog, public;")
 
     async def insert_turn(
         self,
@@ -546,10 +551,6 @@ class _StorageContext:
                                    vec_literals: Sequence[str]) -> AggregateResult:
         async with self.pool.acquire() as conn:
             return await date_diff_from_turns_on_conn(conn, owner, query, vec_literals)
-
-    async def load_age(self, conn) -> None:
-        await conn.execute("LOAD 'age';")
-        await conn.execute("SET search_path = ag_catalog, public;")
 
     async def conversations_window(
         self, ids: Sequence[int], radius: int, vec_literal: str | None, *, agent_identity: str | None = None,

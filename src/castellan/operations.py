@@ -739,6 +739,67 @@ async def flush(
     return FlushResult(status="unsettled", watermark=f"rev-{revision}")
 
 
+@dataclass(frozen=True)
+class IndexDocumentsResult:
+    """Document-indexing outcome counts (PR 4b, CAP-025)."""
+
+    indexed: int
+    skipped: int
+    drifted: int
+    deleted: int
+    chunks: int
+    entities: int
+    edges: int
+    bridges: int
+    embed_failures: int
+    errors: int
+
+
+async def index_documents(
+    handle: CastellanHandle,
+    caller: Subject,
+    *,
+    codebase: Any,
+    embedder: Any,
+    state_file: Any = None,
+    state_base_dir: Any = None,
+) -> IndexDocumentsResult:
+    """Index a codebase tree under the handle owner's identity (CAP-025).
+
+    Owner always comes from the handle; the legacy shared corpus identity
+    (``"librarian"``) is preserved by opening the handle with that owner —
+    the adapter's job, never a caller argument here. ``embedder`` is
+    explicit until PR 2's lazy shared-embedder handle plumbing lands
+    (rebase point: default to the handle embedder then). State-file
+    location is a parameter so the adapter can pass the legacy state
+    directory. Requires an ``index_documents`` grant.
+    """
+    from pathlib import Path
+
+    from ._ingest_docs import DocumentIngestor
+
+    _authorize(handle, caller, "index_documents")
+    if embedder is None or not callable(getattr(embedder, "embed_text", None)):
+        raise InvalidRequest("embedder with embed_text is required")
+    root = Path(codebase).expanduser()
+    if not root.is_dir():
+        raise InvalidRequest("codebase is not a directory")
+    ingestor = DocumentIngestor(
+        handle._store,
+        embedder,
+        owner=handle.owner,
+        state_file=Path(state_file).expanduser() if state_file else None,
+        state_base_dir=Path(state_base_dir).expanduser() if state_base_dir else None,
+    )
+    stats = await ingestor.run(root)
+    return IndexDocumentsResult(
+        indexed=stats.indexed, skipped=stats.skipped, drifted=stats.drifted,
+        deleted=stats.deleted, chunks=stats.chunks, entities=stats.entities,
+        edges=stats.edges, bridges=stats.bridges,
+        embed_failures=stats.embed_failures, errors=stats.errors,
+    )
+
+
 async def prefetch(
     handle: CastellanHandle, caller: Subject, *, query: str
 ) -> EvidenceResult:
