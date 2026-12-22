@@ -9,6 +9,35 @@ on:
     - cron: "17 3 * * *"
 
 jobs:
+  # Check name: "governance: PR classifier" — the required status context in
+  # the "main protection" ruleset. Shadow mode per docs/ops/pr-validation.md:
+  # classification is reported in the job summary while every other job keeps
+  # running unconditionally; no check is made conditional on the result.
+  # Read-only token, no secrets, no pip install, no importing PR code: the
+  # stdlib-only classifier inspects the base-to-head changed-file list.
+  pr_classifier:
+    name: "governance: PR classifier"
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Classify changed files
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python3 scripts/pr_classifier.py --event pull_request \
+              --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
+          else
+            python3 scripts/pr_classifier.py --event "${{ github.event_name }}" \
+              --base "$PUSH_BEFORE_SHA" --head "${{ github.sha }}"
+          fi
+
   lint:
     name: ruff + mypy
     runs-on: ubuntu-latest

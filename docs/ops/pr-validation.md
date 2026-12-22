@@ -1,6 +1,8 @@
 # Pull request types and validation
 
-**Proposed policy · 16 December 2026** · [Governance](../../GOVERNANCE.md)
+**Proposed policy · 16 December 2026; classifier reporting in shadow mode since 22 December 2026** · [Governance](../../GOVERNANCE.md)
+
+The `governance: PR classifier` job in [CI](../../.github/workflows/ci.yml) now reports a classification for every pull request (changed-file routing per the rules below, written to the job summary) so the required status context is produced. This is shadow-mode reporting only: the full CI suite still runs unconditionally on every PR, no existing check is made conditional on the classification, and enforcement of the routing obligations below remains proposed policy until a maintainer approves it.
 
 Use two decisions. The author describes the purpose of the change. The changed files and affected guarantees determine the checks. A label or checkbox cannot disable verification.
 
