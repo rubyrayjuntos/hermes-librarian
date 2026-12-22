@@ -217,7 +217,17 @@ async def test_real_locked_ann_timeout_and_cleanup(guarded_config, settings):
         # The legacy timed-out work is allowed to continue while open, but owns
         # no pool after context exit. Cancellation must precede pool release.
         assert not handle.is_open and warm._join_task.done()
-        assert await _sessions(monitor, cfg) == 0
+        # pg_stat_activity can retain the first observation within the lock-
+        # holding transaction. Use a separate autocommit probe, still with the
+        # lock held, and allow bounded backend teardown after client close.
+        probe = await _connect(cfg)
+        try:
+            deadline = asyncio.get_running_loop().time() + 2
+            while await _sessions(probe, cfg):
+                assert asyncio.get_running_loop().time() < deadline, "warm-up backend did not close"
+                await asyncio.sleep(0.05)
+        finally:
+            await probe.close()
     finally:
         await lock.rollback()
         await monitor.close()
