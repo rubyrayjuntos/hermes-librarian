@@ -17,13 +17,37 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
-from ._entities import normalize_surface
+import asyncpg
+
+from ._age_cypher import (
+    _savepoint_name,
+    cypher_statement,
+    edge_merge_body,
+    savepoint_name,
+    vertex_merge_body,
+)
+from ._claim_store import (
+    RULES_VERSION,
+    ensure_entity,
+    lock_timeline,
+    object_key_for,
+    placeholder_claim,
+    rebuild_keys,
+    record_rule_claims_on_conn,
+    reresolve,
+    resolve_entity,
+    span_info,
+    timeline_key,
+    upsert_alias,
+    verb_row,
+)
+from ._entities import is_abstained, normalize_name, normalize_surface
 from ._quantities import (
     MINUTES_PER,
     AggregateQuery,
@@ -37,8 +61,27 @@ from ._quantities import (
 )
 from ._quantities import stem as _stem
 from ._store_merge import _StoreMergeMixin
+from ._write_outcome import note_graph_write_failed
+from .embedding import vec_to_literal
 
 logger = logging.getLogger(__name__)
+
+RULES_EXTRACTOR = "rules"
+
+def _payload(raw) -> dict:
+    return dict(json.loads(raw) if isinstance(raw, str) else raw)
+
+
+def _count(status: str) -> int:
+    try:
+        return int(str(status).split()[-1])
+    except (ValueError, IndexError):
+        return 0
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
 
 _SAFE_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -91,6 +134,31 @@ def _parse_pgvector(raw: Any) -> list[float]:
     if s.startswith("[") and s.endswith("]"):
         s = s[1:-1]
     return [float(x) for x in s.split(",") if x.strip()]
+
+
+JOB_MAX_ATTEMPTS = 5
+CAPTURE_LEASE_S = 600.0
+_BACKOFF_SQL = "(ARRAY[5, 30, 120, 600])[LEAST(attempts, 4)]"
+_LIVE = "('pending', 'leased', 'retryable')"
+MODEL_BATCH_SIZE = 8
+MODEL_BATCH_IDLE_S = 600
+MODEL_BATCH_MAX_WAIT_S = 1800
+
+
+@dataclass(frozen=True)
+class ReplaceOutcome:
+    """Result of a correct.
+
+    ``updated`` is 0 or 1. ``matched`` counts every row that contained the old text.
+    ``result`` is one of: ``applied`` (one row rewritten), ``rejected`` (several rows matched and
+    none was an exact or sole match: nothing written, the caller must be more specific),
+    ``present`` (the new content already exists in the target: nothing to do), ``inserted``
+    (nothing matched: stored as a new entry).
+    """
+
+    updated: int
+    matched: int
+    result: str = "applied"
 
 
 @dataclass(frozen=True)
@@ -845,6 +913,1056 @@ class _StorageContext(_StoreMergeMixin):
             for r in rows
         ]
 
+
+# --- PR 3 ingestion write-path store methods (identical bodies) ------------
+
+    async def set_drain_status(self, turn_id: int, status: str) -> None:
+        """Stamp this drain's C–F outcome on an existing row (V11).
+
+        Prospective. Not the V9 historical gap (row never got a passport).
+        L1 insert failure has no row to stamp.
+        """
+        from ._write_outcome import DRAIN_STATUSES
+
+        if status not in DRAIN_STATUSES:
+            raise ValueError(f"invalid drain_status {status!r}")
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE conversations SET drain_status = $2 WHERE id = $1",
+                int(turn_id),
+                status,
+            )
+
+    async def previous_conversation_id(self, session_id: str, conv_id: int) -> Optional[int]:
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchval(
+                """
+                SELECT id FROM conversations
+                 WHERE session_id = $1 AND id < $2
+                 ORDER BY id DESC
+                 LIMIT 1
+                """,
+                session_id,
+                int(conv_id),
+            )
+        return int(row) if row is not None else None
+
+    async def upsert_noun(self, label: str, type: str | None = None) -> int:
+        async with self.pool.acquire() as conn:
+            return await self._upsert_noun_on_conn(conn, label, type)
+
+    async def _upsert_noun_on_conn(self, conn, label: str, type: str | None = None) -> int:
+        from ._extract_nouns import _slug
+
+        row = await conn.fetchrow(
+            """
+            INSERT INTO noun (label, type, slug)
+            VALUES ($1, $2, $3)
+            ON CONFLICT (label) DO UPDATE SET
+              type = COALESCE(EXCLUDED.type, noun.type),
+              slug = EXCLUDED.slug
+            RETURNING id
+            """,
+            label,
+            type,
+            _slug(label),
+        )
+        return int(row["id"])
+
+    async def write_passports(self, rows: list[dict]) -> None:
+        if not rows:
+            return
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                await self._write_passports_on_conn(conn, rows)
+
+    async def _write_passports_on_conn(self, conn, rows: list[dict]) -> None:
+        for row in rows:
+            noun_id = row.get("noun_id")
+            if noun_id is None:
+                raise ValueError("conversation passports require noun_id")
+            await conn.execute(
+                """
+                INSERT INTO memory_chunk_nodes
+                    (chunk_id, source, noun_id, vertex_id, session_id, turn_id, conf, graph_name)
+                VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+                ON CONFLICT (chunk_id, source, noun_id) WHERE noun_id IS NOT NULL
+                DO UPDATE SET
+                  conf = EXCLUDED.conf,
+                  vertex_id = COALESCE(memory_chunk_nodes.vertex_id, EXCLUDED.vertex_id),
+                  session_id = EXCLUDED.session_id
+                """,
+                row["chunk_id"],
+                row["source"],
+                int(noun_id),
+                row.get("vertex_id"),
+                row.get("session_id"),
+                row.get("turn_id"),
+                row.get("conf"),
+                row.get("graph_name") or self.graph_name,
+            )
+
+    async def write_noun_passports(
+        self,
+        mentions: Sequence[Any],
+        *,
+        chunk_id: str,
+        source: str,
+        vertex_id: int | None,
+        session_id: str,
+        turn_id: int,
+        graph_name: str | None = None,
+    ) -> list[int]:
+        """D+E in one transaction: upsert nouns then passports."""
+        if not mentions:
+            return []
+        ids: list[int] = []
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                passport_rows: list[dict] = []
+                for m in mentions:
+                    nid = await self._upsert_noun_on_conn(
+                        conn, m.label, getattr(m, "type", None),
+                    )
+                    ids.append(nid)
+                    passport_rows.append({
+                        "chunk_id": chunk_id,
+                        "source": source,
+                        "noun_id": nid,
+                        "vertex_id": vertex_id,
+                        "session_id": session_id,
+                        "turn_id": turn_id,
+                        "conf": float(getattr(m, "conf", 0.3)),
+                        "graph_name": graph_name or self.graph_name,
+                    })
+                await self._write_passports_on_conn(conn, passport_rows)
+        return ids
+
+    async def upsert_mentions_chain(
+        self,
+        pairs: list[tuple[int, int]],
+        *,
+        turn_id: int,
+        turn_vec: list[float],
+        src_vecs: dict[int, list[float]],
+        confs: dict[tuple[int, int], float],
+    ) -> None:
+        if not pairs or turn_vec is None:
+            return
+        turn_lit = vec_to_literal(turn_vec)
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                for src, tgt in pairs:
+                    src_vec = src_vecs.get(src)
+                    if not src_vec:
+                        continue
+                    conf = float(confs.get((src, tgt), 0.3))
+                    if conf <= 0:
+                        continue
+                    existing = await conn.fetchrow(
+                        """
+                        SELECT e_tgt_vec, magnitude, provenance_turns
+                          FROM semantic_edge
+                         WHERE src_noun=$1 AND tgt_noun=$2 AND verb_type='mentions'
+                        """,
+                        int(src),
+                        int(tgt),
+                    )
+                    if existing is None:
+                        await conn.execute(
+                            """
+                            INSERT INTO semantic_edge (
+                                src_noun, tgt_noun, verb_type,
+                                e_src_vec, e_tgt_vec, magnitude, polarity,
+                                last_active_turn, last_active_ts, provenance_turns
+                            )
+                            VALUES (
+                                $1, $2, 'mentions',
+                                $3::vector, $4::vector, $5, 1,
+                                $6, now(), ARRAY[$6]::bigint[]
+                            )
+                            """,
+                            int(src),
+                            int(tgt),
+                            vec_to_literal(src_vec),
+                            turn_lit,
+                            min(8.0, conf),
+                            int(turn_id),
+                        )
+                        continue
+                    mag = min(8.0, float(existing["magnitude"]) + conf)
+                    alpha = min(0.4, max(0.05, conf))
+                    old_tgt = _parse_pgvector(existing["e_tgt_vec"])
+                    if len(old_tgt) != len(turn_vec):
+                        raise ValueError(
+                            "semantic_edge dim mismatch: stored "
+                            f"{len(old_tgt)} vs turn {len(turn_vec)} "
+                            f"(src_noun={src} tgt_noun={tgt})"
+                        )
+                    ema = [(1.0 - alpha) * o + alpha * t for o, t in zip(old_tgt, turn_vec)]
+                    prov = list(existing["provenance_turns"] or [])
+                    if int(turn_id) not in prov:
+                        prov.append(int(turn_id))
+                    prov = prov[:32]
+                    await conn.execute(
+                        """
+                        UPDATE semantic_edge
+                           SET magnitude = $3,
+                               e_tgt_vec = $4::vector,
+                               last_active_turn = $5,
+                               last_active_ts = now(),
+                               provenance_turns = $6::bigint[]
+                         WHERE src_noun=$1 AND tgt_noun=$2 AND verb_type='mentions'
+                        """,
+                        int(src),
+                        int(tgt),
+                        mag,
+                        vec_to_literal(ema),
+                        int(turn_id),
+                        prov,
+                    )
+
+    async def passports_for_conversations(self, conv_ids: Sequence[int]) -> list[dict]:
+        if not conv_ids:
+            return []
+        keys = [f"conv_{int(i)}" for i in conv_ids]
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT p.chunk_id, p.source, p.noun_id, p.vertex_id, p.session_id,
+                       p.turn_id, p.conf, p.graph_name, n.label, n.type
+                  FROM memory_chunk_nodes p
+                  JOIN noun n ON n.id = p.noun_id
+                 WHERE p.chunk_id = ANY($1::text[])
+                   AND p.source = 'conversation'
+                   AND p.noun_id IS NOT NULL
+                """,
+                keys,
+            )
+        return [dict(r) for r in rows]
+
+    async def previous_turn_before(self, agent_identity: str, session_id: str, ts: str) -> int | None:
+        """Latest stored turn for this owner and session captured before ``ts``.
+
+        Event time, not insertion order: a replayed older turn links to the turn
+        that preceded it, not to whatever landed last.
+        """
+        async with self.pool.acquire() as conn:
+            value = await conn.fetchval(
+                "SELECT id FROM conversations WHERE agent_identity = $1 AND session_id = $2 "
+                "AND ts < $3::text::timestamptz ORDER BY ts DESC, id DESC LIMIT 1",
+                agent_identity, session_id, ts,
+            )
+        return int(value) if value is not None else None
+
+    async def owned_turn_ids(self, ids: Sequence[int], agent_identity: str) -> set[int]:
+        """Subset of ``ids`` whose conversation row belongs to ``agent_identity``.
+
+        Graph tables (noun, semantic_edge, passports) are not owner-scoped, so an
+        edge's provenance can name another owner's turns. Expansion keeps only
+        provenance this owner wrote.
+        """
+        wanted = sorted({int(i) for i in ids})
+        if not wanted:
+            return set()
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT id FROM conversations WHERE id = ANY($1::bigint[]) AND agent_identity = $2",
+                wanted, agent_identity,
+            )
+        return {int(r["id"]) for r in rows}
+
+    async def fetch_noun_labels(self) -> list[str]:
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch("SELECT label FROM noun")
+        return [r["label"] for r in rows]
+
+    async def fetch_noun_labels_for_slugs(self, slugs: Sequence[str]) -> list[str]:
+        """Issue #123: the per-turn hot path's version of fetch_noun_labels().
+
+        Filters on the generated+indexed `noun.slug` column (V24) instead of
+        reading the whole table, so lookup time stops scaling with the
+        database's total noun count. `slugs` is the output of
+        extract_nouns.candidate_label_slugs(text) -- the set of slugs this
+        turn's text could possibly resolve against -- not the raw surfaces.
+        """
+        if not slugs:
+            return []
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT label FROM noun WHERE slug = ANY($1::text[])",
+                list(dict.fromkeys(slugs)),
+            )
+        return [r["label"] for r in rows]
+
+    async def previous_turn(
+        self, session_id: str, conv_id: int, *, role: str = "assistant"
+    ) -> dict | None:
+        """Latest in-session turn before conv_id with the given role (time order)."""
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                """
+                SELECT id, content FROM conversations
+                 WHERE session_id = $1 AND role = $2
+                   AND agent_identity = (SELECT agent_identity FROM conversations WHERE id = $3)
+                   AND (ts, id) < (SELECT ts, id FROM conversations WHERE id = $3)
+                 ORDER BY ts DESC, id DESC LIMIT 1
+                """,
+                session_id, role, int(conv_id),
+            )
+        return dict(row) if row is not None else None
+
+    @staticmethod
+    def _graph(rows) -> tuple[dict[str, str], dict[str, tuple]]:
+        """Build (amap, meta) from live alias rows on an already-held connection."""
+        amap: dict[str, str] = {}
+        meta: dict[str, tuple] = {}
+        for r in rows:
+            amap[r["surface_norm"]] = r["canon_id"]
+            key = (r["created_at"], int(r["alias_id"]))
+            if r["canon_id"] not in meta or key < meta[r["canon_id"]]:
+                meta[r["canon_id"]] = key
+        return amap, meta
+
+    @staticmethod
+    def _elect(members: list[str], meta: dict[str, tuple] | None) -> str:
+        """Cycle survivor: oldest canon birth wins; short slugs lose to longer
+        live aliases; never lexicographic (lex elects nicknames). Slugs with
+        no canon birth (surface-only) sort as newest."""
+        from datetime import datetime, timezone
+
+        pool = [m for m in members if len(m) >= 4] or list(members)
+        if not meta:
+            return pool[0]
+        far = (datetime.max.replace(tzinfo=timezone.utc), 10**18)
+        return min(pool, key=lambda m: meta.get(m, far))
+
+    @staticmethod
+    def _resolve(
+        text: str, amap: dict[str, str], meta: dict[str, tuple] | None = None
+    ) -> tuple[str, bool]:
+        """Canon for text through the live map. Returns (canon, cycled).
+
+        Transitive with a depth cap. A cycle collapses via _elect (oldest
+        equation, short slugs demoted — never lex). Unresolved names fall
+        back to their own normalization: distinct surfaces stay distinct,
+        never forged equal.
+        """
+        from ._reception import normalize_surface
+
+        cur = normalize_surface(text)
+        seen = [cur]
+        for _ in range(8):
+            nxt = amap.get(cur)
+            if nxt is None or nxt == cur:
+                return cur, False
+            if nxt in seen:
+                return _StorageContext._elect(seen[seen.index(nxt):] + [nxt], meta), True
+            seen.append(nxt)
+            cur = nxt
+        return cur, False
+
+    async def write_uptake(
+        self, prior_span_id: int, next_span_id: int, value: str
+    ) -> None:
+        """Write reception once (no downgrade).
+
+        A later pass may only upgrade unknown → repaired, never the reverse
+        without a new user span.
+        """
+        async with self.pool.acquire() as conn:
+            inserted = await conn.fetchrow(
+                """
+                INSERT INTO uptakes (prior_span_id, next_span_id, value)
+                VALUES ($1, $2, $3)
+                ON CONFLICT (prior_span_id, next_span_id) DO NOTHING
+                RETURNING uptake_id
+                """,
+                int(prior_span_id), int(next_span_id), value,
+            )
+            if inserted is None and value == "repaired":
+                await conn.execute(
+                    """UPDATE uptakes SET value = 'repaired'
+                        WHERE prior_span_id = $1 AND next_span_id = $2
+                          AND value = 'unknown'""",
+                    int(prior_span_id), int(next_span_id),
+                )
+
+    async def stamp_claims_status(self, conv_id: int, status: str) -> None:
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE conversations SET claims_status = $1 WHERE id = $2",
+                status, int(conv_id),
+            )
+
+    async def fetch_pending_reception(self, limit: int = 50) -> list[dict]:
+        """Spans orphaned between insert_turn and the reception stage (crash)."""
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """SELECT id, session_id, role, content FROM conversations
+                    WHERE claims_status = 'pending' ORDER BY id LIMIT $1""",
+                int(limit),
+            )
+        return [dict(r) for r in rows]
+
+    async def ensure_flower_labels(self) -> None:
+        """Session / Turn / NEXT / IN_SESSION only. No Concept or ABOUT."""
+        async with self.pool.acquire() as conn:
+            await self.load_age(conn)
+            try:
+                async with conn.transaction():
+                    for idx, (kind, label) in enumerate(
+                        [
+                            ("v", "Turn"),
+                            ("v", "Session"),
+                            ("e", "NEXT"),
+                            ("e", "IN_SESSION"),
+                        ]
+                    ):
+                        sp = savepoint_name(f"flower_{label.lower()}", idx)
+                        await conn.execute(f"SAVEPOINT {sp}")
+                        try:
+                            if kind == "v":
+                                await conn.execute(
+                                    "SELECT create_vlabel($1, $2)", self.graph_name, label
+                                )
+                            else:
+                                await conn.execute(
+                                    "SELECT create_elabel($1, $2)", self.graph_name, label
+                                )
+                            await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                        except Exception as exc:
+                            try:
+                                await conn.execute(f"ROLLBACK TO SAVEPOINT {sp}")
+                            except asyncpg.PostgresError:
+                                pass
+                            try:
+                                await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                            except asyncpg.PostgresError:
+                                pass
+                            if "already exists" not in str(exc).lower():
+                                logger.warning("ensure flower label %s failed", label, exc_info=True)
+            except Exception:
+                logger.warning("ensure_flower_labels transaction error", exc_info=True)
+
+    async def replace_memory_entries(
+        self,
+        agent_identity: str,
+        target: str,
+        old_text: str,
+        content: str,
+        vec_literal: Optional[str],
+        metadata: Dict[str, Any] | None = None,
+    ) -> "ReplaceOutcome":
+        """Correct one memory entry, refusing to guess.
+
+        Matches are rows whose content contains ``old_text``. Rule:
+        - exactly one exact match (content == old_text): rewrite it;
+        - otherwise exactly one match: rewrite it;
+        - two or more matches with no exact one: write nothing, result ``rejected``. The caller
+          must give a more specific old text. Silently picking one is a custody risk.
+        Never deletes. If ``content`` already exists in the target: ``present``, no write.
+        """
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT id, content FROM memory_entries
+                 WHERE agent_identity = $1 AND target = $2 AND content LIKE $3 ESCAPE '\\'
+                 ORDER BY (content = $4) DESC, id ASC
+                """,
+                agent_identity,
+                target,
+                f"%{_escape_like(old_text)}%",
+                old_text,
+            )
+            matched = len(rows)
+            if matched == 0:
+                try:
+                    await conn.execute(
+                        """
+                        INSERT INTO memory_entries
+                            (agent_identity, target, content, embedding, metadata,
+                             embed_model, embed_dim)
+                        VALUES ($1, $2, $3, $4::vector, $5::jsonb, $6, $7)
+                        """,
+                        agent_identity,
+                        target,
+                        content,
+                        vec_literal,
+                        json.dumps(metadata or {}),
+                        self.embed_model,
+                        self.embed_dim,
+                    )
+                    return ReplaceOutcome(updated=0, matched=0, result="inserted")
+                except asyncpg.exceptions.UniqueViolationError:
+                    return ReplaceOutcome(updated=0, matched=0, result="present")
+            exact = [r for r in rows if r["content"] == old_text]
+            if len(exact) == 1 or matched == 1:
+                chosen = exact[0]["id"] if exact else rows[0]["id"]
+            else:
+                return ReplaceOutcome(updated=0, matched=matched, result="rejected")
+            try:
+                await conn.execute(
+                    """
+                    UPDATE memory_entries
+                       SET content = $1, embedding = $2::vector, updated_at = now()
+                     WHERE id = $3
+                    """,
+                    content,
+                    vec_literal,
+                    chosen,
+                )
+            except asyncpg.exceptions.UniqueViolationError:
+                return ReplaceOutcome(updated=0, matched=matched, result="present")
+            return ReplaceOutcome(updated=1, matched=matched, result="applied")
+
+    async def remove_memory_entries(
+        self, agent_identity: str, target: str, content_substr: str
+    ) -> int:
+        """Delete matching entries; returns how many rows were removed (decision ``n_targets``)."""
+        async with self.pool.acquire() as conn:
+            status = await conn.execute(
+                """
+                DELETE FROM memory_entries
+                 WHERE agent_identity = $1 AND target = $2 AND content LIKE $3 ESCAPE '\\'
+                """,
+                agent_identity,
+                target,
+                f"%{_escape_like(content_substr)}%",
+            )
+        try:
+            return int(str(status).rsplit(" ", 1)[-1])  # asyncpg status: "DELETE <n>"
+        except (TypeError, ValueError):
+            return 0
+
+    async def ensure_entity(self, owner: str, surface: str, type_: str = "other") -> int:
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                return await ensure_entity(conn, owner, surface, type_)
+
+    async def resolve_entity(self, owner: str, surface: str) -> Optional[int]:
+        async with self.pool.acquire() as conn:
+            return await resolve_entity(conn, owner, surface)
+
+    async def record_rule_claims(self, span_id: int, claims: Sequence[dict], *,
+                                 extractor: str = RULES_EXTRACTOR, version: str = RULES_VERSION,
+                                 speaker: str | None = None, seg_start: int | None = None,
+                                 seg_end: int | None = None) -> list[int]:
+        """Publish one span's extracted claims as evidence and rebuild their timelines.
+
+        One transaction (spec §5.2 step 3, Phase 1 inline form). Abstained
+        surfaces and unknown verbs are skipped; a re-run adds nothing. Before
+        any evidence is placed, the distinct timeline locks for the batch are
+        taken in sorted (owner, subject_id, verb) order, so two spans naming
+        the same keys in opposite order do not deadlock. The retry on a
+        Postgres deadlock abort is only a backstop, not the ordering mechanism.
+        """
+        for attempt in range(3):
+            try:
+                return await self._record_rule_claims_once(
+                    span_id, claims, extractor, version, speaker, seg_start, seg_end)
+            except asyncpg.exceptions.DeadlockDetectedError:
+                if attempt == 2:
+                    raise
+        return []
+
+    async def _record_rule_claims_once(self, span_id, claims, extractor, version,
+                                       speaker=None, seg_start=None, seg_end=None) -> list[int]:
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                return await record_rule_claims_on_conn(
+                    conn, span_id, claims, extractor, version,
+                    speaker=speaker, seg_start=seg_start, seg_end=seg_end)
+
+    async def record_repair(self, prior_span_id: int, repair_span_id: int, *, deictic: bool,
+                            new_claims: Sequence[dict] = ()) -> int:
+        """User retract evidence for the prior span's claims this repair contradicts.
+
+        Deictic: every claim the prior span asserted. Otherwise: prior-span
+        claims with the same subject, verb and object as a new claim and the
+        opposite polarity. Same owner only; idempotent by the evidence key.
+        Distinct timeline locks are taken in sorted (owner, subject_id, verb)
+        order before any evidence or placeholder is written.
+        """
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                info = await span_info(conn, repair_span_id)
+                prior = await span_info(conn, prior_span_id)
+                if info.role != "user" or prior.owner != info.owner:
+                    return 0
+                rows = await conn.fetch(
+                    "SELECT DISTINCT subject_id, verb, object_key, polarity, subject_surface, object_surface "
+                    "FROM claim_evidence WHERE owner = $1 AND span_id = $2 AND state = 'live' AND act = 'assert'",
+                    info.owner, int(prior_span_id))
+                if not deictic:
+                    contradicted = set()
+                    for c in new_claims:
+                        sid = await resolve_entity(conn, info.owner, str(c.get("subject") or ""))
+                        vrec = await verb_row(conn, str(c.get("verb") or ""))
+                        okey = await object_key_for(conn, info.owner, str(c.get("object") or ""))
+                        if sid is None or vrec is None or okey is None:
+                            continue
+                        flipped = "negative" if (c.get("polarity") or "positive") == "positive" else "positive"
+                        contradicted.add((sid, vrec["verb"], okey, flipped))
+                    rows = [r for r in rows if (int(r["subject_id"]), r["verb"], r["object_key"], r["polarity"])
+                            in contradicted]
+                for owner, subject_id, verb in sorted({(info.owner, int(r["subject_id"]), r["verb"])
+                                                       for r in rows}):
+                    await lock_timeline(conn, owner, subject_id, verb)
+                written, keys = 0, []
+                for r in rows:
+                    vrec = await verb_row(conn, r["verb"])
+                    await lock_timeline(conn, info.owner, int(r["subject_id"]), r["verb"])
+                    holder = await placeholder_claim(conn, info.owner, int(r["subject_id"]), r["verb"],
+                                                     r["object_key"], r["polarity"], repair_span_id)
+                    ev = await conn.fetchval(
+                        "INSERT INTO claim_evidence (owner, claim_id, span_id, speaker, act, polarity, "
+                        "subject_surface, object_surface, subject_id, verb, object_key, extractor, "
+                        "extractor_version, event_time) VALUES ($1, $2, $3, 'user', 'retract', $4, $5, $6, $7, "
+                        "$8, $9, $10, $11, $12) ON CONFLICT (owner, span_id, extractor, extractor_version, "
+                        "subject_id, verb, object_key, polarity, act) WHERE state = 'live' DO NOTHING RETURNING id",
+                        info.owner, holder, int(repair_span_id), r["polarity"], r["subject_surface"],
+                        r["object_surface"], int(r["subject_id"]), r["verb"], r["object_key"],
+                        RULES_EXTRACTOR, RULES_VERSION, info.ts)
+                    if ev is not None:
+                        written += 1
+                    keys.append(timeline_key(info.owner, int(r["subject_id"]), vrec, r["object_key"]))
+                await rebuild_keys(conn, keys)
+                return written
+
+    async def record_alias_equation(self, span_id: int, canon_surface: str, alias_surface: str) -> bool:
+        """Explicit user "X aka Y" (spec §4.1). Attach Y to X; merge when Y names another entity.
+
+        The newer entity merges into the older. The merge is justified by a live
+        equation row (merged.name_norm -> survivor); restating an equation moves
+        that row to the newer span, so deleting the newer span un-merges.
+        """
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                info = await span_info(conn, span_id)
+                if info.role != "user" or is_abstained(canon_surface) or is_abstained(alias_surface):
+                    return False
+                canon_id = await ensure_entity(conn, info.owner, canon_surface)
+                other = await resolve_entity(conn, info.owner, alias_surface)
+                await upsert_alias(conn, info.owner, normalize_name(alias_surface), canon_id, "equation",
+                                   span_id, info.ts)
+                if other is None or other == canon_id:
+                    return True
+                types = {r["id"]: r["type"] for r in await conn.fetch(
+                    "SELECT id, type FROM entity WHERE owner = $1 AND id = ANY($2::bigint[])",
+                    info.owner, [canon_id, other])}
+                if "self" in types.values():
+                    return True
+                survivor, merged = sorted((canon_id, other))
+                merged_norm = await conn.fetchval(
+                    "SELECT name_norm FROM entity WHERE owner = $1 AND id = $2", info.owner, merged)
+                await upsert_alias(conn, info.owner, merged_norm, survivor, "equation", span_id, info.ts)
+                await conn.execute("UPDATE entity SET merged_into = $3 WHERE owner = $1 AND id = $2",
+                                   info.owner, merged, survivor)
+                await rebuild_keys(conn, await reresolve(conn, info.owner, {merged, survivor}))
+                return True
+
+    async def job_add(self, owner: str, kind: str, op_id: str, payload: Dict[str, Any], *,
+                      claimed_by: Optional[str] = None, lease_s: float = CAPTURE_LEASE_S,
+                      session_id: Optional[str] = None, event_time=None, priority: int = 0):
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "INSERT INTO durable_job (owner, kind, op_id, payload, session_id, event_time, priority, "
+                "status, claimed_by, lease_expires_at, fence) VALUES ($1, $2, $3, $4::jsonb, $5, "
+                "coalesce($6, now()), $7, CASE WHEN $8::text IS NULL THEN 'pending' ELSE 'leased' END, $8, "
+                "CASE WHEN $8::text IS NULL THEN NULL ELSE now() + make_interval(secs => $9) END, "
+                "CASE WHEN $8::text IS NULL THEN 0 ELSE 1 END) "
+                "ON CONFLICT (owner, kind, op_id) DO NOTHING RETURNING id, fence",
+                owner, kind, op_id, json.dumps(payload), session_id, event_time, int(priority),
+                claimed_by, float(lease_s))
+            if row is None:
+                row = await conn.fetchrow(
+                    "SELECT id, fence FROM durable_job WHERE owner = $1 AND kind = $2 AND op_id = $3 "
+                    "AND status <> 'done'", owner, kind, op_id)
+        return (int(row["id"]), int(row["fence"])) if row is not None else None
+
+    async def job_add_model_batch(self, owner: str, session_id: str, span_id: int, *,
+                                  event_time=None) -> None:
+        """Append a user span to the latest pending session batch, or create one."""
+        span = int(span_id)
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                row = await conn.fetchrow(
+                    "SELECT id, payload FROM durable_job WHERE owner = $1 AND kind = 'extract_model' "
+                    "AND session_id = $2 AND status = 'pending' ORDER BY created_at DESC, id DESC "
+                    "LIMIT 1 FOR UPDATE",
+                    owner, session_id,
+                )
+                if row is not None:
+                    payload = _payload(row["payload"])
+                    span_ids = [int(value) for value in payload.get("span_ids", [])]
+                    if span in span_ids:
+                        return
+                    if len(span_ids) < MODEL_BATCH_SIZE:
+                        span_ids.append(span)
+                        payload["span_ids"] = span_ids
+                        await conn.execute(
+                            "UPDATE durable_job SET payload = $2::jsonb, created_at = now() "
+                            "WHERE id = $1 AND status = 'pending'",
+                            int(row["id"]), json.dumps(payload),
+                        )
+                        return
+
+                payload = {
+                    "span_ids": [span],
+                    "extractor": "model",
+                    "version": "1",
+                    "usage": {"calls": 0},
+                }
+                op_id = f"{session_id}:window:{span}:1"
+                await conn.execute(
+                    "INSERT INTO durable_job (owner, kind, op_id, payload, session_id, event_time, "
+                    "priority, status, fence) VALUES ($1, 'extract_model', $2, $3::jsonb, $4, "
+                    "coalesce($5, now()), 0, 'pending', 0) ON CONFLICT (owner, kind, op_id) DO NOTHING",
+                    owner, op_id, json.dumps(payload), session_id, event_time,
+                )
+                await conn.execute(
+                    "UPDATE durable_job SET payload = jsonb_set(payload, '{batch_started_at}', "
+                    "to_jsonb(now()::text), true) WHERE owner = $1 AND kind = 'extract_model' "
+                    "AND op_id = $2 AND payload->>'batch_started_at' IS NULL",
+                    owner, op_id,
+                )
+
+    async def job_add_model_batch_paired(self, owner: str, session_id: str, span_id: int, *,
+                                         paired_with: int, event_time=None) -> None:
+        """Append ``span_id`` to whatever batch contains ``paired_with``, even
+        if that batch is already at MODEL_BATCH_SIZE or has left 'pending'
+        (claimed/flushed). Spec 4 T4.1: a user turn and its assistant reply
+        must stay in the same model-extraction prompt; append-by-arrival-order
+        (job_add_model_batch) cannot guarantee that across a full-batch or
+        flush race between the two enqueue calls.
+
+        If the paired batch is still 'pending', the reply is appended
+        directly, bypassing the MODEL_BATCH_SIZE cap for this one append
+        (the pair is one semantic unit). If the paired batch already left
+        'pending', a fresh batch is created containing both span ids --
+        re-including ``paired_with`` is safe: claim identity is keyed by
+        (subject, verb, object, polarity), not job id, so re-extracting an
+        already-processed span cannot duplicate a claim, only re-run the
+        model call.
+        """
+        span = int(span_id)
+        paired = int(paired_with)
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                row = await conn.fetchrow(
+                    "SELECT id, status, payload FROM durable_job WHERE owner = $1 "
+                    "AND kind = 'extract_model' AND payload -> 'span_ids' @> $2::jsonb "
+                    "ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE",
+                    owner, json.dumps([paired]),
+                )
+                if row is not None and row["status"] == "pending":
+                    payload = _payload(row["payload"])
+                    span_ids = [int(value) for value in payload.get("span_ids", [])]
+                    if span not in span_ids:
+                        span_ids.append(span)
+                        payload["span_ids"] = span_ids
+                        await conn.execute(
+                            "UPDATE durable_job SET payload = $2::jsonb, created_at = now() "
+                            "WHERE id = $1 AND status = 'pending'",
+                            int(row["id"]), json.dumps(payload),
+                        )
+                    return
+
+                # Paired batch is gone (claimed/flushed) or never existed yet
+                # (e.g. the user span was never eligible for model batching
+                # on its own) -- start a fresh paired batch with both spans.
+                payload = {
+                    "span_ids": [paired, span],
+                    "extractor": "model",
+                    "version": "1",
+                    "usage": {"calls": 0},
+                }
+                op_id = f"{session_id}:pair:{paired}:{span}:1"
+                await conn.execute(
+                    "INSERT INTO durable_job (owner, kind, op_id, payload, session_id, event_time, "
+                    "priority, status, fence) VALUES ($1, 'extract_model', $2, $3::jsonb, $4, "
+                    "coalesce($5, now()), 0, 'pending', 0) ON CONFLICT (owner, kind, op_id) DO NOTHING",
+                    owner, op_id, json.dumps(payload), session_id, event_time,
+                )
+                await conn.execute(
+                    "UPDATE durable_job SET payload = jsonb_set(payload, '{batch_started_at}', "
+                    "to_jsonb(now()::text), true) WHERE owner = $1 AND kind = 'extract_model' "
+                    "AND op_id = $2 AND payload->>'batch_started_at' IS NULL",
+                    owner, op_id,
+                )
+
+    async def job_add_model_batch_standalone(self, owner: str, session_id: str, span_id: int, *,
+                                             event_time=None) -> None:
+        """Always start a fresh batch containing only ``span_id`` -- never
+        append to an existing pending batch for this session.
+
+        Spec 4: an assistant reply with no known paired user turn (its
+        preceding user turn was dropped as noise, so there is no
+        previous_conversation_id to pin against) must not fall back to
+        job_add_model_batch's "append to the latest pending session batch"
+        heuristic -- that could silently glom it onto a different, unrelated
+        user turn's accumulating batch. It either gets its own batch (this
+        method) or is skipped; it never shares a batch by arrival-order luck.
+        """
+        span = int(span_id)
+        payload = {
+            "span_ids": [span],
+            "extractor": "model",
+            "version": "1",
+            "usage": {"calls": 0},
+        }
+        op_id = f"{session_id}:orphan:{span}:1"
+        async with self.pool.acquire() as conn:
+            await conn.execute(
+                "INSERT INTO durable_job (owner, kind, op_id, payload, session_id, event_time, "
+                "priority, status, fence) VALUES ($1, 'extract_model', $2, $3::jsonb, $4, "
+                "coalesce($5, now()), 0, 'pending', 0) ON CONFLICT (owner, kind, op_id) DO NOTHING",
+                owner, op_id, json.dumps(payload), session_id, event_time,
+            )
+            await conn.execute(
+                "UPDATE durable_job SET payload = jsonb_set(payload, '{batch_started_at}', "
+                "to_jsonb(now()::text), true) WHERE owner = $1 AND kind = 'extract_model' "
+                "AND op_id = $2 AND payload->>'batch_started_at' IS NULL",
+                owner, op_id,
+            )
+
+    async def job_flush_model_batches(self, owner: str, session_id: str) -> int:
+        """Make pending batches for a session claimable when its conversation closes."""
+        async with self.pool.acquire() as conn:
+            status = await conn.execute(
+                "UPDATE durable_job SET payload = jsonb_set(payload, '{flush}', 'true'::jsonb, true) "
+                "WHERE owner = $1 AND kind = 'extract_model' AND session_id = $2 "
+                "AND status = 'pending'",
+                owner, session_id,
+            )
+        return _count(status)
+
+    async def job_claim(self, kind: str, worker: str, limit: int, *, lease_s: float,
+                        min_age_s: float = 0.0, max_attempts: int = JOB_MAX_ATTEMPTS,
+                        session_ordered: bool = False,
+                        defer_backfill: bool = False,
+                        ready_model_batch: bool = False) -> list[tuple[int, int, dict]]:
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                await conn.execute(
+                    "UPDATE durable_job SET status = 'failed', claimed_by = NULL, lease_expires_at = NULL "
+                    "WHERE kind = $1 AND attempts >= $2 AND (status IN ('pending', 'retryable') "
+                    "OR (status = 'leased' AND lease_expires_at < now()))", kind, int(max_attempts))
+                rows = await conn.fetch(
+                    f"""
+                    UPDATE durable_job j
+                       SET status = 'leased', claimed_by = $2,
+                           lease_expires_at = now() + make_interval(secs => $3),
+                           fence = j.fence + 1, attempts = j.attempts + 1
+                     WHERE j.id IN (
+                           SELECT c.id FROM durable_job c
+                            WHERE c.kind = $1 AND c.attempts < $5
+                              AND (c.status = 'pending'
+                                   OR (c.status = 'retryable' AND c.next_attempt_at <= now())
+                                   OR (c.status = 'leased' AND c.lease_expires_at < now()))
+                              AND c.created_at < now() - make_interval(secs => $4)
+                              AND (NOT $9::boolean OR c.kind <> 'extract_model' OR
+                                   coalesce(jsonb_array_length(c.payload->'span_ids'), 0) >= $10 OR
+                                   c.payload->>'flush' = 'true' OR
+                                   c.created_at < now() - make_interval(secs => $11) OR
+                                   coalesce((c.payload->>'batch_started_at')::timestamptz,
+                                            c.created_at) < now() - make_interval(secs => $12))
+                              AND (NOT $6::boolean OR NOT EXISTS (
+                                    SELECT 1 FROM durable_job e
+                                     WHERE e.owner = c.owner AND e.kind = c.kind
+                                       AND e.session_id = c.session_id AND e.status IN {_LIVE}
+                                       AND (e.event_time, e.id) < (c.event_time, c.id)))
+                              AND (NOT $8::boolean OR c.priority = 0 OR NOT EXISTS (
+                                    SELECT 1 FROM durable_job l
+                                     WHERE l.kind = c.kind AND l.priority = 0
+                                       AND l.status IN {_LIVE}))
+                            ORDER BY c.priority, c.event_time NULLS LAST, c.id
+                            LIMIT $7
+                            FOR UPDATE SKIP LOCKED)
+                    RETURNING j.id, j.fence, j.payload
+                    """,
+                    kind, worker, float(lease_s), float(min_age_s), int(max_attempts),
+                    bool(session_ordered), int(limit), bool(defer_backfill),
+                    bool(ready_model_batch), MODEL_BATCH_SIZE,
+                    MODEL_BATCH_IDLE_S, MODEL_BATCH_MAX_WAIT_S)
+        return [(int(r["id"]), int(r["fence"]), _payload(r["payload"])) for r in rows]
+
+    async def outbox_add(self, agent_identity: str, item: Dict[str, Any], claimed_by: str, op_id: str):
+        return await self.job_add(agent_identity, "capture", op_id, item, claimed_by=claimed_by,
+                                  lease_s=CAPTURE_LEASE_S)
+
+    async def outbox_counts(self) -> dict[str, int]:
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                f"SELECT count(*) FILTER (WHERE status IN {_LIVE} AND attempts < $1)::int AS pending, "
+                f"count(*) FILTER (WHERE status = 'failed' OR (status IN {_LIVE} AND attempts >= $1))::int "
+                f"AS parked FROM durable_job WHERE kind = 'capture'", JOB_MAX_ATTEMPTS)
+        return {"pending": int(row["pending"]), "parked": int(row["parked"])}
+
+    async def outbox_done(self, outbox_id: int, fence: int) -> bool:
+        return await self.job_done(outbox_id, fence, delete=True)
+
+    async def outbox_unclaim(self, outbox_id: int, fence: int, error: Optional[str] = None) -> bool:
+        return await self.job_release(outbox_id, fence, error)
+
+    async def outbox_release(self, claimed_by: str) -> int:
+        return await self.job_release_worker(claimed_by)
+
+    async def outbox_claim_stale(self, claimed_by: str, limit: int, *, min_age_s: float = 30.0,
+                                 stale_claim_s: float = CAPTURE_LEASE_S,
+                                 max_attempts: int = JOB_MAX_ATTEMPTS) -> list[tuple[int, int, dict]]:
+        return await self.job_claim("capture", claimed_by, limit, lease_s=stale_claim_s,
+                                    min_age_s=min_age_s, max_attempts=max_attempts)
+
+    async def work_event_capture_batch(self, events: List[Dict[str, Any]]) -> int:
+        """Insert each event; a replayed (owner, session_id, source_event_id)
+        is a silent no-op (ON CONFLICT DO NOTHING), not an error -- retrying
+        the same durable job must never duplicate captured events. Returns
+        the count of rows actually inserted (new, not replayed)."""
+        if not events:
+            return 0
+        inserted = 0
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                for event in events:
+                    row = await conn.fetchrow(
+                        "INSERT INTO work_event "
+                        "(owner, session_id, span_id, source_event_id, tool, status_code, "
+                        " summary, content_hash, refs) "
+                        "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb) "
+                        "ON CONFLICT (owner, session_id, source_event_id) DO NOTHING "
+                        "RETURNING id",
+                        event["owner"], event["session_id"], event.get("span_id"),
+                        event["source_event_id"], event["tool"], event.get("status_code"),
+                        event["summary"], event["content_hash"],
+                        json.dumps(event.get("refs") or {}),
+                    )
+                    if row is not None:
+                        inserted += 1
+        return inserted
+
+    async def merge_vertices_batched(
+        self, items: Iterable[Tuple[str, Dict[str, Any]]], batch_size: int = 50
+    ) -> List[Optional[str]]:
+        """MERGE vertices on minimal unique key {name}; batch >=50 per txn.
+
+        Each statement is SAVEPOINT-guarded so one failure never poisons the
+        batch's transaction. Returns STRINGIFIED vertex ids (None on failure).
+        """
+        results: List[Optional[str]] = []
+        items = list(items)
+        graph = self.graph_name
+
+        for start in range(0, len(items), batch_size):
+            chunk_items = items[start : start + batch_size]
+            async with self.pool.acquire() as conn:
+                await self.load_age(conn)
+                try:
+                    async with conn.transaction():
+                        for idx, (label, props) in enumerate(chunk_items):
+                            sp = _savepoint_name("merge_v", idx)
+                            await conn.execute(f"SAVEPOINT {sp}")
+                            try:
+                                name = props.get("name") or props.get("path")
+                                if not name:
+                                    results.append(None)
+                                    await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                    continue
+                                key_prop = "path" if "path" in props else "name"
+                                non_key = {k: v for k, v in props.items() if k != key_prop}
+                                # AGE 1.6 has no ON CREATE SET / ON MATCH SET.
+                                # MERGE on the minimal key, then SET mutable props.
+                                # weight/created_at keep the first value (coalesce).
+                                # String values are agtype parameters, not inlined.
+                                body, params = vertex_merge_body(
+                                    label,
+                                    key_prop,
+                                    name,
+                                    non_key,
+                                    mode="assign",
+                                    coalesce_keys=frozenset({"weight", "created_at"}),
+                                )
+                                sql, args = cypher_statement(graph, body, "id agtype", params)
+                                row = await conn.fetchrow(sql, *args)
+                                await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                if row is not None:
+                                    raw = row["id"]
+                                    vid = str(raw).strip('"')
+                                    try:
+                                        results.append(str(int(vid)))  # stringify at boundary
+                                    except ValueError:
+                                        results.append(None)
+                                else:
+                                    results.append(None)
+                            except Exception as exc:
+                                try:
+                                    await conn.execute(f"ROLLBACK TO SAVEPOINT {sp}")
+                                except asyncpg.PostgresError:
+                                    pass
+                                try:
+                                    await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                except asyncpg.PostgresError:
+                                    pass
+                                logger.warning("vertex MERGE failed %s", props, exc_info=True)
+                                note_graph_write_failed(exc)
+                                results.append(None)
+                except Exception as exc:
+                    logger.warning("batch txn failed wholesale", exc_info=True)
+                    # Pad only the remainder of THIS chunk (items before the txn's
+                    # first failure may already have appended results).
+                    expected = start + len(chunk_items)
+                    missing = expected - len(results)
+                    for _ in range(missing):
+                        note_graph_write_failed(exc)
+                    if missing:
+                        results.extend([None] * missing)
+        return results
+
+    async def merge_edges_batched(
+        self, edges: Iterable[Tuple[str, int, int]], batch_size: int = 50,
+        edge_props: Optional[Dict[Tuple[str,int,int], Dict[str, Any]]] = None,
+    ) -> int:
+        """MERGE edges on (start, end, label); SAVEPOINT-guarded, batched.
+
+        edge_props optional map (label,src,dst) -> {weight, cosine, ...}
+        merged via SET e += props (AGE 1.6 MERGE then SET).
+        """
+        done = 0
+        edges = list(edges)
+        graph = self.graph_name
+        for start in range(0, len(edges), batch_size):
+            chunk_edges = edges[start : start + batch_size]
+            async with self.pool.acquire() as conn:
+                await self.load_age(conn)
+                try:
+                    async with conn.transaction():
+                        for idx, (label, src, dst) in enumerate(chunk_edges):
+                            sp = _savepoint_name("merge_e", idx)
+                            await conn.execute(f"SAVEPOINT {sp}")
+                            try:
+                                props = (edge_props or {}).get((label, src, dst), {})
+                                body, params = edge_merge_body(label, src, dst, props)
+                                sql, args = cypher_statement(graph, body, "id agtype", params)
+                                row = await conn.fetchrow(sql, *args)
+                                await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                if row is not None:
+                                    done += 1
+                            except Exception as exc:
+                                try:
+                                    await conn.execute(f"ROLLBACK TO SAVEPOINT {sp}")
+                                except asyncpg.PostgresError:
+                                    pass
+                                try:
+                                    await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                except asyncpg.PostgresError:
+                                    pass
+                                logger.warning("edge MERGE failed", exc_info=True)
+                                note_graph_write_failed(exc)
+                except Exception as exc:
+                    logger.warning("edge batch txn failed", exc_info=True)
+                    note_graph_write_failed(exc)
+        return done
 
 # --- CAP-031 Part 2: quantity aggregate store reads (identical bodies) -------
 # Raw turn text is read in memory only by the latest/date_diff paths below;
