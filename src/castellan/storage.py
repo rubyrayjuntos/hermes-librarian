@@ -969,6 +969,25 @@ class _StorageContext(_StoreMergeMixin):
         )
         return int(row["id"])
 
+    async def bridge_turn(self, conv_id: int, vertex_id: int) -> None:
+        """Bridge a conversation Turn vertex: conv_{id} -> Turn vertex."""
+        chunk_id = f"conv_{int(conv_id)}"
+        async with self.pool.acquire() as conn:
+            try:
+                await conn.execute(
+                    """
+                    INSERT INTO memory_chunk_nodes (chunk_id, source, vertex_id, graph_name)
+                    VALUES ($1, $2, $3, $4)
+                    ON CONFLICT (chunk_id, source, vertex_id) WHERE noun_id IS NULL DO NOTHING
+                    """,
+                    chunk_id,
+                    "conversation",
+                    int(vertex_id),
+                    self.graph_name,
+                )
+            except Exception:
+                logger.warning("bridge_turn failed", exc_info=True)
+
     async def write_passports(self, rows: list[dict]) -> None:
         if not rows:
             return
