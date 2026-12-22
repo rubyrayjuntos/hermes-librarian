@@ -48,6 +48,7 @@ import castellan.storage  # extracted lexical_search SQL boundary
 import castellan._claim_walk  # CAP-028 claim walk: no host/model dependency
 import castellan._entities  # CAP-028 normalization: no host/model dependency
 import castellan._retrieve_hybrid  # CAP-028/029 orchestration: no host/model dependency
+import castellan._quantities  # CAP-031 quantity routing: no host/model dependency
 policy = AuthorityPolicy()
 caller = policy.issue_subject("probe-app")
 policy.grant(caller, owner="owner-a", scope="notes", actions=frozenset({"open"}))
