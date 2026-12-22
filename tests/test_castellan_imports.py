@@ -41,6 +41,10 @@ sys.meta_path.insert(0, Blocker())
 from castellan import AuthorityPolicy, CastellanConfig, open_castellan
 from castellan.errors import StorageUnavailable
 import castellan.embedding  # must not load model/HTTP dependencies at import time
+import castellan._adaptive  # CAP-030 pure deps: no host/model dependency
+import castellan._fusion  # CAP-027 RRF: no host/model dependency
+import castellan._lexical  # CAP-027 lexical/recency: no host/model dependency
+import castellan.storage  # extracted lexical_search SQL boundary
 policy = AuthorityPolicy()
 caller = policy.issue_subject("probe-app")
 policy.grant(caller, owner="owner-a", scope="notes", actions=frozenset({"open"}))
