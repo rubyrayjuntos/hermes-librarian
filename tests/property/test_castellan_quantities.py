@@ -1,10 +1,10 @@
-"""CAP-031 Part 1: differential properties of the extracted quantity routing.
+"""CAP-031 Parts 1-2: differential properties of the extracted quantities.
 
-Generated questions/values test the pure router and renderer against the
-unchanged legacy implementations. Core and legacy AggregateQuery /
-AggregateResult are distinct classes, so comparisons use
-dataclasses.asdict, never object equality across the two modules.
-Aggregate store reads are Part 2; provider/config wiring stays legacy.
+Generated questions/values/rows test the pure router, renderer and
+aggregate-time helpers against the unchanged legacy implementations.
+Core and legacy AggregateQuery / AggregateResult are distinct classes,
+so comparisons use dataclasses.asdict, never object equality across
+the two modules. Provider/config wiring stays legacy.
 """
 from __future__ import annotations
 
@@ -141,3 +141,164 @@ def test_defaults_and_signatures_preserved():
     assert dataclasses.asdict(query) == dataclasses.asdict(legacy.AggregateQuery("lookup"))
     assert query.item_tokens == () and query.groups == () and query.multi is False
     assert core.AggregateResult("count", "games", None, "count", 0).span_ids == ()
+
+
+# --- CAP-031 Part 2: aggregate-time helpers -----------------------------------
+
+import copy
+from datetime import date, datetime, timezone
+
+WORDS = st.sampled_from([
+    "raise", "raised", "raising", "run", "running", "bike", "bikes",
+    "coffee", "games", "game", "class", "classes", "try", "tried",
+    "stop", "stopped", "fern", "box", "boxes", "gas", "ss", "a", "ab",
+    "hospital", "charity", "followers", "budget", "",
+])
+
+
+@given(st.lists(WORDS, max_size=6))
+@settings(max_examples=200)
+def test_stem_inflections_candidate_tokens_match_legacy(words):
+    for word in words:
+        assert core.stem(word) == legacy.stem(word)
+        assert core.inflections(word) == legacy.inflections(word)
+    groups = tuple((tuple(words[:1]), ()) for _ in words[:2])
+    core_query = core.AggregateQuery("sum", tuple(words), "money", groups=groups)
+    legacy_query = legacy.AggregateQuery("sum", tuple(words), "money", groups=groups)
+    assert core.candidate_tokens(core_query) == legacy.candidate_tokens(legacy_query)
+
+
+ROW_ITEMS = st.sampled_from([
+    "coffee", "bike lights", "bike helmet", "space mountain", "celeste",
+    "rain jacket", "hiking poles", "negroni home", "games",
+])
+ROW_VALUES = st.sampled_from(
+    [None, Decimal(1), Decimal(2), Decimal(3), Decimal(5), Decimal(10),
+     Decimal(15), Decimal(40), Decimal("2.5")])
+
+
+@st.composite
+def quantity_rows(draw):
+    rows = []
+    for _ in range(draw(st.integers(0, 8))):
+        unit = draw(st.sampled_from(["count", "usd", "hour", "minute", None]))
+        value = draw(ROW_VALUES)
+        rows.append({
+            "span_id": draw(st.integers(1, 6)),
+            "item_canon": draw(ROW_ITEMS),
+            "summary": draw(st.sampled_from([
+                "spent coffee", "bike lights installed", "made negroni home",
+                "rode space mountain", "played celeste", "rain jacket",
+                "hiking poles", "bought games", ""])),
+            "count_value": value if unit == "count" else None,
+            "amount": value if unit != "count" else None,
+            "unit": unit,
+            "mention": draw(st.sampled_from(["event", "recap", "running_total"])),
+            "event_date": draw(st.one_of(
+                st.none(),
+                st.sampled_from([date(2026, 3, 1), date(2026, 3, 11)]))),
+            # Real quantity_span rows always carry event_time (the turn ts);
+            # mixing None with aware datetimes raises in legacy too.
+            "event_time": draw(st.sampled_from([
+                datetime(2026, 3, 1, 12, tzinfo=timezone.utc),
+                datetime(2026, 3, 2, 12, tzinfo=timezone.utc),
+                datetime(2026, 3, 11, 12, tzinfo=timezone.utc)])),
+        })
+    return rows
+
+
+@given(quantity_rows(),
+       st.sampled_from([("coffee",), ("bike",), ("negroni", "home"),
+                        ("rain", "jacket"), ("games",), ("celeste",)]),
+       st.booleans())
+@settings(max_examples=200)
+def test_collapse_and_select_rows_match_legacy(rows, item_tokens, multi):
+    assert core.collapse_restatements(copy.deepcopy(rows)) == \
+        legacy.collapse_restatements(copy.deepcopy(rows))
+    groups = ((item_tokens, ()),)
+    if multi:
+        groups = groups + ((("hiking", "poles"), ()),)
+    core_query = core.AggregateQuery(
+        "sum", item_tokens, "money", groups=groups, multi=multi)
+    legacy_query = legacy.AggregateQuery(
+        "sum", item_tokens, "money", groups=groups, multi=multi)
+    assert core.select_rows(core_query, copy.deepcopy(rows)) == \
+        legacy.select_rows(legacy_query, copy.deepcopy(rows))
+
+
+LATER_TEXTS = st.sampled_from([
+    "I now have four bikes.",
+    "I have 3 bikes and 2 cars.",
+    "Close to 1300 followers now, I think.",
+    "I have 1,300 Instagram followers.",
+    "No numbers here at all.",
+    "Four bikes with me on this trip. Also 5 helmets.",
+    "My budget is $500 now.",
+    "I got a new one.",
+    "",
+])
+
+
+@given(st.sampled_from(["bikes", "instagram followers", "budget", ""]),
+       st.sampled_from([Decimal(3), Decimal(1250), Decimal(400)]),
+       st.lists(LATER_TEXTS, max_size=4))
+@settings(max_examples=200)
+def test_newer_state_value_matches_legacy(subject, value, later_turns):
+    assert core.newer_state_value(subject, value, later_turns) == \
+        legacy.newer_state_value(subject, value, later_turns)
+
+
+DATE_TEXTS = st.sampled_from([
+    "I repotted the fern on February 26th.",
+    "The mass at St. Mary's was on January 2nd. Then lunch.",
+    "I planted the seedlings yesterday.",
+    "That was 3 days ago, the workshop.",
+    "Last Tuesday I went to the gardening workshop.",
+    "On 2026-03-01 I paid for the dentist visit.",
+    "May 3 is when it happened, maybe.",
+    "It happened on May 3, 2025 at the market.",
+    "Today I finished the puzzle. It cost 2.5 hours.",
+    "No date in this sentence about coffee.",
+    "",
+])
+
+
+@given(st.lists(DATE_TEXTS, max_size=3).map(" ".join),
+       st.lists(st.sampled_from(
+           ["fern", "seedlings", "workshop", "dentist", "puzzle", "coffee"]),
+           max_size=3))
+@settings(max_examples=200)
+def test_event_date_and_resolve_date_match_legacy(text, item_tokens):
+    anchor = datetime(2026, 3, 15, 12, tzinfo=timezone.utc)
+    assert core._sentences(text) == legacy._sentences(text)
+    assert core._content_tokens(text) == legacy._content_tokens(text)
+    assert core._resolve_date(text, anchor) == legacy._resolve_date(text, anchor)
+    assert core._resolve_date(text, None) == legacy._resolve_date(text, None)
+    assert core.event_date_from_turn(text, item_tokens, anchor=anchor) == \
+        legacy.event_date_from_turn(text, item_tokens, anchor=anchor)
+
+
+@given(st.dates(min_value=date(2024, 1, 1), max_value=date(2027, 12, 31)),
+       st.dates(min_value=date(2024, 1, 1), max_value=date(2027, 12, 31)),
+       st.sampled_from(["day", "week", "hour", None]),
+       st.booleans())
+@settings(max_examples=200)
+def test_date_diff_value_matches_legacy(d1, d2, target, same_turn):
+    assert core.date_diff_value(d1, d2, target, same_turn=same_turn) == \
+        legacy.date_diff_value(d1, d2, target, same_turn=same_turn)
+
+
+def test_part2_constants_and_signatures_preserved():
+    import inspect
+
+    assert core.MINUTES_PER == legacy.MINUTES_PER
+    assert core._MONTHS == legacy._MONTHS
+    assert core._MONTH_ABBR == legacy._MONTH_ABBR
+    assert core._WEEKDAYS == legacy._WEEKDAYS
+    assert core._VOWELS == legacy._VOWELS
+    for name in ("collapse_restatements", "stem", "inflections",
+                 "candidate_tokens", "select_rows", "event_date_from_turn",
+                 "newer_state_value", "date_diff_value", "_resolve_date",
+                 "_to_decimal", "_sentences", "_content_tokens"):
+        assert list(inspect.signature(getattr(core, name)).parameters) == list(
+            inspect.signature(getattr(legacy, name)).parameters), name
