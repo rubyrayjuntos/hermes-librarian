@@ -409,14 +409,17 @@ async def _open_runtime(
         yield handle, warm
     finally:
         try:
+            # Warm-up cancellation precedes pool release (pre-PR5 order):
+            # the timed-out warm-up query must be cancelled before its
+            # pool is released, or backend teardown outlives the handle.
+            if warm is not None:
+                await warm.close(config.close_timeout_s)
             if handle is not None:
                 try:
                     await handle.close(config.close_timeout_s)
                 except Exception:
                     pass
                 handle._invalidate()
-            if warm is not None:
-                await warm.close(config.close_timeout_s)
         finally:
             if pool is not None and (handle is None or handle._pool is not None):
                 await _release_pool(pool, config.close_timeout_s)
