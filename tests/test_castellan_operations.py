@@ -17,11 +17,16 @@ from castellan import (
     AccessDenied,
     AccessRevoked,
     AuthorityPolicy,
+    CastellanConfig,
+    ConfigError,
+    EvidenceResult,
     HandleClosed,
     InvalidRequest,
+    SecretStr,
     flush,
     get,
     pack_injection,
+    prefetch,
     recall,
     receipt_for,
     ref_for,
@@ -31,7 +36,7 @@ from castellan import (
 from castellan.lifecycle import CastellanHandle
 from castellan.packing import DEFAULT_FULL_SPAN_CAP, DEFAULT_SPAN_CHARS
 
-ALL_ACTIONS = ["open", "remember", "status", "recall", "get", "flush"]
+ALL_ACTIONS = ["open", "remember", "status", "recall", "get", "flush", "prefetch"]
 AT = "2026-12-16T12:00:00Z"
 
 
@@ -95,13 +100,16 @@ class FakeStore:
 
 
 def make_handle(store, *, owner="owner-a", scope="notes", actions=ALL_ACTIONS,
-                policy=None, subject_id="app-one"):
+                policy=None, subject_id="app-one", config=None,
+                prefetch_settings=None):
     policy = policy or AuthorityPolicy()
     caller = policy.issue_subject(subject_id)
     grant_id = policy.grant(caller, owner=owner, scope=scope, actions=actions)
     ctx = policy.authorize(caller, owner=owner, scope=scope, action="open",
                            principal="test")
-    handle = CastellanHandle(replace(ctx, version="0.1"), policy, store)
+    handle = CastellanHandle(
+        replace(ctx, version="0.1"), policy, store,
+        config=config, prefetch_settings=prefetch_settings)
     return policy, caller, grant_id, handle
 
 
@@ -450,3 +458,95 @@ def test_pack_injection_custom_arguments_byte_identical() -> None:
                   match_query="PostgreSQL")
     assert pack_injection(spans, **kwargs).encode() == format_span_injection(
         spans, **kwargs).encode()
+
+
+# ----------------------------------------------------------------- prefetch
+
+def test_prefetch_settings_bound_at_open_with_legacy_defaults() -> None:
+    from castellan._prefetch import _PrefetchSettings
+
+    _p, _c, _g, handle = make_handle(FakeStore())
+    assert handle._prefetch_settings == _PrefetchSettings()
+    assert handle._prefetch_settings.tiered_injection is True
+    assert handle._embedder is None  # lazy: open loads no model
+
+    custom = _PrefetchSettings(lexical_arm=True, vector_k=4)
+    _p, _c, _g, bound = make_handle(FakeStore(), prefetch_settings=custom)
+    assert bound._prefetch_settings is custom
+    with pytest.raises(ConfigError):
+        make_handle(FakeStore(), prefetch_settings={"lexical_arm": True})
+
+
+def test_embed_config_fields_validated() -> None:
+    cfg = CastellanConfig(password=SecretStr("pw"), embed_cache_dir="/tmp/models")
+    assert cfg.embed_url == "" and cfg.embed_cache_dir == "/tmp/models"
+    with pytest.raises(ConfigError):
+        CastellanConfig(password=SecretStr("pw"), embed_cache_dir=123)
+    with pytest.raises(ConfigError):
+        CastellanConfig(password=SecretStr("pw"), embed_key="plain")
+
+
+async def test_prefetch_missing_grant_denied_and_unconfigured_is_error() -> None:
+    store = FakeStore()
+    _p, caller, _g, handle = make_handle(
+        store, actions=["open", "remember", "status", "recall", "get", "flush"])
+    with pytest.raises(AccessDenied):
+        await prefetch(handle, caller, query="coffee")
+
+    # Granted but no embedder configured on the handle: typed error,
+    # never empty-as-absence.
+    _p, caller, _g, handle = make_handle(store)
+    result = await prefetch(handle, caller, query="coffee")
+    assert result.status == "error" and result.code == "unavailable"
+    assert result.rendered_evidence == ""
+    with pytest.raises(InvalidRequest):
+        await prefetch(handle, caller, query="  ")
+
+
+def test_evidence_result_shape() -> None:
+    result = EvidenceResult(
+        status="ok", rendered_evidence="block", route="count",
+        selected_refs=("conv_1",), recall_count=1, recall_src=("conv_1",))
+    assert result.to_dict() == {
+        "status": "ok",
+        "rendered_evidence": "block",
+        "diagnostics": {
+            "route": "count", "adaptive": None,
+            "selected_refs": ["conv_1"], "recall_count": 1,
+            "recall_src": ["conv_1"],
+        },
+    }
+
+
+class _StubEmbedder:
+    """Test double for the external model only; real ONNX path is integration."""
+
+    def __init__(self, vector):
+        self._vector = vector
+
+    async def embed_text(self, text, *, as_query=False):
+        return self._vector
+
+
+async def test_remember_embedding_status_indexed_vs_available() -> None:
+    store = FakeStore()
+    _p, caller, _g, handle = make_handle(store)
+    handle._embedder = _StubEmbedder([0.1] * 768)
+    written = await _remember(handle, caller)
+    assert written.status == "durable"
+    assert store.rows[("owner-a", "notes", "k1")]["has_embedding"] is True
+    assert store.rows[("owner-a", "notes", "k1")]["metadata"]["castellan"]["embedded"]
+    resolved = await status(handle, caller, receipt=written.receipt)
+    assert resolved.retrieval == "indexed"
+    assert resolved.to_dict()["retrieval"] == "indexed"
+
+
+async def test_remember_embed_failure_commits_unindexed_honestly() -> None:
+    store = FakeStore()
+    _p, caller, _g, handle = make_handle(store)
+    handle._embedder = _StubEmbedder(None)  # model failure
+    written = await _remember(handle, caller)
+    assert written.status == "durable"  # custody is not search readiness
+    assert store.rows[("owner-a", "notes", "k1")]["has_embedding"] is False
+    resolved = await status(handle, caller, receipt=written.receipt)
+    assert resolved.retrieval == "available"
