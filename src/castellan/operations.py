@@ -84,7 +84,9 @@ from .lifecycle import CastellanHandle, _EmbedderUnavailable
 OPERATIONS: tuple[str, ...] = (
     "remember", "status", "recall", "get", "flush", "prefetch",
     "record_turn", "mutate_memory", "inspect_audit",
-    "delete_spans", "compact_concepts", "health", "verify")
+    "delete_spans", "compact_concepts", "health", "verify",
+    "search_memory", "get_memory", "expand_paths", "inspect_graph",
+    "install_module", "set_module_enabled")
 
 # Recall fetches a bounded candidate window beyond max_items so truncation and
 # counts are honest without scanning unboundedly. `selected` is therefore the
@@ -1010,6 +1012,246 @@ async def prefetch(
         code="unavailable" if status == "error" else None,
     )
 
+
+
+# ---------------------------------------------------------------------------
+# PR 6: tool semantics, graph expansion (ordinary grants, owner from handle)
+# ---------------------------------------------------------------------------
+
+async def search_memory(
+    handle: CastellanHandle, caller: Subject, *, query: str, k: int = 10
+) -> Any:
+    """Semantic memory search (legacy ``memory_search`` tool semantics).
+
+    Requires a current ``search_memory`` grant. Same embed+vector_search
+    call prefetch uses; owner from the handle. ``k`` is clamped to the
+    core cap (10); hosts may narrow further at their registration layer
+    (#353), never widen. An unconfigured embedder is ``error`` /
+    ``unavailable``, never evidence of absence.
+    """
+    _authorize(handle, caller, "search_memory")
+    query = _nonblank("query", query)
+    if isinstance(k, bool) or not isinstance(k, int) or k <= 0:
+        raise InvalidRequest("k must be a positive integer")
+    from ._tools import memory_search_core
+
+    try:
+        embedder = handle._get_embedder()
+    except _EmbedderUnavailable:
+        return EvidenceResult(status="error", code="unavailable")
+    result = await memory_search_core(
+        handle._store, embedder, handle.owner, query, k,
+        handle._prefetch_settings)
+    handle._decide("recall_expose", meta={
+        "tool": "search_memory", "chars": len(result.rendered or ""),
+        "src": list(result.recall_src)})
+    return result
+
+
+async def get_memory(
+    handle: CastellanHandle, caller: Subject, *, ids: Any, offset: int = 0
+) -> Any:
+    """Fetch full bodies by source-qualified refs (legacy ``memory_get``).
+
+    Requires a current ``get_memory`` grant. Ids are source-qualified
+    (bare number = conversation, ``mem:<n>``, ``doc:<id>``); each is
+    fetched owner-scoped from its own table, so foreign or made-up ids
+    return ``not found`` in the payload, never another owner's row. At
+    most the core cap of ids (10) is honored per call.
+    """
+    _authorize(handle, caller, "get_memory")
+    if isinstance(ids, (str, bytes)) or not hasattr(ids, "__iter__"):
+        raise InvalidRequest("ids must be an iterable of source-qualified refs")
+    ids = list(ids)
+    if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+        raise InvalidRequest("offset must be a nonnegative integer")
+    from ._tools import memory_get_core
+
+    result = await memory_get_core(
+        handle._store, handle.owner, ids, offset, handle._prefetch_settings)
+    handle._decide("recall_expose", meta={
+        "tool": "get_memory", "chars": len(result.rendered or ""),
+        "src": list(result.recall_src)})
+    return result
+
+
+async def expand_paths_op(
+    handle: CastellanHandle, caller: Subject, *, seeds: Any, query: str
+) -> Any:
+    """Graph expansion for vector-search seeds (standalone operation).
+
+    Requires a current ``expand_paths`` grant. Owner from the handle;
+    paths are provenance-trimmed to the handle owner (shared noun/edge
+    graph: foreign provenance never reaches the caller). This does NOT
+    change prefetch: the legacy prefetch graph-path block stays dead
+    (``paths=[]``) exactly as in legacy.
+    """
+    _authorize(handle, caller, "expand_paths")
+    query = _nonblank("query", query)
+    if not isinstance(seeds, (list, tuple)):
+        raise InvalidRequest("seeds must be a list of seed dicts")
+    from ._expand import expand_paths
+    from .embedding import vec_to_literal  # noqa: F401  (parity with prefetch path)
+
+    try:
+        embedder = handle._get_embedder()
+    except _EmbedderUnavailable:
+        return EvidenceResult(status="error", code="unavailable")
+    vec = await embedder.embed_text(query, as_query=True)
+    seed_dicts = [dict(s) for s in seeds if isinstance(s, dict)]
+    # Seeds from vector_search carry rendered refs; expansion passports
+    # key on conversation ids, so normalize ``id`` from ``ref`` when the
+    # caller passed search results straight through.
+    for s in seed_dicts:
+        if "id" not in s and s.get("ref"):
+            s["id"] = s["ref"]
+        if "similarity" not in s and s.get("score") is not None:
+            s["similarity"] = s["score"]
+    result = await expand_paths(
+        handle._store, handle.owner, seed_dicts, vec)
+    return result
+
+
+# ---------------------------------------------------------------------------
+# PR 6: graph inspection (trusted-inspector grant) + module maintenance
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class InspectGraphResult:
+    kind: str
+    data: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "data": self.data}
+
+
+async def inspect_graph(
+    handle: CastellanHandle, caller: Subject, *, kind: str, **params: Any
+) -> InspectGraphResult:
+    """Graph inspection data queries (trusted inspector, NOT a memory op).
+
+    Requires a current ``inspect_graph`` grant, separate from every
+    memory-operation grant: catalog/ghost/chunk/search/hop/node/audit and
+    explorer/module snapshots expose cross-owner operator data and must
+    never be reachable by ordinary memory callers. HTTP transport, pane
+    presentation and the Runtime loop stay host-side (#353); this binds
+    only the data queries, over the handle's store, with the handle's
+    embedder when configured. ``kind`` selects the query:
+    graph_3d(label, limit), ghost(k, threshold, limit), chunks(file_path,
+    limit), search(q, k, hops, owner), noun_hop(noun_id), node(vid),
+    audit(vid), explorer_owners, explorer_snapshot(owner, limit),
+    modules.
+    """
+    _authorize(handle, caller, "inspect_graph")
+    from ._graph_data import GraphInspector
+    from ._modules import acount_module_rows, modules_snapshot
+
+    try:
+        embedder = handle._get_embedder()
+    except _EmbedderUnavailable:
+        embedder = None
+    store = handle._store
+    inspector = GraphInspector(
+        store, embedder,
+        embed_model=str(getattr(handle._config, "embed_model", "nomic-embed-text")),
+        embed_dim=int(getattr(handle._config, "embed_dim", 768) or 768))
+    if kind == "graph_3d":
+        data = await inspector.graph_3d_data(params.get("label"), int(params.get("limit", 250)))
+    elif kind == "ghost":
+        data = await inspector.ghost_data(
+            int(params.get("k", 5)), float(params.get("threshold", 0.70)),
+            int(params.get("limit", 200)))
+    elif kind == "chunks":
+        data = await inspector.chunks_data(
+            str(params.get("file_path", "")), int(params.get("limit", 200)))
+    elif kind == "search":
+        data = await inspector.search_data(
+            str(params.get("q", "")), int(params.get("k", 8)),
+            int(params.get("hops", 2)), params.get("owner"))
+    elif kind == "noun_hop":
+        data = await inspector.noun_hop_data(int(params.get("noun_id", 0)))
+    elif kind == "node":
+        data = await inspector.node_data(int(params.get("vid", 0)))
+    elif kind == "audit":
+        data = await inspector.audit_data(int(params.get("vid", 0)))
+    elif kind == "explorer_owners":
+        data = {"owners": await store.explorer_owners()}
+    elif kind == "explorer_snapshot":
+        data = await store.explorer_snapshot(
+            str(params.get("owner", "")), limit=int(params.get("limit", 2000)))
+    elif kind == "modules":
+        # Snapshot payloads carry row_count=None (no sync counter can
+        # await the pool); counts resolve async here per module table
+        # (legacy Runtime._amodule_row_count) and ride alongside.
+        from ._modules import ManifestError, load_manifest
+
+        data = modules_snapshot(row_counter=None)
+        counts: dict[str, Any] = {}
+        try:
+            manifest = load_manifest()
+        except ManifestError:
+            manifest = None
+        if manifest is not None:
+            async with store.pool.acquire() as conn:
+                for module in manifest.modules():
+                    if module.enabled:
+                        counts[module.name] = await acount_module_rows(conn, module)
+        data["row_counts"] = counts
+    else:
+        raise InvalidRequest(f"unknown inspect_graph kind: {kind!r}")
+    return InspectGraphResult(kind=kind, data=data)
+
+
+async def install_module_op(
+    handle: CastellanHandle, caller: Subject, *, manifest_path: str, repo_root: str
+) -> dict[str, Any]:
+    """Install a module migration (trusted maintenance).
+
+    Requires a current ``install_module`` grant. Delegates to the core
+    doctor over a synchronous psycopg connection derived from the
+    handle's config; the legacy eval-target guard applies verbatim
+    (production-named databases and production ports are refused).
+    """
+    _authorize(handle, caller, "install_module")
+    from pathlib import Path as _Path
+
+    import psycopg
+
+    from ._modules import ManifestError, install_module
+
+    cfg = handle._config
+    try:
+        with psycopg.connect(
+            host=cfg.host, port=int(cfg.port), user=cfg.user,
+            password=getattr(cfg.password, "reveal")(),
+            dbname=cfg.database,
+        ) as conn:
+            install_module(_Path(manifest_path), conn, repo_root=_Path(repo_root))
+    except ManifestError as exc:
+        raise InvalidRequest("; ".join(exc.errors)) from exc
+    return {"installed": True, "manifest_path": manifest_path}
+
+
+async def set_module_enabled_op(
+    handle: CastellanHandle, caller: Subject, *, manifest_path: str, enabled: bool
+) -> dict[str, Any]:
+    """Flip a module's ``enabled`` flag (trusted maintenance).
+
+    Requires a current ``set_module_enabled`` grant. Rewrites only the
+    manifest flag; no database is touched (legacy-identical).
+    """
+    _authorize(handle, caller, "set_module_enabled")
+    if not isinstance(enabled, bool):
+        raise InvalidRequest("enabled must be a bool")
+    from pathlib import Path as _Path
+
+    from ._modules import ManifestError, set_module_enabled
+
+    try:
+        set_module_enabled(_Path(manifest_path), enabled)
+    except ManifestError as exc:
+        raise InvalidRequest("; ".join(exc.errors)) from exc
+    return {"manifest_path": manifest_path, "enabled": enabled}
 
 async def record_turn(
     handle: CastellanHandle,

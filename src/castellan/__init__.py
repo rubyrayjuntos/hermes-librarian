@@ -20,6 +20,8 @@ castellan.operations for the full list.
 
 See docs/specs/memory-core/v0.1/README.md and embedded-lifecycle.md.
 """
+from ._expand import PathResult
+from ._tools import GetMemoryResult, SearchMemoryResult
 from .authority import AccessContext, AuthorityPolicy, Subject
 from .config import CastellanConfig, SecretStr
 from .errors import (
@@ -46,6 +48,7 @@ from .operations import (
     GetResult,
     HealthResult,
     IndexDocumentsResult,
+    InspectGraphResult,
     MutateMemoryResult,
     RecallResult,
     RecordTurnResult,
@@ -54,11 +57,15 @@ from .operations import (
     VerifyResult,
     compact_concepts,
     delete_spans,
+    expand_paths_op,
     flush,
     get,
+    get_memory,
     health,
     index_documents,
     inspect_audit,
+    inspect_graph,
+    install_module_op,
     mutate_memory,
     prefetch,
     recall,
@@ -66,6 +73,8 @@ from .operations import (
     record_turn,
     ref_for,
     remember,
+    search_memory,
+    set_module_enabled_op,
     status,
     verify,
 )
@@ -109,13 +118,23 @@ __all__ = [
     "StorageUnavailable",
     "Subject",
     "UnsupportedVersion",
+    "GetMemoryResult",
+    "InspectGraphResult",
+    "PathResult",
+    "SearchMemoryResult",
     "compact_concepts",
     "delete_spans",
+    "expand_paths_op",
     "flush",
     "get",
+    "get_memory",
     "health",
     "index_documents",
+    "inspect_graph",
+    "install_module_op",
     "mutate_memory",
+    "search_memory",
+    "set_module_enabled_op",
     "open_castellan",
     "pack_injection",
     "prefetch",
