@@ -22,6 +22,7 @@ the allowlist. No simulated store or generated vectors.
 from __future__ import annotations
 
 import subprocess
+from datetime import datetime
 from decimal import Decimal
 from types import SimpleNamespace
 from urllib.parse import unquote, urlsplit
@@ -69,6 +70,11 @@ def guarded_target(request, hermes_test_dsn):
 
 
 async def _seed_turn(pool, owner, session, role, content, ts):
+    # asyncpg encodes $5 as timestamptz and requires a datetime instance,
+    # so the ISO-8601 fixture strings are parsed here (fixture-only fix;
+    # the seeded values are unchanged).
+    if isinstance(ts, str):
+        ts = datetime.fromisoformat(ts)
     async with pool.acquire() as conn:
         return int(await conn.fetchval(
             "INSERT INTO conversations "
@@ -158,7 +164,7 @@ async def test_core_rules_extraction_matches_legacy_worker(guarded_target, tmp_p
             core_spans.append(span_id)
             await engine.enqueue_for_turn(
                 core_owner, f"pr4a-{key}-core", span_id,
-                role="user", content=text, event_time=ts)
+                role="user", content=text, event_time=datetime.fromisoformat(ts))
         for _ in range(20):
             result = await engine.run_once()
             if result.finished == 0:
@@ -175,7 +181,7 @@ async def test_core_rules_extraction_matches_legacy_worker(guarded_target, tmp_p
             for kind, op_id, payload in legacy_job_specs(span_id):
                 await legacy_store.job_add(
                     legacy_owner, kind, op_id, payload,
-                    session_id=f"pr4a-{key}-legacy", event_time=ts, priority=0)
+                    session_id=f"pr4a-{key}-legacy", event_time=datetime.fromisoformat(ts), priority=0)
         provider = SimpleNamespace(
             _outbox_owner="legacy-worker",
             config=HermesLibrarianConfig(quantity_aggregate=True))
