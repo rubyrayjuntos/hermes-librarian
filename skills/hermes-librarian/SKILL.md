@@ -1,7 +1,7 @@
 ---
 name: hermes-librarian
 description: "Umbrella orchestrator for The Hermes Librarian (hermes-librarian) — health, ingestion, verification, and git hygiene. Delegates to 4 leaves."
-version: 1.8.0
+version: 1.9.0
 author: "hermes-memory maintainers"
 license: MIT
 platforms: [linux, macos]

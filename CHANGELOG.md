@@ -6,6 +6,10 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.9.0] - Unreleased
+
+Castellan MVP line (#310): MVP redefined as castellan-mem + castellan-api + castellan-adapter parity (D1-D6, #312-#317). v1.8.0 remains the frozen benchmark baseline; drift classification and artifact re-verification in `docs/evals/2026-12-19-v180-drift-classification.md`.
+
 ### Added (HM-00C, not released)
 - **Castellan Core embedded lifecycle (provisional).** New `castellan` package: explicit configuration, an in-memory authority policy with grants and revisions, and async open/close on the existing `Store`. Open verifies the full V1–V29 migration set and never applies migrations. No memory operations and no contract conformance are claimed. See `docs/specs/memory-core/v0.1/embedded-lifecycle.md`.
 

@@ -4,7 +4,7 @@
 
 See [lifecycle hydration and scope amendment](docs/reports/castellan-capability-parity.md). No Hermes adapter delivery/cutover required for MVP; #353 remains blocked until acceptance.
 
-The package on this tree is `pyproject.toml` `1.8.0`. This identifies the current package version, not Castellan MVP acceptance, Beta publication, or a new release.
+The package on this tree is `pyproject.toml` `1.9.0`. This identifies the current package version, not Castellan MVP acceptance, Beta publication, or a new release.
 
 ## Binding MVP acceptance status
 
