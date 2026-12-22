@@ -157,13 +157,13 @@ async def compact_concepts_core(
     if raw_pairs:
         keeper_map = compaction_keepers(raw_pairs)
         deduped: list[tuple[int, int, float]] = []
-        cos_lookup = {}
+        cos_lookup: dict[tuple[int, int], float] = {}
         for k, l, c in raw_pairs:
-            key = tuple(sorted((k, l)))
+            key = (min(k, l), max(k, l))
             if key not in cos_lookup or c > cos_lookup[key]:
                 cos_lookup[key] = c
         for loser, keeper in keeper_map.items():
-            key = tuple(sorted((keeper, loser)))
+            key = (min(keeper, loser), max(keeper, loser))
             c = cos_lookup.get(key, threshold)
             deduped.append((int(keeper), int(loser), float(c)))
         deduped.sort(key=lambda x: (x[0], x[1]))

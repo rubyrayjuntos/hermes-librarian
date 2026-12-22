@@ -157,7 +157,9 @@ async def run_verify(
                     )
 
                 # ---- Layer 2: memory mirror -> memory_entries --------------
-                if mirror_memory is not None:
+                if mirror_memory is None:
+                    result.notes.append("memory layer skipped: no mirror callback")
+                else:
                     await mirror_memory(MEMORY_TARGET, MEMORY_CONTENT, marker)
                     deadline = time.monotonic() + drain_wait_s
                     n_entries = 0
@@ -180,7 +182,9 @@ async def run_verify(
                     )
 
                 # ---- prefetch returns a string (never raises contract) -----
-                if prefetch is not None:
+                if prefetch is None:
+                    result.notes.append("prefetch layer skipped: no prefetch callback")
+                else:
                     out = await prefetch("Project Zephyr storage engine")
                     graph_lines = 0
                     total_prefetch_lines = 0
