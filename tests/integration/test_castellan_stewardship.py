@@ -137,10 +137,14 @@ async def test_audit_flush_settled_and_capture_off(guarded_config, tmp_path):
 
 
 async def _chain(handle, owner):
-    from castellan._decision_log import fetch_chain
+    from castellan._decision_log import fetch_chain, owner_scope_id
     sink = handle._decision_sink
     if sink is not None:
         conn = await sink._connection()
+        if sink.pseudonymizer is not None:
+            # fetch_chain takes the stored (pseudonymized) owner form.
+            stored = await owner_scope_id(conn, sink.pseudonymizer, owner)
+            return [] if stored is None else await fetch_chain(conn, stored)
         return await fetch_chain(conn, owner)
     async with handle._store.pool.acquire() as conn:
         return await fetch_chain(conn, owner)

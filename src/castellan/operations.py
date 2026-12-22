@@ -826,13 +826,22 @@ async def inspect_audit(
 ) -> AuditResult:
     """Fetch the owner's decision chain and compute stewardship metrics."""
     _authorize(handle, caller, "inspect_audit")
-    from ._decision_log import fetch_chain
+    from ._decision_log import fetch_chain, owner_scope_id
     from ._metrics import compute
     sink = handle._decision_sink
     try:
         if sink is not None:
             conn = await sink._connection()
-            rows = await fetch_chain(conn, handle.owner)
+            pseudonymizer = getattr(sink, "pseudonymizer", None)
+            if pseudonymizer is not None:
+                # Rows are stored under the keyed pseudonym, not the raw
+                # owner (fetch_chain takes the stored form, as legacy).
+                stored = await owner_scope_id(
+                    conn, pseudonymizer, handle.owner)
+                rows = [] if stored is None else await fetch_chain(
+                    conn, stored)
+            else:
+                rows = await fetch_chain(conn, handle.owner)
         else:
             async with handle._store.pool.acquire() as conn:
                 rows = await fetch_chain(conn, handle.owner)
