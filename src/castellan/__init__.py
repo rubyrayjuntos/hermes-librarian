@@ -54,6 +54,8 @@ from .operations import (
     VerifyResult,
     compact_concepts,
     delete_spans,
+    expand_paths_op,
+    get_memory,
     flush,
     get,
     health,
@@ -65,10 +67,13 @@ from .operations import (
     receipt_for,
     record_turn,
     ref_for,
+    search_memory,
     remember,
     status,
     verify,
 )
+from ._expand import PathResult
+from ._tools import GetMemoryResult, SearchMemoryResult
 from .packing import pack_injection
 from .schema import REQUIRED_MIGRATION_VERSIONS
 

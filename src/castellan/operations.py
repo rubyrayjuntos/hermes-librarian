@@ -84,7 +84,9 @@ from .lifecycle import CastellanHandle, _EmbedderUnavailable
 OPERATIONS: tuple[str, ...] = (
     "remember", "status", "recall", "get", "flush", "prefetch",
     "record_turn", "mutate_memory", "inspect_audit",
-    "delete_spans", "compact_concepts", "health", "verify")
+    "delete_spans", "compact_concepts", "health", "verify",
+    "search_memory", "get_memory", "expand_paths", "inspect_graph",
+    "install_module", "set_module_enabled")
 
 # Recall fetches a bounded candidate window beyond max_items so truncation and
 # counts are honest without scanning unboundedly. `selected` is therefore the
@@ -1010,6 +1012,104 @@ async def prefetch(
         code="unavailable" if status == "error" else None,
     )
 
+
+
+# ---------------------------------------------------------------------------
+# PR 6: tool semantics, graph expansion (ordinary grants, owner from handle)
+# ---------------------------------------------------------------------------
+
+async def search_memory(
+    handle: CastellanHandle, caller: Subject, *, query: str, k: int = 10
+) -> Any:
+    """Semantic memory search (legacy ``memory_search`` tool semantics).
+
+    Requires a current ``search_memory`` grant. Same embed+vector_search
+    call prefetch uses; owner from the handle. ``k`` is clamped to the
+    core cap (10); hosts may narrow further at their registration layer
+    (#353), never widen. An unconfigured embedder is ``error`` /
+    ``unavailable``, never evidence of absence.
+    """
+    _authorize(handle, caller, "search_memory")
+    query = _nonblank("query", query)
+    if isinstance(k, bool) or not isinstance(k, int) or k <= 0:
+        raise InvalidRequest("k must be a positive integer")
+    from ._tools import memory_search_core
+
+    try:
+        embedder = handle._get_embedder()
+    except _EmbedderUnavailable:
+        return EvidenceResult(status="error", code="unavailable")
+    result = await memory_search_core(
+        handle._store, embedder, handle.owner, query, k,
+        handle._prefetch_settings)
+    handle._decide("recall_expose", meta={
+        "tool": "search_memory", "chars": len(result.rendered or ""),
+        "src": list(result.recall_src)})
+    return result
+
+
+async def get_memory(
+    handle: CastellanHandle, caller: Subject, *, ids: Any, offset: int = 0
+) -> Any:
+    """Fetch full bodies by source-qualified refs (legacy ``memory_get``).
+
+    Requires a current ``get_memory`` grant. Ids are source-qualified
+    (bare number = conversation, ``mem:<n>``, ``doc:<id>``); each is
+    fetched owner-scoped from its own table, so foreign or made-up ids
+    return ``not found`` in the payload, never another owner's row. At
+    most the core cap of ids (10) is honored per call.
+    """
+    _authorize(handle, caller, "get_memory")
+    if isinstance(ids, (str, bytes)) or not hasattr(ids, "__iter__"):
+        raise InvalidRequest("ids must be an iterable of source-qualified refs")
+    ids = list(ids)
+    if isinstance(offset, bool) or not isinstance(offset, int) or offset < 0:
+        raise InvalidRequest("offset must be a nonnegative integer")
+    from ._tools import memory_get_core
+
+    result = await memory_get_core(
+        handle._store, handle.owner, ids, offset, handle._prefetch_settings)
+    handle._decide("recall_expose", meta={
+        "tool": "get_memory", "chars": len(result.rendered or ""),
+        "src": list(result.recall_src)})
+    return result
+
+
+async def expand_paths_op(
+    handle: CastellanHandle, caller: Subject, *, seeds: Any, query: str
+) -> Any:
+    """Graph expansion for vector-search seeds (standalone operation).
+
+    Requires a current ``expand_paths`` grant. Owner from the handle;
+    paths are provenance-trimmed to the handle owner (shared noun/edge
+    graph: foreign provenance never reaches the caller). This does NOT
+    change prefetch: the legacy prefetch graph-path block stays dead
+    (``paths=[]``) exactly as in legacy.
+    """
+    _authorize(handle, caller, "expand_paths")
+    query = _nonblank("query", query)
+    if not isinstance(seeds, (list, tuple)):
+        raise InvalidRequest("seeds must be a list of seed dicts")
+    from ._expand import expand_paths
+    from .embedding import vec_to_literal  # noqa: F401  (parity with prefetch path)
+
+    try:
+        embedder = handle._get_embedder()
+    except _EmbedderUnavailable:
+        return EvidenceResult(status="error", code="unavailable")
+    vec = await embedder.embed_text(query, as_query=True)
+    seed_dicts = [dict(s) for s in seeds if isinstance(s, dict)]
+    # Seeds from vector_search carry rendered refs; expansion passports
+    # key on conversation ids, so normalize ``id`` from ``ref`` when the
+    # caller passed search results straight through.
+    for s in seed_dicts:
+        if "id" not in s and s.get("ref"):
+            s["id"] = s["ref"]
+        if "similarity" not in s and s.get("score") is not None:
+            s["similarity"] = s["score"]
+    result = await expand_paths(
+        handle._store, handle.owner, seed_dicts, vec)
+    return result
 
 async def record_turn(
     handle: CastellanHandle,
