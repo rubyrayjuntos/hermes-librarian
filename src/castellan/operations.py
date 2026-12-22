@@ -83,7 +83,7 @@ from .lifecycle import CastellanHandle, _EmbedderUnavailable
 
 OPERATIONS: tuple[str, ...] = (
     "remember", "status", "recall", "get", "flush", "prefetch",
-    "record_turn", "mutate_memory")
+    "record_turn", "mutate_memory", "inspect_audit")
 
 # Recall fetches a bounded candidate window beyond max_items so truncation and
 # counts are honest without scanning unboundedly. `selected` is therefore the
@@ -134,7 +134,8 @@ class StatusResult:
                 "retrieval": self.retrieval,
                 "extraction": "unknown",
                 "audit": {
-                    "capture": "unconfirmed",
+                    "capture": self.audit_capture,
+                    "reason": self.reason,
                     "chain_integrity": "unknown",
                     "coverage": "unknown",
                 },
@@ -213,6 +214,8 @@ class FlushResult:
     decisions_pending: int = 0
     writes_failed: int = 0
     timed_out: bool = False
+    reason: str = "capture off"
+    audit_capture: str = "unconfirmed"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -225,7 +228,8 @@ class FlushResult:
                 "writes_failed": self.writes_failed,
                 "timed_out": self.timed_out,
                 "audit": {
-                    "capture": "unconfirmed",
+                    "capture": self.audit_capture,
+                    "reason": self.reason,
                     "chain_integrity": "unknown",
                     "coverage": "unknown",
                 },
@@ -651,6 +655,8 @@ async def remember(
             raise
         except Exception:
             return RememberResult(status="unconfirmed")
+    handle._decide("retain_admit", meta={"type": "memory",
+                                         "memory_action": "add"})
     return RememberResult(status="durable", receipt=receipt, ref=ref)
 
 
@@ -769,20 +775,110 @@ async def flush(
 ) -> FlushResult:
     """Report the submission boundary; the handle stays open.
 
-    Writes are synchronous direct commits, so there is never pending write,
-    outbox or decision work to drain and the deadline is never consumed.
-    The result is nevertheless ``unsettled``: no audit/decision capture exists
-    yet, and the contract makes missing capture unsettled even when every
-    write committed. It becomes ``settled`` only when capture is confirmed.
+    When decision capture is enabled, delegates to the sink barrier:
+    ``settled`` only when the capture chain up to the watermark is
+    contiguous with no gaps. Gaps, a tripped breaker, unknown history
+    or timeout are ``unsettled`` with reason and watermark. Capture
+    off is ``unsettled`` ("capture off"), never fake-settled. Settled
+    means capture is confirmed; it does not claim extraction or drain
+    completeness.
     """
     revision = _authorize(handle, caller, "flush")
     _positive_int("timeout_ms", timeout_ms)
     engine = handle._write_engine
+    pending = engine.pending if engine is not None else 0
+    failed = (engine.ledger.counts()["writes_failed"]
+              if engine is not None else 0)
+    sink = handle._decision_sink
+    if sink is None:
+        return FlushResult(
+            status="unsettled", watermark=f"rev-{revision}",
+            writes_pending=pending, writes_failed=failed,
+            reason="capture off", audit_capture="unconfirmed")
+    barrier = await sink.barrier(timeout_s=timeout_ms / 1000.0)
+    settled = barrier.get("state") == "settled"
     return FlushResult(
-        status="unsettled", watermark=f"rev-{revision}",
-        writes_pending=engine.pending if engine is not None else 0,
-        writes_failed=(engine.ledger.counts()["writes_failed"]
-                       if engine is not None else 0))
+        status="settled" if settled else "unsettled",
+        watermark=str(barrier.get("watermark", f"rev-{revision}")),
+        writes_pending=pending, writes_failed=failed,
+        timed_out=barrier.get("reason") == "timeout",
+        reason=str(barrier.get("reason") or ""),
+        audit_capture="confirmed" if settled else "unconfirmed")
+
+
+@dataclass(frozen=True)
+class AuditResult:
+    """Stewardship metrics over the owner's decision chain (CAP-047).
+
+    Missing data stays n/a in the metrics envelope; denominators are
+    preserved exactly as legacy compute defines them."""
+
+    status: str  # ok | error
+    metrics: dict | None = None
+    chain_rows: int = 0
+    code: str | None = None
+
+
+async def inspect_audit(
+    handle: CastellanHandle, caller: Subject
+) -> AuditResult:
+    """Fetch the owner's decision chain and compute stewardship metrics."""
+    _authorize(handle, caller, "inspect_audit")
+    from ._decision_log import fetch_chain
+    from ._metrics import compute
+    sink = handle._decision_sink
+    try:
+        if sink is not None:
+            conn = await sink._connection()
+            rows = await fetch_chain(conn, handle.owner)
+        else:
+            async with handle._store.pool.acquire() as conn:
+                rows = await fetch_chain(conn, handle.owner)
+    except Exception:
+        return AuditResult(status="error", code="unavailable")
+    return AuditResult(status="ok", metrics=compute(rows),
+                       chain_rows=len(rows))
+
+
+def _schedule_shadow(handle: CastellanHandle, query: str, result: Any) -> None:
+    """Shadow recording bind (CAP-038): sampled, busy-guarded, secret
+    host-supplied (>=32 bytes enforced); never changes prefetch output."""
+    settings = handle._stewardship_settings
+    secret = handle._shadow_secret
+    if not settings.shadow_enabled or settings.shadow_sample_rate <= 0:
+        return
+    if not secret or len(secret) < 32 or handle._shadow_busy:
+        return
+    import random
+    if random.random() >= settings.shadow_sample_rate:
+        return
+    from ._shadow import query_key, record_shadow, schedule_shadow
+
+    async def _record() -> None:
+        handle._shadow_busy = True
+        try:
+            # Legacy comparison: hybrid retrieval over the vector seeds,
+            # recorded against the vector ids. Embedding re-runs in the
+            # background task (sampled, off the prompt path).
+            from .embedding import vec_to_literal
+            from ._retrieve_hybrid import retrieve_hybrid
+            embedder = handle._get_embedder()
+            vec = await embedder.embed_text(query)
+            seeds = [{"id": i, "src": "conversation"}
+                     for i in (result.shadow_ids or [])]
+            hybrid = await retrieve_hybrid(
+                handle._store, handle.owner, query,
+                vec_to_literal(vec), seeds)
+            async with handle._store.pool.acquire() as conn:
+                await record_shadow(
+                    conn, handle.owner, query_key(secret, query),
+                    list(result.shadow_ids or []),
+                    list(hybrid.get("ids") or []),
+                    {**dict(result.shadow_latency_ms or {}),
+                     **dict(hybrid.get("latency_ms") or {})})
+        finally:
+            handle._shadow_busy = False
+    schedule_shadow(_record)
 
 
 @dataclass(frozen=True)
@@ -882,6 +978,13 @@ async def prefetch(
     except Exception:
         return EvidenceResult(status="error", code="unavailable")
     handle._prefetch_timeouts = result.prefetch_timeouts
+    handle._decide("recall_expose", meta={
+        "tool": "prefetch", "chars": len(result.block or ""),
+        "outcome": result.outcome if result.outcome in (
+            "ok", "empty", "timeout", "error") else "",
+        "spans": result.recall_count,
+        "src": list(result.recall_src or [])})
+    _schedule_shadow(handle, query, result)
     status = result.outcome if result.outcome in (
         "ok", "empty", "timeout", "error") else (
         "ok" if result.block else "empty")
@@ -944,6 +1047,12 @@ async def record_turn(
         status = "unconfirmed"
     else:
         status = "admitted"
+    if status == "admitted":
+        handle._decide("retain_admit", meta={"type": "turn"})
+    elif status == "refused":
+        handle._decide("retain_drop",
+                       meta={"reason": "non_primary_context",
+                             "type": "turn"})
     return RecordTurnResult(
         status=status, op_ids=tuple(op_ids),
         filtered_roles=tuple(filtered), reason=reason)
@@ -972,6 +1081,11 @@ async def mutate_memory(
         return MutateMemoryResult(status="refused", reason="gated")
     engine = handle._get_write_engine()
     result = await engine.enqueue(item, admitted=admitted)
+    if result.status == "admitted":
+        handle._decide(
+            {"add": "retain_admit", "replace": "correct",
+             "remove": "delete"}.get(action, "retain_admit"),
+            meta={"memory_action": action})
     return MutateMemoryResult(
         status=result.status, op_id=result.op_id or None,
         reason=result.reason or None)
