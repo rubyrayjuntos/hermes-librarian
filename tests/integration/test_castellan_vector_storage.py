@@ -9,14 +9,21 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
+import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from uuid import uuid4
 
 import pytest
 
+from castellan import _rendering as core_render
+from castellan import _tokens as core_tokens
+from castellan import pack_injection
 from castellan.embedding import Embedder, vec_to_literal
 from castellan.storage import _StorageContext
+from hermes_librarian import provider_helpers as legacy_render
+from hermes_librarian import tokens as legacy_tokens
 from hermes_librarian.store import Store
 
 pytestmark = pytest.mark.integration
@@ -48,6 +55,84 @@ def guarded_target(request, hermes_test_dsn):
     assert not any(name.startswith("hermes_memory") for (name,) in names)
     request.getfixturevalue("migrated_db")
     return hermes_test_dsn
+
+
+
+async def _compare_packing(rows, legacy, owner, query, tmp_path):
+    """Same authorized database hits, same role lookup; renderer-only comparison."""
+    ids = [int(str(r["id"]).removeprefix("conv_")) for r in rows
+           if r["src"] == "conversation"]
+    roles = {int(r["id"]): r["role"] for r in
+             await legacy.conversations_by_ids(ids, agent_identity=owner)}
+    items = []
+    for r in rows:
+        src = r["src"]
+        tid = int(str(r["id"]).removeprefix("conv_")) if src == "conversation" else None
+        ref = legacy_render.span_ref(src, r["id"])
+        assert core_render.span_ref(src, r["id"]) == ref
+        items.append(dict(src=src, id=r["id"], ref=ref, turn_id=tid,
+                          content=r["content"], score=r["similarity"],
+                          speaker=roles[tid] if tid is not None else "doc",
+                          uptake="unknown", created_at=str(r["ts"] or ""),
+                          session_id=r.get("session_id")))
+    assert items and roles
+    assert {i["src"] for i in items} == {"conversation", "memory_entry", "doc_chunk"}
+    assert core_tokens._ENC is not None and legacy_tokens._ENC is not None
+    assert core_tokens._ENC.name == legacy_tokens._ENC.name == "cl100k_base"
+    cap = core_tokens.injection_token_cap(1200)
+    assert cap == legacy_tokens.injection_token_cap(1200) == 1080
+
+    variants = [
+        dict(token_budget=cap, full_span_cap=8, span_chars=400, match_query=query),
+        dict(token_budget=cap, full_span_cap=4, span_chars=600),
+        dict(token_budget=cap, full_span_cap=10**9, pointer_cap=0, pointer_token_budget=0),
+        dict(token_budget=cap, full_span_cap=1, pointer_promote=True, match_query=query),
+        dict(token_budget=200, full_span_cap=8, span_chars=400, match_query=query),
+    ]
+    for kwargs in variants:
+        # Shared wrapper defaults differ from historical low-level defaults.
+        legacy_kw = dict(full_span_cap=8, span_chars=400)
+        legacy_kw.update(kwargs)
+        expected = legacy_render.format_span_injection(items, **legacy_kw)
+        actual = pack_injection(items, **kwargs)
+        assert actual.encode() == expected.encode()
+        assert core_tokens.count_tokens(actual) == legacy_tokens.count_tokens(expected)
+        assert not actual or core_tokens.count_tokens(actual) <= kwargs["token_budget"]
+    assert pack_injection(items, **variants[0])
+    for budget, offset in [(1080, 0), (120, 0), (120, 50)]:
+        assert core_render.format_fetched_spans(items, token_budget=budget, offset=offset) == (
+            legacy_render.format_fetched_spans(items, token_budget=budget, offset=offset)
+        )
+
+    # Exercise the actual public packer in a clean process outside the checkout,
+    # on these real persisted inputs. Refuse and record every Hermes import.
+    probe = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+attempts = []
+class Blocker:
+    def find_spec(self, name, path=None, target=None):
+        if name.split('.')[0] in ('hermes_librarian', 'hermes_memory', 'hermes_agent', 'agent', 'mcp'):
+            attempts.append(name)
+            raise ImportError(name)
+        return None
+sys.meta_path.insert(0, Blocker())
+from castellan import pack_injection
+from castellan import _tokens
+items, kwargs = json.load(sys.stdin)
+out = pack_injection(items, **kwargs)
+assert _tokens._ENC is not None and _tokens._ENC.name == 'cl100k_base'
+print(json.dumps({'output': out, 'attempts': attempts}))
+"""
+    proc = subprocess.run(
+        [sys.executable, "-I", "-c", probe, str(README.parent / "src")],
+        input=json.dumps([items, variants[0]], default=str), text=True,
+        capture_output=True, cwd=tmp_path, timeout=120,
+    )
+    assert proc.returncode == 0, proc.stderr
+    isolated = json.loads(proc.stdout.strip().splitlines()[-1])
+    assert isolated["attempts"] == []
+    assert isolated["output"] == pack_injection(items, **variants[0])
 
 
 async def test_model_stamped_storage_and_ann_match_legacy(guarded_target, tmp_path):
@@ -216,6 +301,7 @@ async def test_model_stamped_storage_and_ann_match_legacy(guarded_target, tmp_pa
             assert [r["similarity"] for r in rows] == sorted(
                 (r["similarity"] for r in rows), reverse=True,
             )
+            await _compare_packing(rows, legacy, owner, mem, tmp_path)
             assert await core.vector_search(q, 1, agent_identity=owner) == await legacy.vector_search(
                 q, 1, agent_identity=owner,
             )

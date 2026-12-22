@@ -6,8 +6,8 @@ as async functions taking handle + caller Subject, re-authorizing every call.
 Remember is a synchronous direct commit to memory_entries (durable receipt,
 scoped retry key, key_conflict on changed payload); recall is lexical over
 castellan entries with provenance, counts and whole-item budgets; the shared
-injection packer (8 full spans x 400 chars) wraps the existing tiered
-renderer byte-identically.
+injection packer (8 full spans x 400 chars) delegates to the extracted core
+tiered renderer byte-identically.
 
 Not claimed: full conformance to the seven-operation contract. There is no
 receipt table or key unique index (cross-process retry races remain), no
