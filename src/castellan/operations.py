@@ -83,7 +83,8 @@ from .lifecycle import CastellanHandle, _EmbedderUnavailable
 
 OPERATIONS: tuple[str, ...] = (
     "remember", "status", "recall", "get", "flush", "prefetch",
-    "record_turn", "mutate_memory")
+    "record_turn", "mutate_memory", "inspect_audit",
+    "delete_spans", "compact_concepts", "health", "verify")
 
 # Recall fetches a bounded candidate window beyond max_items so truncation and
 # counts are honest without scanning unboundedly. `selected` is therefore the
@@ -119,6 +120,7 @@ class StatusResult:
     code: str | None = None  # unavailable
     # indexed = embedding present (vector-visible); available = lexical only.
     retrieval: str = "available"
+    audit_capture: str = "unconfirmed"
 
     def to_dict(self) -> dict[str, Any]:
         if self.status == "ok":
@@ -134,7 +136,7 @@ class StatusResult:
                 "retrieval": self.retrieval,
                 "extraction": "unknown",
                 "audit": {
-                    "capture": "unconfirmed",
+                    "capture": self.audit_capture,
                     "chain_integrity": "unknown",
                     "coverage": "unknown",
                 },
@@ -213,6 +215,8 @@ class FlushResult:
     decisions_pending: int = 0
     writes_failed: int = 0
     timed_out: bool = False
+    reason: str = "capture off"
+    audit_capture: str = "unconfirmed"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -225,7 +229,7 @@ class FlushResult:
                 "writes_failed": self.writes_failed,
                 "timed_out": self.timed_out,
                 "audit": {
-                    "capture": "unconfirmed",
+                    "capture": self.audit_capture,
                     "chain_integrity": "unknown",
                     "coverage": "unknown",
                 },
@@ -651,6 +655,8 @@ async def remember(
             raise
         except Exception:
             return RememberResult(status="unconfirmed")
+    handle._decide("retain_admit", meta={"type": "memory",
+                                         "memory_action": "add"})
     return RememberResult(status="durable", receipt=receipt, ref=ref)
 
 
@@ -674,7 +680,9 @@ async def status(
         _castellan_meta(row).get("embedded"))
     return StatusResult(
         status="ok", receipt=receipt,
-        retrieval="indexed" if indexed else "available")
+        retrieval="indexed" if indexed else "available",
+        audit_capture=("recorded" if handle._decision_sink is not None
+                       else "unconfirmed"))
 
 
 async def recall(
@@ -769,20 +777,119 @@ async def flush(
 ) -> FlushResult:
     """Report the submission boundary; the handle stays open.
 
-    Writes are synchronous direct commits, so there is never pending write,
-    outbox or decision work to drain and the deadline is never consumed.
-    The result is nevertheless ``unsettled``: no audit/decision capture exists
-    yet, and the contract makes missing capture unsettled even when every
-    write committed. It becomes ``settled`` only when capture is confirmed.
+    When decision capture is enabled, delegates to the sink barrier:
+    ``settled`` only when the capture chain up to the watermark is
+    contiguous with no gaps. Gaps, a tripped breaker, unknown history
+    or timeout are ``unsettled`` with reason and watermark. Capture
+    off is ``unsettled`` ("capture off"), never fake-settled. Settled
+    means capture is confirmed; it does not claim extraction or drain
+    completeness.
     """
     revision = _authorize(handle, caller, "flush")
     _positive_int("timeout_ms", timeout_ms)
     engine = handle._write_engine
+    pending = engine.pending if engine is not None else 0
+    failed = (engine.ledger.counts()["writes_failed"]
+              if engine is not None else 0)
+    sink = handle._decision_sink
+    if sink is None:
+        return FlushResult(
+            status="unsettled", watermark=f"rev-{revision}",
+            writes_pending=pending, writes_failed=failed,
+            reason="capture off", audit_capture="unconfirmed")
+    barrier = await sink.barrier(timeout_s=timeout_ms / 1000.0)
+    settled = barrier.get("state") == "settled"
     return FlushResult(
-        status="unsettled", watermark=f"rev-{revision}",
-        writes_pending=engine.pending if engine is not None else 0,
-        writes_failed=(engine.ledger.counts()["writes_failed"]
-                       if engine is not None else 0))
+        status="settled" if settled else "unsettled",
+        watermark=str(barrier.get("watermark", f"rev-{revision}")),
+        writes_pending=pending, writes_failed=failed,
+        timed_out=barrier.get("reason") == "timeout",
+        reason=str(barrier.get("reason") or ""),
+        audit_capture="recorded" if settled else "unconfirmed")
+
+
+@dataclass(frozen=True)
+class AuditResult:
+    """Stewardship metrics over the owner's decision chain (CAP-047).
+
+    Missing data stays n/a in the metrics envelope; denominators are
+    preserved exactly as legacy compute defines them."""
+
+    status: str  # ok | error
+    metrics: dict | None = None
+    chain_rows: int = 0
+    code: str | None = None
+
+
+async def inspect_audit(
+    handle: CastellanHandle, caller: Subject
+) -> AuditResult:
+    """Fetch the owner's decision chain and compute stewardship metrics."""
+    _authorize(handle, caller, "inspect_audit")
+    from ._decision_log import fetch_chain, owner_scope_id
+    from ._metrics import compute
+    sink = handle._decision_sink
+    try:
+        if sink is not None:
+            conn = await sink._connection()
+            pseudonymizer = getattr(sink, "pseudonymizer", None)
+            if pseudonymizer is not None:
+                # Rows are stored under the keyed pseudonym, not the raw
+                # owner (fetch_chain takes the stored form, as legacy).
+                stored = await owner_scope_id(
+                    conn, pseudonymizer, handle.owner)
+                rows = [] if stored is None else await fetch_chain(
+                    conn, stored)
+            else:
+                rows = await fetch_chain(conn, handle.owner)
+        else:
+            async with handle._store.pool.acquire() as conn:
+                rows = await fetch_chain(conn, handle.owner)
+    except Exception:
+        return AuditResult(status="error", code="unavailable")
+    return AuditResult(status="ok", metrics=compute(rows),
+                       chain_rows=len(rows))
+
+
+def _schedule_shadow(handle: CastellanHandle, query: str, result: Any) -> None:
+    """Shadow recording bind (CAP-038): sampled, busy-guarded, secret
+    host-supplied (>=32 bytes enforced); never changes prefetch output."""
+    settings = handle._stewardship_settings
+    secret = handle._shadow_secret
+    if not settings.shadow_enabled or settings.shadow_sample_rate <= 0:
+        return
+    if not secret or len(secret) < 32 or handle._shadow_busy:
+        return
+    import random
+    if random.random() >= settings.shadow_sample_rate:
+        return
+    from ._shadow import query_key, record_shadow, schedule_shadow
+
+    async def _record() -> None:
+        handle._shadow_busy = True
+        try:
+            # Legacy comparison: hybrid retrieval over the vector seeds,
+            # recorded against the vector ids. Embedding re-runs in the
+            # background task (sampled, off the prompt path).
+            from ._retrieve_hybrid import retrieve_hybrid
+            from .embedding import vec_to_literal
+            embedder = handle._get_embedder()
+            vec = await embedder.embed_text(query)
+            seeds = [{"id": i, "src": "conversation"}
+                     for i in (result.shadow_ids or [])]
+            hybrid = await retrieve_hybrid(
+                handle._store, handle.owner, query,
+                vec_to_literal(vec), seeds)
+            async with handle._store.pool.acquire() as conn:
+                await record_shadow(
+                    conn, handle.owner, query_key(secret, query),
+                    list(result.shadow_ids or []),
+                    list(hybrid.get("ids") or []),
+                    {**dict(result.shadow_latency_ms or {}),
+                     **dict(hybrid.get("latency_ms") or {})})
+        finally:
+            handle._shadow_busy = False
+    schedule_shadow(_record)
 
 
 @dataclass(frozen=True)
@@ -882,6 +989,13 @@ async def prefetch(
     except Exception:
         return EvidenceResult(status="error", code="unavailable")
     handle._prefetch_timeouts = result.prefetch_timeouts
+    handle._decide("recall_expose", meta={
+        "tool": "prefetch", "chars": len(result.block or ""),
+        "outcome": result.outcome if result.outcome in (
+            "ok", "empty", "timeout", "error") else "",
+        "spans": result.recall_count,
+        "src": list(result.recall_src or [])})
+    _schedule_shadow(handle, query, result)
     status = result.outcome if result.outcome in (
         "ok", "empty", "timeout", "error") else (
         "ok" if result.block else "empty")
@@ -944,6 +1058,12 @@ async def record_turn(
         status = "unconfirmed"
     else:
         status = "admitted"
+    if status == "admitted":
+        handle._decide("retain_admit", meta={"type": "turn"})
+    elif status == "refused":
+        handle._decide("retain_drop",
+                       meta={"reason": "non_primary_context",
+                             "type": "turn"})
     return RecordTurnResult(
         status=status, op_ids=tuple(op_ids),
         filtered_roles=tuple(filtered), reason=reason)
@@ -972,6 +1092,253 @@ async def mutate_memory(
         return MutateMemoryResult(status="refused", reason="gated")
     engine = handle._get_write_engine()
     result = await engine.enqueue(item, admitted=admitted)
+    if result.status == "admitted":
+        handle._decide(
+            {"add": "retain_admit", "replace": "correct",
+             "remove": "delete"}.get(action, "retain_admit"),
+            meta={"memory_action": action})
     return MutateMemoryResult(
         status=result.status, op_id=result.op_id or None,
         reason=result.reason or None)
+
+
+# --------------------------------------------------------------------------
+# Trusted-maintenance operations (PR 5 stage 3, #334): delete_spans,
+# compact_concepts, health, verify. Each re-authorizes against its own
+# grant name; owner always comes from the handle. Imports are lazy so this
+# block stays append-only for parallel PR 5 slices.
+# --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class DeleteSpansResult:
+    deleted: int  # owned spans actually deleted; foreign ids excluded
+    requested: int
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"deleted": self.deleted, "requested": self.requested}
+
+
+@dataclass(frozen=True)
+class CompactConceptsResult:
+    applied: bool
+    threshold: float
+    orphan_days: int
+    concepts_total: int
+    pairs: tuple[dict[str, Any], ...]
+    orphans: tuple[int, ...]
+    bridge_rows_affected: int
+    merged: int = 0
+    pruned: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "applied": self.applied,
+            "dry_run": not self.applied,
+            "threshold": self.threshold,
+            "orphan_days": self.orphan_days,
+            "concepts_total": self.concepts_total,
+            "pairs": [dict(p) for p in self.pairs],
+            "orphans": list(self.orphans),
+            "bridge_rows_affected": self.bridge_rows_affected,
+            "merged": self.merged,
+            "pruned": self.pruned,
+        }
+
+
+@dataclass(frozen=True)
+class HealthResult:
+    total_file_backed: int
+    missing_hash: int
+    missing_doc_type: int
+    write_ledger: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "total_file_backed": self.total_file_backed,
+            "missing_hash": self.missing_hash,
+            "missing_doc_type": self.missing_doc_type,
+            "write_ledger": dict(self.write_ledger),
+        }
+
+
+@dataclass(frozen=True)
+class VerifyResult:
+    ok: bool
+    checks: tuple[dict[str, Any], ...]
+    notes: tuple[str, ...]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "checks": [dict(c) for c in self.checks],
+            "notes": list(self.notes),
+        }
+
+
+async def delete_spans(
+    handle: CastellanHandle, caller: Subject, *, span_ids: Any
+) -> DeleteSpansResult:
+    """Hard-delete the handle owner's spans (trusted maintenance).
+
+    Requires a current ``delete_spans`` grant. Owner comes from the
+    handle; ids owned by anyone else (or nonexistent) are silently
+    excluded and never counted, so the result cannot probe foreign spans.
+
+    Caveats, legacy-identical: this is a hard delete with no tombstone.
+    Evidence, alias and turn-entity rows cascade, uptakes and work events
+    are swept, unjustified entity merges are undone and affected claim
+    timelines rebuilt, all in one transaction. AGE Turn vertices are not
+    touched (``purge_verify_turns``-style cleanup is separate), and
+    decision-log rows referencing the spans are residual.
+    """
+    _authorize(handle, caller, "delete_spans")
+    if isinstance(span_ids, (str, bytes)) or not hasattr(span_ids, "__iter__"):
+        raise InvalidRequest("span_ids must be an iterable of positive integers")
+    ids: list[int] = []
+    for value in span_ids:
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise InvalidRequest("span_ids must be positive integers")
+        ids.append(value)
+    if not ids:
+        return DeleteSpansResult(deleted=0, requested=0)
+    deleted = await handle._store.delete_spans(handle.owner, ids)
+    handle._decide("delete", meta={"ids": len(ids)})
+    return DeleteSpansResult(deleted=int(deleted), requested=len(ids))
+
+
+async def compact_concepts(
+    handle: CastellanHandle,
+    caller: Subject,
+    *,
+    apply: bool = False,
+    threshold: float = 0.92,
+    orphan_days: int = 7,
+) -> CompactConceptsResult:
+    """Preview (default) or apply AGE Concept compaction.
+
+    Requires a current ``compact_concepts`` grant. Nothing merges or
+    prunes unless ``apply=True`` is passed explicitly. Concepts are the
+    global legacy ABOUT catalog (not owner-scoped, as legacy), so this is
+    a trusted-maintenance grant, not a per-owner operation. Without a
+    configured embedder, pair detection falls back to the legacy
+    case-insensitive name-equality rule.
+    """
+    _authorize(handle, caller, "compact_concepts")
+    if not isinstance(apply, bool):
+        raise InvalidRequest("apply must be a bool")
+    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) \
+            or not 0.0 < float(threshold) <= 1.0:
+        raise InvalidRequest("threshold must be in (0, 1]")
+    if isinstance(orphan_days, bool) or not isinstance(orphan_days, int) \
+            or orphan_days < 0:
+        raise InvalidRequest("orphan_days must be a nonnegative integer")
+    from ._compaction import compact_concepts_core
+
+    try:
+        embedder = handle._get_embedder()
+    except _EmbedderUnavailable:
+        embedder = None
+    result = await compact_concepts_core(
+        handle._store, embedder,
+        threshold=float(threshold), orphan_days=orphan_days, apply=apply)
+    return CompactConceptsResult(
+        applied=apply,
+        threshold=float(result["threshold"]),
+        orphan_days=int(result["orphan_days"]),
+        concepts_total=int(result["concepts_total"]),
+        pairs=tuple(dict(p) for p in result["pairs"]),
+        orphans=tuple(int(o) for o in result["orphans"]),
+        bridge_rows_affected=int(result["bridge_rows_affected"]),
+        merged=int(result.get("merged", 0)),
+        pruned=int(result.get("pruned", 0)),
+    )
+
+
+async def health(handle: CastellanHandle, caller: Subject) -> HealthResult:
+    """Librarian health counts plus the process-local write ledger.
+
+    Requires a current ``health`` grant. Counts are the legacy
+    file-backed ``memory_entries`` scope (global, as legacy); the ledger
+    snapshot is process-local and zeros on restart.
+    """
+    _authorize(handle, caller, "health")
+    from ._write_outcome import LEDGER
+
+    counts = await handle._store.librarian_health()
+    return HealthResult(
+        total_file_backed=int(counts["total_file_backed"]),
+        missing_hash=int(counts["missing_hash"]),
+        missing_doc_type=int(counts["missing_doc_type"]),
+        write_ledger=LEDGER.snapshot(),
+    )
+
+
+async def verify(
+    handle: CastellanHandle,
+    caller: Subject,
+    *,
+    drain_wait_s: float = 20.0,
+    require_embed: bool = False,
+) -> VerifyResult:
+    """Run the synthetic end-to-end pipeline check (trusted maintenance).
+
+    Requires a current ``verify`` grant. Drives a synthetic turn and
+    memory mirror through this handle's ingestion engine under the
+    handle's owner, checks conversations/memory_entries/prefetch layers,
+    then cleans the synthetic rows up (legacy-identical cleanup, which
+    also sweeps prior ``verify-c5`` sessions). Blocks up to
+    ``drain_wait_s`` per polling layer.
+    """
+    _authorize(handle, caller, "verify")
+    if isinstance(drain_wait_s, bool) or not isinstance(drain_wait_s, (int, float)) \
+            or float(drain_wait_s) < 0:
+        raise InvalidRequest("drain_wait_s must be nonnegative")
+    if not isinstance(require_embed, bool):
+        raise InvalidRequest("require_embed must be a bool")
+    from ._verify import run_verify
+
+    engine = handle._get_write_engine()
+    try:
+        embedder = handle._get_embedder()
+    except _EmbedderUnavailable:
+        embedder = None
+
+    async def ingest_turn(user: str, assistant: str, session_id: str) -> None:
+        items, _filtered = build_turn_items(
+            handle.owner, session_id, user, assistant,
+            settings=handle._ingest_settings)
+        for item in items:
+            await engine.enqueue(item)
+
+    async def mirror_memory(target: str, content: str, marker: str) -> None:
+        item = build_memory_item(
+            handle.owner, "", "add", target, content, {"source": marker})
+        if item is not None:
+            await engine.enqueue(item)
+
+    async def prefetch_text(query: str) -> str:
+        result = await prefetch_core(
+            handle._store, embedder, handle.owner, query,
+            handle._prefetch_settings, recent_topics=(), recent_turns=(),
+            prefetch_timeouts=handle._prefetch_timeouts)
+        handle._prefetch_timeouts = result.prefetch_timeouts
+        return result.block or ""
+
+    result = await run_verify(
+        handle._store,
+        owner=handle.owner,
+        embedder=embedder,
+        embed_dim=int(getattr(embedder, "dim", 768) or 768),
+        ingest_turn=ingest_turn,
+        mirror_memory=mirror_memory,
+        prefetch=prefetch_text if embedder is not None else None,
+        drain_wait_s=float(drain_wait_s),
+        require_embed=require_embed,
+    )
+    return VerifyResult(
+        ok=result.ok,
+        checks=tuple(
+            {"name": name, "ok": ok, "detail": detail}
+            for name, ok, detail in result.checks),
+        notes=tuple(result.notes),
+    )

@@ -66,6 +66,12 @@ import castellan._work_status  # PR 4a work status: pure
 import castellan._work_artifact_verify  # PR 4a artifact verify: local subprocess only
 import castellan._hmac_keys  # PR 4a HMAC key reader: env mapping only
 import castellan._turn_boundaries  # PR 4a segment boundaries: pure
+import castellan._decision_log  # PR 5 decision capture: no host/model dependency
+import castellan._metrics  # PR 5 stewardship metrics: pure
+import castellan._shadow  # PR 5 shadow recording: hashed keys only
+import castellan._stewardship  # PR 5 settings: pure
+import castellan._compaction  # PR 5 compaction: pure keepers + store calls
+import castellan._verify  # PR 5 verify core: no CLI/host dependency
 policy = AuthorityPolicy()
 caller = policy.issue_subject("probe-app")
 policy.grant(caller, owner="owner-a", scope="notes", actions=frozenset({"open"}))

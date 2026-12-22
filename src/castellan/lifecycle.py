@@ -11,11 +11,13 @@ from __future__ import annotations
 import asyncio
 import time
 from contextlib import asynccontextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import AsyncIterator
 
+from ._decision_log import DecisionSink, Pseudonymizer
 from ._ingest import WriteEngine, _IngestSettings
 from ._prefetch import _PrefetchSettings
+from ._stewardship import _StewardshipSettings
 from .authority import AccessContext, AuthorityPolicy, Subject
 from .config import CastellanConfig
 from .embedding import Embedder, get_shared_embedder, is_local_embed_url
@@ -37,6 +39,22 @@ _OPEN = "open"
 _CLOSED = "closed"
 
 
+@dataclass(frozen=True)
+class CloseResult:
+    """Typed close outcome (CAP-044). ``complete`` only when drain joined,
+    extraction stopped, sink closed and pool released; otherwise
+    ``incomplete`` and close may be retried. Settled/complete here says
+    nothing about extraction completeness beyond the stop outcome."""
+
+    status: str  # complete | incomplete
+    drain_joined: bool = False
+    extraction_joined: bool = True
+    sink_closed: bool = True
+    pool_released: bool = False
+    pending_writes: int = 0
+
+
+
 class _EmbedderUnavailable(RuntimeError):
     """Embedding was requested but no embedder is configured on the handle."""
 
@@ -50,9 +68,12 @@ class CastellanHandle:
     stays model-free.
     """
 
-    __slots__ = ("_config", "_context", "_embedder", "_ingest_settings",
-                 "_policy", "_prefetch_settings", "_prefetch_timeouts",
-                 "_state", "_store", "_write_engine")
+    __slots__ = ("_close_result", "_config", "_context", "_decision_sink",
+                 "_drain_outcome", "_embedder", "_extraction_engine",
+                 "_ingest_settings", "_policy", "_pool",
+                 "_prefetch_settings", "_prefetch_timeouts", "_shadow_busy",
+                 "_shadow_secret", "_state", "_stewardship_settings",
+                 "_store", "_write_engine")
 
     def __init__(
         self,
@@ -63,6 +84,10 @@ class CastellanHandle:
         config: CastellanConfig | None = None,
         prefetch_settings: _PrefetchSettings | None = None,
         ingest_settings: _IngestSettings | None = None,
+        stewardship_settings: _StewardshipSettings | None = None,
+        decision_sink: DecisionSink | None = None,
+        shadow_secret: bytes | None = None,
+        pool=None,
     ) -> None:
         if prefetch_settings is not None and not isinstance(
                 prefetch_settings, _PrefetchSettings):
@@ -80,6 +105,18 @@ class CastellanHandle:
         self._prefetch_timeouts = 0
         self._ingest_settings = ingest_settings or _IngestSettings()
         self._write_engine: WriteEngine | None = None
+        if stewardship_settings is not None and not isinstance(
+                stewardship_settings, _StewardshipSettings):
+            raise ConfigError(
+                "stewardship_settings must be a _StewardshipSettings")
+        self._stewardship_settings = stewardship_settings or _StewardshipSettings()
+        self._decision_sink = decision_sink
+        self._shadow_secret = shadow_secret
+        self._shadow_busy = False
+        self._pool = pool
+        self._extraction_engine = None
+        self._drain_outcome: bool | None = None
+        self._close_result: CloseResult | None = None
 
     def _get_embedder(self) -> Embedder:
         """Lazily create the shared embedder from the bound config.
@@ -147,11 +184,79 @@ class CastellanHandle:
             raise HandleClosed("handle is closed")
         return self._policy.reauthorize(self._context, caller)
 
+    def _decide(self, action: str, *, meta: dict | None = None) -> None:
+        """Intrinsic decision emit; no-op off, never raises, no content."""
+        sink = self._decision_sink
+        if sink is None:
+            return
+        try:
+            sink.emit(self.owner, action, None, meta)
+        except Exception:
+            pass
+
+    async def close(self, deadline_s: float = 5.0) -> CloseResult:
+        """Retryable close in legacy order: write drain (decided once),
+        extraction stop, sink aclose, pool release. Thread/loop ownership
+        stays host-side. Incomplete close may be retried; a complete
+        close is idempotent."""
+        if self._close_result is not None and \
+                self._close_result.status == "complete":
+            return self._close_result
+        deadline = time.monotonic() + max(0.0, float(deadline_s))
+        def remaining() -> float:
+            return max(0.0, deadline - time.monotonic())
+        if self._drain_outcome is None:
+            joined = True
+            if self._write_engine is not None:
+                try:
+                    result = await self._write_engine.stop(remaining())
+                    joined = bool(result.joined)
+                except Exception:
+                    joined = False
+            self._drain_outcome = joined
+        extraction_joined = True
+        if self._extraction_engine is not None:
+            try:
+                extraction_joined = bool(
+                    await self._extraction_engine.stop(remaining()))
+            except Exception:
+                extraction_joined = False
+        sink_closed = True
+        if self._decision_sink is not None:
+            try:
+                await self._decision_sink.aclose(remaining())
+            except Exception:
+                sink_closed = False
+        pool_released = True
+        if self._pool is not None:
+            try:
+                await _release_pool(self._pool, remaining())
+                self._pool = None
+            except Exception:
+                pool_released = False
+        complete = bool(self._drain_outcome and extraction_joined
+                        and sink_closed and pool_released)
+        pending = (self._write_engine.pending
+                   if self._write_engine is not None else 0)
+        self._close_result = CloseResult(
+            status="complete" if complete else "incomplete",
+            drain_joined=bool(self._drain_outcome),
+            extraction_joined=extraction_joined,
+            sink_closed=sink_closed,
+            pool_released=pool_released,
+            pending_writes=pending)
+        if complete:
+            self._invalidate()
+        return self._close_result
+
     def _invalidate(self) -> None:
         self._state = _CLOSED
         self._store = None
         self._embedder = None
         self._write_engine = None
+        self._decision_sink = None
+        self._extraction_engine = None
+        self._pool = None
 
     def __repr__(self) -> str:
         return f"<CastellanHandle version={self.version!r} owner={self.owner!r} scope={self.scope!r} open={self.is_open}>"
@@ -225,6 +330,9 @@ async def _open_runtime(
     warmup: _WarmupSettings | None = None,
     prefetch_settings: _PrefetchSettings | None = None,
     ingest_settings: _IngestSettings | None = None,
+    stewardship_settings: _StewardshipSettings | None = None,
+    decision_key: bytes | None = None,
+    shadow_secret: bytes | None = None,
 ) -> AsyncIterator[tuple[CastellanHandle, _PrefetchWarmup | None]]:
     """Private resource path: authorize first, then optionally warm the model."""
     if not isinstance(config, CastellanConfig):
@@ -264,10 +372,35 @@ async def _open_runtime(
                 await _verify_schema(pool, store)
         except TimeoutError:
             raise StorageUnavailable("could not open storage (deadline exceeded)") from None
+        sink = None
+        settings = stewardship_settings or _StewardshipSettings()
+        if settings.decision_log and decision_key:
+            # Privacy fails closed: no host-supplied key, no log. Core
+            # never generates or reads key material itself.
+            import asyncpg
+
+            def _connect():
+                return asyncpg.connect(
+                    host=config.host, port=config.port, user=config.user,
+                    password=config.password.reveal(),
+                    database=config.database,
+                    server_settings={
+                        "application_name": config.application_name})
+            try:
+                sink = DecisionSink(
+                    _connect, principal=principal,
+                    pseudonymizer=Pseudonymizer(decision_key))
+                sink.start()
+            except Exception:
+                sink = None
         handle = CastellanHandle(
             context, policy, store, config=config,
             prefetch_settings=prefetch_settings,
-            ingest_settings=ingest_settings)
+            ingest_settings=ingest_settings,
+            stewardship_settings=settings,
+            decision_sink=sink,
+            shadow_secret=shadow_secret,
+            pool=pool)
         if warm is not None:
             warm.storage_ready_at = time.perf_counter()
             await handle.revalidate(caller)
@@ -275,18 +408,20 @@ async def _open_runtime(
             await handle.revalidate(caller)
         yield handle, warm
     finally:
-        if handle is not None and handle._write_engine is not None:
-            try:
-                await handle._write_engine.stop(config.close_timeout_s)
-            except Exception:
-                pass
-        if handle is not None:
-            handle._invalidate()
         try:
+            # Warm-up cancellation precedes pool release (pre-PR5 order):
+            # the timed-out warm-up query must be cancelled before its
+            # pool is released, or backend teardown outlives the handle.
             if warm is not None:
                 await warm.close(config.close_timeout_s)
+            if handle is not None:
+                try:
+                    await handle.close(config.close_timeout_s)
+                except Exception:
+                    pass
+                handle._invalidate()
         finally:
-            if pool is not None:
+            if pool is not None and (handle is None or handle._pool is not None):
                 await _release_pool(pool, config.close_timeout_s)
 
 
@@ -302,6 +437,9 @@ async def open_castellan(
     scope: str,
     prefetch_settings: _PrefetchSettings | None = None,
     ingest_settings: _IngestSettings | None = None,
+    stewardship_settings: _StewardshipSettings | None = None,
+    decision_key: bytes | None = None,
+    shadow_secret: bytes | None = None,
 ) -> AsyncIterator[CastellanHandle]:
     """Open an embedded Castellan handle for the duration of the async context.
 
@@ -318,5 +456,8 @@ async def open_castellan(
         principal=principal, owner=owner, scope=scope,
         prefetch_settings=prefetch_settings,
         ingest_settings=ingest_settings,
+        stewardship_settings=stewardship_settings,
+        decision_key=decision_key,
+        shadow_secret=shadow_secret,
     ) as (handle, _):
         yield handle
