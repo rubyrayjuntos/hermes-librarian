@@ -1,6 +1,7 @@
-"""Private core storage context and extracted vector operations (#334).
+"""Private core storage context and extracted vector/lexical operations (#334).
 
-The SQL, dimension guard, dedupe and ANN paths come from the existing Store.
+The SQL, dimension guard, dedupe, ANN and owner-scoped lexical (CAP-027)
+paths come from the existing Store.
 Only trusted core orchestration may call these methods with resolved owner,
 session and operation identity. In particular owner=None is the existing
 all-owners operator view; doc_chunks is a shared domain. No public authority
@@ -258,3 +259,52 @@ class _StorageContext:
         out = [dict(r) for r in rows]
         logger.info("vector_search k=%s hnsw.ef_search=%s hits=%s", k, ef, len(out))
         return out
+
+    async def lexical_search(
+        self,
+        query: str,
+        k: int,
+        *,
+        agent_identity: str | None = None,
+        vec_literal: str | None = None,
+        match: str = "all",
+    ) -> List[Dict[str, Any]]:
+        """Owner-scoped full-text search over conversation turns (Sprint 5).
+
+        Same candidate rules as the vector arm's conversations branch
+        (interactive kind, no verify-c5 / bench sessions). Ordered by
+        ts_rank_cd (cover density, not BM25). similarity is the cosine to
+        vec_literal when both are present, else None; min_similarity is not
+        applied here. Uses the V27 expression index via TSV_EXPR.
+        """
+        from ._lexical import TSV_EXPR, tsquery_sql
+
+        if not (query or "").strip() or k <= 0:
+            return []
+        tsq = tsquery_sql(match)
+        sql = f"""
+            SELECT c.id::text AS id, c.content, NULL::text AS embedding,
+                   CASE WHEN $4::text IS NULL OR c.embedding IS NULL THEN NULL
+                        ELSE 1 - (c.embedding <=> $4::text::vector) END AS similarity,
+                   'conversation'::text AS src, c.session_id, c.ts,
+                   ts_rank_cd({TSV_EXPR}, {tsq}) AS lexical_rank
+              FROM conversations c
+             WHERE {TSV_EXPR} @@ {tsq}
+               AND ($3::text IS NULL OR c.agent_identity = $3)
+               AND coalesce(c.metadata->>'kind', 'interactive') = 'interactive'
+               AND coalesce(c.session_id, '') NOT LIKE 'verify-c5%'
+               AND coalesce(c.session_id, '') NOT LIKE 'bench-%'
+             ORDER BY lexical_rank DESC, c.id DESC
+             LIMIT $2
+        """
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(sql, query, k, agent_identity, vec_literal)
+        out = [dict(r) for r in rows]
+        for r in out:
+            if r.get("similarity") is not None:
+                r["similarity"] = float(r["similarity"])
+            if r.get("lexical_rank") is not None:
+                r["lexical_rank"] = float(r["lexical_rank"])
+        logger.info("lexical_search k=%s match=%s hits=%s", k, match, len(out))
+        return out
+
