@@ -49,6 +49,8 @@ from ._claim_store import (
     verb_row,
 )
 from ._concept_store import _ConceptStoreMixin
+from ._expand import _ExpandMixin
+from ._explorer import _ExplorerMixin
 from ._entities import is_abstained, normalize_name, normalize_surface
 from ._quantities import (
     MINUTES_PER,
@@ -174,7 +176,7 @@ class ReplaceOutcome:
 
 
 @dataclass(frozen=True)
-class _StorageContext(_StoreMergeMixin, _ConceptStoreMixin):
+class _StorageContext(_StoreMergeMixin, _ConceptStoreMixin, _ExpandMixin, _ExplorerMixin):
     pool: Any
     graph_name: str
     embed_model: str
@@ -631,6 +633,99 @@ class _StorageContext(_StoreMergeMixin, _ConceptStoreMixin):
                                    vec_literals: Sequence[str]) -> AggregateResult:
         async with self.pool.acquire() as conn:
             return await date_diff_from_turns_on_conn(conn, owner, query, vec_literals)
+
+    # -- source-qualified id reads for memory_get (PR 6, from legacy Store) --
+
+    async def conversations_by_ids(
+        self, ids: Sequence[int], agent_identity: str | None = None,
+    ) -> list[dict]:
+        """Turn bodies for injection extras. Empty input → no round trip.
+
+        With ``agent_identity`` only that owner's rows are returned. ``None`` is the
+        all-owners operator view (the pane's noun hop).
+        """
+        if not ids:
+            return []
+        wanted = []
+        seen: set[int] = set()
+        for raw in ids:
+            try:
+                n = int(raw)
+            except (TypeError, ValueError):
+                continue
+            if n in seen:
+                continue
+            seen.add(n)
+            wanted.append(n)
+        if not wanted:
+            return []
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT id::text AS id, session_id, content, ts, role,
+                       drain_status, embed_model, embed_dim
+                  FROM conversations
+                 WHERE id = ANY($1::bigint[])
+                   AND ($2::text IS NULL OR agent_identity = $2)
+                """,
+                wanted, agent_identity,
+            )
+        return [dict(r) for r in rows]
+
+
+    async def memory_entries_by_ids(
+        self, ids: Sequence[int], agent_identity: str | None = None,
+    ) -> list[dict]:
+        """memory_entries bodies for memory_get's ``mem:<id>`` refs.
+
+        Same scope as vector_search's memory_entries branch: ``agent_identity``
+        filter (``None`` = all-owners operator view) and no file-backed rows.
+        Empty input -> no round trip.
+        """
+        wanted: list[int] = []
+        seen: set[int] = set()
+        for raw in ids or []:
+            try:
+                n = int(raw)
+            except (TypeError, ValueError):
+                continue
+            if n in seen:
+                continue
+            seen.add(n)
+            wanted.append(n)
+        if not wanted:
+            return []
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                SELECT id::text AS id, content, created_at
+                  FROM memory_entries
+                 WHERE id = ANY($1::bigint[])
+                   AND metadata->>'file_path' IS NULL
+                   AND ($2::text IS NULL OR agent_identity = $2)
+                """,
+                wanted, agent_identity,
+            )
+        return [dict(r) for r in rows]
+
+
+    async def doc_chunks_by_ids(self, ids: Sequence[str]) -> list[dict]:
+        """doc_chunks bodies for memory_get's ``doc:<id>`` refs.
+
+        doc_chunks has no owner column; this is the same (shared) scope
+        vector_search's doc_chunk branch already searches. Empty input ->
+        no round trip.
+        """
+        wanted = list(dict.fromkeys(str(i) for i in ids or [] if str(i)))
+        if not wanted:
+            return []
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT id, content, created_at FROM doc_chunks WHERE id = ANY($1::text[])",
+                wanted,
+            )
+        return [dict(r) for r in rows]
+
 
     async def conversations_window(
         self, ids: Sequence[int], radius: int, vec_literal: str | None, *, agent_identity: str | None = None,
