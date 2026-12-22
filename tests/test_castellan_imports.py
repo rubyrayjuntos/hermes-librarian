@@ -53,6 +53,12 @@ import castellan._age_cypher  # CAP-025 cypher helpers: no host/model dependency
 import castellan._store_merge  # CAP-025 batched MERGE: no host/model dependency
 import castellan._ingest_docs  # CAP-025 document indexing: no host/model dependency
 import castellan._prefetch  # CAP-032 prefetch assembly: no host/model dependency
+import castellan._ingest  # PR 3 ingestion engine: no host/model dependency
+import castellan._turn_filter  # PR 3 admission filter: pure
+import castellan._write_outcome  # PR 3 ledger: pure
+import castellan._reception  # PR 3 reception stage: pure
+import castellan._extract_nouns  # PR 3 noun stage: pure
+import castellan._claim_store  # PR 3 claim-record store functions
 policy = AuthorityPolicy()
 caller = policy.issue_subject("probe-app")
 policy.grant(caller, owner="owner-a", scope="notes", actions=frozenset({"open"}))

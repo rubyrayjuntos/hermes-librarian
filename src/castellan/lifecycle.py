@@ -14,6 +14,7 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import AsyncIterator
 
+from ._ingest import WriteEngine, _IngestSettings
 from ._prefetch import _PrefetchSettings
 from .authority import AccessContext, AuthorityPolicy, Subject
 from .config import CastellanConfig
@@ -49,8 +50,9 @@ class CastellanHandle:
     stays model-free.
     """
 
-    __slots__ = ("_config", "_context", "_embedder", "_policy",
-                 "_prefetch_settings", "_prefetch_timeouts", "_state", "_store")
+    __slots__ = ("_config", "_context", "_embedder", "_ingest_settings",
+                 "_policy", "_prefetch_settings", "_prefetch_timeouts",
+                 "_state", "_store", "_write_engine")
 
     def __init__(
         self,
@@ -60,10 +62,14 @@ class CastellanHandle:
         *,
         config: CastellanConfig | None = None,
         prefetch_settings: _PrefetchSettings | None = None,
+        ingest_settings: _IngestSettings | None = None,
     ) -> None:
         if prefetch_settings is not None and not isinstance(
                 prefetch_settings, _PrefetchSettings):
             raise ConfigError("prefetch_settings must be a _PrefetchSettings")
+        if ingest_settings is not None and not isinstance(
+                ingest_settings, _IngestSettings):
+            raise ConfigError("ingest_settings must be a _IngestSettings")
         self._context = context
         self._policy = policy
         self._store: _StorageContext | None = store
@@ -72,6 +78,8 @@ class CastellanHandle:
         self._prefetch_settings = prefetch_settings or _PrefetchSettings()
         self._embedder: Embedder | None = None
         self._prefetch_timeouts = 0
+        self._ingest_settings = ingest_settings or _IngestSettings()
+        self._write_engine: WriteEngine | None = None
 
     def _get_embedder(self) -> Embedder:
         """Lazily create the shared embedder from the bound config.
@@ -97,6 +105,21 @@ class CastellanHandle:
             api_key=config.embed_key.reveal(),
         )
         return self._embedder
+
+    def _get_write_engine(self) -> WriteEngine:
+        """Lazily create the ingestion engine (owner from handle).
+
+        Embedder is the handle's lazy shared embedder when configured;
+        otherwise the engine commits NULL-vector rows honestly.
+        """
+        if self._write_engine is None:
+            try:
+                embedder = self._get_embedder()
+            except _EmbedderUnavailable:
+                embedder = None
+            self._write_engine = WriteEngine(
+                self._store, embedder, self.owner, self._ingest_settings)
+        return self._write_engine
 
     @property
     def version(self) -> str:
@@ -128,6 +151,7 @@ class CastellanHandle:
         self._state = _CLOSED
         self._store = None
         self._embedder = None
+        self._write_engine = None
 
     def __repr__(self) -> str:
         return f"<CastellanHandle version={self.version!r} owner={self.owner!r} scope={self.scope!r} open={self.is_open}>"
@@ -200,6 +224,7 @@ async def _open_runtime(
     scope: str,
     warmup: _WarmupSettings | None = None,
     prefetch_settings: _PrefetchSettings | None = None,
+    ingest_settings: _IngestSettings | None = None,
 ) -> AsyncIterator[tuple[CastellanHandle, _PrefetchWarmup | None]]:
     """Private resource path: authorize first, then optionally warm the model."""
     if not isinstance(config, CastellanConfig):
@@ -241,7 +266,8 @@ async def _open_runtime(
             raise StorageUnavailable("could not open storage (deadline exceeded)") from None
         handle = CastellanHandle(
             context, policy, store, config=config,
-            prefetch_settings=prefetch_settings)
+            prefetch_settings=prefetch_settings,
+            ingest_settings=ingest_settings)
         if warm is not None:
             warm.storage_ready_at = time.perf_counter()
             await handle.revalidate(caller)
@@ -249,6 +275,11 @@ async def _open_runtime(
             await handle.revalidate(caller)
         yield handle, warm
     finally:
+        if handle is not None and handle._write_engine is not None:
+            try:
+                await handle._write_engine.stop(config.close_timeout_s)
+            except Exception:
+                pass
         if handle is not None:
             handle._invalidate()
         try:
@@ -270,6 +301,7 @@ async def open_castellan(
     owner: str,
     scope: str,
     prefetch_settings: _PrefetchSettings | None = None,
+    ingest_settings: _IngestSettings | None = None,
 ) -> AsyncIterator[CastellanHandle]:
     """Open an embedded Castellan handle for the duration of the async context.
 
@@ -285,5 +317,6 @@ async def open_castellan(
         config=config, policy=policy, caller=caller, version=version,
         principal=principal, owner=owner, scope=scope,
         prefetch_settings=prefetch_settings,
+        ingest_settings=ingest_settings,
     ) as (handle, _):
         yield handle
