@@ -6,11 +6,12 @@ Ticket-sized spec fragments, assembled on the fly. Each fragment is the
 durable contract for its ticket(s); issues carry scope, acceptance and
 evidence. See ADR-005 and GOVERNANCE.md.
 
-No fragments yet. New Spec issues create fragments here; monolith
-specs (`HERMES_MEMORY_SPEC.md` and friends) are carved into
-fragments incrementally when a ticket touches them.
+## K6 · Provenance
+
+- [HM-00B](fragments/HM-00B.md) — Castellan MVP capability-derived API contract (proposed, V3)
 
 ## Traceability matrix
 
 | Vision | KPI | Spec | Status | Issues | Release rows |
 |---|---|---|---|---|---|
+| V3 | K6 · Provenance | [HM-00B](fragments/HM-00B.md) | proposed | 310, 313, 322, 323, 324, 325, 327, 343, 344 | MVP-AC-04, MVP-AC-05, MVP-AC-09, MVP-AC-10 |

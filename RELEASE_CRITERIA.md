@@ -1,66 +1,37 @@
-# Release criteria — Hermes Librarian
+# Release criteria — Castellan MVP and historical Hermes evidence
 
-> The Open/Met table below is still the snapshot at `58e2662` (2026-09-08). Re-check a row before treating it as closed. The public plan is [`ROADMAP.md`](ROADMAP.md).
->
-> **MVP redefined 2026-12-19 (#310).** MVP is parity across castellan-mem (standalone core), castellan-api (thin seven-operation interface + shared packing), and castellan-adapter (per-endpoint shims). New endpoints need not be fleshed out for MVP; at parity the maintainer decides next scope. `v1.8.0` (`2ab4b34`) is the frozen benchmark baseline; committed artifacts reproduce offline. `OC-MVP-3`/`OC-MVP-4` (visualizer) are deferred out of MVP, not Met. This table is rewritten to the Castellan bar at the Beta gate (D6); until then rows below are historical evidence, not the MVP definition.
+**Controlling MVP scope (maintainer-approved 2026-12-21):** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) defines the sprint, MVP-AC-01–11; the [version-controlled contract](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md) and companion inventory/evidence hydrate it. `RELEASE_CRITERIA.md` owns acceptance status. The independent castellan-mem preserves all existing memory functionality (including embedding, ingestion, graph construction, retrieval, packing, evidence rendering, durability, stewardship and optional paths). castellan-api is the thin authorized functional port covering the complete core inventory, not a fixed operation count. Core owns resource, session and turn lifecycle with typed outcome/config/authority contracts. The new Hermes adapter and host cutover are separate post-MVP initiative #353; legacy provider remains operational, and MVP verifies existing memory behavior independently through the API. Host-only registration/translation/placement is deferred; all underlying memory functions remain mandatory. No new integrations, network transport, schema redesign or algorithm changes. This is the approved target, not evidence of implementation or release acceptance.
 
-This is a **destination**, not a status label and not a roadmap.
+See [lifecycle hydration and scope amendment](docs/reports/castellan-capability-parity.md). No Hermes adapter delivery/cutover required for MVP; #353 remains blocked until acceptance.
 
-**`v1.0.0` means "stable for a single local operator."** It is not a Production
-claim: the Production-only rows below (fleet deploys, auth on non-loopback
-ports, a human-judged golden set in CI) remain explicitly open after this tag.
-It is also not a claim that the MVP bar is Met. `OC-MVP-3` and `OC-MVP-4` stay
-Open in the table below; Beta entry still requires every MVP row to be Met.
-The tag does not change what Production requires.
+The package on this tree is `pyproject.toml` `1.9.0`. This identifies the current package version, not Castellan MVP acceptance, Beta publication, or a new release.
 
-The package on this tree is `pyproject.toml` `1.9.0`. The README and the
-package classifier no longer say Alpha. This file says what **done** means,
-on two independent tracks plus one **derived** seam (Observability & Control),
-at two bars.
+## Binding MVP acceptance status
 
-When a change lands, name the row it closes (or say it is out of scope). Do not
-treat a trail of verified incident-fixes as arrival. A Met flip also needs
-[`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md): user-facing rows need level 6
-and an artifact, not “the code claims to.”
+All 11 criteria must be Met at one candidate SHA with required evidence and Ray's explicit acceptance. As of PR 7 (2026-12-22, #347) every row carries candidate evidence assembled at `main` `761eea5` plus the PR 7 branch (see `docs/reports/castellan-mvp-evidence-matrix.md`); all rows remain Open pending the maintainer's assessment — no row is Met by that evidence alone. Apply DEFINITION_OF_DONE (level 6 for user-facing work). Beta publication is a separate maintainer decision, requires matching tag/version/changelog/install pin and protected checks. Production quality floors and new visualizer/control are not MVP gates. No paid evaluation without separate approval.
 
-## Beta entry bar
+| ID | Criterion | Verification and denominator | Owner | Status / candidate evidence |
+|---|---|---|---|---|
+| MVP-AC-01 | Complete existing capability accounting | Review baseline and main source ledger, runtime flags, migrations, all consumer/CLI surfaces, optional modules and benchmark fixtures. 100% classified source files and discovered functional groups; zero unresolved ownership/disposition; approve core capability denominator N, core-facing behavior cases B, host-only M and excluded non-memory tools with rationale. Initial inventory CAP-001–059. | D5 #316/#343 + #243; maintainer approves before API design/production extraction.  | Open — candidate evidence assembled (PR 7): CAP-001–059 inventory + B/B matrix classifies 45/45 cases; maintainer approval of N/B/M denominators pending (#345) |
+| MVP-AC-02 | Complete functional preservation | N/N independently verified core capability rows; B/B matched existing core-facing consumer behavior cases via independent API; M/M host-only cases classified/mapped to #353 (not runtime-validated); positive and prohibited case, both defaults and flags, actual runtime behavior/side effects; no silent removal. See matrix CAP-001–059. | D3/D4/D5 #314/#315/#316; tests and real-store records.  | Open — candidate evidence assembled (PR 7): B/B matrix 39 Matched / 4 Partial / 2 Gap; Partials and Gaps named, not passed; maintainer assessment pending (#347) |
+| MVP-AC-03 | Independent memory core | Zero reverse dependencies on Hermes application/adapter/config namespace across import and runtime paths. Clean isolated install/import, open/bootstrap, ingest all supported sources, real embeddings, construction, persist/restart, search, pack, get, audit/maintenance/session-end/close with no Hermes process/home/config. 100% relevant dependency and runtime probes pass. | D3 #334–337.  | Open — candidate evidence assembled (PR 7): boundary audit (static + runtime) and standalone lifecycle test added; integration evidence completes when PR 7 CI is green at the candidate SHA |
+| MVP-AC-04 | Complete functional API coverage | Map every N approved core row to API use-case, input/output, lifecycle, configuration, authority scope, typed error/outcome and verification. N/N covered (direct or documented orchestration); zero unreachable capability, no unrestricted protected operations. Run real consumer-independent contract and integration tests across authority scopes. | D2 #313/#322–325 and D5.  | Open — candidate evidence assembled (PR 7): API coverage via PRs 1–6 + conformance suites; B-43 has no core binding and is named as a coverage exception for D5 disposition |
+| MVP-AC-05 | Thin API boundary | 100% API functions traced to existing core responsibilities; zero duplicate/new retrieval, embedding, packing or persistence algorithm to satisfy boundary; permitted translation/authority only. No extra overhead claim without measurement. | D2/D3/D5 #324/#344.  | Open — candidate evidence assembled (PR 7): boundary audit forbids legacy Store construction / reverse imports in the new path; API delegates to extracted core only; no overhead claim made |
+| MVP-AC-06 | No stranded/duplicated memory logic | Inventory all current consumers incl plugin callbacks, tools, CLI, graph data and maintenance paths. Zero new-path direct store calls outside core or duplicate memory algorithms; zero bypass in static imports and runtime call-path evidence. Legacy provider remains operational as comparator; host integration/cutover and runtime host-only checks deferred to #353. | D4 #338/#344.  | Open — candidate evidence assembled (PR 7): zero new-path direct legacy store calls (audit); legacy remains comparator; host consumers classified to #353 |
+| MVP-AC-07 | No unauthorized behavioral changes | 100% predeclared matched regression/characterization cases preserve source refs, ordering, outcomes, writes/graph state, exact output where expected, defaults, errors and optional modes. 0 unexplained differences. Main approved #319 changes are named exceptions to tag parity, not candidate exceptions. Discovered defect fixes use governance. | D1/D3/D4/D5.  | Open — candidate evidence assembled (PR 7): matched byte/row parity suites per PR + frozen golden parity + drift refresh; only #319 accepted differences stand |
+| MVP-AC-08 | Benchmark validity preserved | Matched source snapshot/owner/config and baseline fixture; 100% relevant ordered reference and packed-output comparisons, default vector mode, tiered on, 8×400, span_window match, token cap; benchmark path diff dispositioned. Offline 403/500 and 331/500 artifact check (historical runs, distinct conditions) and preserve 369/500 alternative arm. Hypothesis prior to future benchmark. No new score unless separately authorized. | D1 #319/#321 and D4 #339/#340.  | Open — candidate evidence assembled (PR 7): offline artifact check wired and passing (403/500, 331/500, 369/500 recompute); defaults re-verified; proto benchmarking is the validation proxy per maintainer ruling 2026-12-22; no new judged run |
+| MVP-AC-09 | Stewardship/provenance preserved | 100% tested allowed source refs independently resolve; zero unauthorized tested disclosures, loss of source/role/uptake, silent transforms or false audit/call claims. Preserve off/on/broken decision log, pseudonymization, metrics n/a, known isolation caveats; keep K4/K6/K7/K8 numbers unmeasured unless actual defined denominators tested. | D2 #325, D3, D5; CAP-002/013/018–024/035–038/040/045–049.  | Open — candidate evidence assembled (PR 7): PR 5 audit/flush matched evidence (settled only on barrier; off/on/broken); K4/K6/K7/K8 remain unmeasured as contracted |
+| MVP-AC-10 | Durability preserved | Real migrated DB, every tested admitted/committed/replayed operation reconciles to expected rows/receipts and explicit outcome; zero unexplained lost acknowledged writes/duplicate retry records; #119/#226 regression, lost reply/outbox/refusal/embedding failure/restart/shutdown cases; distinguish custody/search readiness/audit. Resolve #333/#234 obligations explicitly; no claiming unsettled as settled. | D3 #335, D2 #323, D5 #345.  | Open — candidate evidence assembled (PR 7): PR 3 outbox/replay/crash-recovery + PR 5 close evidence; #333/#234 obligations require explicit maintainer disposition (#345/#350) |
+| MVP-AC-11 | Documentation consistency | 100% active docs/issues use same contract, ownership and scope; each legacy criterion dispositioned (not silently Met). Zero conflicting sprint definitions, API quotas or packing owners, unresolved scope expansion, stale handoffs. Link all evidence to final candidate SHA and obtain explicit maintainer MVP decision. | #331 + D6 #348/#347/#350.  | Open — candidate evidence assembled (PR 7): evidence matrix links all rows to the candidate; #330 version 1.9.0 still open and not duplicated; maintainer MVP decision (#350) outstanding |
 
-Beta requires every MVP row in the criteria table to be **Met at the release
-commit**, with its required evidence recorded here. User-facing rows require
-level-6 human-observed evidence and an artifact. Production-only rows may remain
-open; Beta is not a Production claim. A Beta cut uses a versioned GitHub Release
-whose tag, `pyproject.toml` version, and changelog entry agree, and whose install
-instructions pin that tag. Removing the Alpha classifier does not meet this bar
-by itself.
+## Legacy criterion dispositions
 
-**Supersedes** the 2026-09-01 “v0.2 production-ready plugin” wording in
-`docs/plans/board.md` and `docs/plans/sprint-v02.md`. Those files are sprint
-scratch. They do not define release.
-
----
-
-## Binding MVP-scope decision
-
-**MVP is Delivery-trustworthy on a single loopback operator.** Retrieval Quality
-ships *alongside* as a known-open research question: the scoring *mechanism* must
-not silently fork or rot, but “the right memory came back” is **not** an MVP
-release gate.
-
-| Question | Answer |
-|----------|--------|
-| Does a live-shaped / human-judged golden set block an MVP cut? | **No.** That is `RQ-PROD-1`. |
-| Does a second scoring formula or a dead formula in-tree block an MVP cut? | **Yes.** That is `D-MVP-4` / `RQ-MVP-1`. |
-| Does `hermes-librarian-verify` / synthetic ANN path failing in CI block an MVP cut? | **Yes.** That is `RQ-MVP-2` (mechanism smoke, not a quality floor). |
-| Does Injection-Hit ≥ 0.85 (spec §) block an MVP cut? | **No.** Sprint already marked that advisory until a ≥50-item golden set. That floor is Production-RQ, and only after `RQ-PROD-1` exists. |
-| Does an unauthenticated control action on the pane block an MVP cut? | **Control is out of MVP.** A stale *view* that disagrees with `drain_status` / `LEDGER` / `beam_score` blocks `OC-MVP-1`. |
-| Does a live graph that is wired to real fields but unreadable as a session block MVP? | **Yes.** Honesty (`OC-MVP-1`/`OC-MVP-2`) is not meaning. That is `OC-MVP-3`. |
-| Does a pane that is honest but dead on hover/click/search-funnel block MVP? | **Yes.** That is `OC-MVP-4` / [`docs/PANE_INTERACTION_SPEC.md`](docs/PANE_INTERACTION_SPEC.md) §§1–3. Honesty without interaction is not enough to trust the data from the UI. |
-| Does a missing DSN silently landing on `:5450` block ship? | **Yes.** That is `D-MVP-5` / [#74](https://github.com/rubyrayjuntos/hermes-librarian/issues/74). Closed at `207e635`: `load_config` raises; Documents `.env` names `:5450/hermes_memory` on purpose. |
-
-Both scopes are legitimate for an alpha memory system. This repo picks the first:
-**do not lose or mis-mark writes; do not pretend retrieval quality is closed.**
-The pane is how a human checks those two claims. It is not a third scoring or
-health authority.
+- D-MVP-1/2/3/5/6/7: retained durability, schema/boot, write-path, install and provenance commitments under AC-03/07/09/10. Historical evidence does not transfer automatically.
+- D-MVP-4 / RQ-MVP-1: preserve actual scoring mechanisms under AC-02/05/07/08; no scoring redesign or consolidation authorized by #306.
+- D-MVP-8: preserve optional model extraction, eligibility, grounding, metrics under AC-02/07/09; historical Open not Met and no new paid run mandated.
+- RQ-MVP-2: preserve mechanism smoke plus matched real-store parity under AC-02/07/08, not a new quality score.
+- OC-MVP-1/2: preserved existing source-derived data/inspection and honest telemetry under AC-02/06/09; no new UI. OC-MVP-3/4: deferred visualizer improvements, not Met.
+- Production rows remain distinct and unchanged in intent; install evidence remains historical and relevant to AC-02/07/10. Every legacy evidence row must be reviewed against candidate obligations by D6.
 
 ---
 
@@ -74,18 +45,18 @@ health authority.
 
 Delivery work can keep landing while Retrieval Quality sits at “mechanism locked, quality unproven.” That is sequencing, not maturity of the product as a whole.
 
-**View ships first. Control is a later bar** (`OC-PROD-*`) with its own auth
+**Historical sequencing: view first; control is a later bar** (`OC-PROD-*`) with its own auth
 decision. Loopback “anyone on the machine” is not that decision. Diagnostic
 telemetry is most of the *view* half; it is not 75% of a view-and-control pane.
 
 ---
 
-## Criteria
+## Historical Delivery / RQ / OC criteria and Production backlog
 
 Status column is a **snapshot against `origin/main` @ `58e2662` (2026-09-08)** (merges #75–#81). Delivery Met *landing* evidence for `D-MVP-5/6/7` remains `207e635`. Installed-pin table below records pin `8c3e0de` on `:5452` as of 2026-09-07; the live install is now a bundled build (see `~/.hermes/plugins/hybrid-age/.hermes-memory-version`). Documents `:5450` / `hermes_memory` for the large graph.
 Re-check before treating a row as closed. Execution state, not opinion.
 Narrative (why a row exists) is [`docs/specs/HERMES_MEMORY_SPEC.md`](docs/specs/HERMES_MEMORY_SPEC.md) §5;
-**Open/Met lives only in this table.** `*-PROD-*` rows are out of the MVP cut.
+Historical verdicts below are preserved at their recorded SHAs; not current MVP verdicts. `*-PROD-*` remains Production-only.
 
 | ID | Track | Bar | Criterion | Why it is a row (already surfaced) | Status @ 58e2662 |
 |----|-------|-----|-----------|------------------------------------|------------------|
@@ -109,7 +80,7 @@ Narrative (why a row exists) is [`docs/specs/HERMES_MEMORY_SPEC.md`](docs/specs/
 | `OC-MVP-1` | Observability & Control | MVP | Pane is **read-only** and renders live `drain_status` aggregates, `LEDGER.snapshot()` / `LEDGER.counts()`, current `beam_score` inputs/outputs, and `hnsw.ef_search` / budget usage **directly from source**. No independent “degraded” or score formula. No stale field names. | A drifted pane is a false picture that looks authoritative. | **Met** (honesty). Installed path `:5452`. `GET /api/health` + `/api/librarian/graph/stats` + `/api/librarian/pane` 200. CI green at `8c86181` [34181809245](https://github.com/rubyrayjuntos/hermes-librarian/actions/runs/34181809245). Field-audit artifact: [`docs/reports/pane-level6-2026-09-05.md`](docs/reports/pane-level6-2026-09-05.md). Does **not** close `OC-MVP-3` or `OC-MVP-4`. |
 | `OC-MVP-2` | Observability & Control | MVP | Every pane-rendered value is traced to one real field (audit table). Integrity / “healthy” / “drifted” must not mean `GRAPH_DEGRADED` or V9-gap. | Same split-brain class, one layer up. | **Met** for status/health/stats checked on `:5452` (`drain_status` buckets, `unpassported_count=0`). `verify_readonly` still reuses ingest `integrity.healthy` — named leftover, not a Met-breaker. CI green at `8c86181`. |
 | `OC-MVP-3` | Observability & Control | MVP | **Given** a session with ≥3 turns mentioning ≥2 named entities each, **when** that session is opened in the pane’s live graph view, **then**: (a) at least one node per mentioned entity, labeled from `noun.label`; (b) at least one edge between two of them, and hover/click shows real source `magnitude` / `beam_score`; (c) layout is not the Session/Turn flower; (d) a human can say what the conversation was about from the graph alone. | Honesty is not meaning. | **Open.** Evidence attached, not a Met: Nightingale session on `:5452` (4 turns, 9 nouns, 7 mentions; search returned conv 5–8). That is level-5 API proof the graph is populated, **not** a [`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md) level-6 graph-view artifact for (a)–(d). Hover/click in (b) is `OC-MVP-4`. [#72](https://github.com/rubyrayjuntos/hermes-librarian/issues/72) can hide an entity (Atlas on turn 5). |
-| `OC-MVP-4` | Observability & Control | MVP | Pane implements [`docs/PANE_INTERACTION_SPEC.md`](docs/PANE_INTERACTION_SPEC.md) **§§1–3**: hover identity (no invented score), click 1-hop with real neighbors / provenance / explicit empty reasons, search funnel always visible, seed vs expanded distinction. Spec §5 dual-space (vectors never create edges) is already a CORRECTIONS fact; inferred-edge UI is deferred with that experiment. | A pane that does not lie but does nothing on click cannot be how an operator trusts the data. Multiple real bugs were caught only in the UI. | **Open — MVP gate.** The active frontend is Graph Explorer (`ui/graph-explorer`, built assets in `docs/graph/explorer`); prior level-6 artifacts concern the retired Fountain UI and do not demonstrate this frontend. Keep Open until the required interactions are mapped to Graph Explorer and a fresh level-6 pass demonstrates them. |
+| `OC-MVP-4` | Observability & Control | MVP | Pane implements [`docs/PANE_INTERACTION_SPEC.md`](docs/PANE_INTERACTION_SPEC.md) **§§1–3**: hover identity (no invented score), click 1-hop with real neighbors / provenance / explicit empty reasons, search funnel always visible, seed vs expanded distinction. Spec §5 dual-space (vectors never create edges) is already a CORRECTIONS fact; inferred-edge UI is deferred with that experiment. | A pane that does not lie but does nothing on click cannot be how an operator trusts the data. Multiple real bugs were caught only in the UI. | **Open — historical MVP gate; visualizer enhancement now deferred.** The active frontend is Graph Explorer (`ui/graph-explorer`, built assets in `docs/graph/explorer`); prior level-6 artifacts concern the retired Fountain UI and do not demonstrate this frontend. Keep Open until the required interactions are mapped to Graph Explorer and a fresh level-6 pass demonstrates them. |
 | `OC-PROD-1` | Observability & Control | Production | Authenticated access to the pane when it is not loopback-only. | Bound to `D-PROD-3`. Loopback bind is Alpha, not auth. | **Open** |
 | `OC-PROD-2` | Observability & Control | Production | Control actions (backfill trigger, golden-set rerun, migration status/apply) require explicit confirmation, are authorized, and write their own audit trail. Mutating routes stay 501 until this row. | `visual-pane.md` CRUD / Cypher studio / re-embed. Unauthenticated writes would reintroduce silent failure. | **Open** — `match_route` already 501s POST/PATCH/DELETE. Keep it that way until this row. |
 | `OC-PROD-3` | Observability & Control | Production | The local decision log (`decision_log`, V28; spec §2 "Decision log") is **on by default**: append-only, hash-chained per owner, metadata only, fail-open, with a circuit breaker. Before the default flips: a soak run on a real database shows recall output byte-identical and p95 latency up less than 5% with it on versus off, and the breaker thresholds are tuned. | Retain/recall/delete decisions are the evidence a stewardship benchmark needs, but only if logging can never slow or break recall. | **Open.** v1.9 stub landed off by default: V28, `decision_log.py`, hooks, kill switch, breaker, unit/property/integration tests. Not yet: soak run, `verify`/pack command, default on. |
@@ -190,7 +161,7 @@ A local pytest pass is not a repository claim. A green PR is not a green `main`.
 - Letting the pane (or `format_injection`) recompute a score instead of showing `beam_score` output.
 - Treating ingest `integrity.healthy` as write-path `graph_degraded` or as `hermes-librarian-verify`.
 - Treating `OC-MVP-1`/`OC-MVP-2` (pane does not lie) as `OC-MVP-3` (a human can read the session from the graph). A non-null `/graph/3d` body is not (d).
-- Treating `OC-MVP-1`/`OC-MVP-2` as `OC-MVP-4`. Honesty is not hover/click/funnel. The interaction spec is an MVP gate of its own.
+- Treating `OC-MVP-1`/`OC-MVP-2` as `OC-MVP-4`. Honesty is not hover/click/funnel. The interaction spec was a historical MVP gate; enhancement is now deferred.
 - Promoting [#72](https://github.com/rubyrayjuntos/hermes-librarian/issues/72) into an MVP Delivery or OC ship-blocker. It is RQ construction, named on `RQ-MVP-1`.
 - [#73](https://github.com/rubyrayjuntos/hermes-librarian/issues/73) as an MVP row. Naming/hygiene only.
 

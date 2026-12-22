@@ -1,10 +1,14 @@
 # HM-00B · Memory core contract v0.1
 
+**Approved MVP lifecycle amendment:** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) requires complete host-independent core, session and turn lifecycle, configuration and typed outcomes; [CAP mapping](../../../reports/castellan-capability-parity.md). Existing v0.1 exchange schema remains a historical draft, not an operation-count constraint; no silent schema redesign. #353 Hermes adapter and cutover occur only after independent API acceptance. Existing provider remains operational.
+
+**Proposed D2 MVP API design (after #343 inventory acceptance):** [HM-00B capability-derived contract](../../fragments/HM-00B.md). Review the proposed full logical interface and N/B crosswalk there; this historical draft and its exchange fixtures remain compatibility evidence, not a coverage ceiling. No signature or schema is frozen by the proposed fragment.
+
 **Draft for review · 17 December 2026** · [ADR-001](../../../decisions/ADR-001-independent-memory-core.md) · [ADR-002](../../../decisions/ADR-002-memory-custody.md) · [ADR-004](../../../decisions/ADR-004-information-fidelity.md) · [K1–K9](../../../../VISION_TRACKER.md)
 
-This is a draft exchange contract for an in-process library. No new runtime, service, database migration or model dependency is introduced. Hermes keeps its current callbacks and formatter. The isolated MCP experiment remains subject to [§§7 and 10](../../HERMES_MEMORY_SPEC.md).
+This is a draft exchange contract for an in-process library. No new runtime, service, database migration or model dependency is introduced. Hermes keeps its current callbacks and output contract; core owns memory packing, budgeting and rendering. The isolated MCP experiment remains subject to [§§7 and 10](../../HERMES_MEMORY_SPEC.md).
 
-Embedded lifecycle (HM-00C, open and close only, provisional): see [embedded-lifecycle.md](embedded-lifecycle.md).
+Embedded lifecycle (HM-00C, original provisional slice): see [embedded-lifecycle.md](embedded-lifecycle.md).
 
 ## Boundary
 
@@ -19,6 +23,8 @@ Use separate stores for separate trust domains while shared graph influence pers
 Test with two clients, then repeat with missing authority, forged owner, revoked grant and a copied handle. Compare unauthorized status and get responses for hidden and nonexistent records. Verify no mutation or disclosure, including through counts and ranking. Schema validation cannot establish these properties.
 
 ## Operations
+
+Historical v0.1 exchange draft, not the MVP functional coverage limit. [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) requires all reviewed existing core capabilities via authorized API use-cases; reconcile current D2 implementation against existing behavior, without silently editing the closed schema or adding new capabilities.
 
 The [schema](exchange.schema.json) describes request and response pairs for testing. The [examples](examples.json) are independent synthetic cases. The operation names describe logical calls, with no transport or async convention implied.
 
@@ -75,7 +81,7 @@ Report nonnegative pending counts by stage, failed writes, timeout and audit hea
 
 ### Exposure and presentation
 
-The core limits compute and applies owner policy before returning evidence. The adapter owns token packing and can only narrow disclosure. Counts use items. Requested equals max_items, selected counts eligible ranked candidates before packing, authorized counts those allowed by exposure policy and delivered counts the returned items. Selection may exceed the requested cap. Count host delivery separately when the adapter shortens or removes evidence.
+The core limits compute and applies owner policy before returning evidence. The core owns token packing, budget enforcement and evidence rendering, accessible through the API; the adapter may only narrow disclosure and apply host-only placement/envelope. Counts use items. Requested equals max_items, selected counts eligible ranked candidates before packing, authorized counts those allowed by exposure policy and delivered counts the returned items. Selection may exceed the requested cap. Count host delivery separately when the adapter shortens or removes evidence.
 
 Never count foreign records. When internal counts or policy reasons would disclose hidden data, project them to caller-visible counts before constructing the response. If no evidence may be shown, use the same empty response as no match, with zero selected, authorized and delivered. Report exposure_policy only when safe. Use undisclosed only if omission itself may be revealed. Otherwise omit any signal of hidden material. The schema describes the safe projected view. Test it against a control with no hidden records.
 

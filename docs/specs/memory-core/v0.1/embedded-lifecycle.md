@@ -1,9 +1,13 @@
 # HM-00C · Embedded Castellan lifecycle (provisional)
 
+**Approved MVP lifecycle amendment:** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) requires complete host-independent core, session and turn lifecycle, configuration and typed outcomes; [CAP mapping](../../../reports/castellan-capability-parity.md). Existing v0.1 exchange schema remains a historical draft, not an operation-count constraint; no silent schema redesign. #353 Hermes adapter and cutover occur only after independent API acceptance. Existing provider remains operational.
+
 **Status** · Implemented on branch `hm-00c/castellan-embedded-lifecycle` for review · 16 December 2026
 **Scope** · Open and close only. Governing decisions: [ADR-001](../../../decisions/ADR-001-independent-memory-core.md), [ADR-002](../../../decisions/ADR-002-memory-custody.md), [ADR-003](../../../decisions/ADR-003-identity-and-authority.md). Contract: [README](README.md).
 
-This slice does not claim conformance to the seven-operation contract. It implements no `remember`, `status`, `recall`, `get`, `flush` or memory operation, and advertises no capabilities. The only protected call on a handle is `revalidate`, a lifecycle probe.
+Historical HM-00C slice, not a current implementation inventory. Current main at `ae0ab346` includes provisional D2 recall/get/remember in addition to lifecycle, requires V30 and still imports Hermes dependencies; no independence or full API acceptance is claimed. [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) supersedes any fixed operation-count gate.
+
+The original slice did not claim conformance to the seven-operation draft. At the recorded slice SHA it implemented no `remember`, `status`, `recall`, `get`, `flush` or memory operation, and advertises no capabilities. The only protected call on that historical handle was `revalidate`, a lifecycle probe.
 
 ## Public interface (`castellan`)
 
@@ -28,7 +32,7 @@ async with open_castellan(config=config, policy=policy, caller=caller, version="
 | `SecretStr` | Redacts `repr`, `str`, `format`; refuses pickling. |
 | `open_castellan` | Async context manager. Exiting invalidates the handle and releases every connection. |
 | `CastellanHandle` | Opaque. Exposes `version`, `principal`, `owner`, `scope`, `is_open`, `revalidate(caller)`. |
-| `REQUIRED_MIGRATION_VERSIONS` | Explicit required schema set (V1–V29). |
+| `REQUIRED_MIGRATION_VERSIONS` | Explicit required schema set (V1–V29 at historical slice; V30 on audited main). |
 
 Errors (`castellan.errors`): `InvalidRequest`, `UnsupportedVersion`, `ConfigError`, `AccessDenied`, `AccessRevoked(AccessDenied)`, `HandleClosed`, `StorageUnavailable`, `SchemaNotReady`. Messages are fixed text and carry no credential, DSN or raw driver message.
 

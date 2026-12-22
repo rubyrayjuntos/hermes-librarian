@@ -16,7 +16,7 @@ and roadmap updates.**
 | How well | [VISION_TRACKER.md](VISION_TRACKER.md) | KPI definitions, targets, observed values, measurement log | Release gates |
 | What next | [ROADMAP.md](ROADMAP.md), decision register (`docs/decisions/`) | Objectives, sequencing, accepted decisions (ADRs) | Open/Met status |
 | What must be true | Governing spec NOW contracts, [RELEASE_CRITERIA.md](RELEASE_CRITERIA.md), [DEFINITION_OF_DONE.md](DEFINITION_OF_DONE.md) | Current contracts, the only Open/Met table, evidence levels | Vision or priority |
-| Work and evidence | Issues, pull requests, `docs/evals/`, `docs/reports/` | Scope, dependencies, acceptance, artifacts | Redefining any layer above |
+| Work and evidence | Issues, pull requests, `docs/evals/`, `docs/reports/` | Scope, dependencies, acceptance, artifacts; #310 controls current sprint objective and AC definitions | Redefining any layer above |
 
 `main` plus tests describe what the machine currently does; the vision
 describes where it is going. When documents disagree, the layer that owns the
@@ -167,8 +167,7 @@ of Deliverables.
   Retro: a short note in the milestone description each sprint; a full
   post-mortem at the end of the MVP.
 
-Current sprint: **Sprint 1 (MVP), 2026-12-19 to 2027-01-02**, Deliverables
-#258–#262, gate #262 at a single candidate SHA. See issue #300.
+Current sprint: **Sprint 1 (MVP), 2026-12-19 to 2027-01-02**; [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) is the controlling sprint contract, D1–D6 #312–#317, #331/#348 documentation first, D5 inventory before implementation, D4 standalone real API parity, D6 gate at a single candidate SHA; #353 new Hermes adapter/cutover separately gated after MVP. Only Ray may change scope or acceptance; `RELEASE_CRITERIA.md` owns binding status; no deadline waives evidence. #258–#262 and #300 are historical sprint records.
 
 ## Spec fragments and generated views
 
