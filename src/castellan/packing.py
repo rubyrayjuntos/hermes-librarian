@@ -1,18 +1,9 @@
-"""Shared injection packing for Castellan adapters (D2, #313).
+"""Shared core-owned injection packing (#310, #334).
 
-One pack function for every adapter (Hermes today; MCP/Python later), so the
-injection bytes a model sees do not depend on which endpoint asked. Core
-recall returns ranked evidence with provenance/counts; packing lives here, in
-the api layer, and adapters may only narrow disclosure further.
-
-This wraps the existing tiered renderer
-``hermes_librarian.provider_helpers.format_span_injection`` rather than
-reimplementing it, with the current production defaults from Hermes config:
-``full_span_cap=8`` full spans of ``span_chars=400`` characters. Output is
-byte-identical to calling ``format_span_injection`` with the same arguments
-(pinned by tests/test_castellan_operations.py). Extracting the renderer out of
-``provider_helpers`` into a neutral module is left for the module-parity work;
-the import is lazy so importing ``castellan`` never pulls in provider code.
+The existing compatibility function delegates to the extracted renderer, using
+its historical production defaults (8 full spans of 400 characters). Import
+remains lazy: opening Castellan does not initialize the tokenizer. The legacy
+provider is the frozen comparator until the separate adapter cutover (#353).
 """
 from __future__ import annotations
 
@@ -40,7 +31,7 @@ def pack_injection(
 ) -> str:
     """Pack ranked spans into the injection block, byte-identical to
     ``format_span_injection`` with the same arguments."""
-    from hermes_librarian.provider_helpers import format_span_injection
+    from ._rendering import format_span_injection
 
     return format_span_injection(
         spans,

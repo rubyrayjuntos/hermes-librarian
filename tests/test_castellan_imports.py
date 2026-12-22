@@ -86,10 +86,16 @@ def test_castellan_sources_have_no_reverse_dependencies() -> None:
     offenders = []
     for path in SRC_CASTELLAN.rglob("*.py"):
         for m in forbidden.finditer(path.read_text(encoding="utf-8")):
-            # Existing renderer bridge is explicitly deferred to its own extraction.
-            if path.name == "packing.py" and m.group(0).strip() == "from hermes_librarian":
-                line = path.read_text(encoding="utf-8")[m.end():].splitlines()[0]
-                if line == ".provider_helpers import format_span_injection":
+            # The existing tokenizer is loaded only when its private module is used.
+            if path.name == "_tokens.py" and m.group(0).strip() == "import tiktoken":
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+                line = path.read_text(encoding="utf-8").count("\n", 0, m.end()) + 1
+                if any(
+                    isinstance(node, ast.FunctionDef) and node.name == "_load_encoding"
+                    and any(isinstance(child, ast.Import) and child.lineno == line
+                            for child in ast.walk(node))
+                    for node in tree.body
+                ):
                     continue
             # Private embedding engine may import its existing dependencies only
             # lazily inside the two functions that actually construct a backend.
