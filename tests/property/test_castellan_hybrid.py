@@ -4,7 +4,7 @@ Generated values test the pure algorithms (MMR, claim walk, name
 normalization, pgvector parsing) against the unchanged legacy
 implementations. The real-store claim SQL is compared separately in
 tests/integration/test_castellan_claim_store.py. retrieve_hybrid
-orchestration stays legacy until Part 2.
+orchestration is covered by the Part 2 properties below.
 """
 from __future__ import annotations
 
@@ -14,10 +14,12 @@ from hypothesis import strategies as st
 from castellan import _claim_walk as core_walk
 from castellan import _entities as core_entities
 from castellan import _fusion as core_fusion
+from castellan import _retrieve_hybrid as core_hybrid
 from castellan.storage import _parse_pgvector as core_parse
 from hermes_librarian import claim_walk as legacy_walk
 from hermes_librarian import entities as legacy_entities
 from hermes_librarian import fusion as legacy_fusion
+from hermes_librarian import retrieve_hybrid as legacy_hybrid
 from hermes_librarian.reception import normalize_surface as legacy_surface
 from hermes_librarian.store_vec import _parse_pgvector as legacy_parse
 
@@ -114,3 +116,35 @@ def test_defaults_preserved():
     assert inspect.signature(core_walk.walk).parameters["per_node"].default == 8
     assert inspect.signature(core_walk.walk).parameters["per_hop"].default == 20
     assert inspect.signature(core_fusion.mmr).parameters["lam"].default == 0.7
+
+
+WORDS = st.sampled_from([
+    "acme", "postgres", "vector", "index", "librarian", "what", "does",
+    "the", "use", "how", "redis", "acme-corp", "o'brien", "x_1",
+])
+
+
+@given(st.lists(WORDS, max_size=8).map(" ".join))
+@settings(max_examples=200)
+def test_entity_phrases_matches_legacy(query):
+    actual = core_hybrid._entity_phrases(query)
+    assert actual == legacy_hybrid._entity_phrases(query)
+    assert len(actual) == len(set(actual))
+    assert all(1 <= len(phrase.split()) <= 3 for phrase in actual)
+
+
+@given(st.text(max_size=80))
+@settings(max_examples=200)
+def test_entity_phrases_arbitrary_text_matches_legacy(query):
+    assert core_hybrid._entity_phrases(query) == legacy_hybrid._entity_phrases(query)
+
+
+def test_retrieve_hybrid_defaults_preserved():
+    import inspect
+
+    core_sig = inspect.signature(core_hybrid.retrieve_hybrid)
+    legacy_sig = inspect.signature(legacy_hybrid.retrieve_hybrid)
+    assert list(core_sig.parameters) == list(legacy_sig.parameters)
+    assert core_sig.parameters["limit"].default == 24
+    assert core_sig.parameters["lexical_turn_ids"].default is None
+    assert core_hybrid._STOPWORDS == legacy_hybrid._STOPWORDS
