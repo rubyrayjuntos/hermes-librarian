@@ -1111,6 +1111,148 @@ async def expand_paths_op(
         handle._store, handle.owner, seed_dicts, vec)
     return result
 
+
+# ---------------------------------------------------------------------------
+# PR 6: graph inspection (trusted-inspector grant) + module maintenance
+# ---------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class InspectGraphResult:
+    kind: str
+    data: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"kind": self.kind, "data": self.data}
+
+
+async def inspect_graph(
+    handle: CastellanHandle, caller: Subject, *, kind: str, **params: Any
+) -> InspectGraphResult:
+    """Graph inspection data queries (trusted inspector, NOT a memory op).
+
+    Requires a current ``inspect_graph`` grant, separate from every
+    memory-operation grant: catalog/ghost/chunk/search/hop/node/audit and
+    explorer/module snapshots expose cross-owner operator data and must
+    never be reachable by ordinary memory callers. HTTP transport, pane
+    presentation and the Runtime loop stay host-side (#353); this binds
+    only the data queries, over the handle's store, with the handle's
+    embedder when configured. ``kind`` selects the query:
+    graph_3d(label, limit), ghost(k, threshold, limit), chunks(file_path,
+    limit), search(q, k, hops, owner), noun_hop(noun_id), node(vid),
+    audit(vid), explorer_owners, explorer_snapshot(owner, limit),
+    modules.
+    """
+    _authorize(handle, caller, "inspect_graph")
+    from ._graph_data import GraphInspector
+    from ._modules import acount_module_rows, modules_snapshot
+
+    try:
+        embedder = handle._get_embedder()
+    except _EmbedderUnavailable:
+        embedder = None
+    store = handle._store
+    inspector = GraphInspector(
+        store, embedder,
+        embed_model=str(getattr(handle._config, "embed_model", "nomic-embed-text")),
+        embed_dim=int(getattr(handle._config, "embed_dim", 768) or 768))
+    if kind == "graph_3d":
+        data = await inspector.graph_3d_data(params.get("label"), int(params.get("limit", 250)))
+    elif kind == "ghost":
+        data = await inspector.ghost_data(
+            int(params.get("k", 5)), float(params.get("threshold", 0.70)),
+            int(params.get("limit", 200)))
+    elif kind == "chunks":
+        data = await inspector.chunks_data(
+            str(params.get("file_path", "")), int(params.get("limit", 200)))
+    elif kind == "search":
+        data = await inspector.search_data(
+            str(params.get("q", "")), int(params.get("k", 8)),
+            int(params.get("hops", 2)), params.get("owner"))
+    elif kind == "noun_hop":
+        data = await inspector.noun_hop_data(int(params.get("noun_id", 0)))
+    elif kind == "node":
+        data = await inspector.node_data(int(params.get("vid", 0)))
+    elif kind == "audit":
+        data = await inspector.audit_data(int(params.get("vid", 0)))
+    elif kind == "explorer_owners":
+        data = {"owners": await store.explorer_owners()}
+    elif kind == "explorer_snapshot":
+        data = await store.explorer_snapshot(
+            str(params.get("owner", "")), limit=int(params.get("limit", 2000)))
+    elif kind == "modules":
+        async def _count(module: Any) -> Any:
+            async with store.pool.acquire() as conn:
+                return await acount_module_rows(conn, module)
+        import asyncio as _asyncio
+
+        def _row_counter(module: Any) -> Any:
+            try:
+                loop = _asyncio.get_running_loop()
+            except RuntimeError:
+                return _asyncio.run(_count(module))
+            return None  # async context: counts resolved by modules_data below
+        data = modules_snapshot(row_counter=None)
+        data["note"] = "row counts resolve via inspect_graph modules on the async path"
+        counts: dict[str, Any] = {}
+        for mod in data.get("modules") or []:
+            counts[mod.get("name")] = mod.get("row_count")
+        data["row_counts"] = counts
+    else:
+        raise InvalidRequest(f"unknown inspect_graph kind: {kind!r}")
+    return InspectGraphResult(kind=kind, data=data)
+
+
+async def install_module_op(
+    handle: CastellanHandle, caller: Subject, *, manifest_path: str, repo_root: str
+) -> dict[str, Any]:
+    """Install a module migration (trusted maintenance).
+
+    Requires a current ``install_module`` grant. Delegates to the core
+    doctor over a synchronous psycopg connection derived from the
+    handle's config; the legacy eval-target guard applies verbatim
+    (production-named databases and production ports are refused).
+    """
+    _authorize(handle, caller, "install_module")
+    from pathlib import Path as _Path
+
+    from ._modules import ManifestError, install_module
+
+    import psycopg
+
+    cfg = handle._config
+    try:
+        with psycopg.connect(
+            host=cfg.host, port=int(cfg.port), user=cfg.user,
+            password=getattr(cfg.password, "reveal")(),
+            dbname=cfg.database,
+        ) as conn:
+            install_module(_Path(manifest_path), conn, repo_root=_Path(repo_root))
+    except ManifestError as exc:
+        raise InvalidRequest("; ".join(exc.errors)) from exc
+    return {"installed": True, "manifest_path": manifest_path}
+
+
+async def set_module_enabled_op(
+    handle: CastellanHandle, caller: Subject, *, manifest_path: str, enabled: bool
+) -> dict[str, Any]:
+    """Flip a module's ``enabled`` flag (trusted maintenance).
+
+    Requires a current ``set_module_enabled`` grant. Rewrites only the
+    manifest flag; no database is touched (legacy-identical).
+    """
+    _authorize(handle, caller, "set_module_enabled")
+    if not isinstance(enabled, bool):
+        raise InvalidRequest("enabled must be a bool")
+    from pathlib import Path as _Path
+
+    from ._modules import ManifestError, set_module_enabled
+
+    try:
+        set_module_enabled(_Path(manifest_path), enabled)
+    except ManifestError as exc:
+        raise InvalidRequest("; ".join(exc.errors)) from exc
+    return {"manifest_path": manifest_path, "enabled": enabled}
+
 async def record_turn(
     handle: CastellanHandle,
     caller: Subject,
