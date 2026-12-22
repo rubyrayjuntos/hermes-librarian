@@ -209,6 +209,7 @@ async def test_prefetch_core_matches_legacy_flag_matrix(guarded_target, tmp_path
             provider.config = HermesLibrarianConfig(**cfg)
             provider._agent_identity = owner
             timeouts_before = provider.prefetch_timeouts
+            recall_count_before = provider._last_recall_count
             expected = await provider._aprefetch(query)
             result = await prefetch_core(
                 core, engine, owner, query, _PrefetchSettings(**cfg),
@@ -219,7 +220,16 @@ async def test_prefetch_core_matches_legacy_flag_matrix(guarded_target, tmp_path
             assert result.last_adaptive == provider.last_adaptive, name
             assert list(result.lexical_turn_ids) == \
                 provider._last_lexical_turn_ids, name
-            assert result.recall_count == provider._last_recall_count, name
+            if name == "timeout-expired-deadline":
+                # Legacy entry reset clears _last_recall_src but not
+                # _last_recall_count (provider.py _aprefetch entry), so an
+                # early timeout leaves the previous count stale on the
+                # provider; the decision log masks it (spans=0 when an
+                # outcome is set). Core diagnostics report the true 0.
+                assert result.recall_count == 0, name
+                assert provider._last_recall_count == recall_count_before, name
+            else:
+                assert result.recall_count == provider._last_recall_count, name
             assert list(result.recall_src) == provider._last_recall_src, name
             assert len(result.selected_refs) == result.recall_count, name
             assert len(result.shadow_ids) == result.recall_count or \
