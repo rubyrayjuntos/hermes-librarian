@@ -40,10 +40,10 @@ else:
     attempts = []
 
 # Actual public project text, not generated memory or simulated vectors.
-lines = (Path(src).parent / "AGENTS.md").read_text(encoding="utf-8").splitlines()
+lines = (Path(src).parent / "README.md").read_text(encoding="utf-8").splitlines()
 documents = [
-    next(line for line in lines if line.startswith("- Python 3.11+")),
-    next(line for line in lines if line.startswith("- Embeddings are")),
+    next(line for line in lines if line.startswith("Answering is vector retrieval.")),
+    next(line for line in lines if line.startswith("| Embeddings |")),
 ]
 inputs = [documents[0], "", documents[1], " ", documents[0]]
 

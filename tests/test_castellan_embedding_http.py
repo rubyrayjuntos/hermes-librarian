@@ -15,8 +15,8 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 async def test_remote_clients_are_not_shared_and_refusal_returns_none(tmp_path):
-    lines = (REPO / "AGENTS.md").read_text(encoding="utf-8").splitlines()
-    text = next(line for line in lines if line.startswith("- Embeddings are"))
+    lines = (REPO / "README.md").read_text(encoding="utf-8").splitlines()
+    text = next(line for line in lines if line.startswith("| Embeddings |"))
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         url = f"http://127.0.0.1:{listener.getsockname()[1]}/v1"
