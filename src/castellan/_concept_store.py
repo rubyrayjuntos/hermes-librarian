@@ -509,3 +509,66 @@ class _ConceptStoreMixin:
             "orphans": [int(o) for o in orphan_ids],
             "bridge_rows_affected": int(bridge_affected),
         }
+
+    async def bridge_turn(self, conv_id: int, vertex_id: int) -> None:
+        """Bridge a conversation Turn vertex: conv_{id} -> Turn vertex."""
+        chunk_id = f"conv_{int(conv_id)}"
+        async with self.pool.acquire() as conn:
+            try:
+                await conn.execute(
+                    """
+                    INSERT INTO memory_chunk_nodes (chunk_id, source, vertex_id, graph_name)
+                    VALUES ($1, $2, $3, $4)
+                    ON CONFLICT (chunk_id, source, vertex_id) DO NOTHING
+                    """,
+                    chunk_id,
+                    "conversation",
+                    int(vertex_id),
+                    self.graph_name,
+                )
+            except Exception:
+                logger.warning("bridge_turn failed", exc_info=True)
+
+    async def purge_verify_turns(self) -> int:
+        """DETACH DELETE Turn vertices whose session_id is a C5 verify synthetic.
+
+        Also drops orphan conversation bridges whose conv_* row is gone.
+        """
+        graph = self.graph_name
+        deleted = 0
+        async with self.pool.acquire() as conn:
+            await self.load_age(conn)
+            sp = savepoint_name("purge_vfy", 0)
+            try:
+                async with conn.transaction():
+                    await conn.execute(f"SAVEPOINT {sp}")
+                    try:
+                        _cy_body = "MATCH (t:Turn) WHERE t.session_id STARTS WITH 'verify-c5' DETACH DELETE t RETURN count(t) "
+                        row = await conn.fetchrow(
+                            f"SELECT * FROM {cypher_call(graph, _cy_body)} AS (c agtype)"
+                        )
+                        await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                        if row is not None:
+                            try:
+                                deleted = int(str(row["c"]).strip().strip('"') or 0)
+                            except ValueError:
+                                deleted = 0
+                    except Exception:
+                        await conn.execute(f"ROLLBACK TO SAVEPOINT {sp}")
+                        logger.debug("purge_verify_turns cypher failed", exc_info=True)
+            except Exception:
+                logger.debug("purge_verify_turns txn failed", exc_info=True)
+            try:
+                await conn.execute(
+                    """
+                    DELETE FROM memory_chunk_nodes b
+                     WHERE b.source = 'conversation'
+                       AND NOT EXISTS (
+                         SELECT 1 FROM conversations c
+                          WHERE b.chunk_id = 'conv_' || c.id::text
+                       )
+                    """
+                )
+            except Exception:
+                logger.debug("purge verify bridges failed", exc_info=True)
+        return deleted
