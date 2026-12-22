@@ -120,6 +120,7 @@ class StatusResult:
     code: str | None = None  # unavailable
     # indexed = embedding present (vector-visible); available = lexical only.
     retrieval: str = "available"
+    audit_capture: str = "unconfirmed"
 
     def to_dict(self) -> dict[str, Any]:
         if self.status == "ok":
@@ -136,7 +137,6 @@ class StatusResult:
                 "extraction": "unknown",
                 "audit": {
                     "capture": self.audit_capture,
-                    "reason": self.reason,
                     "chain_integrity": "unknown",
                     "coverage": "unknown",
                 },
@@ -230,7 +230,6 @@ class FlushResult:
                 "timed_out": self.timed_out,
                 "audit": {
                     "capture": self.audit_capture,
-                    "reason": self.reason,
                     "chain_integrity": "unknown",
                     "coverage": "unknown",
                 },
@@ -681,7 +680,9 @@ async def status(
         _castellan_meta(row).get("embedded"))
     return StatusResult(
         status="ok", receipt=receipt,
-        retrieval="indexed" if indexed else "available")
+        retrieval="indexed" if indexed else "available",
+        audit_capture=("recorded" if handle._decision_sink is not None
+                       else "unconfirmed"))
 
 
 async def recall(
@@ -804,7 +805,7 @@ async def flush(
         writes_pending=pending, writes_failed=failed,
         timed_out=barrier.get("reason") == "timeout",
         reason=str(barrier.get("reason") or ""),
-        audit_capture="confirmed" if settled else "unconfirmed")
+        audit_capture="recorded" if settled else "unconfirmed")
 
 
 @dataclass(frozen=True)
@@ -861,8 +862,8 @@ def _schedule_shadow(handle: CastellanHandle, query: str, result: Any) -> None:
             # Legacy comparison: hybrid retrieval over the vector seeds,
             # recorded against the vector ids. Embedding re-runs in the
             # background task (sampled, off the prompt path).
-            from .embedding import vec_to_literal
             from ._retrieve_hybrid import retrieve_hybrid
+            from .embedding import vec_to_literal
             embedder = handle._get_embedder()
             vec = await embedder.embed_text(query)
             seeds = [{"id": i, "src": "conversation"}
@@ -1192,6 +1193,7 @@ async def delete_spans(
     if not ids:
         return DeleteSpansResult(deleted=0, requested=0)
     deleted = await handle._store.delete_spans(handle.owner, ids)
+    handle._decide("delete", meta={"ids": len(ids)})
     return DeleteSpansResult(deleted=int(deleted), requested=len(ids))
 
 

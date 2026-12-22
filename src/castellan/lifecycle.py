@@ -14,8 +14,8 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from typing import AsyncIterator
 
-from ._ingest import WriteEngine, _IngestSettings
 from ._decision_log import DecisionSink, Pseudonymizer
+from ._ingest import WriteEngine, _IngestSettings
 from ._prefetch import _PrefetchSettings
 from ._stewardship import _StewardshipSettings
 from .authority import AccessContext, AuthorityPolicy, Subject

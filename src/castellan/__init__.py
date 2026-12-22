@@ -33,9 +33,10 @@ from .errors import (
     StorageUnavailable,
     UnsupportedVersion,
 )
-from .lifecycle import SUPPORTED_VERSIONS, CastellanHandle, open_castellan
+from .lifecycle import SUPPORTED_VERSIONS, CastellanHandle, CloseResult, open_castellan
 from .operations import (
     OPERATIONS,
+    AuditResult,
     CastellanStore,
     CompactConceptsResult,
     DeleteSpansResult,
@@ -57,6 +58,7 @@ from .operations import (
     get,
     health,
     index_documents,
+    inspect_audit,
     mutate_memory,
     prefetch,
     recall,
@@ -71,6 +73,9 @@ from .packing import pack_injection
 from .schema import REQUIRED_MIGRATION_VERSIONS
 
 __all__ = [
+    "inspect_audit",
+    "CloseResult",
+    "AuditResult",
     "AccessContext",
     "AccessDenied",
     "AccessRevoked",
