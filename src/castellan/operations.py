@@ -55,10 +55,9 @@ Honest limits (no migration was added for D2):
 Store seam: operations talk to a small async protocol (``castellan_find`` /
 ``castellan_insert`` / ``castellan_get`` / ``castellan_find_receipt`` /
 ``castellan_search``) when the handle's store provides it, which is how tests
-fake storage. The real :class:`hermes_librarian.store.Store` does not provide
-those methods (its ``lexical_search`` covers conversation turns only and
-``memory_entries_by_ids`` returns no metadata), so for a real store this module
-issues parameterized SQL against ``memory_entries`` through ``store.pool``.
+fake storage. The core-owned storage context does not provide those methods,
+just as the former legacy Store did not; the real path remains parameterized
+SQL against ``memory_entries`` through ``store.pool``.
 """
 from __future__ import annotations
 

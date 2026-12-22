@@ -12,8 +12,6 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import AsyncIterator
 
-from hermes_librarian.store import Store
-
 from .authority import AccessContext, AuthorityPolicy, Subject
 from .config import CastellanConfig
 from .errors import (
@@ -24,7 +22,8 @@ from .errors import (
     StorageUnavailable,
     UnsupportedVersion,
 )
-from .schema import missing_required
+from .schema import missing_required, require_embed_version_columns
+from .storage import _StorageContext
 
 SUPPORTED_VERSIONS: tuple[str, ...] = ("0.1",)
 
@@ -37,10 +36,10 @@ class CastellanHandle:
 
     __slots__ = ("_context", "_policy", "_store", "_state")
 
-    def __init__(self, context: AccessContext, policy: AuthorityPolicy, store: Store) -> None:
+    def __init__(self, context: AccessContext, policy: AuthorityPolicy, store: _StorageContext) -> None:
         self._context = context
         self._policy = policy
-        self._store: Store | None = store
+        self._store: _StorageContext | None = store
         self._state = _OPEN
 
     @property
@@ -106,7 +105,7 @@ async def _open_pool(config: CastellanConfig):
     return pool
 
 
-async def _verify_schema(pool, store: Store) -> None:
+async def _verify_schema(pool, store: _StorageContext) -> None:
     failure = None
     rows = []
     try:
@@ -120,7 +119,7 @@ async def _verify_schema(pool, store: Store) -> None:
     if missing:
         raise SchemaNotReady("missing required migrations: " + ", ".join(missing))
     try:
-        await store.require_embed_version_columns()
+        await require_embed_version_columns(store.pool)
     except Exception as exc:
         raise SchemaNotReady(f"embed version columns unavailable ({type(exc).__name__})")
 
@@ -161,7 +160,7 @@ async def open_castellan(
 
     pool = await _open_pool(config)
     try:
-        store = Store(
+        store = _StorageContext(
             pool,
             graph_name=config.graph,
             embed_model=config.embed_model,

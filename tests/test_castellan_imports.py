@@ -21,12 +21,13 @@ BLOCKED = (
     "fastembed",
     "openai",
     "tiktoken",
-    "hermes_librarian.provider",
-    "hermes_librarian.config",
+    "hermes_librarian",
+    "hermes_memory",
 )
 
 PROBE = r"""
 import asyncio, json, sys
+sys.path.insert(0, %r)
 BLOCKED = %r
 attempts = []
 class Blocker:
@@ -55,11 +56,11 @@ async def main():
         outcome = "storage_unavailable"
     print(json.dumps({"attempts": attempts, "outcome": outcome}))
 asyncio.run(main())
-""" % (BLOCKED,)
+""" % (str(REPO / "src"), BLOCKED)
 
 
 def test_open_path_imports_no_host_or_model_dependency(tmp_path) -> None:
-    env = {"PYTHONPATH": str(REPO / "src"), "PATH": "/usr/bin:/bin"}
+    env = {"PATH": "/usr/bin:/bin"}
     proc = subprocess.run(
         [sys.executable, "-I", "-c", PROBE],
         cwd=tmp_path,  # outside the checkout
@@ -77,11 +78,16 @@ def test_open_path_imports_no_host_or_model_dependency(tmp_path) -> None:
 def test_castellan_sources_have_no_reverse_dependencies() -> None:
     forbidden = re.compile(
         r"^\s*(?:from|import)\s+(agent|hermes_agent|mcp|fastembed|openai|tiktoken|"
-        r"hermes_librarian\.(provider|config|embed|librarian_install|install_cli))\b",
+        r"hermes_librarian|hermes_memory)\b",
         re.M,
     )
     offenders = []
     for path in SRC_CASTELLAN.rglob("*.py"):
         for m in forbidden.finditer(path.read_text(encoding="utf-8")):
+            # Existing renderer bridge is explicitly deferred to its own extraction.
+            if path.name == "packing.py" and m.group(0).strip() == "from hermes_librarian":
+                line = path.read_text(encoding="utf-8")[m.end():].splitlines()[0]
+                if line == ".provider_helpers import format_span_injection":
+                    continue
             offenders.append(f"{path.relative_to(REPO)}: {m.group(0).strip()}")
     assert offenders == []

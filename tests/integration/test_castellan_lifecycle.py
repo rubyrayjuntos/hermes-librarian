@@ -5,9 +5,12 @@ Requires --migrate. Every test uses hermes_test only; no 5450/5452, no hermes_me
 from __future__ import annotations
 
 import asyncio
+import json
 import os
+import sys
 import time
 import uuid
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 import pytest
@@ -247,19 +250,30 @@ async def test_missing_required_migration_fails_closed_and_releases(isolated) ->
         await conn.close()
 
 
-async def test_schema_check_failure_releases_pool(isolated, monkeypatch) -> None:
-    from hermes_librarian.store import Store
+async def test_schema_check_failure_releases_pool(isolated) -> None:
+    import asyncpg
 
-    async def boom(self):
-        raise RuntimeError("injected embed-column failure")
-
-    monkeypatch.setattr(Store, "require_embed_version_columns", boom)
-    policy, caller = _policy_with_grant()
-    with pytest.raises(SchemaNotReady):
-        async with open_castellan(config=isolated, policy=policy, caller=caller, version="0.1",
-                                  principal="probe", owner="owner-a", scope="notes"):
-            pass
-    assert await _connections(isolated) == 0
+    conn = await asyncpg.connect(
+        host=isolated.host, port=isolated.port, user=isolated.user,
+        password=isolated.password.reveal(), database="hermes_test",
+    )
+    try:
+        # Migration history is intact, but the actual V10 column is absent.
+        # Restore the disposable schema even if the assertion fails.
+        await conn.execute("ALTER TABLE public.conversations RENAME COLUMN embed_dim TO embed_dim_334")
+        try:
+            policy, caller = _policy_with_grant()
+            with pytest.raises(SchemaNotReady, match="embed version columns unavailable"):
+                async with open_castellan(
+                    config=isolated, policy=policy, caller=caller, version="0.1",
+                    principal="probe", owner="owner-a", scope="notes",
+                ):
+                    pass
+            assert await _connections(isolated) == 0
+        finally:
+            await conn.execute("ALTER TABLE public.conversations RENAME COLUMN embed_dim_334 TO embed_dim")
+    finally:
+        await conn.close()
 
 
 async def test_no_migration_model_or_llm_call_on_open_path(isolated, monkeypatch) -> None:
@@ -282,3 +296,57 @@ async def test_no_migration_model_or_llm_call_on_open_path(isolated, monkeypatch
                               principal="probe", owner="owner-a", scope="notes"):
         pass
     assert calls == {"migrate": 0, "subprocess": 0}
+
+
+async def test_open_close_on_real_db_without_hermes_imports(isolated, tmp_path) -> None:
+    """A fresh interpreter must successfully open a real, migrated DB with no legacy imports."""
+    source = str(Path(__file__).resolve().parents[2] / "src")
+    probe = r"""
+import asyncio, json, sys
+sys.path.insert(0, sys.argv[1])
+attempts = []
+blocked = ("hermes_librarian", "hermes_memory", "hermes_agent", "agent", "mcp",
+           "fastembed", "openai", "tiktoken")
+class Blocker:
+    def find_spec(self, name, path=None, target=None):
+        if any(name == b or name.startswith(b + ".") for b in blocked):
+            attempts.append(name)
+            raise ImportError("legacy/host import blocked: " + name)
+        return None
+sys.meta_path.insert(0, Blocker())
+from castellan import AuthorityPolicy, CastellanConfig, open_castellan
+payload = json.load(sys.stdin)
+cfg = CastellanConfig.from_environment(
+    {"CASTELLAN_PG_PASSWORD": payload.pop("password")}, **payload
+)
+policy = AuthorityPolicy()
+caller = policy.issue_subject("probe")
+policy.grant(caller, owner="owner-a", scope="notes", actions=["open"])
+async def main():
+    async with open_castellan(config=cfg, policy=policy, caller=caller, version="0.1",
+                              principal="probe", owner="owner-a", scope="notes") as handle:
+        assert handle.is_open
+        assert await handle.revalidate(caller) == policy.revision
+    assert not handle.is_open
+    assert not attempts, attempts
+asyncio.run(main())
+"""
+    payload = {
+        "host": isolated.host, "port": isolated.port, "user": isolated.user,
+        "database": isolated.database, "application_name": isolated.application_name,
+        "password": isolated.password.reveal(),
+        "open_timeout_s": isolated.open_timeout_s, "close_timeout_s": isolated.close_timeout_s,
+    }
+    proc = await asyncio.create_subprocess_exec(
+        sys.executable, "-I", "-c", probe, source, cwd=tmp_path,
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    try:
+        await asyncio.wait_for(proc.communicate(json.dumps(payload).encode()), timeout=60)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.communicate()
+        raise AssertionError("isolated open/close did not finish") from None
+    assert proc.returncode == 0, "isolated real DB open/close failed"
+    assert await _connections(isolated) == 0
