@@ -131,7 +131,26 @@ async def _seed_graph(store, owner, other_owner, key):
     await store.upsert_mentions_chain(
         [(src, tgt)], turn_id=other_turn, turn_vec=_axis(0),
         src_vecs={src: _axis(0)}, confs={(src, tgt): 4.0})
-    return src, tgt, turn_id, other_turn
+    # Bob-only pair + turn: an edge whose provenance is exclusively bob's,
+    # for the foreign-provenance trimming case. (The shared src->tgt edge
+    # accumulates BOTH owners' turns in provenance_turns, so a path walked
+    # from bob's shared seed legitimately keeps alice's provenance under
+    # legacy trimming semantics — it is not a foreign-provenance case.)
+    bob_src = await store.upsert_noun(f"GraphBobSrc{key}", "tool")
+    bob_tgt = await store.upsert_noun(f"GraphBobTgt{key}", "technology")
+    bob_turn = await store.insert_turn(
+        f"sess-{key}-b2", other_owner, "user",
+        f"GraphBobSrc{key} mentions GraphBobTgt{key} only for bob",
+        vec_to_literal(_axis(0)), {"kind": "interactive"})
+    assert bob_turn is not None
+    await store.write_passports([{
+        "chunk_id": f"conv_{bob_turn}", "source": "conversation",
+        "noun_id": bob_src, "session_id": f"sess-{key}-b2",
+        "turn_id": bob_turn, "conf": 1.0}])
+    await store.upsert_mentions_chain(
+        [(bob_src, bob_tgt)], turn_id=bob_turn, turn_vec=_axis(0),
+        src_vecs={bob_src: _axis(0)}, confs={(bob_src, bob_tgt): 4.0})
+    return src, tgt, turn_id, other_turn, bob_turn
 
 
 @pytest.mark.asyncio
@@ -139,7 +158,8 @@ async def test_expansion_and_tools_matched(guarded_config, tmp_path, db_pool, st
     _dsn, parts = guarded_config
     key = uuid4().hex[:8]
     alice, bob = f"pr6-alice-{key}", f"pr6-bob-{key}"
-    src, tgt, turn_id, other_turn = await _seed_graph(store, alice, bob, key)
+    src, tgt, turn_id, other_turn, bob_turn = await _seed_graph(
+        store, alice, bob, key)
     core = _StorageContext(
         pool=db_pool, graph_name="hermes_knowledge",
         embed_model="nomic-embed-text", embed_dim=768, hnsw_ef_search=100)
@@ -160,17 +180,22 @@ async def test_expansion_and_tools_matched(guarded_config, tmp_path, db_pool, st
     assert [tuple(r) for r in core_rows] == [tuple(r) for r in legacy_rows]
     assert [r.audit for r in core_rows] == [r.audit for r in legacy_rows]
 
-    # expand_paths: alice's seed keeps only alice provenance; bob's seed
-    # trimmed to nothing for alice.
+    # expand_paths: alice's seed keeps only alice provenance; a seed whose
+    # edge provenance is exclusively bob's is trimmed to nothing for alice.
     seeds = [{"id": f"conv_{turn_id}", "src": "conversation",
               "similarity": 0.8, "embedding": _axis(0)}]
     result = await expand_paths(core, alice, seeds, _axis(0))
     assert result.paths and all(
         set(p["provenance_turns"]) <= {turn_id} for p in result.paths)
-    foreign = [{"id": f"conv_{other_turn}", "src": "conversation",
+    foreign = [{"id": f"conv_{bob_turn}", "src": "conversation",
                 "similarity": 0.8, "embedding": _axis(0)}]
     result_b = await expand_paths(core, alice, foreign, _axis(0))
     assert result_b.paths == ()
+    # Sanity: the same foreign seed does yield a path for bob himself, so
+    # the empty result for alice is trimming, not a broken seed.
+    result_bob = await expand_paths(core, bob, foreign, _axis(0))
+    assert result_bob.paths and all(
+        set(p["provenance_turns"]) <= {bob_turn} for p in result_bob.paths)
 
     # Tool semantics through the public API (handle) + core bodies.
     config = _config(parts, tmp_path)
