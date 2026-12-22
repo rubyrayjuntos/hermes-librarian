@@ -124,6 +124,9 @@ async def test_claim_reads_match_legacy_on_real_rows(guarded_target, tmp_path):
                         name_literal, owner, name)
                 acme_id = await conn.fetchval(
                     "SELECT id FROM entity WHERE owner = $1 AND name = 'Acme'", owner)
+                postgres_id = await conn.fetchval(
+                    "SELECT id FROM entity WHERE owner = $1 AND name = 'Postgres'",
+                    owner)
                 await conn.execute(
                     "INSERT INTO entity_alias (owner, surface_norm, entity_id, source) "
                     "VALUES ($1, 'acme corp', $2, 'manual') "
@@ -131,6 +134,7 @@ async def test_claim_reads_match_legacy_on_real_rows(guarded_target, tmp_path):
                     owner, acme_id)
             seeded[owner] = {
                 "spans": span_ids, "claims": claim_ids, "acme": int(acme_id),
+                "postgres": int(postgres_id),
                 "live": claim_ids[:3], "closed": claim_ids[3],
                 "unconfirmed": claim_ids[4],
             }
@@ -157,10 +161,13 @@ async def test_claim_reads_match_legacy_on_real_rows(guarded_target, tmp_path):
             assert int(exact[0]["exact"]) == 2
             alias = await matched("link_entities", owner, ["acme corp"], None)
             assert [int(r["entity_id"]) for r in alias] == [mine["acme"]]
-            trigram = await matched("link_entities", owner, ["acmee"], None)
-            assert mine["acme"] in {int(r["entity_id"]) for r in trigram}
+            # pg_trgm similarity('postgres', 'postgress') ~= 0.73, above the
+            # 0.6 threshold; 'acmee' vs 'acme' is ~= 0.57, below it.
+            trigram = await matched("link_entities", owner, ["postgress"], None)
+            assert mine["postgres"] in {int(r["entity_id"]) for r in trigram}
             assert all(float(r["trigram"]) >= 0.6 or int(r["exact"]) == 2
                        for r in trigram)
+            assert await matched("link_entities", owner, ["acmee"], None) == []
             name_only = await matched("link_entities", owner, [], query_literal)
             assert name_only  # name-vector arm, similarity >= 0.8
             assert await matched("link_entities", owner, [], None) == []
