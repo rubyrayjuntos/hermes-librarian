@@ -5,6 +5,7 @@ so a fallback that swallows ImportError still fails the test.
 """
 from __future__ import annotations
 
+import ast
 import json
 import re
 import subprocess
@@ -39,6 +40,7 @@ class Blocker:
 sys.meta_path.insert(0, Blocker())
 from castellan import AuthorityPolicy, CastellanConfig, open_castellan
 from castellan.errors import StorageUnavailable
+import castellan.embedding  # must not load model/HTTP dependencies at import time
 policy = AuthorityPolicy()
 caller = policy.issue_subject("probe-app")
 policy.grant(caller, owner="owner-a", scope="notes", actions=frozenset({"open"}))
@@ -89,5 +91,21 @@ def test_castellan_sources_have_no_reverse_dependencies() -> None:
                 line = path.read_text(encoding="utf-8")[m.end():].splitlines()[0]
                 if line == ".provider_helpers import format_span_injection":
                     continue
+            # Private embedding engine may import its existing dependencies only
+            # lazily inside the two functions that actually construct a backend.
+            if path.name == "embedding.py" and m.group(0).strip() in ("from fastembed", "from openai"):
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.FunctionDef) and node.name == {"from fastembed": "_ensure_fastembed", "from openai": "__init__"}[m.group(0).strip()]:
+                        if any(
+                            isinstance(child, ast.ImportFrom)
+                            and child.module == m.group(0).strip().split()[1]
+                            and child.lineno == path.read_text(encoding="utf-8").count("\n", 0, m.end()) + 1
+                            for child in ast.walk(node)
+                        ):
+                            break
+                else:
+                    offenders.append(f"{path.relative_to(REPO)}: {m.group(0).strip()}")
+                continue
             offenders.append(f"{path.relative_to(REPO)}: {m.group(0).strip()}")
     assert offenders == []
