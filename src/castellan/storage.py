@@ -552,10 +552,6 @@ class _StorageContext(_StoreMergeMixin):
         async with self.pool.acquire() as conn:
             return await date_diff_from_turns_on_conn(conn, owner, query, vec_literals)
 
-    async def load_age(self, conn) -> None:
-        await conn.execute("LOAD 'age';")
-        await conn.execute("SET search_path = ag_catalog, public;")
-
     async def conversations_window(
         self, ids: Sequence[int], radius: int, vec_literal: str | None, *, agent_identity: str | None = None,
     ) -> dict[int, list[dict]]:
