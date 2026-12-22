@@ -75,13 +75,15 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Protocol
 
+from ._ingest import build_memory_item, build_turn_items
 from ._prefetch import prefetch_core
 from .authority import Subject
 from .errors import AccessDenied, HandleClosed, InvalidRequest
 from .lifecycle import CastellanHandle, _EmbedderUnavailable
 
 OPERATIONS: tuple[str, ...] = (
-    "remember", "status", "recall", "get", "flush", "prefetch")
+    "remember", "status", "recall", "get", "flush", "prefetch",
+    "record_turn", "mutate_memory")
 
 # Recall fetches a bounded candidate window beyond max_items so truncation and
 # counts are honest without scanning unboundedly. `selected` is therefore the
@@ -267,6 +269,45 @@ class EvidenceResult:
         }
         if self.code is not None:
             out["code"] = self.code
+        return out
+
+
+@dataclass(frozen=True)
+class RecordTurnResult:
+    """Durable-admission outcome (not drain commit).
+
+    ``status`` is ``admitted``/``unconfirmed``/``refused``/``filtered``;
+    ``op_ids`` are the admitted items' idempotency ids in role order.
+    """
+
+    status: str
+    op_ids: tuple[str, ...] = ()
+    filtered_roles: tuple[str, ...] = ()
+    reason: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {
+            "status": self.status,
+            "op_ids": list(self.op_ids),
+            "filtered_roles": list(self.filtered_roles),
+        }
+        if self.reason is not None:
+            out["reason"] = self.reason
+        return out
+
+
+@dataclass(frozen=True)
+class MutateMemoryResult:
+    status: str  # admitted | unconfirmed | refused
+    op_id: str | None = None
+    reason: str | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"status": self.status}
+        if self.op_id is not None:
+            out["op_id"] = self.op_id
+        if self.reason is not None:
+            out["reason"] = self.reason
         return out
 
 
@@ -736,7 +777,12 @@ async def flush(
     """
     revision = _authorize(handle, caller, "flush")
     _positive_int("timeout_ms", timeout_ms)
-    return FlushResult(status="unsettled", watermark=f"rev-{revision}")
+    engine = handle._write_engine
+    return FlushResult(
+        status="unsettled", watermark=f"rev-{revision}",
+        writes_pending=engine.pending if engine is not None else 0,
+        writes_failed=(engine.ledger.counts()["writes_failed"]
+                       if engine is not None else 0))
 
 
 @dataclass(frozen=True)
@@ -849,3 +895,83 @@ async def prefetch(
         recall_src=tuple(result.recall_src),
         code="unavailable" if status == "error" else None,
     )
+
+
+async def record_turn(
+    handle: CastellanHandle,
+    caller: Subject,
+    *,
+    session_id: str,
+    user_content: str = "",
+    assistant_content: str = "",
+    messages: Any = None,
+    captured_at: str | None = None,
+    admitted: bool = True,
+) -> RecordTurnResult:
+    """Record one turn pair through the core ingestion engine (PR 3).
+
+    Returns at durable admission (outbox recorded + queued), not drain
+    commit -- legacy custody semantics. Owner comes from the handle;
+    ``session_id`` is a caller-supplied label, not authority.
+    ``admitted`` is the host-passed primary-context gate. Noise/blank
+    roles are filtered pre-enqueue; a fully filtered turn is
+    ``filtered``, never admitted.
+    """
+    _authorize(handle, caller, "record_turn")
+    if not isinstance(session_id, str) or not session_id.strip():
+        raise InvalidRequest("session_id must be a nonblank string")
+    engine = handle._get_write_engine()
+    items, filtered = build_turn_items(
+        handle.owner, session_id, user_content or "", assistant_content or "",
+        settings=handle._ingest_settings, messages=messages,
+        captured_at=captured_at)
+    if not items:
+        return RecordTurnResult(status="filtered",
+                                filtered_roles=tuple(filtered))
+    op_ids: list[str] = []
+    statuses: list[str] = []
+    reason = None
+    for item in items:
+        result = await engine.enqueue(item, admitted=admitted)
+        statuses.append(result.status)
+        if result.op_id:
+            op_ids.append(result.op_id)
+        if result.reason:
+            reason = result.reason
+    if "refused" in statuses:
+        status = "refused"
+    elif "unconfirmed" in statuses:
+        status = "unconfirmed"
+    else:
+        status = "admitted"
+    return RecordTurnResult(
+        status=status, op_ids=tuple(op_ids),
+        filtered_roles=tuple(filtered), reason=reason)
+
+
+async def mutate_memory(
+    handle: CastellanHandle,
+    caller: Subject,
+    *,
+    action: str,
+    target: str,
+    content: str,
+    metadata: dict | None = None,
+    session_id: str = "",
+    admitted: bool = True,
+) -> MutateMemoryResult:
+    """Mirror a built-in memory mutation through the ingestion engine.
+
+    Same admission semantics as :func:`record_turn`; target/action
+    gating and taxonomy defaults are legacy-exact. Owner from handle.
+    """
+    _authorize(handle, caller, "mutate_memory")
+    item = build_memory_item(
+        handle.owner, session_id, action, target, content or "", metadata)
+    if item is None:
+        return MutateMemoryResult(status="refused", reason="gated")
+    engine = handle._get_write_engine()
+    result = await engine.enqueue(item, admitted=admitted)
+    return MutateMemoryResult(
+        status=result.status, op_id=result.op_id or None,
+        reason=result.reason or None)

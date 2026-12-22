@@ -586,3 +586,26 @@ def date_diff_value(d1: date, d2: date, target: str, *, same_turn: bool = False)
     if unit == "week":
         return ((Decimal(days) / Decimal(7)).quantize(Decimal(1), rounding=ROUND_HALF_UP), unit)
     return (Decimal(days), unit)
+
+
+STATE_MEASURE_VERBS = frozenset({"amount_is", "count_is"})
+
+
+def parse_state_measure(verb: str, surface: str) -> tuple[Optional[Decimal], Optional[str], Optional[str]]:
+    """Typed copy of a state quantity's literal: (amount, unit, currency), or all None."""
+    raw = (surface or "").strip()
+    if verb == "amount_is":
+        m = re.fullmatch(r"(-)?\$\s?(\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?", raw)
+        if not m:
+            return None, None, None
+        val = _to_decimal((m.group(2) or "") + (m.group(3) or ""))
+        if val is None:
+            return None, None, None
+        return (-val if m.group(1) else val), "usd", "USD"
+    if verb == "count_is":
+        val = _to_decimal(raw)
+        if val is None:
+            return None, None, None
+        return val, "count", None
+    return None, None, None
+

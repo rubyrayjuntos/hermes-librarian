@@ -530,7 +530,7 @@ class Store(StoreExpandMixin, StoreMergeMixin, StoreConceptsMixin, StoreClaimsMi
                     """
                     INSERT INTO memory_chunk_nodes (chunk_id, source, vertex_id, graph_name)
                     VALUES ($1, $2, $3, $4)
-                    ON CONFLICT (chunk_id, source, vertex_id) DO NOTHING
+                    ON CONFLICT (chunk_id, source, vertex_id) WHERE noun_id IS NULL DO NOTHING
                     """,
                     chunk_id,
                     "conversation",
