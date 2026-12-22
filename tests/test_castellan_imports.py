@@ -52,6 +52,7 @@ import castellan._quantities  # CAP-031 quantity routing: no host/model dependen
 import castellan._age_cypher  # CAP-025 cypher helpers: no host/model dependency
 import castellan._store_merge  # CAP-025 batched MERGE: no host/model dependency
 import castellan._ingest_docs  # CAP-025 document indexing: no host/model dependency
+import castellan._prefetch  # CAP-032 prefetch assembly: no host/model dependency
 policy = AuthorityPolicy()
 caller = policy.issue_subject("probe-app")
 policy.grant(caller, owner="owner-a", scope="notes", actions=frozenset({"open"}))

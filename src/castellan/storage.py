@@ -1,8 +1,9 @@
-"""Private core storage context and extracted vector/lexical/claim/quantity operations (#334).
+"""Private core storage context and extracted vector/lexical/claim/quantity/prefetch operations (#334).
 
 The SQL, dimension guard, dedupe, ANN, owner-scoped lexical (CAP-027),
 owner-scoped claim read (CAP-028) and owner-scoped quantity aggregate
-read (CAP-031 Part 2) paths come from the existing Store. The quantity
+read (CAP-031 Part 2) and prefetch neighbor/window/overlay/supersession
+reads (CAP-032) come from the existing Store. The quantity
 latest/date_diff paths read raw turn text in memory only; nothing is
 stored or logged.
 Only trusted core orchestration may call these methods with resolved owner,
@@ -550,6 +551,303 @@ class _StorageContext(_StoreMergeMixin):
                                    vec_literals: Sequence[str]) -> AggregateResult:
         async with self.pool.acquire() as conn:
             return await date_diff_from_turns_on_conn(conn, owner, query, vec_literals)
+
+    async def load_age(self, conn) -> None:
+        await conn.execute("LOAD 'age';")
+        await conn.execute("SET search_path = ag_catalog, public;")
+
+    async def conversations_window(
+        self, ids: Sequence[int], radius: int, vec_literal: str | None, *, agent_identity: str | None = None,
+    ) -> dict[int, list[dict]]:
+        """Sprint 9 (neighbor_radius, SQL control): turns within radius positions of each seed in
+        its own owner's session, ordered (ts, id) like conversations_neighbors, with cosine
+        similarity to the query. Owner-scoped when agent_identity is given. Pure SELECT."""
+        wanted = sorted({int(i) for i in ids or [] if str(i).isdigit()})
+        if not wanted:
+            return {}
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                WITH ordered AS (
+                  SELECT id, agent_identity, session_id,
+                         ROW_NUMBER() OVER (PARTITION BY agent_identity, session_id ORDER BY ts, id) AS rn
+                    FROM conversations
+                   WHERE (agent_identity, session_id) IN (
+                         SELECT DISTINCT agent_identity, session_id FROM conversations
+                          WHERE id = ANY($1::bigint[]))
+                     AND ($4::text IS NULL OR agent_identity = $4::text)
+                ), seeds AS (
+                  SELECT id AS seed, agent_identity, session_id, rn FROM ordered WHERE id = ANY($1::bigint[])
+                )
+                SELECT s.seed, c.id AS turn_id, abs(o.rn - s.rn) AS dist, c.role, c.content, c.ts,
+                       CASE WHEN $3::text IS NULL OR c.embedding IS NULL THEN NULL
+                            ELSE 1 - (c.embedding <=> $3::text::vector) END AS score
+                  FROM seeds s
+                  JOIN ordered o ON o.agent_identity = s.agent_identity AND o.session_id = s.session_id
+                                AND o.id <> s.seed AND abs(o.rn - s.rn) <= $2::int
+                  JOIN conversations c ON c.id = o.id
+                 ORDER BY s.seed, dist, c.id
+                """,
+                wanted, int(radius), vec_literal, agent_identity,
+            )
+        out: dict[int, list[dict]] = {}
+        for r in rows:
+            out.setdefault(int(r["seed"]), []).append({
+                "turn_id": int(r["turn_id"]), "dist": int(r["dist"]), "role": r["role"],
+                "content": r["content"], "ts": r["ts"],
+                "score": float(r["score"]) if r["score"] is not None else None,
+            })
+        return out
+
+    async def flower_window(
+        self, ids: Sequence[int], radius: int, vec_literal: str | None, *, agent_identity: str | None = None,
+    ) -> dict[int, list[dict]]:
+        """Sprint 9 (neighbor_source: flower): turns within 1-2 NEXT hops of each seed on the
+        already-written Session/Turn flower. Read-only SQL over the AGE label tables (seed Turn by
+        its turn_id property via the GIN index, hops via the V25 NEXT start/end indexes): Cypher
+        MATCH over 241k Turn vertices measured 1.5 s for one hop of one seed. Content and
+        similarity come from conversations, owner-scoped when agent_identity is given."""
+        wanted = sorted({int(i) for i in ids or [] if str(i).isdigit()})
+        if not wanted:
+            return {}
+        hop2 = int(radius) >= 2
+        graph = '"' + self.graph_name.replace('"', '""') + '"'
+        # One GIN probe per seed, OR-ed into a BitmapOr: a LATERAL ... LIMIT 1 probe built from
+        # the seed column plans as a sequential scan of every Turn vertex (1.3 s for 5 seeds).
+        probes = " OR ".join("properties @> $%d::text::agtype" % n for n in range(3, 3 + len(wanted)))
+        sql = f"""
+            WITH seeds AS (
+              SELECT ((properties::text)::jsonb ->> 'turn_id')::bigint AS seed, id AS vid
+                FROM {graph}."Turn" WHERE ({probes}) AND cardinality($1::bigint[]) > 0
+            ), hop1 AS (
+              SELECT s.seed, s.vid AS root, e.end_id AS nvid FROM seeds s JOIN {graph}."NEXT" e ON e.start_id = s.vid
+              UNION ALL
+              SELECT s.seed, s.vid, e.start_id FROM seeds s JOIN {graph}."NEXT" e ON e.end_id = s.vid
+            ), hop2 AS (
+              SELECT h.seed, e.end_id AS nvid FROM hop1 h JOIN {graph}."NEXT" e ON e.start_id = h.nvid
+               WHERE $2::boolean AND e.end_id <> h.root
+              UNION ALL
+              SELECT h.seed, e.start_id FROM hop1 h JOIN {graph}."NEXT" e ON e.end_id = h.nvid
+               WHERE $2::boolean AND e.start_id <> h.root
+            ), alln AS (
+              SELECT seed, nvid, 1 AS dist FROM hop1 UNION ALL SELECT seed, nvid, 2 FROM hop2
+            )
+            SELECT a.seed, min(a.dist) AS dist, ((t.properties::text)::jsonb ->> 'turn_id')::bigint AS turn_id
+              FROM alln a JOIN {graph}."Turn" t ON t.id = a.nvid
+             GROUP BY a.seed, 3
+        """
+        async with self.pool.acquire() as conn:
+            await self.load_age(conn)
+            try:
+                hops = await conn.fetch(sql, wanted, hop2, *[json.dumps({"turn_id": i}) for i in wanted])
+            finally:
+                await conn.execute("SET search_path = public;")
+            nids = sorted({int(h["turn_id"]) for h in hops if h["turn_id"] is not None})
+            # The flower chains turns in drain order, which can cross owners that share a session id,
+            # and a reused conversation id can leave an older Turn vertex with the same turn_id. Keep a
+            # neighbour only when it has the seed's owner (and the requested owner, if any).
+            rows = await conn.fetch(
+                """SELECT id, role, content, ts, agent_identity,
+                          CASE WHEN $2::text IS NULL OR embedding IS NULL THEN NULL
+                               ELSE 1 - (embedding <=> $2::text::vector) END AS score
+                     FROM conversations WHERE id = ANY($1::bigint[])""",
+                sorted(set(nids) | set(wanted)), vec_literal,
+            ) if nids else []
+        by_id = {int(r["id"]): r for r in rows}
+        seed_owner = {int(r["id"]): r["agent_identity"] for r in rows if int(r["id"]) in set(wanted)}
+        out: dict[int, list[dict]] = {}
+        for h in sorted(hops, key=lambda h: (int(h["seed"]), int(h["dist"]), int(h["turn_id"] or 0))):
+            r = by_id.get(int(h["turn_id"])) if h["turn_id"] is not None else None
+            if r is None or int(h["turn_id"]) == int(h["seed"]):
+                continue
+            owner = seed_owner.get(int(h["seed"]))
+            if owner is None or r["agent_identity"] != owner or (agent_identity is not None and owner != agent_identity):
+                continue
+            out.setdefault(int(h["seed"]), []).append({
+                "turn_id": int(r["id"]), "dist": int(h["dist"]), "role": r["role"], "content": r["content"],
+                "ts": r["ts"], "score": float(r["score"]) if r["score"] is not None else None,
+            })
+        return out
+
+    async def conversations_neighbors(self, ids: Sequence[int]) -> dict[int, dict]:
+        """Prev/next span in the same session per turn id. Empty input → no round trip.
+
+        Ordering is (ts, id) within session — the same sequence the span fixture
+        uses. Returns {turn_id: {"prev": row|None, "next": row|None}} where each
+        row carries turn_id/content/role/ts. Pure SELECT, no writes.
+        """
+        wanted: list[int] = []
+        seen: set[int] = set()
+        for raw in ids or []:
+            try:
+                n = int(raw)
+            except (TypeError, ValueError):
+                continue
+            if n in seen:
+                continue
+            seen.add(n)
+            wanted.append(n)
+        if not wanted:
+            return {}
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                WITH ordered AS (
+                  SELECT id, session_id, content, ts, role,
+                         LAG(id) OVER w AS prev_id,
+                         LEAD(id) OVER w AS next_id
+                    FROM conversations
+                   WHERE (agent_identity, session_id) IN (
+                         SELECT DISTINCT agent_identity, session_id FROM conversations
+                          WHERE id = ANY($1::bigint[])
+                         )
+                  -- Owner is part of the sequence: two owners can share a session id
+                  -- (turns without one fall back to "default").
+                  WINDOW w AS (PARTITION BY agent_identity, session_id ORDER BY ts, id)
+                )
+                SELECT o.id AS turn_id, o.role AS self_role,
+                       p.id AS prev_id, p.role AS prev_role,
+                       p.content AS prev_content, p.ts AS prev_ts,
+                       n.id AS next_id, n.role AS next_role,
+                       n.content AS next_content, n.ts AS next_ts
+                  FROM ordered o
+                  LEFT JOIN conversations p ON p.id = o.prev_id
+                  LEFT JOIN conversations n ON n.id = o.next_id
+                 WHERE o.id = ANY($1::bigint[])
+                """,
+                wanted,
+            )
+        out: dict[int, dict] = {}
+        for r in rows:
+            d = dict(r)
+            tid = int(d["turn_id"])
+            prev = None
+            if d.get("prev_id") is not None:
+                prev = {
+                    "turn_id": int(d["prev_id"]),
+                    "role": d.get("prev_role"),
+                    "content": d.get("prev_content"),
+                    "ts": str(d.get("prev_ts")),
+                }
+            nxt = None
+            if d.get("next_id") is not None:
+                nxt = {
+                    "turn_id": int(d["next_id"]),
+                    "role": d.get("next_role"),
+                    "content": d.get("next_content"),
+                    "ts": str(d.get("next_ts")),
+                }
+            out[tid] = {"prev": prev, "next": nxt, "self_role": d.get("self_role")}
+        return out
+
+    async def span_overlays(self, ids: Sequence[int]) -> dict[int, dict]:
+        """Per-hit overlay for packing: uptake verdict (as prior span),
+        live-claim count, and retracted claim subjects. Pure SELECTs."""
+        wanted: list[int] = []
+        seen: set[int] = set()
+        for raw in ids or []:
+            try:
+                n = int(raw)
+            except (TypeError, ValueError):
+                continue
+            if n in seen:
+                continue
+            seen.add(n)
+            wanted.append(n)
+        out: dict[int, dict] = {
+            n: {"uptake": None, "live_claims": 0, "retracted": []} for n in wanted
+        }
+        if not wanted:
+            return out
+        async with self.pool.acquire() as conn:
+            for r in await conn.fetch(
+                """SELECT prior_span_id, value FROM uptakes
+                    WHERE prior_span_id = ANY($1::bigint[])""",
+                wanted,
+            ):
+                out[int(r["prior_span_id"])]["uptake"] = r["value"]
+            for r in await conn.fetch(
+                """SELECT e.span_id,
+                          count(DISTINCT c.claim_id) FILTER (
+                              WHERE c.status = 'grounded' AND c.valid_to IS NULL) AS live
+                     FROM claim_evidence e
+                     JOIN claims c ON c.owner = e.owner AND c.claim_id = e.claim_id
+                    WHERE e.span_id = ANY($1::bigint[]) AND e.state = 'live' AND e.act = 'assert'
+                    GROUP BY e.span_id""",
+                wanted,
+            ):
+                out[int(r["span_id"])]["live_claims"] = int(r["live"])
+            for r in await conn.fetch(
+                """SELECT DISTINCT e.span_id, c.claim_id, c.subject, c.verb, c.object
+                     FROM claim_evidence e
+                     JOIN claims c ON c.owner = e.owner AND c.claim_id = e.claim_id
+                    WHERE e.span_id = ANY($1::bigint[]) AND c.status = 'retracted'
+                    ORDER BY e.span_id, c.claim_id
+                    LIMIT 12""",
+                wanted,
+            ):
+                lst = out[int(r["span_id"])]["retracted"]
+                if len(lst) < 2:
+                    lst.append({
+                        "subject": r["subject"],
+                        "verb": r["verb"],
+                        "object": r["object"],
+                    })
+        return out
+
+    async def current_and_previous_claims(
+        self, owner: str, terms: Sequence[str], *, limit: int = 2,
+    ) -> list[dict]:
+        """Sprint 6 latest route: current grounded functional claims matching a term, each with
+        its previous interval (same owner, subject and verb, closed at or before it began).
+
+        Owner-scoped, read-only. Rows come current first, then that claim's previous one.
+        Terms are matched as plain substrings of fact_text (no LIKE patterns); nothing from
+        the terms is written anywhere.
+        """
+        words = [str(t).strip().lower() for t in terms if len(str(t).strip()) >= 3]
+        words = list(dict.fromkeys(words))
+        if not words or limit <= 0:
+            return []
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                """
+                WITH cur AS (
+                    SELECT c.claim_id, c.owner, c.subject_id, c.verb, c.fact_text, c.valid_from
+                      FROM claims c
+                      JOIN verb v ON v.verb = c.verb AND v.functional
+                     WHERE c.owner = $1 AND c.status = 'grounded' AND c.valid_to IS NULL
+                       AND EXISTS (SELECT 1 FROM unnest($2::text[]) AS t(w)
+                                    WHERE position(t.w IN lower(coalesce(c.fact_text, ''))) > 0)
+                     ORDER BY c.valid_from DESC NULLS LAST, c.claim_id DESC
+                     LIMIT $3
+                )
+                SELECT cur.claim_id AS of_claim_id, 0 AS ord, 'current' AS kind, cur.claim_id,
+                       cur.fact_text, cur.valid_from, NULL::timestamptz AS valid_to, cur.valid_from AS sort_from
+                  FROM cur
+                UNION ALL
+                SELECT cur.claim_id, 1, 'previous', p.claim_id, p.fact_text, p.valid_from, p.valid_to,
+                       cur.valid_from
+                  FROM cur
+                  JOIN LATERAL (
+                        SELECT q.claim_id, q.fact_text, q.valid_from, q.valid_to
+                          FROM claims q
+                         WHERE q.owner = cur.owner AND q.subject_id = cur.subject_id
+                           AND q.verb = cur.verb AND q.status = 'grounded'
+                           AND q.valid_to IS NOT NULL AND q.claim_id <> cur.claim_id
+                           AND (cur.valid_from IS NULL OR q.valid_to <= cur.valid_from)
+                         ORDER BY q.valid_to DESC, q.claim_id DESC
+                         LIMIT 1
+                  ) p ON true
+                 ORDER BY sort_from DESC NULLS LAST, of_claim_id DESC, ord
+                """,
+                owner, words, int(limit),
+            )
+        return [
+            {"kind": r["kind"], "claim_id": str(r["claim_id"]), "of_claim_id": str(r["of_claim_id"]),
+             "fact_text": r["fact_text"], "valid_from": r["valid_from"], "valid_to": r["valid_to"]}
+            for r in rows
+        ]
 
 
 # --- CAP-031 Part 2: quantity aggregate store reads (identical bodies) -------
