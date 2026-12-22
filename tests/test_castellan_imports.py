@@ -59,6 +59,13 @@ import castellan._write_outcome  # PR 3 ledger: pure
 import castellan._reception  # PR 3 reception stage: pure
 import castellan._extract_nouns  # PR 3 noun stage: pure
 import castellan._claim_store  # PR 3 claim-record store functions
+import castellan._extraction  # PR 4a extraction engine: no host/model dependency
+import castellan._extract_publish  # PR 4a publish: no host/model dependency
+import castellan._model_extract  # PR 4a model client shape/grounding: client host-side
+import castellan._work_status  # PR 4a work status: pure
+import castellan._work_artifact_verify  # PR 4a artifact verify: local subprocess only
+import castellan._hmac_keys  # PR 4a HMAC key reader: env mapping only
+import castellan._turn_boundaries  # PR 4a segment boundaries: pure
 policy = AuthorityPolicy()
 caller = policy.issue_subject("probe-app")
 policy.grant(caller, owner="owner-a", scope="notes", actions=frozenset({"open"}))
