@@ -1,4 +1,5 @@
-"""Castellan seven-operation core: remember/status/recall/get/flush (D2, #313).
+"""Castellan operations: v0.1 remember/status/recall/get/flush (D2, #313)
+plus the HM-00B semantic ``prefetch`` operation (#324).
 
 ``open``/``close`` live in :mod:`castellan.lifecycle`; this module implements the
 other five operations of the v0.1 contract
@@ -10,7 +11,8 @@ Authority: every call re-authorizes. The bound context is re-checked first
 -> ``AccessRevoked``; closed handle -> ``HandleClosed``), then the policy must
 hold a current grant for the specific operation on the handle's owner/scope.
 Hosts must therefore grant each operation name (``remember``, ``status``,
-``recall``, ``get``, ``flush``) in addition to ``open``; an ``open``-only grant
+``recall``, ``get``, ``flush``, ``prefetch``) in addition to ``open``; an
+``open``-only grant
 opens a handle but cannot use it. Owner/scope always come from the handle,
 never from caller arguments, so a forged owner cannot be expressed.
 
@@ -42,10 +44,14 @@ Honest limits (no migration was added for D2):
   text under a second key in the same scope cannot bind a second receipt on
   the real store; that case returns ``unconfirmed`` rather than claiming
   custody it cannot prove. A receipt table / key unique index is the fix.
-- No embedding is computed on the remember path (``embedding`` is NULL), so
-  castellan entries are invisible to ``Store.vector_search``. Recall here is
-  lexical over castellan entries only; it does not search conversations or
-  doc_chunks, whose rows carry no castellan scope/provenance.
+- Embedding on the remember path is synchronous when an embedder is
+  configured on the handle (config embed_url/embed_cache_dir); on embed
+  failure or when unconfigured the row still commits with ``embedding``
+  NULL and status reports retrieval ``available`` (lexical) rather than
+  ``indexed``. Recall here remains lexical over castellan entries only;
+  semantic retrieval is the separate ``prefetch`` operation over the
+  extracted core assembly (CAP-032), with owner from the handle and
+  cold-session (empty) recent topics/turns until session lifecycle binds.
 - No audit sink exists yet, so status reports audit capture ``unconfirmed``
   and flush reports ``unsettled`` with zero pending work: per the contract,
   missing capture is unsettled even when every write committed. Flush never
@@ -69,11 +75,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Protocol
 
+from ._prefetch import prefetch_core
 from .authority import Subject
 from .errors import AccessDenied, HandleClosed, InvalidRequest
-from .lifecycle import CastellanHandle
+from .lifecycle import CastellanHandle, _EmbedderUnavailable
 
-OPERATIONS: tuple[str, ...] = ("remember", "status", "recall", "get", "flush")
+OPERATIONS: tuple[str, ...] = (
+    "remember", "status", "recall", "get", "flush", "prefetch")
 
 # Recall fetches a bounded candidate window beyond max_items so truncation and
 # counts are honest without scanning unboundedly. `selected` is therefore the
@@ -219,6 +227,45 @@ class FlushResult:
                 },
             },
         }
+
+
+@dataclass(frozen=True)
+class EvidenceResult:
+    """HM-00B prefetch outcome: exact rendered evidence plus diagnostics.
+
+    ``status`` is ``ok``/``empty``/``timeout``/``error``; ``rendered_evidence``
+    is the core-rendered block byte-for-byte (empty on timeout/error --
+    legacy empty-string projection is adapter translation, #353, not core).
+    Diagnostics are the safe subset of the core PrefetchResult: route,
+    adaptive payload, outcome, delivered selected refs, recall count/src.
+    Structured evidence items are deferred to D4 parity work; selected_refs
+    are delivered span refs, not proof of item projection.
+    """
+
+    status: str  # ok | empty | timeout | error
+    rendered_evidence: str = ""
+    route: str | None = None
+    adaptive: dict | None = None
+    selected_refs: tuple = ()
+    recall_count: int = 0
+    recall_src: tuple[str, ...] = ()
+    code: str | None = None  # unavailable
+
+    def to_dict(self) -> dict[str, Any]:
+        out: dict[str, Any] = {
+            "status": self.status,
+            "rendered_evidence": self.rendered_evidence,
+            "diagnostics": {
+                "route": self.route,
+                "adaptive": self.adaptive,
+                "selected_refs": list(self.selected_refs),
+                "recall_count": self.recall_count,
+                "recall_src": list(self.recall_src),
+            },
+        }
+        if self.code is not None:
+            out["code"] = self.code
+        return out
 
 
 # --------------------------------------------------------------------------
@@ -659,3 +706,54 @@ async def flush(
     revision = _authorize(handle, caller, "flush")
     _positive_int("timeout_ms", timeout_ms)
     return FlushResult(status="unsettled", watermark=f"rev-{revision}")
+
+
+async def prefetch(
+    handle: CastellanHandle, caller: Subject, *, query: str
+) -> EvidenceResult:
+    """Semantic prefetch: exact rendered evidence for one scalar query.
+
+    Delegates to the extracted core assembly (CAP-032) with the settings
+    bound at open, the handle's owner, and cold-session (empty) recent
+    topics/turns -- session state binds with ingestion lifecycle later;
+    empty recents are legacy cold-session behavior. Lexical ``recall``
+    remains the v0.1 compatibility lane and is unchanged. A timeout is
+    ``timeout`` with empty evidence; an embedder/store failure is
+    ``error``/``unavailable``, never evidence of absence. Authority and
+    validation failures raise, as with the other operations.
+    """
+    _authorize(handle, caller, "prefetch")
+    query = _nonblank("query", query)
+    try:
+        embedder = handle._get_embedder()
+    except _EmbedderUnavailable:
+        return EvidenceResult(status="error", code="unavailable")
+    try:
+        result = await prefetch_core(
+            handle._store,
+            embedder,
+            handle.owner,
+            query,
+            handle._prefetch_settings,
+            recent_topics=(),
+            recent_turns=(),
+            prefetch_timeouts=handle._prefetch_timeouts,
+        )
+    except (AccessDenied, HandleClosed, InvalidRequest):
+        raise
+    except Exception:
+        return EvidenceResult(status="error", code="unavailable")
+    handle._prefetch_timeouts = result.prefetch_timeouts
+    status = result.outcome if result.outcome in (
+        "ok", "empty", "timeout", "error") else (
+        "ok" if result.block else "empty")
+    return EvidenceResult(
+        status=status,
+        rendered_evidence=result.block,
+        route=result.last_route,
+        adaptive=result.last_adaptive,
+        selected_refs=tuple(result.selected_refs),
+        recall_count=result.recall_count,
+        recall_src=tuple(result.recall_src),
+        code="unavailable" if status == "error" else None,
+    )
