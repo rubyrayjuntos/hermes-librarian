@@ -216,7 +216,11 @@ async def test_expansion_and_tools_matched(guarded_config, tmp_path, db_pool, st
         # Search with the axis embedder at the handle seam is exercised
         # at core level below (handle embedder is the real ONNX model).
         searched = await search_memory(handle, caller, query="GraphSrc", k=5)
-        assert searched.status in ("ok", "empty", "error")
+        # SearchMemoryResult shape: payload + rendered + recall_src
+        # (no status field — that was a test-authoring error).
+        assert isinstance(searched.rendered, str)
+        assert isinstance(searched.payload, dict)
+        assert set(searched.to_dict()) == {"result", "payload", "recall_src"}
 
     core_search = await memory_search_core(
         core, _AxisEmbedder(), alice, "GraphSrc", 5)
