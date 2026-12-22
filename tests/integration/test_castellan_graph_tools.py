@@ -32,6 +32,7 @@ from castellan import (
 from castellan._expand import expand_paths
 from castellan._modules import modules_snapshot as core_modules_snapshot
 from castellan._tools import memory_get_core, memory_search_core
+from castellan._walk import WalkHypothesis as CoreWalkHypothesis
 from castellan.errors import AccessDenied
 from castellan.storage import _StorageContext
 from hermes_librarian.embed import vec_to_literal
@@ -148,7 +149,14 @@ async def test_expansion_and_tools_matched(guarded_config, tmp_path, db_pool, st
                          session_id=f"sess-{key}", turn_id=turn_id,
                          sim=0.8, chunk_vec=_axis(0))
     legacy_rows = await store.expand_graph([hyp], q_vec=_axis(0), hops=1, k=8)
-    core_rows = await core.expand_graph([hyp], q_vec=_axis(0), hops=1, k=8)
+    # Core expand_graph isinstance-gates on the core WalkHypothesis class
+    # (dataclass type identity: core/legacy classes are distinct types with
+    # identical fields) — pass the core-typed twin with identical values.
+    core_hyp = CoreWalkHypothesis(
+        noun_id=hyp.noun_id, chunk_id=hyp.chunk_id,
+        session_id=hyp.session_id, turn_id=hyp.turn_id,
+        sim=hyp.sim, chunk_vec=hyp.chunk_vec)
+    core_rows = await core.expand_graph([core_hyp], q_vec=_axis(0), hops=1, k=8)
     assert [tuple(r) for r in core_rows] == [tuple(r) for r in legacy_rows]
     assert [r.audit for r in core_rows] == [r.audit for r in legacy_rows]
 
