@@ -168,8 +168,14 @@ async def test_claim_reads_match_legacy_on_real_rows(guarded_target, tmp_path):
             assert all(float(r["trigram"]) >= 0.6 or int(r["exact"]) == 2
                        for r in trigram)
             assert await matched("link_entities", owner, ["acmee"], None) == []
-            name_only = await matched("link_entities", owner, [], query_literal)
-            assert name_only  # name-vector arm, similarity >= 0.8
+            # Name-vector arm (similarity >= 0.8): the entity's own name
+            # vector is an exact match; a sentence query vector is not
+            # assumed to clear 0.8 against any single name.
+            name_only = await matched(
+                "link_entities", owner, [], name_literals["Acme"])
+            assert mine["acme"] in {int(r["entity_id"]) for r in name_only}
+            assert all(float(r["name_similarity"]) >= 0.8 for r in name_only)
+            await matched("link_entities", owner, [], query_literal)
             assert await matched("link_entities", owner, [], None) == []
             assert await matched(
                 "link_entities", owner, ["zzzznope"], None) == []
