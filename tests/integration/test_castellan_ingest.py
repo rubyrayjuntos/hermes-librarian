@@ -212,11 +212,23 @@ async def test_core_ingest_matches_legacy_drain(guarded_target, tmp_path):
         assert results[1].status == "admitted"
         assert results[1].reason == "deferred_to_replay"
         # Engine "crashes" (never started); a new engine replays outbox.
+        # Production replay waits out the claim lease/min-age
+        # (outbox_claim_stale: leased rows claimable only after lease
+        # expiry, pending rows only after 30 s), so age the crashed
+        # engine's rows the way time would — same backdating pattern as
+        # tests/integration/test_outbox.py. Replay is called before
+        # start() so the count is the direct call's, not the loop's.
+        async with pool.acquire() as conn:
+            await conn.execute(
+                "UPDATE durable_job SET created_at = now() - interval '1 hour', "
+                "lease_expires_at = now() - interval '1 second' "
+                "WHERE owner = $1 AND kind = 'capture'", crash_owner)
         engine2 = WriteEngine(core_store, embedder, crash_owner,
                               _IngestSettings())
-        await engine2.start()
+        engine2._write_queue = asyncio.Queue()
         queued = await engine2._replay_outbox()
         assert queued >= 1
+        await engine2.start()
         assert (await engine2.stop(30.0)).joined
         bob_rows = await _rows(pool, bob)
         assert len(bob_rows["conv"]) == 2, bob_rows
