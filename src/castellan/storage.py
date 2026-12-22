@@ -35,6 +35,7 @@ from ._quantities import (
     token_variants,
 )
 from ._quantities import stem as _stem
+from ._store_merge import _StoreMergeMixin
 
 logger = logging.getLogger(__name__)
 
@@ -92,7 +93,7 @@ def _parse_pgvector(raw: Any) -> list[float]:
 
 
 @dataclass(frozen=True)
-class _StorageContext:
+class _StorageContext(_StoreMergeMixin):
     pool: Any
     graph_name: str
     embed_model: str
@@ -103,6 +104,10 @@ class _StorageContext:
         object.__setattr__(self, "graph_name", validate_graph_name(self.graph_name))
         object.__setattr__(self, "embed_dim", int(self.embed_dim))
         object.__setattr__(self, "hnsw_ef_search", clamp_hnsw_ef_search(self.hnsw_ef_search))
+
+    async def load_age(self, conn) -> None:
+        await conn.execute("LOAD 'age';")
+        await conn.execute("SET search_path = ag_catalog, public;")
 
     async def insert_turn(
         self,
