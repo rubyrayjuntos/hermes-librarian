@@ -7,13 +7,15 @@ format_aggregate_line, attach_aggregate) and the aggregate-time read
 helpers (restatement collapse, row selection, inflection matching,
 event-date resolution, latest-state supersession, date_diff value),
 running on the extracted core normalize_surface (._entities). The
-legacy comparator remains unchanged. Quantity extraction/write path,
-provider orchestration (_aquantity_line), config binding
+legacy comparator remains unchanged. PR 4a appends the quantity extraction half (extract_quantities and
+helpers, identical bodies) for the publish hook; provider
+orchestration (_aquantity_line), config binding
 (quantity_aggregate/routes/question_routing) and prefetch wiring stay
 legacy until their slices. Private service, not a new public API.
 """
 from __future__ import annotations
 
+import hashlib
 import html
 import re
 from dataclasses import dataclass, field, replace
@@ -22,6 +24,7 @@ from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Optional
 
 from ._entities import normalize_surface
+from ._work_summarize import _redact_secrets
 
 MAX_RENDERED_SPANS = 20
 
@@ -609,3 +612,341 @@ def parse_state_measure(verb: str, surface: str) -> tuple[Optional[Decimal], Opt
         return val, "count", None
     return None, None, None
 
+
+# --- PR 4a: quantity extraction half (legacy quantities.py, identical) ---
+
+QUANTITY_EXTRACTOR = "rules_quantity"
+
+SUMMARY_MAX_CHARS = 160
+
+MAX_ITEM_TOKENS = 6
+
+ONCE_WORDS = {"once": 1, "twice": 2, "thrice": 3}
+
+_CLAUSE_SPLIT = re.compile(r"[,;:()\u2014]|\s-\s|\bwhich\b|\bthat\b|\band\b|\bbut\b|\bwhile\b", re.IGNORECASE)
+
+_HEDGE_BEFORE = re.compile(
+    r"(?:\bover|\bmore than|\bless than|\bup to|\bat least|\bat most|\bunder|\bsome)\s*$", re.IGNORECASE)
+
+_FIRST_PERSON_PAST = re.compile(
+    r"\b(?:took me|cost me|I (?:spent|paid|bought|got|raised|earned|made|sold|drove|rode|ran|walked|watched"
+    r"|read|finished|completed|did|used)|I'?ve (?:spent|paid|made|done|worn|tried|put))\b", re.IGNORECASE)
+
+_CLAUSE_HEAD_SPLIT = re.compile(r"[,;:]|\bwhich\b|\bthat\b|\band\b|\bbut\b", re.IGNORECASE)
+
+_RUNNING_TOTAL = re.compile(
+    r"\b(?:so far|already|to date|in total|altogether|total of|up to now|until now|till now)\b"
+    r"|\b(?:times?|hours?|minutes?|days?|weeks?|twice|once)\s+now\b", re.IGNORECASE)
+
+_RECAP = re.compile(
+    r"\b(?:recently|the other day|as I (?:mentioned|said)|like I (?:said|mentioned)|I (?:told you|mentioned)"
+    r"|as mentioned|remember|last time)\b", re.IGNORECASE)
+
+_ABSTAIN_SENTENCE = re.compile(
+    r"^\s*(?:if|should|would|could|can|do|does|did|is|are|am|will|have|has)\b", re.IGNORECASE)
+
+_MODAL = re.compile(
+    r"\b(?:will|would|could|should|might|may|plan(?:ning)? to|going to|gonna|want(?:ed)? to|hope to"
+    r"|hoping to|intend(?:ing)? to|need to|thinking (?:about|of)|considering|budget(?:ing)? for)\b",
+    re.IGNORECASE)
+
+_NEGATION = re.compile(r"\b(?:not|never|didn'?t|don'?t|doesn'?t|haven'?t|hasn'?t|wasn'?t|no longer)\b",
+                       re.IGNORECASE)
+
+_MONEY_RE = re.compile(
+    r"(?P<neg>-)?\$\s?(?P<num>\d{1,3}(?:,\d{3})+|\d+)(?P<cents>\.\d{1,2})?"
+    r"(?![\d,]*\s?(?:k|m|b|million|billion|thousand)\b)"
+    r"|(?P<num2>\d{1,3}(?:,\d{3})+|\d+)(?P<cents2>\.\d{1,2})?\s?USD\b"
+    r"|\bUSD\s?(?P<num3>\d{1,3}(?:,\d{3})+|\d+)(?P<cents3>\.\d{1,2})?",
+)
+
+_COUNT_RE = re.compile(rf"\b(?P<n>{_NUM})\s*(?:times\b|x\b)", re.IGNORECASE)
+
+_ONCE_RE = re.compile(r"\b(?P<w>once|twice|thrice)\b", re.IGNORECASE)
+
+_DURATION_RE = re.compile(
+    rf"\b(?P<n>{_NUM})\s*-?\s*(?P<u>hours?|hrs?|minutes?|mins?|days?|weeks?)\b", re.IGNORECASE)
+
+_RATE_AFTER = re.compile(r"^\s*(?:a|an|per|every|each)\s+(?:day|week|month|year|night|morning|evening)\b",
+                         re.IGNORECASE)
+
+_RELATIVE_AFTER = re.compile(r"^\s*(?:ago|later|earlier|before|after|from now|old)\b", re.IGNORECASE)
+
+_EVERY_BEFORE = re.compile(r"\b(?:every|each|per)\s*$", re.IGNORECASE)
+
+_HALF_AFTER_N = re.compile(rf"\b(?P<n>{_NUM})\s+and\s+a\s+half\s+(?P<u>hours?|days?|weeks?|minutes?)\b",
+                           re.IGNORECASE)
+
+_ONE_AND_HALF = re.compile(r"\b(?:a|an|one)\s+(?P<u>hour|day|week|minute)\s+and\s+a\s+half\b", re.IGNORECASE)
+
+_HALF_AN = re.compile(r"\bhalf\s+an?\s+(?P<u>hour|day)\b", re.IGNORECASE)
+
+_QTY_BEFORE_PRICE = re.compile(
+    rf"\b(?:sold|bought|purchased|ordered|got)\s+(?P<n>\d+|{'|'.join(WORD_NUMBERS)})\b", re.IGNORECASE)
+
+_UNIT_PRICE_AFTER = re.compile(
+    r"^\s*(?:each|apiece|a piece|per\b|an?\s+(?:hour|night|person|piece|ticket|head|pop|unit))\b", re.IGNORECASE)
+
+_STATE_AMOUNT = re.compile(
+    r"\bmy\s+(?P<attr>[a-z][a-z\-]*(?:\s+[a-z][a-z\-]*){0,2})\s+(?:is|was)\s+(?:now\s+)?"
+    r"(?P<val>-?\$\s?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)(?![\d,]*\s?(?:k|m|million|billion|thousand)\b)",
+    re.IGNORECASE)
+
+_STATE_COUNT = re.compile(
+    rf"\b(?:(?:I|we)(?:'ve|\s+have)?\s+(?:currently\s+|now\s+|still\s+|just\s+)?(?:have|own|got|reached)"
+    rf"|(?:I'?m|I\s+am|we'?re|we\s+are)\s+(?:now\s+)?at)\s+(?P<n>{_NUM})\s+"
+    r"(?P<noun>[a-z][a-z\-]*(?:\s+[a-z][a-z\-]*){0,1})\b",
+    re.IGNORECASE)
+
+_STATE_NOUN_SKIP = frozenset(UNIT_OF) | {"times", "time", "dollars", "dollar", "bucks", "usd", "percent"}
+
+_EVENT_HABIT = re.compile(r"\b(?:used to|each time|every time|can|could)\b", re.IGNORECASE)
+
+_WINDOW_BEFORE = re.compile(r"\b(?:in|over|during|within|for)\s+the\s+(?:last|past)\s*$", re.IGNORECASE)
+
+
+def _clauses(sentence: str) -> list[tuple[int, int]]:
+    bounds, start = [], 0
+    for m in _CLAUSE_SPLIT.finditer(sentence):
+        bounds.append((start, m.start()))
+        start = m.end()
+    bounds.append((start, len(sentence)))
+    return bounds
+
+
+def _item_for(sentence: str, start: int, end: int, prev: str = "") -> str:
+    """Item = content words of the clause holding the number.
+
+    If that clause has none, borrow the nearest earlier clause, then the next clause, then the
+    previous sentence ("Could I claim the car cover? I remember it cost me $120.").
+    """
+    clauses = _clauses(sentence)
+    idx = next((i for i, (a, b) in enumerate(clauses) if a <= start <= b), len(clauses) - 1)
+    for j in (idx, *range(idx - 1, -1, -1), idx + 1):
+        if not 0 <= j < len(clauses):
+            continue
+        a, b = clauses[j]
+        if j == idx:
+            before = _content_tokens(sentence[a:start])
+            after = _content_tokens(sentence[end:b])
+            keep_after = min(len(after), MAX_ITEM_TOKENS - min(len(before), MAX_ITEM_TOKENS // 2))
+            keep_before = MAX_ITEM_TOKENS - keep_after
+            tokens = (before[-keep_before:] if keep_before else []) + after[:keep_after]
+        else:
+            tokens = _content_tokens(sentence[a:b])[-MAX_ITEM_TOKENS:]
+        if tokens:
+            return " ".join(tokens)
+    tokens = _content_tokens(prev)[-MAX_ITEM_TOKENS:]
+    return " ".join(tokens)
+
+
+def _sentence_abstains(sentence: str, start: int) -> bool:
+    stripped = sentence.strip()
+    clause_head = re.split(r"[,;:]", sentence[:start])[-1]
+    if _MODAL.search(clause_head) or _NEGATION.search(clause_head):
+        return True
+    if stripped.endswith("?") or _ABSTAIN_SENTENCE.match(stripped):
+        own = _CLAUSE_HEAD_SPLIT.split(sentence[:start])[-1]
+        return not (_FIRST_PERSON_PAST.search(own) and len(_CLAUSE_HEAD_SPLIT.split(sentence[:start])) > 1)
+    return False
+
+
+def _mention(sentence: str, start: int, end: int) -> str:
+    clauses = _clauses(sentence)
+    a, b = next(((x, y) for x, y in clauses if x <= start <= y), (0, len(sentence)))
+    if _RUNNING_TOTAL.search(sentence[a:max(b, end)]):
+        return "running_total"
+    if _RECAP.search(sentence):
+        return "recap"
+    return "event"
+
+
+def _slice(sentence: str, start: int, end: int) -> str:
+    """The matched slice: redacted first, then bounded to SUMMARY_MAX_CHARS around the match."""
+    redacted = re.sub(r"\s+", " ", _redact_secrets(sentence.strip()))
+    if len(redacted) <= SUMMARY_MAX_CHARS:
+        return redacted
+    lead = len(sentence) - len(sentence.lstrip())
+    center = max(0, min(len(redacted), (start + end) // 2 - lead))
+    a = max(0, min(center - SUMMARY_MAX_CHARS // 2, len(redacted) - SUMMARY_MAX_CHARS))
+    return redacted[a:a + SUMMARY_MAX_CHARS].strip()
+
+
+def _hash(summary: str) -> str:
+    return hashlib.sha256(summary.encode()).hexdigest()
+
+
+def _event(sentence: str, s_off: int, start: int, end: int, anchor, prev: str = "",
+           **measure) -> Optional[dict]:
+    item = _item_for(sentence, start, end, prev)
+    if not item:
+        return None
+    summary = _slice(sentence, start, end)
+    row = {
+        "kind": "event",
+        "item_canon": item,
+        "count_value": None,
+        "amount": None,
+        "unit": None,
+        "currency": None,
+        "event_date": _resolve_date(sentence, anchor),
+        "summary": summary,
+        "slice_hash": _hash(summary),
+        "slice_start": s_off + start,
+        "mention": _mention(sentence, start, end),
+    }
+    row.update(measure)
+    return row
+
+
+def _free(taken: list[tuple[int, int]], a: int, b: int) -> bool:
+    return all(b <= x or a >= y for x, y in taken)
+
+
+def _states_in(sentence: str, s_off: int, taken: list[tuple[int, int]]) -> list[dict]:
+    out: list[dict] = []
+    for m in _STATE_AMOUNT.finditer(sentence):
+        if _sentence_abstains(sentence, m.start()):
+            continue
+        attr = " ".join(_content_tokens(m["attr"]))
+        val = re.sub(r"\s+", "", m["val"])
+        amount, unit, currency = parse_state_measure("amount_is", val)
+        if not attr or amount is None:
+            continue
+        summary = _slice(sentence, m.start(), m.end())
+        out.append({"kind": "state", "subject": attr, "verb": "amount_is", "object": val,
+                    "amount": amount, "unit": unit, "currency": currency,
+                    "summary": summary, "slice_hash": _hash(summary), "slice_start": s_off + m.start()})
+        taken.append((m.start(), m.end()))
+    for m in _STATE_COUNT.finditer(sentence):
+        if _sentence_abstains(sentence, m.start()) or not _free(taken, m.start(), m.end()):
+            continue
+        n = _to_decimal(m["n"])
+        noun = " ".join(_content_tokens(m["noun"]))
+        if m["noun"].split()[0].lower() in _STATE_NOUN_SKIP:
+            continue
+        if n is None or not noun or n != n.to_integral_value():
+            continue
+        summary = _slice(sentence, m.start(), m.end())
+        out.append({"kind": "state", "subject": noun, "verb": "count_is", "object": str(int(n)),
+                    "amount": n, "unit": "count", "currency": None,
+                    "summary": summary, "slice_hash": _hash(summary), "slice_start": s_off + m.start()})
+        taken.append((m.start(), m.end()))
+    return out
+
+
+def _blocked(sentence: str, a: int, *, hedge: bool = True) -> bool:
+    if hedge and _HEDGE_BEFORE.search(sentence[:a]):
+        return True
+    if re.search(r"\bused to\b", sentence[:a], re.IGNORECASE):
+        return True
+    if _EVENT_HABIT.search(re.split(r"[,;:]|\s-\s", sentence[:a])[-1]):
+        return True
+    return _sentence_abstains(sentence, a)
+
+
+def _events_in(sentence: str, s_off: int, taken: list[tuple[int, int]], anchor, prev: str = "") -> list[dict]:
+    out: list[dict] = []
+
+    def keep(ev: Optional[dict], a: int, b: int) -> None:
+        if ev:
+            out.append(ev)
+            taken.append((a, b))
+
+    def event(a: int, b: int, **measure) -> Optional[dict]:
+        return _event(sentence, s_off, a, b, anchor, prev, **measure)
+
+    for m in _MONEY_RE.finditer(sentence):
+        a, b = m.start(), m.end()
+        if not _free(taken, a, b) or _blocked(sentence, a):
+            continue
+        if _RATE_AFTER.match(sentence[b:]):
+            continue  # "$20 a night" is a rate, not one spend
+        num = m["num"] or m["num2"] or m["num3"]
+        amount = _to_decimal(num + (m["cents"] or m["cents2"] or m["cents3"] or ""))
+        if amount is None:
+            continue
+        if _UNIT_PRICE_AFTER.match(sentence[b:]):
+            # "$7.5 each" is a unit price: one total only when the clause states the quantity
+            # ("sold 20 plants ... for $7.5 each" -> $150); otherwise abstain.
+            qty = [q for q in _QTY_BEFORE_PRICE.finditer(sentence[:a])]
+            n = _to_decimal(qty[-1]["n"]) if qty else None
+            if n is None or n <= 0 or n != n.to_integral_value():
+                continue
+            amount = amount * n
+        if m["neg"]:
+            amount = -amount
+        keep(event(a, b, amount=amount, unit="usd", currency="USD"), a, b)
+
+    for m in _COUNT_RE.finditer(sentence):
+        a, b = m.start(), m.end()
+        if not _free(taken, a, b) or _blocked(sentence, a) or _RATE_AFTER.match(sentence[b:]):
+            continue
+        n = _to_decimal(m["n"])
+        if n is None or n != n.to_integral_value() or n <= 0:
+            continue
+        keep(event(a, b, count_value=n, unit="count"), a, b)
+
+    for m in _ONCE_RE.finditer(sentence):
+        a, b = m.start(), m.end()
+        if not _free(taken, a, b) or _blocked(sentence, a, hedge=False):
+            continue
+        before, after = sentence[:a], sentence[b:]
+        if not before.strip() or re.search(r"[,;:]\s*$", before):
+            continue  # "Once I got home" / ", once we ..." is a conjunction
+        if re.search(r"\bat\s*$", before, re.IGNORECASE):
+            continue  # "at once"
+        if _RATE_AFTER.match(after) or re.match(r"^\s*(?:again|more|upon|in a while)\b", after, re.IGNORECASE):
+            continue
+        if re.match(r"^\s*(?:I|we|you|he|she|they|it|the|my|our)\b", after, re.IGNORECASE):
+            continue  # "... once I finish" is a conjunction too
+        keep(event(a, b, count_value=Decimal(ONCE_WORDS[m["w"].lower()]), unit="count"), a, b)
+
+    half_forms = (
+        (_HALF_AFTER_N, lambda m: ((_to_decimal(m["n"]) or Decimal(0)) + Decimal("0.5"), UNIT_OF[m["u"].lower()])),
+        (_ONE_AND_HALF, lambda m: (Decimal("1.5"), UNIT_OF[m["u"].lower()])),
+        (_HALF_AN, lambda m: ((Decimal(30), "minute") if m["u"].lower() == "hour" else (Decimal("0.5"), "day"))),
+    )
+    for rx, measure in half_forms:
+        for m in rx.finditer(sentence):
+            a, b = m.start(), m.end()
+            if not _free(taken, a, b) or _blocked(sentence, a):
+                continue
+            if _RELATIVE_AFTER.match(sentence[b:]) or _RATE_AFTER.match(sentence[b:]):
+                continue
+            if _WINDOW_BEFORE.search(sentence[:a]):
+                continue
+            value, unit = measure(m)
+            if value <= Decimal("0.5") and rx is _HALF_AFTER_N:
+                continue
+            keep(event(a, b, amount=value, unit=unit), a, b)
+
+    for m in _DURATION_RE.finditer(sentence):
+        a, b = m.start(), m.end()
+        if not _free(taken, a, b) or _blocked(sentence, a):
+            continue
+        if _RELATIVE_AFTER.match(sentence[b:]) or _RATE_AFTER.match(sentence[b:]):
+            continue
+        if _EVERY_BEFORE.search(sentence[:a]) or _WINDOW_BEFORE.search(sentence[:a]):
+            continue
+        n = _to_decimal(m["n"])
+        if n is None or n <= 0:
+            continue
+        keep(event(a, b, amount=n, unit=UNIT_OF[m["u"].lower()]), a, b)
+    return out
+
+
+def extract_quantities(text: str, *, anchor: Optional[datetime] = None) -> list[dict]:
+    """Event and state quantities from one authored user segment. Pure and deterministic.
+
+    'anchor' is conversations.ts of the span; relative dates resolve only with it.
+    """
+    out: list[dict] = []
+    prev = ""
+    for s_off, sentence in _sentences(text or ""):
+        taken: list[tuple[int, int]] = []
+        out.extend(_states_in(sentence, s_off, taken))
+        out.extend(_events_in(sentence, s_off, taken, anchor, prev))
+        prev = sentence
+    out.sort(key=lambda r: (r["slice_start"], r["kind"]))
+    return out

@@ -67,6 +67,8 @@ from .embedding import vec_to_literal
 logger = logging.getLogger(__name__)
 
 RULES_EXTRACTOR = "rules"
+QUANTITY_EXTRACTOR = "rules_quantity"  # quantities.py, identical value
+QUANTITY_RULES_VERSION = "2"  # versions.py, identical value
 
 def _payload(raw) -> dict:
     return dict(json.loads(raw) if isinstance(raw, str) else raw)
@@ -77,6 +79,14 @@ def _count(status: str) -> int:
         return int(str(status).split()[-1])
     except (ValueError, IndexError):
         return 0
+
+
+async def job_fence_check(conn, job_id: int, fence: int) -> bool:
+    """Lock the job row and confirm the caller still holds it. Use inside the publish transaction."""
+    row = await conn.fetchval(
+        "SELECT 1 FROM durable_job WHERE id = $1 AND fence = $2 AND status = 'leased' FOR UPDATE",
+        int(job_id), int(fence))
+    return row is not None
 
 
 def _escape_like(text: str) -> str:
@@ -1807,6 +1817,90 @@ class _StorageContext(_StoreMergeMixin):
                     MODEL_BATCH_IDLE_S, MODEL_BATCH_MAX_WAIT_S)
         return [(int(r["id"]), int(r["fence"]), _payload(r["payload"])) for r in rows]
 
+    async def job_record_model_call(self, job_id: int, fence: int) -> bool:
+        async with self.pool.acquire() as conn:
+            status = await conn.execute(
+                "UPDATE durable_job SET payload = jsonb_set(payload, '{usage,calls}', "
+                "to_jsonb(coalesce((payload->'usage'->>'calls')::int, 0) + 1), true) "
+                "WHERE id = $1 AND fence = $2 AND status = 'leased'",
+                int(job_id), int(fence),
+            )
+        return _count(status) == 1
+
+    async def job_record_model_tokens(self, job_id: int, fence: int, prompt_tokens: Optional[int],
+                                      completion_tokens: Optional[int]) -> bool:
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                exists = await conn.fetchval(
+                    "SELECT 1 FROM durable_job WHERE id = $1 AND fence = $2 "
+                    "AND status = 'leased' FOR UPDATE",
+                    int(job_id), int(fence),
+                )
+                if exists is None:
+                    return False
+                for path, value in (
+                    (["usage", "prompt_tokens"], prompt_tokens),
+                    (["usage", "completion_tokens"], completion_tokens),
+                ):
+                    if value is not None:
+                        await conn.execute(
+                            "UPDATE durable_job SET payload = jsonb_set(payload, $3::text[], "
+                            "to_jsonb(coalesce((payload #>> $3::text[])::bigint, 0) + $4), true) "
+                            "WHERE id = $1 AND fence = $2 AND status = 'leased'",
+                            int(job_id), int(fence), path, int(value),
+                        )
+        return True
+
+    async def model_extraction_usage(self) -> dict[str, Optional[int | float]]:
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT count(*) FILTER (WHERE status = 'done')::int AS batches_completed, "
+                "coalesce(sum((payload->'usage'->>'calls')::int), 0)::int AS calls, "
+                "sum((payload->'usage'->>'prompt_tokens')::bigint)::bigint AS prompt_tokens, "
+                "sum((payload->'usage'->>'completion_tokens')::bigint)::bigint AS completion_tokens, "
+                "coalesce(sum((payload->'usage'->>'calls')::int) FILTER "
+                "(WHERE status = 'done'), 0)::int AS completed_calls, "
+                "sum((payload->'usage'->>'prompt_tokens')::bigint) FILTER "
+                "(WHERE status = 'done')::bigint AS completed_prompt_tokens, "
+                "sum((payload->'usage'->>'completion_tokens')::bigint) FILTER "
+                "(WHERE status = 'done')::bigint AS completed_completion_tokens "
+                "FROM durable_job WHERE kind = 'extract_model'"
+            )
+        prompt = int(row["prompt_tokens"]) if row["prompt_tokens"] is not None else None
+        completion = (
+            int(row["completion_tokens"]) if row["completion_tokens"] is not None else None
+        )
+        completed_prompt = (
+            int(row["completed_prompt_tokens"])
+            if row["completed_prompt_tokens"] is not None else None
+        )
+        completed_completion = (
+            int(row["completed_completion_tokens"])
+            if row["completed_completion_tokens"] is not None else None
+        )
+        batches = int(row["batches_completed"] or 0)
+        return {
+            "batches_completed": batches,
+            "calls": int(row["calls"] or 0),
+            "prompt_tokens": prompt,
+            "completion_tokens": completion,
+            "total_tokens": prompt + completion if prompt is not None and completion is not None else None,
+            "calls_per_completed_batch": int(row["completed_calls"] or 0) / batches if batches else None,
+            "prompt_tokens_per_completed_batch": (
+                completed_prompt / batches if completed_prompt is not None and batches else None
+            ),
+            "completion_tokens_per_completed_batch": (
+                completed_completion / batches if completed_completion is not None and batches else None
+            ),
+        }
+
+    async def job_heartbeat(self, job_id: int, fence: int, lease_s: float) -> bool:
+        async with self.pool.acquire() as conn:
+            status = await conn.execute(
+                "UPDATE durable_job SET lease_expires_at = now() + make_interval(secs => $3) "
+                "WHERE id = $1 AND fence = $2 AND status = 'leased'", int(job_id), int(fence), float(lease_s))
+        return _count(status) == 1
+
     async def job_done(self, job_id: int, fence: int, *, delete: bool = False) -> bool:
         async with self.pool.acquire() as conn:
             if delete:
@@ -1826,12 +1920,36 @@ class _StorageContext(_StoreMergeMixin):
                 int(job_id), int(fence), error)
         return _count(status) == 1
 
+    async def job_retry(self, job_id: int, fence: int, error: str) -> str:
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchval(
+                f"UPDATE durable_job SET status = CASE WHEN attempts >= $4 THEN 'failed' ELSE 'retryable' END, "
+                f"next_attempt_at = now() + make_interval(secs => {_BACKOFF_SQL}), claimed_by = NULL, "
+                f"lease_expires_at = NULL, last_error = $3 "
+                f"WHERE id = $1 AND fence = $2 AND status = 'leased' RETURNING status",
+                int(job_id), int(fence), error, JOB_MAX_ATTEMPTS)
+        return row or "stale"
+
     async def job_release_worker(self, worker: str) -> int:
         async with self.pool.acquire() as conn:
             status = await conn.execute(
                 "UPDATE durable_job SET status = 'pending', claimed_by = NULL, lease_expires_at = NULL "
                 "WHERE claimed_by = $1 AND status = 'leased'", worker)
         return _count(status)
+
+    async def job_counts(self) -> dict[str, dict[str, int]]:
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch("SELECT kind, status, count(*)::int AS n FROM durable_job GROUP BY 1, 2")
+        out: dict[str, dict[str, int]] = {}
+        for r in rows:
+            out.setdefault(r["kind"], {})[r["status"]] = int(r["n"])
+        return out
+
+    async def write_quantities_on_conn(self, conn, span_id: int, rows, **kwargs):
+        """Store-method facade for the module-level quantity writer below
+        (legacy store_quantities.write_quantities_on_conn, identical body);
+        runs on the caller's connection/transaction."""
+        return await write_quantities_on_conn(conn, span_id, rows, **kwargs)
 
     async def outbox_add(self, agent_identity: str, item: Dict[str, Any], claimed_by: str, op_id: str):
         return await self.job_add(agent_identity, "capture", op_id, item, claimed_by=claimed_by,
@@ -1886,6 +2004,100 @@ class _StorageContext(_StoreMergeMixin):
                     if row is not None:
                         inserted += 1
         return inserted
+
+    async def retract_work_item(self, owner: str, topic_key: str) -> bool:
+        """Spec 5 T5.4: an explicit, separate USER operation -- never
+        inferred from conversation text by the rules/model extractor
+        (see work_status.py: a phrase that merely LOOKS like a retraction
+        classifies as 'abandoned', not 'retracted'). Marks the current
+        item 'retracted' and restores its predecessor as current if one
+        exists, clearing the predecessor's own superseded_by so it is
+        genuinely current again, not still pointing forward. Returns
+        False (a no-op) when the topic has no current item at all.
+
+        T5.7 (documented 2026-11-21, no code change): this never touches
+        the retracted item's work_artifact rows. They are never
+        re-verified once their parent item is retracted, so a retracted
+        item's content_hash/exists_now stays frozen at whatever it was
+        at the last real verification -- even if the underlying file
+        changes afterward. A retracted item's artifact hashes are a
+        historical record, not a live guarantee."""
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                await conn.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+                    f"work_item_current|{owner}|{topic_key}",
+                )
+                current = await conn.fetchrow(
+                    "SELECT work_item_id FROM work_item_current WHERE owner = $1 AND topic_key = $2",
+                    owner, topic_key,
+                )
+                if current is None:
+                    return False
+                current_id = int(current["work_item_id"])
+                await conn.execute(
+                    "UPDATE work_item SET status = 'retracted' WHERE id = $1 AND owner = $2",
+                    current_id, owner,
+                )
+                predecessor = await conn.fetchrow(
+                    "SELECT id FROM work_item WHERE owner = $1 AND superseded_by = $2",
+                    owner, current_id,
+                )
+                if predecessor is not None:
+                    predecessor_id = int(predecessor["id"])
+                    await conn.execute(
+                        "UPDATE work_item SET superseded_by = NULL WHERE id = $1 AND owner = $2",
+                        predecessor_id, owner,
+                    )
+                    await conn.execute(
+                        "UPDATE work_item_current SET work_item_id = $1 "
+                        "WHERE owner = $2 AND topic_key = $3",
+                        predecessor_id, owner, topic_key,
+                    )
+                else:
+                    await conn.execute(
+                        "DELETE FROM work_item_current WHERE owner = $1 AND topic_key = $2",
+                        owner, topic_key,
+                    )
+        return True
+
+    async def verify_work_artifacts(
+        self, owner: str, work_item_id: int, repo_roots: list,
+        hmac_key: Optional[bytes] = None,
+    ) -> tuple:
+        """Spec 5 T5.5: verify every work_artifact row for this item
+        against the allowlisted repo_roots, using work_artifact_verify's
+        real, local, network-free checks. Returns (verified, skipped)
+        counts. An unverifiable artifact (checked=False) is left
+        exactly as-is -- kept in the table, exists_now/content_hash/
+        verified_at untouched -- never dropped and never written as
+        passed. hmac_key gates file content_hash exactly like
+        work_event's -- no key, no hash, never an unkeyed fallback."""
+        from ._work_artifact_verify import verify_one_artifact
+
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT id, kind, ref, repo FROM work_artifact "
+                "WHERE owner = $1 AND work_item_id = $2",
+                owner, work_item_id,
+            )
+            verified = 0
+            skipped = 0
+            for row in rows:
+                checked, exists_now, content_hash = verify_one_artifact(
+                    kind=row["kind"], ref=row["ref"], repo=row["repo"], repo_roots=repo_roots,
+                    hmac_key=hmac_key,
+                )
+                if not checked:
+                    skipped += 1
+                    continue
+                await conn.execute(
+                    "UPDATE work_artifact SET exists_now = $1, content_hash = $2, "
+                    "verified_at = now() WHERE id = $3 AND owner = $4",
+                    exists_now, content_hash, int(row["id"]), owner,
+                )
+                verified += 1
+        return verified, skipped
 
     async def merge_vertices_batched(
         self, items: Iterable[Tuple[str, Dict[str, Any]]], batch_size: int = 50
@@ -2033,6 +2245,58 @@ _UNIT_SQL = {
 
 
 _TURN_K = 12
+
+
+_INSERT_EVENT = """
+INSERT INTO quantity_span (owner, span_id, session_id, slice_start, item_canon, count_value, amount,
+                           unit, currency, event_date, summary, slice_hash, extractor,
+                           extractor_version, event_time, mention)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+ON CONFLICT DO NOTHING
+RETURNING id
+"""
+
+
+async def write_quantities_on_conn(conn, span_id: int, rows: Sequence[dict], *,
+                                   extractor: str = QUANTITY_EXTRACTOR,
+                                   version: str = QUANTITY_RULES_VERSION,
+                                   seg_start: Optional[int] = None,
+                                   seg_end: Optional[int] = None) -> dict[str, int]:
+    """Write one span's quantities on the caller's transaction. Returns counts only (no text).
+
+    Event rows go to quantity_span (idempotent under uq_quantity_span_event).
+    Older-version live rows of the same span and extractor are withdrawn first
+    (re-extraction supersedes, v0.5.1 section 5.2.5). State rows become claims
+    on the attribute entity with the amount_is / count_is functional verbs.
+    Only user turns write anything.
+    """
+    out = {"added": 0, "withdrawn": 0, "states": 0}
+    info = await span_info(conn, span_id)
+    if info.role != "user":
+        return out
+    status = await conn.execute(
+        "UPDATE quantity_span SET state = 'withdrawn' WHERE owner = $1 AND span_id = $2 "
+        "AND extractor = $3 AND extractor_version <> $4 AND state = 'live'",
+        info.owner, int(span_id), extractor, version)
+    out["withdrawn"] = int(str(status).split()[-1])
+    base = int(seg_start or 0)
+    for r in rows:
+        if r.get("kind") != "event":
+            continue
+        new_id = await conn.fetchval(
+            _INSERT_EVENT, info.owner, int(span_id), info.session_id, base + int(r["slice_start"]),
+            r["item_canon"], r.get("count_value"), r.get("amount"), r.get("unit"), r.get("currency"),
+            r.get("event_date"), r["summary"], r["slice_hash"], extractor, version, info.ts,
+            r.get("mention") or "event")
+        if new_id is not None:
+            out["added"] += 1
+    states = [{"subject": r["subject"], "verb": r["verb"], "object": r["object"], "polarity": "positive"}
+              for r in rows if r.get("kind") == "state"]
+    if states:
+        ids = await record_rule_claims_on_conn(conn, span_id, states, RULES_EXTRACTOR, RULES_VERSION,
+                                               seg_start=seg_start, seg_end=seg_end)
+        out["states"] = len(ids)
+    return out
 
 
 async def _matched_rows(conn, owner: str, query: AggregateQuery, unit_class: str) -> list[dict]:
