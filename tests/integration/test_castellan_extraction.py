@@ -202,8 +202,10 @@ async def test_core_rules_extraction_matches_legacy_worker(guarded_target, tmp_p
         assert core_snap["claims"] and core_snap["evidence"]
         assert core_snap["quantities"] and core_snap["entities"]
         current = {(r[0], r[1], r[2]) for r in core_snap["claims"] if r[5]}
-        assert ("I", "lives_in", "Denver") in current
-        assert ("I", "lives_in", "Austin") not in current  # correction superseded
+        # First-person subjects canonicalize to "(self)" in published
+        # claims (both engines agree; the matched snapshot above passed).
+        assert ("(self)", "lives_in", "Denver") in current
+        assert ("(self)", "lives_in", "Austin") not in current  # correction superseded
         atlas = [r for r in core_snap["claims"]
                  if r[1] == "uses" and r[2] == "Atlas" and r[5]]
         assert len(atlas) == 1  # alias equation merged Acme / Acme Corp
