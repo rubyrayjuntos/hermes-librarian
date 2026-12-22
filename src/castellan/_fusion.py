@@ -1,13 +1,14 @@
-"""Reciprocal rank fusion extracted from the unchanged legacy fusion module.
+"""Reciprocal rank fusion and maximal marginal relevance, extracted unchanged.
 
-CAP-027 (#334): only ``rrf_scores``/``rrf`` move into the core; maximal
-marginal relevance stays legacy under CAP-029. Bodies are identical to
-hermes_librarian/fusion.py. This is a private service, not a new public API.
-The legacy comparator remains unchanged.
+CAP-027 (#334) moved ``rrf_scores``/``rrf``; CAP-029 (#334) adds
+``_cosine``/``mmr``, completing the hermes_librarian/fusion.py trace. Bodies
+are identical to the legacy module. This is a private service, not a new
+public API. The legacy comparator remains unchanged.
 """
 
 from __future__ import annotations
 
+import math
 from collections import defaultdict
 from collections.abc import Sequence
 
@@ -23,3 +24,43 @@ def rrf_scores(rankings: Sequence[Sequence[str]], *, k: int = 60) -> dict[str, f
 def rrf(rankings: Sequence[Sequence[str]], *, k: int = 60) -> list[str]:
     scores = rrf_scores(rankings, k=k)
     return sorted(scores, key=lambda item_id: (-scores[item_id], item_id))
+
+
+def _cosine(left: Sequence[float] | None, right: Sequence[float] | None) -> float:
+    if left is None or right is None:
+        return 0.0
+    dot = sum(x * y for x, y in zip(left, right))
+    left_norm = math.sqrt(sum(x * x for x in left))
+    right_norm = math.sqrt(sum(y * y for y in right))
+    if left_norm == 0.0 or right_norm == 0.0:
+        return 0.0
+    return dot / (left_norm * right_norm)
+
+
+def mmr(
+    ids: Sequence[str],
+    vectors: dict[str, Sequence[float]],
+    *,
+    lam: float = 0.7,
+    limit: int,
+) -> list[str]:
+    if not ids or limit <= 0:
+        return []
+    remaining = list(ids)
+    picked = [remaining.pop(0)]
+    while remaining and len(picked) < limit:
+        best_id = None
+        best_score = None
+        for item_id in remaining:
+            relevance = 1.0 / (1 + ids.index(item_id))
+            max_cosine = max(
+                _cosine(vectors.get(item_id), vectors.get(picked_id))
+                for picked_id in picked
+            )
+            score = lam * relevance + (1.0 - lam) * (1.0 - max_cosine)
+            if best_score is None or score > best_score:
+                best_score = score
+                best_id = item_id
+        remaining.remove(best_id)
+        picked.append(best_id)
+    return picked
