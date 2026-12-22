@@ -6,20 +6,50 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-## [1.9.0] - Unreleased
+## [1.9.0] - 2026-12-22
 
-Castellan MVP line (#310): MVP redefined as castellan-mem + castellan-api + castellan-adapter parity (D1-D6, #312-#317). v1.8.0 remains the frozen benchmark baseline; drift classification and artifact re-verification in `docs/evals/2026-12-19-v180-drift-classification.md`.
+**The Castellan MVP release.** The sprint contract (#310) redefined the product as castellan-mem (the standalone memory core) + castellan-api (a thin, capability-derived functional interface) + castellan-adapter (per-endpoint shims; Hermes is the current adapter, and its cutover is post-MVP work). The maintainer accepted the MVP on 2026-12-22, with acceptance recorded on the D6 issues (#350, #351), after the extraction below reached paired proto-benchmark parity with the legacy provider: 500/500 exact retrieval matches at $0 of paid evaluation. v1.8.0 remains the frozen benchmark baseline; no new LongMemEval run was made for this release, and the existing totals (403/500, 331/500, 369/500) were re-verified offline from the committed artifacts instead. The version sites were set to 1.9.0 in #330, and RELEASE_CRITERIA was rewritten for the Castellan MVP bar in #379 (D6-T2, #348).
 
-### Added (HM-00C, not released)
+Release scope: #212, #213, #214, #215, #216, #217, #218, #219, #221, #222, #223, #235, #236, #237, #238, #239, #240, #241, #244, #246, #247, #248, #249, #252, #256, #257, #267, #268, #285, #286, #290, #292, #301, #311, #313, #322, #324, #329, #330, #331, #332, #333, #334, #343, #348, #352, #354, #355, #356, #357, #358, #359, #360, #361, #362, #363, #364, #365, #366, #367, #368, #369, #370, #371, #372, #373, #374, #375, #376, #377 and #379, merged after v1.8.0. Eight of these numbers (#235, #313, #322, #324, #331, #333, #334, #348) are the tracking issues the work was done under; the rest are pull requests.
+
+### Added (Castellan core extraction, D3)
+- **The memory core is now a standalone `castellan` package**, extracted from the Hermes provider under #334 with function bodies preserved, differential property tests against the legacy implementation, and matched real-store integration tests at every step. Foundations: embedded open and storage boundary (#358), the standalone embedding engine (#360), model-stamped vector storage and ANN (#361), and the warm-up lifecycle (#362).
+- **Retrieval extraction:** token budgeting and evidence rendering (#363), lexical/recency fusion and adaptive retrieval (#364), the hybrid claim store and MMR (#365) with `retrieve_hybrid` orchestration (#366), and quantity routing and aggregates (#367, #368).
+- **Prefetch and indexing extraction:** prefetch assembly and configuration binding, CAP-032 (#370), and the document indexing pipeline, CAP-025 (#371).
+- **Write-path extraction:** the ingestion write path with its stages inline (#373) and the extraction jobs cluster — worker, publish, model client and work capture (#374).
+- **Stewardship and graph extraction:** decision capture, maintenance operations and close (#375), and graph expansion, memory tool semantics, inspection and modules (#376).
+- **Acceptance evidence (PR 7, #377):** a core boundary audit, a standalone lifecycle test, frozen-fixture byte parity through the public API, the B/B coverage matrix, and the offline LongMemEval artifact check wired in as a script and test.
+
+### Added (Castellan API, D2)
+- **Capability-derived API contract** proposed in #355 (under #313), with the first castellan-api operations and a shared packer in #332.
+- **Real-store conformance foundation** in #356, built for the conformance suite tracked in #322.
+- **API binding:** semantic prefetch and embedding-on-remember bound to the Castellan API in #372, covering the D2-T3 exposure work in #324. The remember-path embedding work was tracked in #333; its receipt-table remainder was dispositioned at D5 as a documented limitation and stays open as sprint-eligible backlog.
+
+### Added (benchmark tooling)
+- **Standalone rapid proto-benchmark CLI** with MLflow tracking (#359). By maintainer ruling this zero-cost benchmark is the validation proxy for this release in place of a new paid LongMemEval run.
+
+### Changed (MVP contract, governance and CI)
+- **MVP contract:** the Castellan MVP shape was adopted and the v1.8.0 benchmark baseline frozen in #311; sprint scope, acceptance and capability preservation were reconciled in #352; the capability and lifecycle inventory was independently reconciled in #354 (under #343); sprint-contract document drift was reconciled in #357 (under #331); and the D1 drift classification with artifact re-verification against v1.8.0 landed in #329.
+- **Governance and delivery workflow:** the memory-core decision, stewardship baselines and community governance were adopted in #216; a dependency-aware delivery workflow in #267; the traceability authority stack and issue classification in #268; Deliverable decomposition into Task sub-issues required in #285; the two-week sprint system, with the Deliverable as sprint unit, in #301; spec fragments with generated views (ADR-005) in #290; an issue spawn protocol for agents in #292; PR types and risk-based CI routing proposed in #218; GOV-13 evidence reconciliation in #236; GOV-14/15/18 PR routing, readiness definitions and invariant evidence in #237; advisory feature intake automation in #241; roadmap status and issue handoff clarified in #240; and the information fidelity policy recorded in #239.
+- **Design baselines:** the HEAMS stewardship comparison spec, proposed and not built (#214); HM-00B core custody, authority and deployment boundaries (#217); the HM-00D.1 Hermes behavioral characterization baseline (#223); the HM-00E.1a offline custody protocol and harness (#238; its review is tracked in #235); the Castellan-mem banner (#219); and the LME RUNBOOK corrected to the current `full_span_cap` default of 8 (#221).
+- **CI:** the governance PR classifier status is now reported and the pgvector image build's apt SSL error is fixed (#369); throwaway branch heads are purged when their pull request merges (#286).
+
+### Added (decision log and stewardship follow-ups)
+- **Write protection, Batch 1** (#244): the first Castellan-mem batch protecting writes.
+- **Isolation matrix and owner-leakage property suite**, with the README trust boundary (#213).
+- **Decision log evidence barrier** (#246): sequence numbers, gap detection and a `barrier()` evidence point; **durable gap state** via audit control rows (#247); **`m` on every row**, bounded `src`, `latency_ms` and `n_targets` on delete (#248); and an **explicit gap acknowledgement** audit row (#249).
+- **M1 completion and V30** (#252), the **stewardship consolidation** — correct-refuses ambiguity, span-ref `src`, `metrics.compute` (#256), and the **cancellation sweep** with a 10 ms floor (#257).
+
+### Added (HM-00C, #222)
 - **Castellan Core embedded lifecycle (provisional).** New `castellan` package: explicit configuration, an in-memory authority policy with grants and revisions, and async open/close on the existing `Store`. Open verifies the full V1–V29 migration set and never applies migrations. No memory operations and no contract conformance are claimed. See `docs/specs/memory-core/v0.1/embedded-lifecycle.md`.
 
-### Added (decision log follow-up, still off by default)
+### Added (decision log follow-up, still off by default, #215)
 - **Owners are pseudonymized at capture.** With the log on, `owner` and `scope_id` hold a keyed hash (install key outside the database, per-owner salt in the new V29 `decision_log_owner_salt` table) and rows carry `key_version` 1. Deleting an owner's salt makes their rows unlinkable while the chain still verifies. If the key can't be loaded, the log stays off rather than store raw owners.
 - **`meta` is an allowlist**: fixed keys, and strings only from fixed values; anything else is dropped and counted (`meta_dropped`).
 - Events discarded when the circuit breaker trips are now counted (`discarded_on_trip`), and a lock that could deadlock on a trip from inside `emit` is now re-entrant.
 
 ### Added
-- **Decision log stub (off by default).** V28 adds `decision_log`, an append-only, hash-chained, per-owner record of what was stored, recalled, dropped, corrected and deleted: ids, counts and reason codes only, never memory content or query text. Turn it on with `decision_log: true` (or `HERMES_LIBRARIAN_DECISION_LOG=on`); turn it off the same way. When on, hooks never block or fail recall: they drop entries into a bounded queue, a background writer appends them on its own connection, and a circuit breaker switches logging off for the process if drops, writer errors, lag, hook time or table size cross their limits. Recall output is identical with the log on, off or broken. V28 is additive only: older releases still start on an upgraded database, and rollback is dropping the one table. Each row also reserves a scope envelope (tenant, subject, owner, scope kind and id, chain partition, event id, key version, anchor epoch); this release writes only a single local tenant and personal scope, and has no tenant logic. This is plumbing for later audit, sync and opt-in research features, which are not built yet (`OC-PROD-3`).
+- **Decision log stub (off by default, #212).** V28 adds `decision_log`, an append-only, hash-chained, per-owner record of what was stored, recalled, dropped, corrected and deleted: ids, counts and reason codes only, never memory content or query text. Turn it on with `decision_log: true` (or `HERMES_LIBRARIAN_DECISION_LOG=on`); turn it off the same way. When on, hooks never block or fail recall: they drop entries into a bounded queue, a background writer appends them on its own connection, and a circuit breaker switches logging off for the process if drops, writer errors, lag, hook time or table size cross their limits. Recall output is identical with the log on, off or broken. V28 is additive only: older releases still start on an upgraded database, and rollback is dropping the one table. Each row also reserves a scope envelope (tenant, subject, owner, scope kind and id, chain partition, event id, key version, anchor epoch); this release writes only a single local tenant and personal scope, and has no tenant logic. This is plumbing for later audit, sync and opt-in research features, which are not built yet (`OC-PROD-3`).
 
 ## [1.8.0] - 2026-12-17
 
