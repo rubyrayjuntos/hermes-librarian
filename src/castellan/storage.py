@@ -1807,6 +1807,32 @@ class _StorageContext(_StoreMergeMixin):
                     MODEL_BATCH_IDLE_S, MODEL_BATCH_MAX_WAIT_S)
         return [(int(r["id"]), int(r["fence"]), _payload(r["payload"])) for r in rows]
 
+    async def job_done(self, job_id: int, fence: int, *, delete: bool = False) -> bool:
+        async with self.pool.acquire() as conn:
+            if delete:
+                status = await conn.execute("DELETE FROM durable_job WHERE id = $1 AND fence = $2",
+                                            int(job_id), int(fence))
+            else:
+                status = await conn.execute(
+                    "UPDATE durable_job SET status = 'done', claimed_by = NULL, lease_expires_at = NULL "
+                    "WHERE id = $1 AND fence = $2 AND status = 'leased'", int(job_id), int(fence))
+        return _count(status) == 1
+
+    async def job_release(self, job_id: int, fence: int, error: Optional[str] = None) -> bool:
+        async with self.pool.acquire() as conn:
+            status = await conn.execute(
+                "UPDATE durable_job SET status = 'pending', claimed_by = NULL, lease_expires_at = NULL, "
+                "last_error = coalesce($3, last_error) WHERE id = $1 AND fence = $2 AND status = 'leased'",
+                int(job_id), int(fence), error)
+        return _count(status) == 1
+
+    async def job_release_worker(self, worker: str) -> int:
+        async with self.pool.acquire() as conn:
+            status = await conn.execute(
+                "UPDATE durable_job SET status = 'pending', claimed_by = NULL, lease_expires_at = NULL "
+                "WHERE claimed_by = $1 AND status = 'leased'", worker)
+        return _count(status)
+
     async def outbox_add(self, agent_identity: str, item: Dict[str, Any], claimed_by: str, op_id: str):
         return await self.job_add(agent_identity, "capture", op_id, item, claimed_by=claimed_by,
                                   lease_s=CAPTURE_LEASE_S)

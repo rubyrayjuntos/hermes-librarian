@@ -252,6 +252,15 @@ async def test_core_ingest_matches_legacy_drain(guarded_target, tmp_path):
                 await conn.execute(
                     f"DELETE FROM {table} WHERE {col} = ANY($1::text[])",
                     owners)
+            # uptakes references conversations ON DELETE RESTRICT and has
+            # no owner column: remove rows for these owners' spans first.
+            await conn.execute(
+                "DELETE FROM uptakes WHERE prior_span_id IN "
+                "(SELECT id FROM conversations "
+                "WHERE agent_identity = ANY($1::text[])) "
+                "OR next_span_id IN "
+                "(SELECT id FROM conversations "
+                "WHERE agent_identity = ANY($1::text[]))", owners)
             await conn.execute(
                 "DELETE FROM memory_entries "
                 "WHERE agent_identity = ANY($1::text[])", owners)
