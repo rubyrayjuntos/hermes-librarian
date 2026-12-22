@@ -49,9 +49,9 @@ from ._claim_store import (
     verb_row,
 )
 from ._concept_store import _ConceptStoreMixin
+from ._entities import is_abstained, normalize_name, normalize_surface
 from ._expand import _ExpandMixin
 from ._explorer import _ExplorerMixin
-from ._entities import is_abstained, normalize_name, normalize_surface
 from ._quantities import (
     MINUTES_PER,
     AggregateQuery,

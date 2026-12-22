@@ -1180,22 +1180,22 @@ async def inspect_graph(
         data = await store.explorer_snapshot(
             str(params.get("owner", "")), limit=int(params.get("limit", 2000)))
     elif kind == "modules":
-        async def _count(module: Any) -> Any:
-            async with store.pool.acquire() as conn:
-                return await acount_module_rows(conn, module)
-        import asyncio as _asyncio
+        # Snapshot payloads carry row_count=None (no sync counter can
+        # await the pool); counts resolve async here per module table
+        # (legacy Runtime._amodule_row_count) and ride alongside.
+        from ._modules import ManifestError, load_manifest
 
-        def _row_counter(module: Any) -> Any:
-            try:
-                loop = _asyncio.get_running_loop()
-            except RuntimeError:
-                return _asyncio.run(_count(module))
-            return None  # async context: counts resolved by modules_data below
         data = modules_snapshot(row_counter=None)
-        data["note"] = "row counts resolve via inspect_graph modules on the async path"
         counts: dict[str, Any] = {}
-        for mod in data.get("modules") or []:
-            counts[mod.get("name")] = mod.get("row_count")
+        try:
+            manifest = load_manifest()
+        except ManifestError:
+            manifest = None
+        if manifest is not None:
+            async with store.pool.acquire() as conn:
+                for module in manifest.modules():
+                    if module.enabled:
+                        counts[module.name] = await acount_module_rows(conn, module)
         data["row_counts"] = counts
     else:
         raise InvalidRequest(f"unknown inspect_graph kind: {kind!r}")
@@ -1215,9 +1215,9 @@ async def install_module_op(
     _authorize(handle, caller, "install_module")
     from pathlib import Path as _Path
 
-    from ._modules import ManifestError, install_module
-
     import psycopg
+
+    from ._modules import ManifestError, install_module
 
     cfg = handle._config
     try:

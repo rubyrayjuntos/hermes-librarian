@@ -7,11 +7,8 @@ surface and stay legacy (#353). Imports rewired to core modules.
 from __future__ import annotations
 
 import json
-import os
 import re
-from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import urlparse
 
 from ._age_cypher import check_label
 from ._walk import beam_score

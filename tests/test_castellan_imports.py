@@ -72,6 +72,13 @@ import castellan._shadow  # PR 5 shadow recording: hashed keys only
 import castellan._stewardship  # PR 5 settings: pure
 import castellan._compaction  # PR 5 compaction: pure keepers + store calls
 import castellan._verify  # PR 5 verify core: no CLI/host dependency
+import castellan._walk  # PR 6 walk scoring: pure
+import castellan._expand  # PR 6 graph expansion: store calls only
+import castellan._tools  # PR 6 tool semantics: core prefetch/rendering only
+import castellan._explorer  # PR 6 explorer store queries
+import castellan._graph_view  # PR 6 graph data helpers: pure
+import castellan._graph_data  # PR 6 graph inspection data queries
+import castellan._modules  # PR 6 module manifest/doctor core
 policy = AuthorityPolicy()
 caller = policy.issue_subject("probe-app")
 policy.grant(caller, owner="owner-a", scope="notes", actions=frozenset({"open"}))

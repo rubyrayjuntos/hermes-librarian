@@ -23,9 +23,10 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-logger = logging.getLogger(__name__)
-
 import yaml
+
+logger = logging.getLogger(__name__)
+log = logger
 
 SLOTS = ("write", "retrieval", "rank", "background")
 MEMORY_TYPES = (

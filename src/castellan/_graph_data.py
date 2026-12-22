@@ -12,12 +12,17 @@ in operations behind a separate ``inspect_graph`` grant.
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import math
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Dict, List, Optional, Tuple
 
 from ._age_cypher import cypher_call, savepoint_name, validate_graph_name
 from ._graph_view import (
+    GHOST_CONCEPT_LIMIT,
+    GHOST_MAX_K,
+    GHOST_MAX_LIMIT,
     assemble_catalog,
     attach_passport_anchors,
     catalog_where_clause,
@@ -35,6 +40,7 @@ from ._graph_view import (
 from ._session_kind import is_synthetic_session
 from ._walk import WalkHypothesis, WalkRow, parse_embedding
 from .embedding import vec_to_literal
+from .storage import clamp_hnsw_ef_search
 
 logger = logging.getLogger("castellan.graph_inspector")
 

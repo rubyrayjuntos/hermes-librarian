@@ -20,6 +20,8 @@ castellan.operations for the full list.
 
 See docs/specs/memory-core/v0.1/README.md and embedded-lifecycle.md.
 """
+from ._expand import PathResult
+from ._tools import GetMemoryResult, SearchMemoryResult
 from .authority import AccessContext, AuthorityPolicy, Subject
 from .config import CastellanConfig, SecretStr
 from .errors import (
@@ -44,9 +46,9 @@ from .operations import (
     EvidenceResult,
     FlushResult,
     GetResult,
-    InspectGraphResult,
     HealthResult,
     IndexDocumentsResult,
+    InspectGraphResult,
     MutateMemoryResult,
     RecallResult,
     RecordTurnResult,
@@ -56,28 +58,26 @@ from .operations import (
     compact_concepts,
     delete_spans,
     expand_paths_op,
-    inspect_graph,
-    install_module_op,
-    set_module_enabled_op,
-    get_memory,
     flush,
     get,
+    get_memory,
     health,
     index_documents,
     inspect_audit,
+    inspect_graph,
+    install_module_op,
     mutate_memory,
     prefetch,
     recall,
     receipt_for,
     record_turn,
     ref_for,
-    search_memory,
     remember,
+    search_memory,
+    set_module_enabled_op,
     status,
     verify,
 )
-from ._expand import PathResult
-from ._tools import GetMemoryResult, SearchMemoryResult
 from .packing import pack_injection
 from .schema import REQUIRED_MIGRATION_VERSIONS
 
@@ -118,13 +118,23 @@ __all__ = [
     "StorageUnavailable",
     "Subject",
     "UnsupportedVersion",
+    "GetMemoryResult",
+    "InspectGraphResult",
+    "PathResult",
+    "SearchMemoryResult",
     "compact_concepts",
     "delete_spans",
+    "expand_paths_op",
     "flush",
     "get",
+    "get_memory",
     "health",
     "index_documents",
+    "inspect_graph",
+    "install_module_op",
     "mutate_memory",
+    "search_memory",
+    "set_module_enabled_op",
     "open_castellan",
     "pack_injection",
     "prefetch",

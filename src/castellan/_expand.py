@@ -22,11 +22,11 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from ._walk import (
     WalkHypothesis,
-    parse_embedding,
     WalkRow,
     beam_score,
     clamp_cos,
     consensus_decay,
+    parse_embedding,
     provenance_boost,
 )
 

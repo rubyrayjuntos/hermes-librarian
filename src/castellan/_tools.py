@@ -21,11 +21,16 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from typing import Any, Dict, List
+from typing import Any, Dict
 
-from ._prefetch import SECRET_RE, _PrefetchSettings, _aembed_and_search, _aspan_overlays
-from ._rendering import format_fetched_spans, format_span_injection, parse_span_ref, span_ref, src_ref
-from ._tokens import injection_token_cap
+from ._prefetch import SECRET_RE, _aembed_and_search, _aspan_overlays, _PrefetchSettings
+from ._rendering import (
+    format_fetched_spans,
+    format_span_injection,
+    parse_span_ref,
+    span_ref,
+    src_ref,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +78,8 @@ async def memory_search_core(
 ) -> SearchMemoryResult:
     """Legacy ``_amemory_search`` body: same embed+vector_search prefetch uses."""
     settings = settings or _PrefetchSettings()
+    from ._tokens import injection_token_cap
+
     k = max(0, min(int(k), int(max_k)))
     _emb, seeds = await _aembed_and_search(store, embedder, owner, query, k, (), ())
     items: list[dict] = []
@@ -134,6 +141,8 @@ async def memory_get_core(
 ) -> GetMemoryResult:
     """Legacy ``_amemory_get`` body: source-qualified, owner-scoped fetch."""
     settings = settings or _PrefetchSettings()
+    from ._tokens import injection_token_cap
+
     ids = list(ids or [])[: max(0, int(max_ids))]
     results: Dict[str, str] = {}
     wanted: list[tuple[str, str, Any]] = []  # (key shown to caller, src, id)
