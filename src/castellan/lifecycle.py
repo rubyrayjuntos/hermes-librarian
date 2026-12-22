@@ -24,6 +24,8 @@ from .errors import (
     StorageUnavailable,
     UnsupportedVersion,
 )
+from ._prefetch import _PrefetchSettings
+from .embedding import Embedder, get_shared_embedder, is_local_embed_url
 from .schema import missing_required, require_embed_version_columns
 from .storage import _StorageContext
 from .warmup import DB_INIT_TIMEOUT_S, _PrefetchWarmup, _WarmupSettings
@@ -34,16 +36,67 @@ _OPEN = "open"
 _CLOSED = "closed"
 
 
+class _EmbedderUnavailable(RuntimeError):
+    """Embedding was requested but no embedder is configured on the handle."""
+
+
 class CastellanHandle:
-    """Opaque handle bound to one authorized context. Not constructed by callers."""
+    """Opaque handle bound to one authorized context. Not constructed by callers.
 
-    __slots__ = ("_context", "_policy", "_store", "_state")
+    Retrieval settings are bound at open (``prefetch_settings``; legacy
+    defaults when omitted) and never widened per call. The embedder is
+    created lazily on first embedding-dependent operation, so public open
+    stays model-free.
+    """
 
-    def __init__(self, context: AccessContext, policy: AuthorityPolicy, store: _StorageContext) -> None:
+    __slots__ = ("_config", "_context", "_embedder", "_policy",
+                 "_prefetch_settings", "_prefetch_timeouts", "_state", "_store")
+
+    def __init__(
+        self,
+        context: AccessContext,
+        policy: AuthorityPolicy,
+        store: _StorageContext,
+        *,
+        config: CastellanConfig | None = None,
+        prefetch_settings: _PrefetchSettings | None = None,
+    ) -> None:
+        if prefetch_settings is not None and not isinstance(
+                prefetch_settings, _PrefetchSettings):
+            raise ConfigError("prefetch_settings must be a _PrefetchSettings")
         self._context = context
         self._policy = policy
         self._store: _StorageContext | None = store
         self._state = _OPEN
+        self._config = config
+        self._prefetch_settings = prefetch_settings or _PrefetchSettings()
+        self._embedder: Embedder | None = None
+        self._prefetch_timeouts = 0
+
+    def _get_embedder(self) -> Embedder:
+        """Lazily create the shared embedder from the bound config.
+
+        Raises _EmbedderUnavailable when embedding is not configured
+        (no config, or in-process embedding without an explicit cache
+        directory); callers degrade honestly rather than guessing a
+        host path.
+        """
+        if self._embedder is not None:
+            return self._embedder
+        config = self._config
+        if config is None:
+            raise _EmbedderUnavailable("no embedder configured on this handle")
+        if is_local_embed_url(config.embed_url) and not config.embed_cache_dir:
+            raise _EmbedderUnavailable(
+                "in-process embedding requires config.embed_cache_dir")
+        self._embedder = get_shared_embedder(
+            url=config.embed_url,
+            model=config.embed_model,
+            dim=config.embed_dim,
+            cache_dir=config.embed_cache_dir,
+            api_key=config.embed_key.reveal(),
+        )
+        return self._embedder
 
     @property
     def version(self) -> str:
@@ -74,6 +127,7 @@ class CastellanHandle:
     def _invalidate(self) -> None:
         self._state = _CLOSED
         self._store = None
+        self._embedder = None
 
     def __repr__(self) -> str:
         return f"<CastellanHandle version={self.version!r} owner={self.owner!r} scope={self.scope!r} open={self.is_open}>"
@@ -145,6 +199,7 @@ async def _open_runtime(
     owner: str,
     scope: str,
     warmup: _WarmupSettings | None = None,
+    prefetch_settings: _PrefetchSettings | None = None,
 ) -> AsyncIterator[tuple[CastellanHandle, _PrefetchWarmup | None]]:
     """Private resource path: authorize first, then optionally warm the model."""
     if not isinstance(config, CastellanConfig):
@@ -184,7 +239,9 @@ async def _open_runtime(
                 await _verify_schema(pool, store)
         except TimeoutError:
             raise StorageUnavailable("could not open storage (deadline exceeded)") from None
-        handle = CastellanHandle(context, policy, store)
+        handle = CastellanHandle(
+            context, policy, store, config=config,
+            prefetch_settings=prefetch_settings)
         if warm is not None:
             warm.storage_ready_at = time.perf_counter()
             await handle.revalidate(caller)
@@ -212,8 +269,14 @@ async def open_castellan(
     principal: str,
     owner: str,
     scope: str,
+    prefetch_settings: _PrefetchSettings | None = None,
 ) -> AsyncIterator[CastellanHandle]:
     """Open an embedded Castellan handle for the duration of the async context.
+
+    ``prefetch_settings`` binds retrieval settings for the handle's life
+    (legacy defaults when omitted); there is no per-call widening. Open
+    loads no embedding model: the embedder is created lazily on first
+    prefetch/remember from the config's embed fields.
 
     Exiting the context invalidates the handle and releases every connection, whether or
     not the grant was revoked in the meantime.
@@ -221,5 +284,6 @@ async def open_castellan(
     async with _open_runtime(
         config=config, policy=policy, caller=caller, version=version,
         principal=principal, owner=owner, scope=scope,
+        prefetch_settings=prefetch_settings,
     ) as (handle, _):
         yield handle

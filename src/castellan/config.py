@@ -62,6 +62,15 @@ class CastellanConfig:
     graph: str = "hermes_knowledge"
     embed_model: str = "nomic-embed-text"
     embed_dim: int = 768
+    # Embedding endpoint/cache (connection config, not retrieval tuning).
+    # Empty embed_url means in-process embeddings, which require an explicit
+    # embed_cache_dir: core never guesses a host home or temp directory.
+    # With neither configured, embedding-dependent operations degrade
+    # honestly (remember commits unindexed; prefetch reports error).
+    embed_url: str = ""
+    embed_cache_dir: str = ""
+    embed_key: SecretStr = field(
+        default_factory=lambda: SecretStr("ollama"), repr=False, compare=False)
     hnsw_ef_search: int = 100
     open_timeout_s: float = 10.0
     close_timeout_s: float = 5.0
@@ -85,6 +94,11 @@ class CastellanConfig:
             raise ConfigError("application_name must be ASCII and at most 63 characters")
         if not isinstance(self.embed_dim, int) or self.embed_dim <= 0:
             raise ConfigError("embed_dim must be a positive integer")
+        for name in ("embed_url", "embed_cache_dir"):
+            if not isinstance(getattr(self, name), str):
+                raise ConfigError(f"{name} must be a string")
+        if not isinstance(self.embed_key, SecretStr):
+            raise ConfigError("embed_key must be a SecretStr")
         if not isinstance(self.hnsw_ef_search, int) or self.hnsw_ef_search <= 0:
             raise ConfigError("hnsw_ef_search must be a positive integer")
         for name in ("open_timeout_s", "close_timeout_s"):
