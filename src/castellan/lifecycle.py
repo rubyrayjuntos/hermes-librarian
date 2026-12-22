@@ -14,8 +14,10 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from typing import AsyncIterator
 
+from ._prefetch import _PrefetchSettings
 from .authority import AccessContext, AuthorityPolicy, Subject
 from .config import CastellanConfig
+from .embedding import Embedder, get_shared_embedder, is_local_embed_url
 from .errors import (
     ConfigError,
     HandleClosed,
@@ -24,8 +26,6 @@ from .errors import (
     StorageUnavailable,
     UnsupportedVersion,
 )
-from ._prefetch import _PrefetchSettings
-from .embedding import Embedder, get_shared_embedder, is_local_embed_url
 from .schema import missing_required, require_embed_version_columns
 from .storage import _StorageContext
 from .warmup import DB_INIT_TIMEOUT_S, _PrefetchWarmup, _WarmupSettings
