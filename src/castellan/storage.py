@@ -34,6 +34,7 @@ from ._age_cypher import (
 )
 from ._claim_store import (
     RULES_VERSION,
+    delete_spans_on_conn,
     ensure_entity,
     lock_timeline,
     object_key_for,
@@ -47,6 +48,7 @@ from ._claim_store import (
     upsert_alias,
     verb_row,
 )
+from ._concept_store import _ConceptStoreMixin
 from ._entities import is_abstained, normalize_name, normalize_surface
 from ._quantities import (
     MINUTES_PER,
@@ -172,7 +174,7 @@ class ReplaceOutcome:
 
 
 @dataclass(frozen=True)
-class _StorageContext(_StoreMergeMixin):
+class _StorageContext(_StoreMergeMixin, _ConceptStoreMixin):
     pool: Any
     graph_name: str
     embed_model: str
@@ -2220,6 +2222,11 @@ class _StorageContext(_StoreMergeMixin):
                     logger.warning("edge batch txn failed", exc_info=True)
                     note_graph_write_failed(exc)
         return done
+
+    async def delete_spans(self, owner: str, span_ids: Sequence[int]) -> int:
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                return await delete_spans_on_conn(conn, owner, span_ids)
 
 # --- CAP-031 Part 2: quantity aggregate store reads (identical bodies) -------
 # Raw turn text is read in memory only by the latest/date_diff paths below;
