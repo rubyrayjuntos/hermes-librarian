@@ -53,11 +53,13 @@ class FakeStore:
         row = self.rows.get((owner, scope, key))
         return copy.deepcopy(row) if row else None
 
-    async def castellan_insert(self, owner, scope, content, metadata):
+    async def castellan_insert(self, owner, scope, content, metadata, embedding=None):
         self._check()
         self.insert_count += 1
         meta = metadata["castellan"]
-        row = {"ref": meta["ref"], "content": content, "metadata": copy.deepcopy(metadata)}
+        row = {"ref": meta["ref"], "content": content,
+               "metadata": copy.deepcopy(metadata),
+               "has_embedding": embedding is not None}
         self.rows[(owner, scope, meta["key"])] = row
         return copy.deepcopy(row)
 
