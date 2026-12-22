@@ -1901,3 +1901,553 @@ class _StorageContext(_StoreMergeMixin):
                 "WHERE id = $1 AND fence = $2 AND status = 'leased'", int(job_id), int(fence), float(lease_s))
         return _count(status) == 1
 
+    async def job_done(self, job_id: int, fence: int, *, delete: bool = False) -> bool:
+        async with self.pool.acquire() as conn:
+            if delete:
+                status = await conn.execute("DELETE FROM durable_job WHERE id = $1 AND fence = $2",
+                                            int(job_id), int(fence))
+            else:
+                status = await conn.execute(
+                    "UPDATE durable_job SET status = 'done', claimed_by = NULL, lease_expires_at = NULL "
+                    "WHERE id = $1 AND fence = $2 AND status = 'leased'", int(job_id), int(fence))
+        return _count(status) == 1
+
+    async def job_release(self, job_id: int, fence: int, error: Optional[str] = None) -> bool:
+        async with self.pool.acquire() as conn:
+            status = await conn.execute(
+                "UPDATE durable_job SET status = 'pending', claimed_by = NULL, lease_expires_at = NULL, "
+                "last_error = coalesce($3, last_error) WHERE id = $1 AND fence = $2 AND status = 'leased'",
+                int(job_id), int(fence), error)
+        return _count(status) == 1
+
+    async def job_retry(self, job_id: int, fence: int, error: str) -> str:
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchval(
+                f"UPDATE durable_job SET status = CASE WHEN attempts >= $4 THEN 'failed' ELSE 'retryable' END, "
+                f"next_attempt_at = now() + make_interval(secs => {_BACKOFF_SQL}), claimed_by = NULL, "
+                f"lease_expires_at = NULL, last_error = $3 "
+                f"WHERE id = $1 AND fence = $2 AND status = 'leased' RETURNING status",
+                int(job_id), int(fence), error, JOB_MAX_ATTEMPTS)
+        return row or "stale"
+
+    async def job_release_worker(self, worker: str) -> int:
+        async with self.pool.acquire() as conn:
+            status = await conn.execute(
+                "UPDATE durable_job SET status = 'pending', claimed_by = NULL, lease_expires_at = NULL "
+                "WHERE claimed_by = $1 AND status = 'leased'", worker)
+        return _count(status)
+
+    async def job_counts(self) -> dict[str, dict[str, int]]:
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch("SELECT kind, status, count(*)::int AS n FROM durable_job GROUP BY 1, 2")
+        out: dict[str, dict[str, int]] = {}
+        for r in rows:
+            out.setdefault(r["kind"], {})[r["status"]] = int(r["n"])
+        return out
+
+    async def write_quantities_on_conn(self, conn, span_id: int, rows, **kwargs):
+        """Store-method facade for the module-level quantity writer below
+        (legacy store_quantities.write_quantities_on_conn, identical body);
+        runs on the caller's connection/transaction."""
+        return await write_quantities_on_conn(conn, span_id, rows, **kwargs)
+
+    async def outbox_add(self, agent_identity: str, item: Dict[str, Any], claimed_by: str, op_id: str):
+        return await self.job_add(agent_identity, "capture", op_id, item, claimed_by=claimed_by,
+                                  lease_s=CAPTURE_LEASE_S)
+
+    async def outbox_counts(self) -> dict[str, int]:
+        async with self.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                f"SELECT count(*) FILTER (WHERE status IN {_LIVE} AND attempts < $1)::int AS pending, "
+                f"count(*) FILTER (WHERE status = 'failed' OR (status IN {_LIVE} AND attempts >= $1))::int "
+                f"AS parked FROM durable_job WHERE kind = 'capture'", JOB_MAX_ATTEMPTS)
+        return {"pending": int(row["pending"]), "parked": int(row["parked"])}
+
+    async def outbox_done(self, outbox_id: int, fence: int) -> bool:
+        return await self.job_done(outbox_id, fence, delete=True)
+
+    async def outbox_unclaim(self, outbox_id: int, fence: int, error: Optional[str] = None) -> bool:
+        return await self.job_release(outbox_id, fence, error)
+
+    async def outbox_release(self, claimed_by: str) -> int:
+        return await self.job_release_worker(claimed_by)
+
+    async def outbox_claim_stale(self, claimed_by: str, limit: int, *, min_age_s: float = 30.0,
+                                 stale_claim_s: float = CAPTURE_LEASE_S,
+                                 max_attempts: int = JOB_MAX_ATTEMPTS) -> list[tuple[int, int, dict]]:
+        return await self.job_claim("capture", claimed_by, limit, lease_s=stale_claim_s,
+                                    min_age_s=min_age_s, max_attempts=max_attempts)
+
+    async def work_event_capture_batch(self, events: List[Dict[str, Any]]) -> int:
+        """Insert each event; a replayed (owner, session_id, source_event_id)
+        is a silent no-op (ON CONFLICT DO NOTHING), not an error -- retrying
+        the same durable job must never duplicate captured events. Returns
+        the count of rows actually inserted (new, not replayed)."""
+        if not events:
+            return 0
+        inserted = 0
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                for event in events:
+                    row = await conn.fetchrow(
+                        "INSERT INTO work_event "
+                        "(owner, session_id, span_id, source_event_id, tool, status_code, "
+                        " summary, content_hash, refs) "
+                        "VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb) "
+                        "ON CONFLICT (owner, session_id, source_event_id) DO NOTHING "
+                        "RETURNING id",
+                        event["owner"], event["session_id"], event.get("span_id"),
+                        event["source_event_id"], event["tool"], event.get("status_code"),
+                        event["summary"], event["content_hash"],
+                        json.dumps(event.get("refs") or {}),
+                    )
+                    if row is not None:
+                        inserted += 1
+        return inserted
+
+    async def retract_work_item(self, owner: str, topic_key: str) -> bool:
+        """Spec 5 T5.4: an explicit, separate USER operation -- never
+        inferred from conversation text by the rules/model extractor
+        (see work_status.py: a phrase that merely LOOKS like a retraction
+        classifies as 'abandoned', not 'retracted'). Marks the current
+        item 'retracted' and restores its predecessor as current if one
+        exists, clearing the predecessor's own superseded_by so it is
+        genuinely current again, not still pointing forward. Returns
+        False (a no-op) when the topic has no current item at all.
+
+        T5.7 (documented 2026-11-21, no code change): this never touches
+        the retracted item's work_artifact rows. They are never
+        re-verified once their parent item is retracted, so a retracted
+        item's content_hash/exists_now stays frozen at whatever it was
+        at the last real verification -- even if the underlying file
+        changes afterward. A retracted item's artifact hashes are a
+        historical record, not a live guarantee."""
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                await conn.execute(
+                    "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
+                    f"work_item_current|{owner}|{topic_key}",
+                )
+                current = await conn.fetchrow(
+                    "SELECT work_item_id FROM work_item_current WHERE owner = $1 AND topic_key = $2",
+                    owner, topic_key,
+                )
+                if current is None:
+                    return False
+                current_id = int(current["work_item_id"])
+                await conn.execute(
+                    "UPDATE work_item SET status = 'retracted' WHERE id = $1 AND owner = $2",
+                    current_id, owner,
+                )
+                predecessor = await conn.fetchrow(
+                    "SELECT id FROM work_item WHERE owner = $1 AND superseded_by = $2",
+                    owner, current_id,
+                )
+                if predecessor is not None:
+                    predecessor_id = int(predecessor["id"])
+                    await conn.execute(
+                        "UPDATE work_item SET superseded_by = NULL WHERE id = $1 AND owner = $2",
+                        predecessor_id, owner,
+                    )
+                    await conn.execute(
+                        "UPDATE work_item_current SET work_item_id = $1 "
+                        "WHERE owner = $2 AND topic_key = $3",
+                        predecessor_id, owner, topic_key,
+                    )
+                else:
+                    await conn.execute(
+                        "DELETE FROM work_item_current WHERE owner = $1 AND topic_key = $2",
+                        owner, topic_key,
+                    )
+        return True
+
+    async def verify_work_artifacts(
+        self, owner: str, work_item_id: int, repo_roots: list,
+        hmac_key: Optional[bytes] = None,
+    ) -> tuple:
+        """Spec 5 T5.5: verify every work_artifact row for this item
+        against the allowlisted repo_roots, using work_artifact_verify's
+        real, local, network-free checks. Returns (verified, skipped)
+        counts. An unverifiable artifact (checked=False) is left
+        exactly as-is -- kept in the table, exists_now/content_hash/
+        verified_at untouched -- never dropped and never written as
+        passed. hmac_key gates file content_hash exactly like
+        work_event's -- no key, no hash, never an unkeyed fallback."""
+        from ._work_artifact_verify import verify_one_artifact
+
+        async with self.pool.acquire() as conn:
+            rows = await conn.fetch(
+                "SELECT id, kind, ref, repo FROM work_artifact "
+                "WHERE owner = $1 AND work_item_id = $2",
+                owner, work_item_id,
+            )
+            verified = 0
+            skipped = 0
+            for row in rows:
+                checked, exists_now, content_hash = verify_one_artifact(
+                    kind=row["kind"], ref=row["ref"], repo=row["repo"], repo_roots=repo_roots,
+                    hmac_key=hmac_key,
+                )
+                if not checked:
+                    skipped += 1
+                    continue
+                await conn.execute(
+                    "UPDATE work_artifact SET exists_now = $1, content_hash = $2, "
+                    "verified_at = now() WHERE id = $3 AND owner = $4",
+                    exists_now, content_hash, int(row["id"]), owner,
+                )
+                verified += 1
+        return verified, skipped
+
+    async def merge_vertices_batched(
+        self, items: Iterable[Tuple[str, Dict[str, Any]]], batch_size: int = 50
+    ) -> List[Optional[str]]:
+        """MERGE vertices on minimal unique key {name}; batch >=50 per txn.
+
+        Each statement is SAVEPOINT-guarded so one failure never poisons the
+        batch's transaction. Returns STRINGIFIED vertex ids (None on failure).
+        """
+        results: List[Optional[str]] = []
+        items = list(items)
+        graph = self.graph_name
+
+        for start in range(0, len(items), batch_size):
+            chunk_items = items[start : start + batch_size]
+            async with self.pool.acquire() as conn:
+                await self.load_age(conn)
+                try:
+                    async with conn.transaction():
+                        for idx, (label, props) in enumerate(chunk_items):
+                            sp = _savepoint_name("merge_v", idx)
+                            await conn.execute(f"SAVEPOINT {sp}")
+                            try:
+                                name = props.get("name") or props.get("path")
+                                if not name:
+                                    results.append(None)
+                                    await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                    continue
+                                key_prop = "path" if "path" in props else "name"
+                                non_key = {k: v for k, v in props.items() if k != key_prop}
+                                # AGE 1.6 has no ON CREATE SET / ON MATCH SET.
+                                # MERGE on the minimal key, then SET mutable props.
+                                # weight/created_at keep the first value (coalesce).
+                                # String values are agtype parameters, not inlined.
+                                body, params = vertex_merge_body(
+                                    label,
+                                    key_prop,
+                                    name,
+                                    non_key,
+                                    mode="assign",
+                                    coalesce_keys=frozenset({"weight", "created_at"}),
+                                )
+                                sql, args = cypher_statement(graph, body, "id agtype", params)
+                                row = await conn.fetchrow(sql, *args)
+                                await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                if row is not None:
+                                    raw = row["id"]
+                                    vid = str(raw).strip('"')
+                                    try:
+                                        results.append(str(int(vid)))  # stringify at boundary
+                                    except ValueError:
+                                        results.append(None)
+                                else:
+                                    results.append(None)
+                            except Exception as exc:
+                                try:
+                                    await conn.execute(f"ROLLBACK TO SAVEPOINT {sp}")
+                                except asyncpg.PostgresError:
+                                    pass
+                                try:
+                                    await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                except asyncpg.PostgresError:
+                                    pass
+                                logger.warning("vertex MERGE failed %s", props, exc_info=True)
+                                note_graph_write_failed(exc)
+                                results.append(None)
+                except Exception as exc:
+                    logger.warning("batch txn failed wholesale", exc_info=True)
+                    # Pad only the remainder of THIS chunk (items before the txn's
+                    # first failure may already have appended results).
+                    expected = start + len(chunk_items)
+                    missing = expected - len(results)
+                    for _ in range(missing):
+                        note_graph_write_failed(exc)
+                    if missing:
+                        results.extend([None] * missing)
+        return results
+
+    async def merge_edges_batched(
+        self, edges: Iterable[Tuple[str, int, int]], batch_size: int = 50,
+        edge_props: Optional[Dict[Tuple[str,int,int], Dict[str, Any]]] = None,
+    ) -> int:
+        """MERGE edges on (start, end, label); SAVEPOINT-guarded, batched.
+
+        edge_props optional map (label,src,dst) -> {weight, cosine, ...}
+        merged via SET e += props (AGE 1.6 MERGE then SET).
+        """
+        done = 0
+        edges = list(edges)
+        graph = self.graph_name
+        for start in range(0, len(edges), batch_size):
+            chunk_edges = edges[start : start + batch_size]
+            async with self.pool.acquire() as conn:
+                await self.load_age(conn)
+                try:
+                    async with conn.transaction():
+                        for idx, (label, src, dst) in enumerate(chunk_edges):
+                            sp = _savepoint_name("merge_e", idx)
+                            await conn.execute(f"SAVEPOINT {sp}")
+                            try:
+                                props = (edge_props or {}).get((label, src, dst), {})
+                                body, params = edge_merge_body(label, src, dst, props)
+                                sql, args = cypher_statement(graph, body, "id agtype", params)
+                                row = await conn.fetchrow(sql, *args)
+                                await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                if row is not None:
+                                    done += 1
+                            except Exception as exc:
+                                try:
+                                    await conn.execute(f"ROLLBACK TO SAVEPOINT {sp}")
+                                except asyncpg.PostgresError:
+                                    pass
+                                try:
+                                    await conn.execute(f"RELEASE SAVEPOINT {sp}")
+                                except asyncpg.PostgresError:
+                                    pass
+                                logger.warning("edge MERGE failed", exc_info=True)
+                                note_graph_write_failed(exc)
+                except Exception as exc:
+                    logger.warning("edge batch txn failed", exc_info=True)
+                    note_graph_write_failed(exc)
+        return done
+
+# --- CAP-031 Part 2: quantity aggregate store reads (identical bodies) -------
+# Raw turn text is read in memory only by the latest/date_diff paths below;
+# nothing is stored or logged.
+
+_ITEM_MATCH = "string_to_array(item_canon, ' ') && $2::text[]"
+
+
+_CANDIDATES = (
+    "SELECT span_id, item_canon, summary, count_value, amount, unit, mention, event_date, event_time, "
+    "string_to_array(item_canon, ' ') && $2::text[] AS item_hit "
+    "FROM quantity_span WHERE owner = $1 AND state = 'live' AND {unit_sql} "
+    "AND (string_to_array(item_canon, ' ') && $2::text[] "
+    "OR regexp_split_to_array(lower(summary), '[^a-z0-9]+') && $2::text[]) "
+    "ORDER BY event_time, id")
+
+
+_UNIT_SQL = {
+    "count": "count_value IS NOT NULL",
+    "money": "unit = 'usd' AND currency = 'USD' AND amount IS NOT NULL",
+    "duration": "unit IN ('minute', 'hour', 'day', 'week') AND amount IS NOT NULL",
+}
+
+
+_TURN_K = 12
+
+
+_INSERT_EVENT = """
+INSERT INTO quantity_span (owner, span_id, session_id, slice_start, item_canon, count_value, amount,
+                           unit, currency, event_date, summary, slice_hash, extractor,
+                           extractor_version, event_time, mention)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
+ON CONFLICT DO NOTHING
+RETURNING id
+"""
+
+
+async def write_quantities_on_conn(conn, span_id: int, rows: Sequence[dict], *,
+                                   extractor: str = QUANTITY_EXTRACTOR,
+                                   version: str = QUANTITY_RULES_VERSION,
+                                   seg_start: Optional[int] = None,
+                                   seg_end: Optional[int] = None) -> dict[str, int]:
+    """Write one span's quantities on the caller's transaction. Returns counts only (no text).
+
+    Event rows go to quantity_span (idempotent under uq_quantity_span_event).
+    Older-version live rows of the same span and extractor are withdrawn first
+    (re-extraction supersedes, v0.5.1 section 5.2.5). State rows become claims
+    on the attribute entity with the amount_is / count_is functional verbs.
+    Only user turns write anything.
+    """
+    out = {"added": 0, "withdrawn": 0, "states": 0}
+    info = await span_info(conn, span_id)
+    if info.role != "user":
+        return out
+    status = await conn.execute(
+        "UPDATE quantity_span SET state = 'withdrawn' WHERE owner = $1 AND span_id = $2 "
+        "AND extractor = $3 AND extractor_version <> $4 AND state = 'live'",
+        info.owner, int(span_id), extractor, version)
+    out["withdrawn"] = int(str(status).split()[-1])
+    base = int(seg_start or 0)
+    for r in rows:
+        if r.get("kind") != "event":
+            continue
+        new_id = await conn.fetchval(
+            _INSERT_EVENT, info.owner, int(span_id), info.session_id, base + int(r["slice_start"]),
+            r["item_canon"], r.get("count_value"), r.get("amount"), r.get("unit"), r.get("currency"),
+            r.get("event_date"), r["summary"], r["slice_hash"], extractor, version, info.ts,
+            r.get("mention") or "event")
+        if new_id is not None:
+            out["added"] += 1
+    states = [{"subject": r["subject"], "verb": r["verb"], "object": r["object"], "polarity": "positive"}
+              for r in rows if r.get("kind") == "state"]
+    if states:
+        ids = await record_rule_claims_on_conn(conn, span_id, states, RULES_EXTRACTOR, RULES_VERSION,
+                                               seg_start=seg_start, seg_end=seg_end)
+        out["states"] = len(ids)
+    return out
+
+
+async def _matched_rows(conn, owner: str, query: AggregateQuery, unit_class: str) -> list[dict]:
+    """Candidate rows share a token with the question; select_rows keeps the ones that name one of
+    its items, collapses restatements, and returns [] when the total would be partial (Sprint 4b)."""
+    rows = await conn.fetch(_CANDIDATES.format(unit_sql=_UNIT_SQL[unit_class]), owner, candidate_tokens(query))
+    return select_rows(query, [dict(r) for r in rows])
+
+
+def _empty(query: AggregateQuery, unit: Optional[str]) -> AggregateResult:
+    return AggregateResult(route=query.route, item=query.item, value=None, unit=unit, rows=0)
+
+
+def _as_date(d: Any, ts: Any) -> Optional[date]:
+    if d is not None:
+        return d
+    if isinstance(ts, datetime):
+        return ts.astimezone(timezone.utc).date()
+    return None
+
+
+async def aggregate_quantities_on_conn(conn, owner: str, query: AggregateQuery) -> AggregateResult:
+    """One owner-scoped aggregate over live rows. A miss is an empty result, never a zero."""
+    route = query.route
+    tokens = list(query.item_tokens)
+    if route == "count":
+        if not tokens:
+            return _empty(query, "count")
+        kept = await _matched_rows(conn, owner, query, "count")
+        return _sum_result(query, kept, "count", lambda r: r["count_value"])
+    if route == "sum" and query.unit_class == "money":
+        if not tokens:
+            return _empty(query, "usd")
+        kept = await _matched_rows(conn, owner, query, "money")
+        return _sum_result(query, kept, "usd", lambda r: r["amount"])
+    if route == "sum" and query.unit_class == "duration":
+        target = query.target_unit or "hour"
+        if not tokens:
+            return _empty(query, target)
+        kept = await _matched_rows(conn, owner, query, "duration")
+        if not kept:
+            return _empty(query, target)
+        if query.target_unit is None:
+            # "how long ... in total" names no unit: report in the largest unit the rows used.
+            target = max((r["unit"] for r in kept), key=lambda u: MINUTES_PER[u])
+        minutes = _sum_result(query, kept, target, lambda r: r["amount"] * MINUTES_PER[r["unit"]])
+        if minutes.value is None:
+            return minutes
+        return AggregateResult(route, query.item, minutes.value / MINUTES_PER[target], target, minutes.rows,
+                               minutes.span_ids)
+    if route == "date_diff":
+        target = query.target_unit or "day"
+        if len(query.items) != 2 or not all(query.items):
+            return _empty(query, target)
+        found = []
+        for item in query.items:
+            r = await conn.fetchrow(
+                f"SELECT span_id, event_date, event_time FROM quantity_span WHERE owner = $1 AND state = 'live' "
+                f"AND {_ITEM_MATCH} ORDER BY COALESCE(event_date, event_time::date), id LIMIT 1",
+                owner, list(item))
+            if r is None:
+                return _empty(query, target)
+            found.append((int(r["span_id"]), _as_date(r["event_date"], r["event_time"])))
+        (s1, d1), (s2, d2) = found
+        if d1 is None or d2 is None:
+            return _empty(query, target)
+        value, unit = date_diff_value(d1, d2, target, same_turn=s1 == s2)
+        if not value:
+            return _empty(query, unit)
+        return AggregateResult(route, query.item, value, unit, 2, (s1, s2))
+    if route == "latest":
+        if not tokens:
+            return _empty(query, None)
+        verbs = ["amount_is"] if query.unit_class == "money" else ["count_is", "amount_is"]
+        r = await conn.fetchrow(
+            "SELECT c.amount, c.unit, c.span_id, e.name_norm, cv.ts FROM claims c JOIN entity e "
+            "ON e.owner = c.owner AND e.id = c.subject_id LEFT JOIN conversations cv ON cv.id = c.span_id "
+            "WHERE c.owner = $1 AND c.verb = ANY($3::text[]) AND c.status = 'grounded' "
+            "AND c.valid_to IS NULL AND c.amount IS NOT NULL "
+            "AND string_to_array(e.name_norm, ' ') && $2::text[] "
+            "ORDER BY c.valid_from DESC NULLS LAST, c.claim_id DESC LIMIT 1", owner, tokens, verbs)
+        if r is None:
+            return _empty(query, None)
+        if r["unit"] == "count" and r["ts"] is not None:
+            # Sprint 4c: a later turn that restates the count supersedes a stale claim; an unclear
+            # later number holds the line back (spec decision 27). Turn text is read, never stored.
+            later = await _later_turns_naming(conn, owner, r["name_norm"], r["ts"])
+            decision, value, idx = newer_state_value(r["name_norm"], r["amount"], [t["content"] for t in later])
+            if decision == "abstain":
+                return _empty(query, None)
+            if decision == "replace" and idx is not None:
+                return AggregateResult(route, query.item, value, "count", 1, (int(later[idx]["id"]),))
+        return AggregateResult(route, query.item, r["amount"], r["unit"], 1, (int(r["span_id"]),))
+    return _empty(query, None)
+
+
+_LATER_TURNS = (
+    "SELECT id, content FROM conversations WHERE agent_identity = $1 AND role = 'user' AND ts > $2 "
+    "AND content ~* $3 ORDER BY ts DESC, id DESC LIMIT 50")
+
+
+async def _later_turns_naming(conn, owner: str, subject: str, after) -> list:
+    words = [t for t in normalize_surface(subject or "").split() if t]
+    if not words:
+        return []
+    variants = token_variants([words[-1]])
+    pattern = "\\m(?:" + "|".join(sorted(variants, key=len, reverse=True)) + ")\\M"
+    return list(await conn.fetch(_LATER_TURNS, owner, after, pattern))
+
+
+def _sum_result(query: AggregateQuery, kept: list[dict], unit: str, value_of) -> AggregateResult:
+    if not kept:
+        return _empty(query, unit)
+    total = sum((Decimal(value_of(r)) for r in kept), Decimal(0))
+    spans = tuple(dict.fromkeys(int(r["span_id"]) for r in kept))
+    return AggregateResult(query.route, query.item, total, unit, len(kept), spans)
+
+
+async def date_diff_from_turns_on_conn(conn, owner: str, query: AggregateQuery,
+                                       vec_literals: Sequence[str]) -> AggregateResult:
+    """date_diff from the two named events' own turns (spec 3.4), not only turns with a number.
+
+    For each event phrase: owner-scoped ANN over that owner's user turns (top 12), then the
+    candidate that shares the most event tokens (at least one; ties keep the nearer turn). Its
+    date is a date phrase in the sentence naming the event, else the turn's timestamp. Turn
+    text is read in memory only; nothing is stored or logged.
+    """
+    target = query.target_unit or "day"
+    if len(query.items) != 2 or len(vec_literals) != 2:
+        return _empty(query, target)
+    found: list[tuple[int, date]] = []
+    async with conn.transaction():
+        await conn.execute("SET LOCAL hnsw.ef_search = 100")
+        await conn.execute("SET LOCAL hnsw.iterative_scan = relaxed_order")
+        for tokens, vec in zip(query.items, vec_literals):
+            rows = await conn.fetch(
+                "SELECT id, content, ts FROM conversations WHERE agent_identity = $1 AND role = 'user' "
+                "AND embedding IS NOT NULL ORDER BY embedding <=> $2::vector LIMIT $3", owner, vec, _TURN_K)
+            wanted = set(tokens)
+            best, best_score = None, 0
+            for r in rows:
+                score = len({_stem(t) for t in wanted & set(normalize_surface(r["content"] or "").split())})
+                if score > best_score:
+                    best, best_score = r, score
+            if best is None:
+                return _empty(query, target)
+            ts = best["ts"]
+            anchor = ts if isinstance(ts, datetime) else datetime.now(timezone.utc)
+            found.append((int(best["id"]), event_date_from_turn(best["content"] or "", tokens, anchor=anchor)))
+    (s1, d1), (s2, d2) = found
+    value, unit = date_diff_value(d1, d2, target, same_turn=s1 == s2)
+    if not value:
+        return _empty(query, unit)
+    return AggregateResult(query.route, query.item, value, unit, 2, (s1, s2))
