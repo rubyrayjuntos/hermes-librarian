@@ -1,4 +1,4 @@
-# Contributing to The Hermes Librarian
+# Contributing to Castellan-mem
 
 Thanks for your interest in contributing.
 
@@ -18,7 +18,7 @@ The [readiness rule](ROADMAP.md#readiness) decides when this project actively in
 
 Design talk belongs in [GitHub Discussions](https://github.com/rubyrayjuntos/hermes-librarian/discussions). Bugs and tasks belong in issues. That is the channel for now. RFCs come later, once there are contributors. Milestone delivery is tracked on the GitHub project board (Project 6 for MVP Beta); the board tracks status and dependencies, but it does not override `ROADMAP.md` or the binding rows in `RELEASE_CRITERIA.md`.
 
-Do not file a second roadmap. [`ROADMAP.md`](ROADMAP.md) is the plan. Binding Open/Met rows live only in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md). [`docs/plans/board.md`](docs/plans/board.md) is sprint scratch. A pane or other user-facing pull request needs a [`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md) level-6 artifact.
+Do not file a second roadmap. [`ROADMAP.md`](ROADMAP.md) is the plan. Binding Open/Met rows live only in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md). The old sprint board is sprint scratch, kept in [`docs/archive/plans/board.md`](docs/archive/plans/board.md). A pane or other user-facing pull request needs a [`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md) level-6 artifact.
 
 ## Principles
 
@@ -219,6 +219,10 @@ Beyond the next-free-V rule above:
 | `docs/superpowers/specs/2026-12-04-module-manifest-contract.md` | Manifest field list |
 | `modules/reference/` | Reference module. Lands with `cursor/manifest-loader`. Not in this tree yet. |
 | `docs/` | Map in [`docs/README.md`](docs/README.md) |
+| `docs/map.yml` | Every document with its piece, type and state. Add a new document here in the same change. |
+| `docs/archive/` | Finished, superseded or rejected documents. Pointer stubs are not left at old paths. |
+
+Where a new document goes is set by "Where documents go" in [AGENTS.md](AGENTS.md). A document under `docs/superpowers/` is current unless `docs/map.yml` says otherwise; new documents do not go there.
 
 `docker-compose.yml` publishes `127.0.0.1:5450`. That port is out of scope for tests and for the install.
 

@@ -53,3 +53,13 @@ handling, for example:
 - Feature ideas: file as Feature, reference only, keep working.
 - Security: private process in SECURITY.md, never a public issue.
 -->
+
+## Piece
+
+<!--
+Which part of the project this issue belongs to, using the pieces in
+docs/map.yml: ingest, transform, save, retrieve, prompt-inject, api,
+stewardship, inspection, adapter (Hermes adapter), installer,
+packaging-and-release, evaluation, tests, governance, whole-project.
+Write "unsure" if none fits; triage can set it.
+-->

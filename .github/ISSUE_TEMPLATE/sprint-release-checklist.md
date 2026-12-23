@@ -64,3 +64,13 @@ Excluded with `--exclude-pr` (blank if none):
 ## Tag protection
 
 - [ ] Ray: protect `v*` tags with a tag ruleset (Settings > Rules > Rulesets)
+
+## Piece
+
+<!--
+Which part of the project this issue belongs to, using the pieces in
+docs/map.yml: ingest, transform, save, retrieve, prompt-inject, api,
+stewardship, inspection, adapter (Hermes adapter), installer,
+packaging-and-release, evaluation, tests, governance, whole-project.
+Write "unsure" if none fits; triage can set it.
+-->

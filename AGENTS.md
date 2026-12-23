@@ -1,4 +1,4 @@
-# AGENTS.md — hermes-memory
+# AGENTS.md: Castellan-mem (repository hermes-librarian)
 
 This file is auto-loaded by OpenCode for every agent and command in this repo. It provides shared repo context and the security rules that all agents inherit.
 
@@ -24,6 +24,16 @@ Key files an agent should read for context:
 **Out of scope** (triage these as off-topic): general Hermes Agent core, non-memory features, frontend/UI beyond the Graph Explorer pane.
 
 **Controlling MVP scope (maintainer-approved 2026-12-21):** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) defines the sprint, MVP-AC-01–11; the [version-controlled contract](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md) and companion inventory/evidence hydrate it. `RELEASE_CRITERIA.md` owns acceptance status. The independent castellan-mem preserves all existing memory functionality (including embedding, ingestion, graph construction, retrieval, packing, evidence rendering, durability, stewardship and optional paths). castellan-api is the thin authorized functional port covering the complete core inventory, not a fixed operation count. Core owns resource, session and turn lifecycle with typed outcome/config/authority contracts. The new Hermes adapter and host cutover are separate post-MVP initiative #353; legacy provider remains operational, and MVP verifies existing memory behavior independently through the API. Host-only registration/translation/placement is deferred; all underlying memory functions remain mandatory. No new integrations, network transport, schema redesign or algorithm changes. This is the approved target, not evidence of implementation or release acceptance.
+
+## Where documents go
+
+Every Markdown document is listed in [`docs/map.yml`](docs/map.yml) with a plain title, its project piece, its document type and its state. [`docs/README.md`](docs/README.md) is generated from that map by `python scripts/docs_map.py`; do not edit it by hand.
+
+- **New document:** add it to `docs/map.yml` in the same change, and regenerate `docs/README.md`.
+- **Placement by type:** vision, roadmap, governance and standard repository files stay where they are today. Decision records go in `docs/decisions/`. New ticket-sized spec fragments go in `docs/specs/fragments/`. Evidence goes in `docs/evals/` or `docs/reports/`.
+- **`docs/superpowers/`:** existing specs and plans there stay where they are and are current unless their map entry says otherwise. The folder name records the planning tool that wrote them; it does not make them non-authoritative, and it is not where new documents go.
+- **Finished, superseded or rejected documents** move into `docs/archive/` with `git mv`, and every link and path reference is updated in the same change. Do not leave a pointer stub at the old path.
+- **Checks:** `python scripts/docs_map.py --check` reports documents missing from the map, map entries without a file, unknown values, archived documents outside `docs/archive/`, a stale index, broken relative links and references to moved paths. It runs in CI in report-only mode.
 
 ## Conventions (cite these in reviews)
 

@@ -71,7 +71,7 @@ Archived documents are kept in [`docs/archive/`](archive/README.md) for historic
 - [`docs/archive/plans/`](archive/plans/README.md) — Sprint scratch. `board.md` / `sprint-v02.md` “v0.2 production-ready” is **not** current.
 - [`docs/archive/research/`](archive/research/README.md) — Research swarm briefs (some findings were disproven).
 - [`docs/archive/superseded/`](archive/superseded/README.md) — Superseded specs (`architecture.md`, `persistent-memory-spec.md`).
-- `docs/superpowers/` — Working session notes from the Superpowers planning skill.
+- `docs/superpowers/` — specs and plans written with the Superpowers planning skill. They are current unless their entry in [docs/map.yml](map.yml) says otherwise; finished ones are moved to `docs/archive/`. Where a new document goes is set by "Where documents go" in [AGENTS.md](../AGENTS.md).
 - `docs/pane-prototype.html`, `docs/hermes_librarian_traversal_expansion_simulator.html`, `docs/dashboard/`, `docs/graph/3d.html` — Prototypes / legacy demos. The claims page served in a browser is Graph Explorer (`ui/graph-explorer`, built to `docs/graph/explorer/`). The pane route still serves `fountain.html`. The in-Hermes Graph embed is experimental and off until `hermes.graphExplorerExperimental` is set.
 
 The sentences below repeat the criteria table's snapshot at `58e2662` (2026-09-08). Re-check [`RELEASE_CRITERIA.md`](../RELEASE_CRITERIA.md) before treating a row as closed. They are not a fresh audit of v1.0.1.
@@ -96,8 +96,8 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 | [User guides](#user-guides) | 14 |
 | [Results and evidence](#results-and-evidence) | 40 |
 | [Standard repository files](#standard-repository-files) | 6 |
-| [Archive](#archive) | 49 |
-| Total | 178 |
+| [Archive](#archive) | 50 |
+| Total | 179 |
 
 ### Vision
 
@@ -111,8 +111,8 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 
 | Document | Piece | State |
 |---|---|---|
-| [Release criteria: Castellan MVP and earlier evidence](../RELEASE_CRITERIA.md) | Whole project | out of date |
-| [Roadmap](../ROADMAP.md) | Whole project | out of date |
+| [Release criteria: Castellan MVP, the 2.0.0 Beta and earlier evidence](../RELEASE_CRITERIA.md) | Whole project | current |
+| [Roadmap: Castellan-mem](../ROADMAP.md) | Whole project | current |
 
 ### Governance and decision records
 
@@ -139,7 +139,7 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 | [Repo automation command: librarian](../.opencode/command/librarian.md) | Project governance | current |
 | [Repo automation command: review](../.opencode/command/review.md) | Project governance | current |
 | [Repo automation command: triage](../.opencode/command/triage.md) | Project governance | current |
-| [Agent instructions](../AGENTS.md) | Project governance | out of date |
+| [Agent instructions](../AGENTS.md) | Project governance | current |
 | [Definition of Done: evidence levels](../DEFINITION_OF_DONE.md) | Project governance | current |
 | [How decisions are made](../GOVERNANCE.md) | Project governance | current |
 | [Corrections: verified wrong, do not restate](CORRECTIONS.md) | Project governance | current |
@@ -261,10 +261,10 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 
 | Document | Piece | State |
 |---|---|---|
-| [Contributing guide](../CONTRIBUTING.md) | Project governance | out of date |
+| [Contributing guide](../CONTRIBUTING.md) | Project governance | current |
 | [Changelog](../CHANGELOG.md) | Whole project | current |
 | [Code of conduct](../CODE_OF_CONDUCT.md) | Whole project | current |
-| [Project README](../README.md) | Whole project | out of date |
+| [Project README: Castellan-mem](../README.md) | Whole project | current |
 | [Security policy](../SECURITY.md) | Whole project | current |
 | [Documentation map](README.md) | Whole project | current |
 
@@ -312,6 +312,7 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 | [Research: visualize and modify pane spec](archive/research/swarm-2026-09-08/pane-spec.md) | Whole project | archived |
 | [Research swarm plan: visualize and modify pane](archive/research/swarm-2026-09-08/plan.md) | Whole project | archived |
 | [Research synthesis: visualize and modify pane](archive/research/swarm-2026-09-08/synthesis-matrix.md) | Whole project | archived |
+| [Roadmap history through the accepted Castellan MVP](archive/roadmap-history-through-mvp.md) | Whole project | archived |
 | [Archived Superseded Specifications](archive/superseded/README.md) | Whole project | archived |
 | [Architecture: retired](archive/superseded/architecture.md) | Whole project | archived |
 | [Persistent memory and prompt injection specification (superseded)](archive/superseded/persistent-memory-spec.md) | Whole project | archived |

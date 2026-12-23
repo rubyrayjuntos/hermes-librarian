@@ -22,8 +22,10 @@ and roadmap updates.**
 describes where it is going. When documents disagree, the layer that owns the
 question wins, and the disagreement is filed as doc drift (below) rather than
 resolved by whichever file was read first. A project board tracks delivery; it
-never overrides these documents. Archived and working-note documents
-(`docs/archive/`, `docs/superpowers/`) are non-authoritative, and the wiki
+never overrides these documents. Archived documents (`docs/archive/`) are non-authoritative. Where a document
+lives does not decide its authority: current specs and plans under
+`docs/superpowers/` are current unless `docs/map.yml` marks them otherwise
+(see "Where documents go" in [AGENTS.md](AGENTS.md)). The wiki
 carries human how-tos only — binding status lives in the repository.
 
 ## Where to start
