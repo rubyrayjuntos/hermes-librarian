@@ -248,3 +248,22 @@ def test_cli_exit_codes_and_no_mlflow_package_needed(logger_mod, tmp_path):
 def test_logger_does_not_import_mlflow():
     source = SCRIPT.read_text()
     assert "import mlflow" not in source
+
+
+def test_paired_logs_recorded_head_and_model_revision(logger_mod, tmp_path):
+    doc = _paired_doc()
+    doc["meta"].update({"candidate_sha": "f" * 40, "accepted_reference_sha": "9" * 40,
+                       "embedding_model_id": "nomic-ai/nomic-embed-text-v1.5",
+                       "embedding_model_revision": "e" * 40, "database": "hermes_memory_eval_x"})
+    path = _write(tmp_path, doc)
+    with FakeMLflow() as fake:
+        info = logger_mod.log_results_file(path, tracking_uri=fake.uri, qualification=True)
+        run = fake.runs[info["run_id"]]
+        params = {p["key"]: p["value"] for p in run["data"]["params"]}
+        tags = {t["key"]: t["value"] for t in run["data"]["tags"]}
+        assert params["git_commit"] == "f" * 40 and tags["git_commit"] == "f" * 40
+        assert tags["mlflow.runName"] == "paired-canary-ffffffff"
+        assert params["accepted_reference_sha"] == "9" * 40
+        assert params["embedding_model_id"] == "nomic-ai/nomic-embed-text-v1.5"
+        assert params["embedding_model_revision"] == "e" * 40
+        assert params["database"] == "hermes_memory_eval_x"

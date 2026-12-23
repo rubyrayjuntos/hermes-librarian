@@ -137,10 +137,32 @@ PYEOF
 Benchmarks (only when Ray asks; they need the eval database and are not run on PRs):
 
 ```bash
-PYTHONPATH=$PWD/src $PY scripts/proto_bench_paired.py --canary --output <new-file.json> --qualification
+PYTHONPATH=$PWD/src $PY -m scripts.proto_bench_paired --canary --candidate-sha "$(git rev-parse HEAD)" \
+    --output <new-directory>/<new-file.json> --qualification
 PYTHONPATH=$PWD/src $PY scripts/proto_bench.py --canary --qualification
 # add --no-mlflow to skip logging entirely
 ```
+
+Paired benchmark notes:
+
+- Run it as a module (`-m scripts.proto_bench_paired`). Running the file path
+  `scripts/proto_bench_paired.py` fails with `ModuleNotFoundError: No module named 'scripts'`.
+- `--candidate-sha` must be the full id of the checked-out `HEAD`, and no tracked file may be
+  modified. Otherwise the script exits with `ERROR: candidate sha ... does not match HEAD ...`
+  (or `modified tracked files`). The default is the accepted MVP
+  `9a29df580f0629de7e47cb2d8ddb59a9c2783fc6`, so on any other commit you must pass it.
+  This replaced the old hard pin `HEAD == 9a29df58`. The original script bytes are preserved
+  at commit `f0a231e` (`git show f0a231e:scripts/proto_bench_paired.py`).
+- The results `meta.candidate_sha` and the MLflow `git_commit` are the real `HEAD` that ran.
+  `meta.accepted_reference_sha` keeps the accepted MVP id for reference.
+- `--embed-cache` defaults to `~/castellan-mlflow/models`. Any path that resolves inside
+  `~/.hermes` (symlinks included) is refused. The old cache `~/.hermes/hermes-librarian/models`
+  is no longer used. The model id and snapshot revision are recorded in `meta` and in MLflow
+  (`embedding_model_id`, `embedding_model_revision`).
+- The paired script reads the eval clone `hermes_memory_eval_lme500_v30_9a29df58` on port 5453
+  (a V30 clone of the frozen V25 corpus) through its read-only role. `scripts/proto_bench.py`
+  defaults to `hermes_memory_eval_lme500_v25` on port 5453 instead.
+- The output directory must exist; the script refuses to overwrite an existing file.
 
 Lifecycle (never move aliases yourself):
 

@@ -240,6 +240,10 @@ def build_payload(doc: dict, raw: bytes, *, kind_override: str | None = None,
             "embedding": meta.get("embedding"),
             "mode": mode,
             "paid_calls": meta.get("paid_calls"),
+            "database": meta.get("database"),
+            "accepted_reference_sha": meta.get("accepted_reference_sha"),
+            "embedding_model_id": meta.get("embedding_model_id"),
+            "embedding_model_revision": meta.get("embedding_model_revision"),
         })
         for k, v in (meta.get("settings") or {}).items():
             params[f"setting_{k}"] = json.dumps(v) if isinstance(v, (list, dict)) else v
