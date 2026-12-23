@@ -3,7 +3,7 @@
 Measures which gold evidence reaches the prefetch candidates under different candidate-selection
 policies, before anyone pays for a judged run. First used to test session-diverse candidates (at
 most N candidates per conversation session); that idea failed on the eval data and was not shipped
-(docs/superpowers/specs/2026-12-15-session-diversity-design.md). The policy replay stays as a
+(docs/archive/superpowers/specs/2026-12-15-session-diversity-design.md). The policy replay stays as a
 reference for the next candidate-selection idea.
 
 probe      One pass over the reused *_eval database. For every ingested question: the served

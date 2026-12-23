@@ -230,7 +230,7 @@ Where a new document goes is set by "Where documents go" in [AGENTS.md](AGENTS.m
 
 `main` on `rubyrayjuntos/hermes-librarian` is the branch Ray merges into. Contributors do not push it.
 
-Work is claimed on GitHub issues: assign the issue and move it to Todo or In progress when you start. Name the criteria row in the pull request when the change touches one (for current MVP, cite `MVP-AC-01`–`MVP-AC-11` and CAP IDs; legacy IDs refer to historical evidence). Interface sketches in [`docs/plans/v0.1.md`](docs/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
+Work is claimed on GitHub issues: assign the issue and move it to Todo or In progress when you start. Name the criteria row in the pull request when the change touches one (for current MVP, cite `MVP-AC-01`–`MVP-AC-11` and CAP IDs; legacy IDs refer to historical evidence). Interface sketches in [`docs/archive/plans/v0.1.md`](docs/archive/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
 
 `main` is the only durable branch. Every other branch is throwaway: one branch per pull request, named `<type>/<issue>-<slug>` (for example `fix/245-turn-attribution`, `docs/262-beta-gate`), branched from current `main`, and deleted when its pull request merges. Agents follow the same rule — no long-lived agent branches, no stacking work for a second issue onto a merged branch, and no pushing `stash/*`, `local-sync/*`, or snapshot branches. Work that is not on `main` is not done; if a branch holds unique unmerged work, it gets a pull request or an issue recording what is unique and why, before anyone deletes it.
 

@@ -19,7 +19,7 @@ ints. Prefetch still never raises.
 **Tech Stack:** Python 3.11+, pytest, ruff, mypy (incremental), existing
 asyncpg/AGE store. No new runtime dependencies.
 
-**Spec:** [code-quality-review canvas](../../../../.cursor/projects/home-rswan-Documents-hermes-memory/canvases/code-quality-review.canvas.tsx)
+**Spec:** code-quality-review canvas (a local file outside this repository)
 (L0–L6 table + `WriteOutcome` shape). Repo rules: `AGENTS.md`.
 
 ## Global Constraints
@@ -65,7 +65,7 @@ Before the parent accepts a wave:
 | 1b | **types** | read-only review of `write_outcome.py` | any write |
 | 2a | **store-l4** | `store.py` (log levels + narrow MERGE catches only), `store_merge.py`, `store_concepts.py` | `librarian_health` body/keys, provider, graph_* |
 | 2b | **health** | `graph_runtime.py` (`health` / `librarian_health` merge only), `verify.py` (print ledger line), `tests/test_graph_api.py` (health payload keys) | provider, store.py |
-| 2c | **docs** | `CONTRIBUTING.md`, `docs/architecture.md` Write Path, `CHANGELOG.md` Unreleased, `provider.py` **module docstring only** (coordinate: if Wave 1 still open, parent applies docstring) | src except that docstring |
+| 2c | **docs** | `CONTRIBUTING.md`, `docs/archive/superseded/architecture.md` Write Path, `CHANGELOG.md` Unreleased, `provider.py` **module docstring only** (coordinate: if Wave 1 still open, parent applies docstring) | src except that docstring |
 | 2d | **recency** | `tests/integration/test_recency_decay.py`, `CHANGELOG.md` one Unreleased bullet if deleting | src/ |
 | 2e | **mypy** | `pyproject.toml` `[tool.mypy]`, type fixes only in newly added files | provider.py, store.py unless a file is added to mypy and fails — then fix annotations only |
 | 2f | **linker** | `provider.py` class bases + imports (after Wave 1 merged), `tests/test_extract_concepts.py` import path | write_outcome internals |
@@ -237,19 +237,19 @@ Also add provider-level tests (new functions in the same file or `test_provider_
 
 **Agent:** `comment-analyzer` then a `generalPurpose` apply (or one generalPurpose that follows comment-analyzer rules).
 
-**Files:** `CONTRIBUTING.md`, `docs/architecture.md`, `CHANGELOG.md` Unreleased. Parent edits `provider.py` module docstring after Wave 1:
+**Files:** `CONTRIBUTING.md`, `docs/archive/superseded/architecture.md`, `CHANGELOG.md` Unreleased. Parent edits `provider.py` module docstring after Wave 1:
 
 Replace the ABOUT contract blurb with: live path is Session/Turn flower + `extract_nouns` + SQL `mentions`. Prefetch never raises. Writes enqueue; drain records `WriteOutcome`.
 
 CONTRIBUTING: new DDL is `sql/migrations/V*.sql` (idempotent). `sql/init/` is first-boot compose only.
 
-`docs/architecture.md` Write Path: add the seven-row L0–L6 table from this plan.
+`docs/archive/superseded/architecture.md` Write Path: add the seven-row L0–L6 table from this plan.
 
 README garden contract: do **not** write the words `ABOUT` or `Concept` in `README.md`.
 
 **DoD:** `pytest tests/property/test_edge_filter.py::test_readme_advertises_garden_manifold_only -q` passes.
 
-> **Diverged (2026-11-14):** the L0–L6 table lives in `docs/specs/HERMES_MEMORY_SPEC.md` (Write-failure policy). `docs/architecture.md` was retired and now points there.
+> **Diverged (2026-11-14):** the L0–L6 table lives in `docs/specs/HERMES_MEMORY_SPEC.md` (Write-failure policy). `docs/archive/superseded/architecture.md` was retired and now points there.
 
 ---
 

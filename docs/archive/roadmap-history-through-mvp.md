@@ -533,7 +533,7 @@ Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_mone
 
 **Goal.** Keyword routes: `count`, `sum`, `date_diff`, `latest`, `lookup`. Lookup keeps today's path. A learned router is item 11 and has to beat these keywords.
 
-**Spec.** Routing section of the [typed-fact spec](../superpowers/specs/2026-12-03-typed-fact-aggregation-design.md) and the [competitor comparison](../superpowers/specs/2026-12-03-competitor-memory-comparison.md) §4.3.
+**Spec.** Routing section of the [typed-fact spec](../superpowers/specs/2026-12-03-typed-fact-aggregation-design.md) and the [competitor comparison](superpowers/specs/2026-12-03-competitor-memory-comparison.md) §4.3.
 
 **Depends on.** Item 5 for the aggregate routes. Item 2 to score misroutes.
 
@@ -551,7 +551,7 @@ Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_mone
 
 **Goal.** After the fixed sweeps, add a stop rule: raise k until the similarity gap falls or the last batch adds no new session. Tiered pointers hold the tail. Do not change the default k or cap in this sprint.
 
-**Spec.** Adaptive-depth section of the [competitor comparison](../superpowers/specs/2026-12-03-competitor-memory-comparison.md) §4.4. Same-session quantity packing, if used, waits on item 5.
+**Spec.** Adaptive-depth section of the [competitor comparison](superpowers/specs/2026-12-03-competitor-memory-comparison.md) §4.4. Same-session quantity packing, if used, waits on item 5.
 
 **Depends on.** Items 2 and 3. The fixed arms are already recorded.
 
@@ -575,7 +575,7 @@ Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_mone
 
 **Goal.** If a counting question still has no quantity rows after rules and retrieval, one extraction pass over the candidate turns, SQL for the count, cache with the span ids scanned. Second pass: no model. Not lookup, sum, or temporal. Not the default prefetch. Whether this may exceed 300 ms is an open decision.
 
-**Spec.** Retrieval spec §3.4, narrowed to counting. [Phase 2 notes](../superpowers/specs/2026-12-03-phase2-small-models-design.md) if the pass is a small model.
+**Spec.** Retrieval spec §3.4, narrowed to counting. [Phase 2 notes](superpowers/specs/2026-12-03-phase2-small-models-design.md) if the pass is a small model.
 
 **Depends on.** Items 2, 3, 5, 7, and 8. Start only if the sweep JSON shows a counting residue the rules did not fill.
 
@@ -593,7 +593,7 @@ Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_mone
 
 **Goal.** Deterministic Doc/Section/Symbol/ConfigKey graph linked to today's File/Imports ingest. No LLM, no supersession, commit-stamped. `doc_tools` default off. This repo first.
 
-**Spec.** [Docs as memory](../superpowers/specs/2026-12-03-docs-as-memory-design.md).
+**Spec.** [Docs as memory](superpowers/specs/2026-12-03-docs-as-memory-design.md).
 
 **Depends on.** Item 1. Not on items 5–9.
 
@@ -611,9 +611,9 @@ Proposed for the judged run: `quantity_aggregate_4b` (date_diff, count, sum_mone
 
 **Goal.** Local ONNX on a T1000 (4 GB) plus CPU, beside nomic, only where rules lost. Order: router head only if it beats item 7; salience head only if it beats `_is_noise` without dropping short facts; GLiNER-small; MiniLM-L6 reranker; DeBERTa-v3-small NLI. `bge-reranker-v2-m3` is out (568M parameters, cited in the Phase 2 note).
 
-The curator is last in this sprint. It runs in GPU idle time, never on the prompt path, and maintains a rebuildable derived table: orphan and broken-row repair (#118's missing Turn vertices are the example; that fix is merged in #133, `8f7e95f`; leftover rows were not re-counted), typed facts ahead of a question, supersession marks, session and topic summaries, dedupe, and decay. Each derived row has source turn ids, a rule or model version, and summary plus hash only. Letta sleep-time agents are the prior art and they use a general LLM ([competitor comparison](../superpowers/specs/2026-12-03-competitor-memory-comparison.md) §2.3).
+The curator is last in this sprint. It runs in GPU idle time, never on the prompt path, and maintains a rebuildable derived table: orphan and broken-row repair (#118's missing Turn vertices are the example; that fix is merged in #133, `8f7e95f`; leftover rows were not re-counted), typed facts ahead of a question, supersession marks, session and topic summaries, dedupe, and decay. Each derived row has source turn ids, a rule or model version, and summary plus hash only. Letta sleep-time agents are the prior art and they use a general LLM ([competitor comparison](superpowers/specs/2026-12-03-competitor-memory-comparison.md) §2.3).
 
-**Spec.** [Phase 2 small models](../superpowers/specs/2026-12-03-phase2-small-models-design.md).
+**Spec.** [Phase 2 small models](superpowers/specs/2026-12-03-phase2-small-models-design.md).
 
 **Depends on.** Items 1, 2, and 5 before GLiNER or the curator writes quantity rows. Item 7 before a learned router replaces keywords.
 
@@ -705,7 +705,7 @@ Unordered. Optional. LOE is an estimate. An agent does not start one unless Ray 
 | Branded CLI installer in an isolated venv | Shipped in v1.0.2 (#138). `hermes-memory-install` is the front door. The manifest can teach it new flags later. | The front door for v1.0.2. | Done in Sprint 0 |
 | Repo cleanup and folder reorg | S–M, 1–3 agent-days | `format_injection` is defined in `provider_helpers.py`; the served prefetch only mentions it as a revert. Confirm no other caller before deleting. | Maybe |
 | Docs consolidation | S–M, 1–3 agent-days | `docs/README.md` already says archived plans are not status. | Maybe |
-| Spec 7 PR, rebase `wip/spec7` | S, 1–2 agent-days | Work-item splitting ([dev spec](../hermes-memory-dev-spec.md) Spec 7). Not a MEM-8 lever. `wip/spec7` was not on origin at ls-remote on 2026-12-03. | Maybe |
+| Spec 7 PR, rebase `wip/spec7` | S, 1–2 agent-days | Work-item splitting ([dev spec](hermes-memory-dev-spec.md) Spec 7). Not a MEM-8 lever. `wip/spec7` was not on origin at ls-remote on 2026-12-03. | Maybe |
 | G5 hand check of about 30 items | S, about 1 agent-day plus Ray's review | Work-memory gate. "About 30" is Ray's count, not re-counted. | Maybe |
 | BEAM, 1M–10M, after LongMemEval | L, 5–10 agent-days | Scale. No BEAM number from this session. After item 2, and not before the 500 finishes. Sits next to item 12, not instead of the 10M exit. | Maybe |
 | #127 review nits | S, 0.5–1 agent-day | Unknown until the review is re-read. Do not invent the nits. | Maybe |

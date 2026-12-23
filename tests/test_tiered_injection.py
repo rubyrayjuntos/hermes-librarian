@@ -4,7 +4,7 @@ format_span_injection now has three tiers instead of one flat pack-until-
 budget-binds list: a count-capped run of full spans (today's behavior),
 a run of one-line redacted pointers for the next batch of kept seeds,
 and a bare closing count for whatever is left even after that. See
-docs/hermes-memory-dev-spec.md, Spec 8.
+docs/archive/hermes-memory-dev-spec.md, Spec 8.
 """
 from hermes_librarian.provider_helpers import format_span_injection
 from hermes_librarian.tokens import count_tokens

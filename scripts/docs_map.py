@@ -277,6 +277,11 @@ def relative_links(text: str) -> list[str]:
 BINARY_RE = re.compile(r"\.(png|jpg|jpeg|gif|webp|ico|pdf|zip|gz|whl|woff2?|ttf|pyc|bin|onnx)$", re.I)
 
 
+def _names_path(text: str, old: str) -> bool:
+    """True if text names old as a path, not as the tail of a longer path."""
+    return re.search(r"(?<![A-Za-z0-9_./-])" + re.escape(old), text) is not None
+
+
 def moved_paths(root: Path) -> dict[str, str]:
     """Old path -> new path for documents moved into docs/archive (or removed) since origin/main."""
     moved: dict[str, str] = {}
@@ -367,7 +372,7 @@ def check(root: Path) -> list[str]:
         if f.startswith(ARCHIVE_PREFIX) or f == MAP_PATH or f == "CHANGELOG.md":
             continue
         for old, new in sorted(moved.items()):
-            if old in text:
+            if _names_path(text, old):
                 problems.append(f"moved-path-reference: {f}: names {old} (now {new})")
     return problems
 

@@ -2,7 +2,7 @@
 
 Pure (no DB, no I/O) -- same convention as ``work_status.classify_verdict``
 and ``extraction_worker._is_synthetic_user_row``. See
-docs/hermes-memory-dev-spec.md section 7.1 for the full design rationale,
+docs/archive/hermes-memory-dev-spec.md section 7.1 for the full design rationale,
 including why the originally-drafted continuation-cue exemption list was
 cut after a real-corpus review found 0/5 cues had a matching example.
 

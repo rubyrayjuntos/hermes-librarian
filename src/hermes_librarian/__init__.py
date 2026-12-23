@@ -1,6 +1,6 @@
 """hermes_librarian — hybrid Postgres/pgvector + Apache AGE memory provider for Hermes Agent.
 
-Package layout per docs/plans/v0.1.md §2.
+Package layout per docs/archive/plans/v0.1.md §2.
 """
 
 __version__ = "1.9.0"

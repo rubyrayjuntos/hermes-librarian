@@ -2,7 +2,7 @@
 
 ``find_segment_boundaries`` is pure (no DB, no I/O) -- same convention as
 ``work_status.classify_verdict`` and ``extraction_worker._is_synthetic_user_row``.
-Each test number below matches docs/hermes-memory-dev-spec.md section 7.2.
+Each test number below matches docs/archive/hermes-memory-dev-spec.md section 7.2.
 """
 from __future__ import annotations
 

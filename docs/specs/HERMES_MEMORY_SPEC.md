@@ -5,7 +5,7 @@
 **Status:** Narrative source of truth for *what this machine is and why*.
 Status of each release row lives only in [`RELEASE_CRITERIA.md`](../../RELEASE_CRITERIA.md)
 — this document explains the tracks; it does not duplicate Open/Met cells.
-[`docs/architecture.md`](../architecture.md) is retired (it described
+[`docs/archive/superseded/architecture.md`](../archive/superseded/architecture.md) is retired (it described
 `queue_prefetch`, which is not in the tree). The destination PDF and
 `HERMES_MEMORY_OVERALL_SPEC.md` are retired as standalone files.
 
@@ -463,7 +463,7 @@ not a requirement**, until it earns a row in `RELEASE_CRITERIA.md` **and** code 
    Context Protocol. Scope general availability when Phase 1 is Production-complete
    per `RELEASE_CRITERIA.md`. The §7 exception covers contract testing only.
    The earlier integration proposal is
-   [2026-12-15-harness-agnostic-mcp-design.md](../superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md).
+   [2026-12-15-harness-agnostic-mcp-design.md](../archive/superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md).
 3. **Hyperbolic graph embedding / Poincaré disc traversal** — speculative, gated on evidence,
    not a committed build.
 

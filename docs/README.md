@@ -37,8 +37,8 @@ status lives only in the files below — not on the wiki, not in archived sprint
 | Pane hover / click / funnel rules | [PANE_INTERACTION_SPEC.md](PANE_INTERACTION_SPEC.md) |
 | The live inspector | Browser pages, still served by `graph_http.py`: claims explorer at `http://127.0.0.1:7890/api/librarian/explorer`, and `http://127.0.0.1:7890/api/librarian/pane` (`docs/graph/fountain.html`). The in-Hermes Graph page is experimental and off by default (`hermes.graphExplorerExperimental` in localStorage). Neither page is on the answer path. |
 | AGE / Cypher gotchas | [age-quirks.md](age-quirks.md) |
-| The proposal to run hermes-memory from other agent harnesses as an MCP server (isolated experiment only under §§7 and 10) | [harness-agnostic MCP design](superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) |
-| The proposed HEAMS comparison: adapter, outside probes, evidence join, publication limits (not built; review questions in §17) | [HEAMS_STEWARDSHIP_COMPARISON.md](specs/HEAMS_STEWARDSHIP_COMPARISON.md) |
+| The proposal to run hermes-memory from other agent harnesses as an MCP server (isolated experiment only under §§7 and 10) | [harness-agnostic MCP design](archive/superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) |
+| The proposed HEAMS comparison: adapter, outside probes, evidence join, publication limits (not built; review questions in §17) | [HEAMS_STEWARDSHIP_COMPARISON.md](archive/specs/HEAMS_STEWARDSHIP_COMPARISON.md) |
 | Agent conventions | [AGENTS.md](../AGENTS.md) |
 
 **Two databases on purpose.** Documents clone: `:5450` / `hermes_memory`.
@@ -96,8 +96,8 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 | [User guides](#user-guides) | 14 |
 | [Results and evidence](#results-and-evidence) | 40 |
 | [Standard repository files](#standard-repository-files) | 6 |
-| [Archive](#archive) | 50 |
-| Total | 179 |
+| [Archive](#archive) | 44 |
+| Total | 173 |
 
 ### Vision
 
@@ -272,25 +272,24 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 
 | Document | Piece | State |
 |---|---|---|
-| [Design proposal: memory as an MCP server for other agent harnesses](superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) | Hermes adapter | archived |
-| [Competitor memory systems: source-grounded comparison](superpowers/specs/2026-12-03-competitor-memory-comparison.md) | Evaluation | archived |
-| [Docs as memory: design](superpowers/specs/2026-12-03-docs-as-memory-design.md) | Ingest | archived |
-| [Level-6 pane pass (2026-09-07) \[OC-MVP-4 / OC-MVP-3\]](reports/2026-09-07-oc-mvp-4-level6.md) | Inspection | archived |
-| [Schema / function map: 2026-09-07](reports/2026-09-07-schema-function-map.md) | Inspection | archived |
-| [Level-6 pane pass, second run (2026-09-08) \[OC-MVP-4 / OC-MVP-3\]](reports/2026-09-08-oc-mvp-4-level6-b.md) | Inspection | archived |
-| [Pane on the design system: 2026-11-24](reports/2026-11-24-pane-design-system.md) | Inspection | archived |
-| [Pane benchmark evidence \[C7\]](reports/c7-bench.md) | Inspection | archived |
-| [Pane level-5/6 artifact (2026-09-05)](reports/pane-level6-2026-09-05.md) | Inspection | archived |
-| [Release-Gate Readiness implementation plan](superpowers/plans/2026-11-13-release-gate-readiness.md) | Packaging and release | archived |
-| [More, shorter full spans inside the 1080 cap (2026-12-15): eval-only arm](superpowers/specs/2026-12-15-span-width-design.md) | Prompt inject | archived |
-| [Session-diverse candidates (2026-12-15): measured, rejected](superpowers/specs/2026-12-15-session-diversity-design.md) | Retrieve | archived |
-| [HEAMS adapter and evidence-qualified stewardship comparison](specs/HEAMS_STEWARDSHIP_COMPARISON.md) | Stewardship | archived |
-| [Dev-ready implementation spec for claim extraction (historical)](hermes-memory-dev-extraction-spec.md) | Transform | archived |
-| [Proposed implementation spec for claim extraction (historical)](hermes-memory-dev-spec.md) | Transform | archived |
-| [Conversation Manifold implementation plan](superpowers/plans/2026-09-03-conversation-manifold.md) | Transform | archived |
-| [Graph Layer (Phases 1–3) implementation plan](superpowers/plans/2026-11-14-graph-layer.md) | Transform | archived |
-| [Phase 2: task-specific small models: design notes](superpowers/specs/2026-12-03-phase2-small-models-design.md) | Transform | archived |
-| [Architecture (retired pointer)](architecture.md) | Whole project | archived |
+| [Design proposal: memory as an MCP server for other agent harnesses](archive/superpowers/specs/2026-12-15-harness-agnostic-mcp-design.md) | Hermes adapter | archived |
+| [Competitor memory systems: source-grounded comparison](archive/superpowers/specs/2026-12-03-competitor-memory-comparison.md) | Evaluation | archived |
+| [Docs as memory: design](archive/superpowers/specs/2026-12-03-docs-as-memory-design.md) | Ingest | archived |
+| [Level-6 pane pass (2026-09-07) \[OC-MVP-4 / OC-MVP-3\]](archive/reports/2026-09-07-oc-mvp-4-level6.md) | Inspection | archived |
+| [Schema / function map: 2026-09-07](archive/reports/2026-09-07-schema-function-map.md) | Inspection | archived |
+| [Level-6 pane pass, second run (2026-09-08) \[OC-MVP-4 / OC-MVP-3\]](archive/reports/2026-09-08-oc-mvp-4-level6-b.md) | Inspection | archived |
+| [Pane on the design system: 2026-11-24](archive/reports/2026-11-24-pane-design-system.md) | Inspection | archived |
+| [Pane benchmark evidence \[C7\]](archive/reports/c7-bench.md) | Inspection | archived |
+| [Pane level-5/6 artifact (2026-09-05)](archive/reports/pane-level6-2026-09-05.md) | Inspection | archived |
+| [Release-Gate Readiness implementation plan](archive/superpowers/plans/2026-11-13-release-gate-readiness.md) | Packaging and release | archived |
+| [More, shorter full spans inside the 1080 cap (2026-12-15): eval-only arm](archive/superpowers/specs/2026-12-15-span-width-design.md) | Prompt inject | archived |
+| [Session-diverse candidates (2026-12-15): measured, rejected](archive/superpowers/specs/2026-12-15-session-diversity-design.md) | Retrieve | archived |
+| [HEAMS adapter and evidence-qualified stewardship comparison](archive/specs/HEAMS_STEWARDSHIP_COMPARISON.md) | Stewardship | archived |
+| [Dev-ready implementation spec for claim extraction (historical)](archive/hermes-memory-dev-extraction-spec.md) | Transform | archived |
+| [Proposed implementation spec for claim extraction (historical)](archive/hermes-memory-dev-spec.md) | Transform | archived |
+| [Conversation Manifold implementation plan](archive/superpowers/plans/2026-09-03-conversation-manifold.md) | Transform | archived |
+| [Graph Layer (Phases 1–3) implementation plan](archive/superpowers/plans/2026-11-14-graph-layer.md) | Transform | archived |
+| [Phase 2: task-specific small models: design notes](archive/superpowers/specs/2026-12-03-phase2-small-models-design.md) | Transform | archived |
 | [Documentation Archive](archive/README.md) | Whole project | archived |
 | [Archived Sprint Plans](archive/plans/README.md) | Whole project | archived |
 | [Old kanban board (sprint scratch)](archive/plans/board.md) | Whole project | archived |
@@ -313,12 +312,7 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 | [Research swarm plan: visualize and modify pane](archive/research/swarm-2026-09-08/plan.md) | Whole project | archived |
 | [Research synthesis: visualize and modify pane](archive/research/swarm-2026-09-08/synthesis-matrix.md) | Whole project | archived |
 | [Roadmap history through the accepted Castellan MVP](archive/roadmap-history-through-mvp.md) | Whole project | archived |
+| [Quality-review remediation plan (multi-agent)](archive/superpowers/plans/2026-09-05-quality-review-remediation.md) | Whole project | archived |
 | [Archived Superseded Specifications](archive/superseded/README.md) | Whole project | archived |
 | [Architecture: retired](archive/superseded/architecture.md) | Whole project | archived |
 | [Persistent memory and prompt injection specification (superseded)](archive/superseded/persistent-memory-spec.md) | Whole project | archived |
-| [Sprint plans (pointer stub)](plans/README.md) | Whole project | archived |
-| [Old kanban board (pointer stub)](plans/board.md) | Whole project | archived |
-| [v0.1 implementation plan (pointer stub)](plans/v0.1.md) | Whole project | archived |
-| [Research spikes (pointer stub)](research/README.md) | Whole project | archived |
-| [Persistent memory spec (pointer stub)](specs/persistent-memory-spec.md) | Whole project | archived |
-| [Quality-review remediation plan (multi-agent)](superpowers/plans/2026-09-05-quality-review-remediation.md) | Whole project | archived |

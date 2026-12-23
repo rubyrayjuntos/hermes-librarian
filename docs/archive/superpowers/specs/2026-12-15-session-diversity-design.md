@@ -7,10 +7,10 @@ then `score` offline in seconds).
 ## Hypothesis
 
 Multi-session (0.549) and temporal-reasoning (0.541) are the weakest types in the Sprint 3 baseline
-([`2026-12-08-sprint3-baseline-gpt4o.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)).
+([`2026-12-08-sprint3-baseline-gpt4o.json`](../../../evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-baseline-gpt4o.json)).
 On recall-first main, the questions of those types without every gold session in the spans had every gold
 turn in the spans or pointers for only 8 of 50 (multi-session) and 9 of 51 (temporal)
-([`2026-12-14-sprint9-packer-flower-exit.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-14-sprint9-packer-flower-exit.json),
+([`2026-12-14-sprint9-packer-flower-exit.json`](../../../evals/longmemeval/500_run/artifacts/committed/2026-12-14-sprint9-packer-flower-exit.json),
 `phases.base.subsets`). The guess: plain top-12 is often several turns of one off-topic session, so capping
 any one session at N of the 12 would bring in the missing sessions.
 

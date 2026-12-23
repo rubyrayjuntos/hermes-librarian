@@ -2,7 +2,7 @@
 
 **Status:** v0.3, 2026-12-13. Built behind flags that default off (`question_routing`, `hybrid_excerpts`). Sprint 6, ROADMAP item 7. Decisions R1–R3 resolved by Ray on 2026-12-13 (§7). Free exit in §8.
 
-**Builds on:** [typed-fact spec](2026-12-03-typed-fact-aggregation-design.md) §3.4 (the keyword router and the aggregate line) and decisions 10, 21, 30 and 34; [competitor comparison](2026-12-03-competitor-memory-comparison.md) §4.3 (route, then choose the path; score against a hand label, not the benchmark type); [temporal-lexical spec](2026-12-03-temporal-lexical-retrieval-design.md) §3.1 (lexical arm), §3.3 (current-and-previous render, not built) and the hybrid fourth list (not built). Both §3.3 and the fourth list ride forward from Sprint 5 (ROADMAP item 6, exit status).
+**Builds on:** [typed-fact spec](2026-12-03-typed-fact-aggregation-design.md) §3.4 (the keyword router and the aggregate line) and decisions 10, 21, 30 and 34; [competitor comparison](../../archive/superpowers/specs/2026-12-03-competitor-memory-comparison.md) §4.3 (route, then choose the path; score against a hand label, not the benchmark type); [temporal-lexical spec](2026-12-03-temporal-lexical-retrieval-design.md) §3.1 (lexical arm), §3.3 (current-and-previous render, not built) and the hybrid fourth list (not built). Both §3.3 and the fourth list ride forward from Sprint 5 (ROADMAP item 6, exit status).
 
 ## 1. Problem
 

@@ -15,7 +15,7 @@ on the live `:7890` pane against the real `hermes_memory` DB.
 
 | Ink (dark OS) | Parchment (light OS) |
 | --- | --- |
-| ![ink](assets/2026-11-24-pane-design-system-ink.jpg) | ![parchment](assets/2026-11-24-pane-design-system-parchment.jpg) |
+| ![ink](../../reports/assets/2026-11-24-pane-design-system-ink.jpg) | ![parchment](../../reports/assets/2026-11-24-pane-design-system-parchment.jpg) |
 
 **Before → after (same fixture):** in dark mode the old pane rendered the title,
 claim-card titles and canvas label in near-invisible lapis or white on white. The

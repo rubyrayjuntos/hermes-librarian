@@ -2,7 +2,7 @@
 
 **Status:** v0.3, 2026-12-11. Implemented on `feat/sprint4-typed-facts` behind `quantity_aggregate: false`; in review. See section 7 for the decisions taken and the exit file. (v0.2, 2026-12-03, was design only.) v0.2 fixes two review findings: nullable unique keys, and independent state quantities sharing one functional key.
 
-**Builds on:** [Memory lifecycle and graph layer](2026-11-14-graph-layer-design.md) v0.5.1 (approved 2026-11-14; phases 0–2 on `main`, retrieval still defaults to `vector`) and [hermes-memory-dev-spec.md](../../hermes-memory-dev-spec.md) Specs 1, 2, 7, and 8. Spec 7 is session task-splitting for `work_item`. Spec 8 is tiered injection. Neither extracts quantities.
+**Builds on:** [Memory lifecycle and graph layer](2026-11-14-graph-layer-design.md) v0.5.1 (approved 2026-11-14; phases 0–2 on `main`, retrieval still defaults to `vector`) and [hermes-memory-dev-spec.md](../../archive/hermes-memory-dev-spec.md) Specs 1, 2, 7, and 8. Spec 7 is session task-splitting for `work_item`. Spec 8 is tiered injection. Neither extracts quantities.
 
 **Input, not a finished score.** A read-only pass over an in-progress LongMemEval-S run on v1.0.1 (`pyproject.toml` version `1.0.1`, `main` at `98cd4b5`) reported, on 181 shared answered questions and zero temporal, knowledge-update, or assistant questions in that slice: multi-session misses were about 92% count/sum/arithmetic, and 67% (tiered off) to 80% (tiered on) of misses were incomplete retrieval. Only 3 (off) and 1 (on) misses had every evidence turn and still failed. Those database counts (760 `claims` rows, verbs mostly `is`, no quantity columns, 0 of 230 multi-session evidence turns carrying a claim) were **not** re-queried for this spec. The code claims below were.
 

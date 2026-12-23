@@ -1,6 +1,6 @@
 # Release-gate readiness — design
 
-**Status:** approved for implementation; implemented (see `docs/superpowers/plans/2026-11-13-release-gate-readiness.md`).
+**Status:** approved for implementation; implemented (see `docs/archive/superpowers/plans/2026-11-13-release-gate-readiness.md`).
 
 > **Note (2026-11-14):** The clone-first contract was superseded by bundled wheel installs (PRs #87–#89): a pip-installed package installs from its bundled build; checkouts keep the Git-pinned path.
 
