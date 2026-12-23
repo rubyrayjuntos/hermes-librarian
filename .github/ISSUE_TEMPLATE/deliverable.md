@@ -58,11 +58,11 @@ text. If a filename carries a date, it is the run date.
 ## Sub-tasks
 
 <!--
-Required before this Deliverable leaves Backlog: decompose each acceptance
-checklist item into a Task sub-issue (not a checkbox here), inheriting this
-issue's milestone, labels and trace fields. The sub-issues give the board
-card its progress bar; a Deliverable without one is not yet decomposed.
-List them here in dependency order.
+Required before this Deliverable leaves Backlog: break it into jobs of about
+one pull request each and list them here in dependency order, marked ready or
+with what they wait on. A ready job becomes a Task sub-issue with the Agent
+job form, inheriting this issue's milestone, labels and trace fields. The
+sub-issues give the board card its progress bar.
 -->
 
 ## Discoveries

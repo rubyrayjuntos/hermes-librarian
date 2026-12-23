@@ -140,11 +140,13 @@ Every Deliverable and milestone Task carries the same metadata, so the board can
 - `Spec ID`, `Spec URL`, and `Primary KPI` issue fields. The one exception is a release-gate Deliverable that spans criteria rows: it may omit `Spec ID` and `Primary KPI` when its `Spec URL` points at the gate (for example the Beta entry bar) and the issue body says it is the gate.
 - A `work:` label, plus an `area:` or routing label when an existing one fits.
 
-Use the Deliverable and Task issue templates. Both use the same body structure: **Met when** (the acceptance condition), **In scope**, **Out of scope**, **Depends on**, and **Evidence**. Evidence names the exact artifact paths, the tested commit SHA, the CI run, and the criteria row to update. If an artifact filename carries a date, it is the date of the run; rename it if the run slips instead of backdating evidence. A Deliverable also lists its sub-Tasks.
+Use the Deliverable form for an outcome and the [Agent job form](.github/ISSUE_TEMPLATE/agent-job.md) for a Task. A Deliverable states **Met when** (the acceptance condition), **In scope**, **Out of scope**, **Depends on**, and **Evidence**. An agent job states its goal, limits, rules and **Proof of completion** on about one page. Evidence names the exact artifact paths, the tested commit SHA, the CI run, and the criteria row to update. If an artifact filename carries a date, it is the date of the run; rename it if the run slips instead of backdating evidence. A Deliverable also lists its sub-Tasks.
 
 **Decompose every Deliverable into Task sub-issues before it leaves Backlog.**
-Each acceptance checklist item becomes a Task sub-issue with its own Met when,
-scope, evidence and dependencies — not a checkbox in the Deliverable body.
+Each job, about one pull request, becomes a Task sub-issue with its own goal,
+scope, proof and dependencies — not a checkbox in the Deliverable body. Write a
+job's full ticket only when it is ready to hand off; until then the Deliverable
+lists it with what it waits on.
 That is what gives the board card its sub-issue progress bar (for example
 0/4, 0%), and it is how progress is read at a glance: a Deliverable card
 without a progress bar is not yet decomposed and is not ready. Sub-Tasks
@@ -179,7 +181,7 @@ named next step) before considering the spawn done. An issue with an open
 implementing/deciding PR is In progress, not Backlog; when that PR merges
 and acceptance is met, the issue closes (Done) — closing keyword when merge
 alone completes it, otherwise `Refs` and a manual close after the check. The originating issue's
-**Discoveries** section may give stricter per-issue instructions; follow
+**Discoveries** section (**Stop & escalate if** in an agent job) may give stricter per-issue instructions; follow
 those where they apply. Continue the origin issue unless the spawn blocks
 its acceptance condition — then mark it blocked and say what it waits on.
 Do not expand the origin issue's scope silently, and do not implement around

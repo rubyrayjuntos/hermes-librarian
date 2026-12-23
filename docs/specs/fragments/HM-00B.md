@@ -5,8 +5,8 @@ status: proposed
 vision_outcome: V3
 primary_kpi: K6 · Provenance
 roadmap_objective: Core and local service
-issues: [310, 313, 322, 323, 324, 325, 327, 343, 344]
-release_rows: [MVP-AC-04, MVP-AC-05, MVP-AC-09, MVP-AC-10]
+issues: [310, 313, 322, 323, 324, 325, 327, 343, 344, 387]
+release_rows: [MVP-AC-04, MVP-AC-05, MVP-AC-09, MVP-AC-10, BETA-02]
 supersedes: []
 superseded_by:
 ---
@@ -17,7 +17,7 @@ superseded_by:
 
 ## 1. Public port and ownership
 
-- In-process Python package, retain existing `castellan` import and opaque authorized handle/Subject interface. Use async-first calls compatible with existing `open_castellan` context manager and explicit observable orderly close; an adapter may later bridge sync hooks. No new service/HTTP transport, new adapter, dependency on Hermes home/config/provider, DB schema, wire schema, or new ranking/capture algorithms.
+- In-process Python package, retain existing `castellan` import (replaced for the 2.0.0 beta by `castellan_mem`, see [CASTELLAN-PACKAGE](CASTELLAN-PACKAGE.md)) and opaque authorized handle/Subject interface. Use async-first calls compatible with existing `open_castellan` context manager and explicit observable orderly close; an adapter may later bridge sync hooks. No new service/HTTP transport, new adapter, dependency on Hermes home/config/provider, DB schema, wire schema, or new ranking/capture algorithms.
 - One API boundary with separately granted ordinary memory, trusted operator inspection and trusted maintenance capabilities. These are authority classes, not three services/packages. Public consumers use only this boundary. Core implements work from inventory, owns pool, migration guard, models/cache, ordered queue/outbox, graph/SQL, session state, budgets, interpretation/packing/rendering, audit, recovery, cleanup. Thin API authenticates/binds, validates typed inputs, dispatches existing use-cases and projects safe typed results. No direct SQL from API or client; no raw store/pool/connection handle, arbitrary SQL/Cypher/command or untyped method router exposed.
 - A capability can be exercised via an orchestration (embedding, scoring, extraction, packing, graph math) rather than its own public function. Standalone consumers must be able to trigger and observe each N/B path, including optional flags, on authorized data. No endpoint-count target. M-01–08 are host-only obligations of #353, not runtime gates; existing graph HTTP/UI, CLI presentation and evaluation/scoring wrappers remain untouched as consumers/comparators; their underlying memory operations are covered. CAP-060 remains archived-only.
 - **Existing implementation is not complete:** [src/castellan/operations.py](https://github.com/rubyrayjuntos/hermes-librarian/blob/3723f0281c1b3cdaec970646b9a57fb9914b677d/src/castellan/operations.py) already exposes direct-commit key-based remember/status, lexical recall/get over Castellan-tagged memory_entries, unsettled flush; no embedding on remember, no durable cross-process retry proof, no decision capture, no extraction. [lifecycle.py](https://github.com/rubyrayjuntos/hermes-librarian/blob/3723f0281c1b3cdaec970646b9a57fb9914b677d/src/castellan/lifecycle.py) opens pre-migrated store and invalidates handle on exit; pool hard-close fallback is not legacy retryable drain semantics. [packing.py](https://github.com/rubyrayjuntos/hermes-librarian/blob/3723f0281c1b3cdaec970646b9a57fb9914b677d/src/castellan/packing.py) is shared renderer wrapper, not entire prefetch. Reuse valid portions; neither characterize these as full parity nor remove their existing observable behavior.

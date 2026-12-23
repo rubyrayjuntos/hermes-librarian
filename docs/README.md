@@ -91,13 +91,13 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 | [Vision](#vision) | 3 |
 | [Roadmap and release criteria](#roadmap-and-release-criteria) | 2 |
 | [Governance and decision records](#governance-and-decision-records) | 37 |
-| [Feature specs](#feature-specs) | 11 |
+| [Feature specs](#feature-specs) | 15 |
 | [Implementation specs](#implementation-specs) | 16 |
 | [User guides](#user-guides) | 14 |
 | [Results and evidence](#results-and-evidence) | 40 |
 | [Standard repository files](#standard-repository-files) | 6 |
 | [Archive](#archive) | 44 |
-| Total | 173 |
+| Total | 177 |
 
 ### Vision
 
@@ -118,6 +118,7 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 
 | Document | Piece | State |
 |---|---|---|
+| [Issue form: agent job](../.github/ISSUE_TEMPLATE/agent-job.md) | Project governance | current |
 | [Issue form: bug report](../.github/ISSUE_TEMPLATE/bug_report.md) | Project governance | current |
 | [Issue form: deliverable](../.github/ISSUE_TEMPLATE/deliverable.md) | Project governance | current |
 | [Issue form: feature request or extension idea](../.github/ISSUE_TEMPLATE/feature_request.md) | Project governance | current |
@@ -125,7 +126,6 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 | [Issue form: release criteria change](../.github/ISSUE_TEMPLATE/release-criteria.md) | Project governance | current |
 | [Issue form: spec](../.github/ISSUE_TEMPLATE/spec.md) | Project governance | current |
 | [Issue form: sprint release checklist](../.github/ISSUE_TEMPLATE/sprint-release-checklist.md) | Project governance | current |
-| [Issue form: task](../.github/ISSUE_TEMPLATE/task.md) | Project governance | current |
 | [Pull request template](../.github/pull_request_template.md) | Project governance | current |
 | [Repo automation agent: bugfix](../.opencode/agent/bugfix.md) | Project governance | current |
 | [Repo automation agent: librarian](../.opencode/agent/librarian.md) | Project governance | current |
@@ -160,17 +160,21 @@ Delivery fail-loud / ingest stamps landed on `main`; honesty rows `OC-MVP-1`/`OC
 
 | Document | Piece | State |
 |---|---|---|
+| [Hermes adapter and the single installer](specs/fragments/CASTELLAN-INTERFACES.md) | Hermes adapter | current |
 | [Independent API contract derived from capabilities](specs/fragments/HM-00B.md) | API | current |
 | [Memory core contract, version 0.1](specs/memory-core/v0.1/README.md) | API | current |
 | [Embedded lifecycle (provisional)](specs/memory-core/v0.1/embedded-lifecycle.md) | API | current |
+| [Pull request checks and final benchmark evidence](specs/fragments/CASTELLAN-EVALUATION.md) | Evaluation | current |
 | [Pane interaction spec](PANE_INTERACTION_SPEC.md) | Inspection | current |
 | [Module manifest contract](superpowers/specs/2026-12-04-module-manifest-contract.md) | Inspection | current |
+| [Core package, database ownership, access and release files](specs/fragments/CASTELLAN-PACKAGE.md) | Packaging and release | current |
 | [Temporal signal, lexical retrieval, and supersession: design](superpowers/specs/2026-12-03-temporal-lexical-retrieval-design.md) | Retrieve | current |
 | [Stewardship metrics schema, version 1](specs/STEWARDSHIP_METRICS.md) | Stewardship | current |
 | [Hermes tool-call identity contract (verified against hermes-agent)](hermes-tool-call-identity-contract.md) | Transform | current |
 | [Memory lifecycle and graph layer: design](superpowers/specs/2026-11-14-graph-layer-design.md) | Transform | current |
 | [Typed fact extraction and answer-time aggregation: design](superpowers/specs/2026-12-03-typed-fact-aggregation-design.md) | Transform | current |
 | [Governing specification](specs/HERMES_MEMORY_SPEC.md) | Whole project | current |
+| [Moving product names without losing data](specs/fragments/CASTELLAN-NAMES.md) | Whole project | current |
 
 ### Implementation specs
 

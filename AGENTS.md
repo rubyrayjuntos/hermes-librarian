@@ -25,6 +25,18 @@ Key files an agent should read for context:
 
 **Controlling MVP scope (maintainer-approved 2026-12-21):** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) defines the sprint, MVP-AC-01–11; the [version-controlled contract](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md) and companion inventory/evidence hydrate it. `RELEASE_CRITERIA.md` owns acceptance status. The independent castellan-mem preserves all existing memory functionality (including embedding, ingestion, graph construction, retrieval, packing, evidence rendering, durability, stewardship and optional paths). castellan-api is the thin authorized functional port covering the complete core inventory, not a fixed operation count. Core owns resource, session and turn lifecycle with typed outcome/config/authority contracts. The new Hermes adapter and host cutover are separate post-MVP initiative #353; legacy provider remains operational, and MVP verifies existing memory behavior independently through the API. Host-only registration/translation/placement is deferred; all underlying memory functions remain mandatory. No new integrations, network transport, schema redesign or algorithm changes. This is the approved target, not evidence of implementation or release acceptance.
 
+## Standing rules for every job
+
+These apply to every issue written with the [Agent job form](.github/ISSUE_TEMPLATE/agent-job.md). The issue adds only its own limits.
+
+- **Smallest change.** Make the smallest coherent change, reusing existing helpers and patterns.
+- **Never weaken a check.** Do not loosen a test, type check or security check to get a pass.
+- **Proof, not statements.** Every completion item names its proof and where to find it: a named test, a log, or the CI run on the exact final commit. An item without proof stays unticked.
+- **Property tests.** A rule that must always hold gets a Hypothesis test where possible. If one does not fit, say why.
+- **Show the test works.** New tests fail without the change and pass with it. Keep both logs.
+- **Real over synthetic.** Use real data, real embeddings and a real disposable database wherever possible. Generated input is for order, combinations and edge cases. Synthetic data or a mock needs a one-line reason.
+- **Private data stays out.** Never commit raw dataset text, private memories or embeddings, and never use Ray's production memories as test data.
+
 ## Where documents go
 
 Every Markdown document is listed in [`docs/map.yml`](docs/map.yml) with a plain title, its project piece, its document type and its state. [`docs/README.md`](docs/README.md) is generated from that map by `python scripts/docs_map.py`; do not edit it by hand.
