@@ -747,3 +747,32 @@ Ray decides these. Agents do not.
 - Required checks: on 2026-12-04 Ray decided the seven CI job names are the protected set (`ruff + mypy`, `property tests (py3.11)`, `property tests (py3.12)`, `integration (pgvector service)`, `wheel (clean venv)`, `schema (fresh AGE)`, `release gate (static)`). This file did not re-read the GitHub settings page.
 - LOE ranges: estimates, 2026-12-03. Not velocity data.
 - Accessibility and efficiency metrics (LLM calls per 100 turns, cost per correct answer, peak RAM, peak VRAM, CPU-only, offline, retrieval latency, ingestion throughput, bytes off the machine, per-module accuracy gain): the table in [docs/evals/accessibility-and-efficiency.md](../evals/accessibility-and-efficiency.md) records each figure with its source file, and a metric with no file stays **not measured yet**. For offline behavior and bytes sent off the machine, retrieval is measured; what remains unmeasured is egress and offline behavior for the answer call, the judge call and ingest. The 8–16 GB machine test is descoped (decision 35) and stays not run. See [docs/evals/accessibility-and-efficiency.md](../evals/accessibility-and-efficiency.md).
+
+## Core work and decision points before the MVP acceptance
+
+[Reconciliation #224](https://github.com/rubyrayjuntos/hermes-librarian/issues/224) records the sequence below. Work IDs subdivide ADR-001 without changing release criteria. A proposal needs a recorded review decision before implementation.
+
+| Work | Disposition | Required evidence |
+|---|---|---|
+| HM-00C | [#220](https://github.com/rubyrayjuntos/hermes-librarian/issues/220) implemented by [#222](https://github.com/rubyrayjuntos/hermes-librarian/pull/222) | Embedded open and close only. Investigate cancellation in #230 and migration guidance in #231. |
+| HM-00D.1 | [#223](https://github.com/rubyrayjuntos/hermes-librarian/pull/223) merged as `7fb854c` (final baseline revision `f39318d`). [#225](https://github.com/rubyrayjuntos/hermes-librarian/issues/225) is the retrospective register. | Review compatibility fixtures, known defects and unverified candidates separately. HM-00D.2 (actual parity) stays open. |
+| HM-00E.1 | [#234](https://github.com/rubyrayjuntos/hermes-librarian/issues/234) is a design-only review. It authorizes no runtime work and no release clearance. | Agree on commits, scoped replay, receipt recovery and failure disclosure before any coding. |
+| HM-00E.2–4 | Proposed after review | E.2 remember/status, E.3 authorized get/recall, E.4 flush and restart demonstration. Test distinct keys with identical text and same-key retries. These split the combined HM-00C–F item 1 for tracking; item 1 keeps its wording and scope. |
+| HM-00D.2 and HM-00F | Proposed after baseline and core operations | Compare old and new Hermes bytes, then ordered authorized references across clients. Preserve the L0 public fallback while carrying per-request outcomes to the adapter. |
+
+### Evidence labels before the MVP acceptance
+
+Each item is labeled by what the evidence supports. A label is not a priority.
+
+| Item | Label | Basis |
+|---|---|---|
+| [#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119) queue loss | Confirmed defect | Deterministic reproduction pins the current drop; strict invariant fails for the stated reason; timing-dependent integration reproduction exists. |
+| [#226](https://github.com/rubyrayjuntos/hermes-librarian/issues/226) shutdown skips pool close | Observed; defect candidate | Forced branch reproduces the skipped close. The production race rate came from a manual probe that is not retained. |
+| Shutdown warning causes (never-awaited, unraisable, unfinished count) | Hypothesis | Named in [#226](https://github.com/rubyrayjuntos/hermes-librarian/issues/226). No retained reproducer. |
+| [#227](https://github.com/rubyrayjuntos/hermes-librarian/issues/227) outbox failure visibility | Unverified hypothesis | Code reading only. |
+| [#228](https://github.com/rubyrayjuntos/hermes-librarian/issues/228) concurrent duplicate inserts | Unverified hypothesis | Code reading only. |
+| [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229) XML-invalid characters | Observed; decision pending | Raw U+0000 and U+0001 are emitted by the renderer. The contract is undecided. |
+| [#230](https://github.com/rubyrayjuntos/hermes-librarian/issues/230) cancelled open cleanup | Unmeasured | Residual named in the lifecycle limits. |
+| [#231](https://github.com/rubyrayjuntos/hermes-librarian/issues/231) migration guidance | Observed documentation drift | CONTRIBUTING.md names V26; migrations run through V29. |
+
+Keep [#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119) as the queue-loss record. P0 is the priority stated in the #224 reconciliation; the #119 body does not state a priority. Follow the shutdown defect candidate in [#226](https://github.com/rubyrayjuntos/hermes-librarian/issues/226) (P1 per its body), outbox and duplicate investigations in [#227](https://github.com/rubyrayjuntos/hermes-librarian/issues/227) and [#228](https://github.com/rubyrayjuntos/hermes-librarian/issues/228), and rendering semantics in [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229). Review the PR template, readiness and property policy in [#232](https://github.com/rubyrayjuntos/hermes-librarian/issues/232) before the shadow-mode trial in [#233](https://github.com/rubyrayjuntos/hermes-librarian/issues/233). No automatic promotion to required checks.

@@ -10,7 +10,7 @@ Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agen
 
 Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Research.
 
-**v1.9.0** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag, for a single local operator. The Castellan MVP was accepted on 2026-12-22 (#350/#351); the Castellan-mem 2.0.0 Beta is in progress ([Sprint AD #378](https://github.com/rubyrayjuntos/hermes-librarian/issues/378)) and is not released. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+**v1.9.0** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag, for a single local operator. The Castellan MVP was accepted on 2026-12-22 (#350/#351); the Castellan-mem 2.0.0 Beta is planned and its sprint has not started ([Sprint AD #378](https://github.com/rubyrayjuntos/hermes-librarian/issues/378)) and is not released. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
 [Vision](VISION.md) · [KPI tracker](VISION_TRACKER.md) · [Roadmap](ROADMAP.md#outcome-map) · [Decisions](docs/decisions/README.md) · [Governance](GOVERNANCE.md) · [Contribute](CONTRIBUTING.md)
 

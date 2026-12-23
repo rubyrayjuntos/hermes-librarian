@@ -10,7 +10,7 @@ This is the public plan. Earlier sprint detail (sprint plans, estimates, dates, 
 
 - **Current as of 2026-12-21.** **Controlling MVP scope (maintainer-approved 2026-12-21):** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) defines the sprint, MVP-AC-01–11; the [version-controlled contract](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md) and companion inventory/evidence hydrate it. `RELEASE_CRITERIA.md` owns acceptance status. The independent castellan-mem preserves all existing memory functionality (including embedding, ingestion, graph construction, retrieval, packing, evidence rendering, durability, stewardship and optional paths). castellan-api is the thin authorized functional port covering the complete core inventory, not a fixed operation count. Core owns resource, session and turn lifecycle with typed outcome/config/authority contracts. The new Hermes adapter and host cutover are separate post-MVP initiative #353; legacy provider remains operational, and MVP verifies existing memory behavior independently through the API. Host-only registration/translation/placement is deferred; all underlying memory functions remain mandatory. No new integrations, network transport, schema redesign or algorithm changes. This is the approved target, not evidence of implementation or release acceptance. D1–D6 #312–#317 replace #258–#262; #331/#348 define the gate now, D5 inventory first, D3 core extraction and D2 port, D4 standalone functional and benchmark parity, D5 verification, D6 verdict. Visualizer enhancement and OC-MVP-3/4 deferred. Post-MVP prompt optimization/router and breaker telemetry remain proposals; v1.8.0 remains frozen. Dated roadmap sections below are historical forecasts/evidence, not current commitments.
 
-**Now: Castellan-mem 2.0.0 Beta, Sprint AD.** [#378](https://github.com/rubyrayjuntos/hermes-librarian/issues/378) is the sprint contract. Its workstreams:
+**Next: Castellan-mem 2.0.0 Beta, Sprint AD.** The sprint has not started; its start needs Ray's authorization. [#378](https://github.com/rubyrayjuntos/hermes-librarian/issues/378) is the sprint contract. Its workstreams:
 
 | Workstream | Issue |
 |---|---|
@@ -61,32 +61,17 @@ These tests use disposable synthetic data. The pilot grants no additional MCP or
 
 ### Core work and decision points
 
-[Reconciliation #224](https://github.com/rubyrayjuntos/hermes-librarian/issues/224) records the sequence below. Work IDs subdivide ADR-001 without changing release criteria. A proposal needs a recorded review decision before implementation.
+The earlier work table and evidence labels predate the accepted MVP and are kept in the [roadmap history](docs/archive/roadmap-history-through-mvp.md#core-work-and-decision-points-before-the-mvp-acceptance). Queue loss [#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119), the embedded open and close [#220](https://github.com/rubyrayjuntos/hermes-librarian/issues/220), the skipped pool close [#226](https://github.com/rubyrayjuntos/hermes-librarian/issues/226), outbox failure visibility [#227](https://github.com/rubyrayjuntos/hermes-librarian/issues/227) and cancelled open cleanup [#230](https://github.com/rubyrayjuntos/hermes-librarian/issues/230) are closed. Still open on GitHub as of 2026-12-23, in number order and not ranked:
 
-| Work | Disposition | Required evidence |
-|---|---|---|
-| HM-00C | [#220](https://github.com/rubyrayjuntos/hermes-librarian/issues/220) implemented by [#222](https://github.com/rubyrayjuntos/hermes-librarian/pull/222) | Embedded open and close only. Investigate cancellation in #230 and migration guidance in #231. |
-| HM-00D.1 | [#223](https://github.com/rubyrayjuntos/hermes-librarian/pull/223) merged as `7fb854c` (final baseline revision `f39318d`). [#225](https://github.com/rubyrayjuntos/hermes-librarian/issues/225) is the retrospective register. | Review compatibility fixtures, known defects and unverified candidates separately. HM-00D.2 (actual parity) stays open. |
-| HM-00E.1 | [#234](https://github.com/rubyrayjuntos/hermes-librarian/issues/234) is a design-only review. It authorizes no runtime work and no release clearance. | Agree on commits, scoped replay, receipt recovery and failure disclosure before any coding. |
-| HM-00E.2–4 | Proposed after review | E.2 remember/status, E.3 authorized get/recall, E.4 flush and restart demonstration. Test distinct keys with identical text and same-key retries. These split the combined HM-00C–F item 1 for tracking; item 1 keeps its wording and scope. |
-| HM-00D.2 and HM-00F | Proposed after baseline and core operations | Compare old and new Hermes bytes, then ordered authorized references across clients. Preserve the L0 public fallback while carrying per-request outcomes to the adapter. |
-
-#### Evidence labels
-
-Each item is labeled by what the evidence supports. A label is not a priority.
-
-| Item | Label | Basis |
-|---|---|---|
-| [#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119) queue loss | Confirmed defect | Deterministic reproduction pins the current drop; strict invariant fails for the stated reason; timing-dependent integration reproduction exists. |
-| [#226](https://github.com/rubyrayjuntos/hermes-librarian/issues/226) shutdown skips pool close | Observed; defect candidate | Forced branch reproduces the skipped close. The production race rate came from a manual probe that is not retained. |
-| Shutdown warning causes (never-awaited, unraisable, unfinished count) | Hypothesis | Named in [#226](https://github.com/rubyrayjuntos/hermes-librarian/issues/226). No retained reproducer. |
-| [#227](https://github.com/rubyrayjuntos/hermes-librarian/issues/227) outbox failure visibility | Unverified hypothesis | Code reading only. |
-| [#228](https://github.com/rubyrayjuntos/hermes-librarian/issues/228) concurrent duplicate inserts | Unverified hypothesis | Code reading only. |
-| [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229) XML-invalid characters | Observed; decision pending | Raw U+0000 and U+0001 are emitted by the renderer. The contract is undecided. |
-| [#230](https://github.com/rubyrayjuntos/hermes-librarian/issues/230) cancelled open cleanup | Unmeasured | Residual named in the lifecycle limits. |
-| [#231](https://github.com/rubyrayjuntos/hermes-librarian/issues/231) migration guidance | Observed documentation drift | CONTRIBUTING.md names V26; migrations run through V29. |
-
-Keep [#119](https://github.com/rubyrayjuntos/hermes-librarian/issues/119) as the queue-loss record. P0 is the priority stated in the #224 reconciliation; the #119 body does not state a priority. Follow the shutdown defect candidate in [#226](https://github.com/rubyrayjuntos/hermes-librarian/issues/226) (P1 per its body), outbox and duplicate investigations in [#227](https://github.com/rubyrayjuntos/hermes-librarian/issues/227) and [#228](https://github.com/rubyrayjuntos/hermes-librarian/issues/228), and rendering semantics in [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229). Review the PR template, readiness and property policy in [#232](https://github.com/rubyrayjuntos/hermes-librarian/issues/232) before the shadow-mode trial in [#233](https://github.com/rubyrayjuntos/hermes-librarian/issues/233). No automatic promotion to required checks.
+| Issue | What is open |
+|---|---|
+| [#224](https://github.com/rubyrayjuntos/hermes-librarian/issues/224) | Review what the Castellan core tests prove and where risks are tracked |
+| [#225](https://github.com/rubyrayjuntos/hermes-librarian/issues/225) | Review the recorded Hermes behavior before comparing clients |
+| [#228](https://github.com/rubyrayjuntos/hermes-librarian/issues/228) | Decide when concurrent identical writes should create separate rows |
+| [#229](https://github.com/rubyrayjuntos/hermes-librarian/issues/229) | Decide how evidence rendering handles XML-invalid characters |
+| [#231](https://github.com/rubyrayjuntos/hermes-librarian/issues/231) | Reconcile migration guidance and embedded database target restrictions |
+| [#234](https://github.com/rubyrayjuntos/hermes-librarian/issues/234) | Review durable writes, retry identity and recoverable receipts |
+| [#333](https://github.com/rubyrayjuntos/hermes-librarian/issues/333) | Missing receipt table and embedding on the remember path; outside the Beta scope |
 
 ## Outcome map
 
