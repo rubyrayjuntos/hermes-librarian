@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(~/.hermes/**)",
+      "Edit(~/.hermes/**)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.cache/*.credential)",
+      "Read(~/.pgpass)",
+      "Read(~/.ssh/**)",
+      "Bash(git push origin main:*)",
+      "Bash(git push * main:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git merge:*)",
+      "Bash(git tag:*)",
+      "Bash(gh pr merge:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read|Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/castellan_guard.py\""
+          }
+        ]
+      }
+    ]
+  }
+}

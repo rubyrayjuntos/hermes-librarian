@@ -1,0 +1,6 @@
+# Shared settings for the Castellan-only MLflow server.
+CASTELLAN_MLFLOW_HOME="$HOME/castellan-mlflow"
+CASTELLAN_MLFLOW_HOST=127.0.0.1
+CASTELLAN_MLFLOW_PORT=5001
+CASTELLAN_MLFLOW_URI="http://127.0.0.1:5001"
+PIDFILE="$CASTELLAN_MLFLOW_HOME/mlflow.pid"

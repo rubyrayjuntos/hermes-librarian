@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import json
 import math
 import os
@@ -373,6 +374,9 @@ async def run_benchmark(
     canary: bool = False,
     no_mlflow: bool = False,
     tag: str = "",
+    qualification: bool = False,
+    mlflow_uri: Optional[str] = None,
+    mlflow_experiment: Optional[str] = None,
 ) -> dict:
     import asyncpg
 
@@ -636,55 +640,32 @@ async def run_benchmark(
         )
     print(f"Evidence Artifact Preserved: {artifact_path}")
 
-    # MLflow Logging
+    # MLflow Logging (shared Castellan logger; results file is already written above)
     mlflow_url = None
+    mlflow_failed = False
     if not no_mlflow:
-        logger = MLflowLogger()
-        run_name = f"{tag + '-' if tag else ''}{run_flavor}-v180-{git_sha[:7]}"
-        run_tags = {
-            "git_commit": git_sha,
-            "branch": git_branch,
-            "engine": "v1.8.0-legacy",
-            "run_flavor": run_flavor,
-            "questions_count": str(n),
-            "verdict": verdict,
-            "artifact_path": str(artifact_path),
-        }
-        if tag:
-            run_tags["tag"] = tag
-        run_id = logger.start_run(run_name, run_tags)
-        if run_id:
-            logger.log_results(
-                params={
-                    "engine": "v1.8.0-legacy",
-                    "run_flavor": run_flavor,
-                    "span_width": 400,
-                    "full_span_cap": 8,
-                    "questions": n,
-                },
-                metrics={
-                    "projected_sonnet_accuracy": proj_sonnet,
-                    "projected_gpt4o_accuracy": proj_gpt4o,
-                    "mean_recall_at_8": mean_rec,
-                    "mean_ndcg_at_8": mean_ndcg,
-                    "full_recall_rate_total": total_full_rec_rate,
-                    "full_recall_rate_measurable": measurable_full_rec_rate,
-                    "window_hit_rate": win_hit_rate,
-                    "latency_p50_ms": p50_lat,
-                    "latency_p95_ms": p95_lat,
-                    "spend_usd": 0.0,
-                },
+        from scripts.castellan_mlflow_log import MLflowLogError, log_results_file
+
+        try:
+            dataset_sha256 = hashlib.sha256(DEFAULT_DATASET.read_bytes()).hexdigest()
+        except OSError:
+            dataset_sha256 = None
+        try:
+            info = log_results_file(
+                artifact_path,
+                tracking_uri=mlflow_uri,
+                experiment=mlflow_experiment,
+                qualification=qualification,
+                dataset_sha256=dataset_sha256,
+                git_commit=git_sha,
+                extra_tags={"tag": tag} if tag else None,
             )
-            with open(artifact_path, "rb") as af:
-                uploaded = logger.upload_artifact(artifact_filename, af.read())
-            if uploaded:
-                print(f"Durable Artifact Uploaded to MLflow: {artifact_filename}")
-            logger.set_tag("artifact_json_path", str(artifact_path))
-            logger.finish_run()
-            mlflow_url = f"{MLFLOW_URI}/#/experiments/{logger.experiment_id}/runs/{run_id}"
-            print(f"MLflow Run Logged: {mlflow_url}")
-            print(f"All History Preserved in Experiment: '{EXPERIMENT_NAME}'")
-            print("=" * 80)
+        except MLflowLogError as ex:
+            print(f"ERROR: {ex}", file=sys.stderr)
+            info = None
+            mlflow_failed = True
+        if info:
+            mlflow_url = info["url"]
 
     return {
         "projected_sonnet": proj_sonnet,
@@ -693,6 +674,7 @@ async def run_benchmark(
         "mean_ndcg_at_8": mean_ndcg,
         "artifact_path": str(artifact_path),
         "mlflow_url": mlflow_url,
+        "mlflow_failed": mlflow_failed,
     }
 
 
@@ -707,19 +689,38 @@ def main():
     )
     parser.add_argument("--no-mlflow", action="store_true", help="Disable MLflow logging")
     parser.add_argument(
+        "--qualification",
+        action="store_true",
+        help="Qualification run: exit non-zero if any MLflow write or read-back fails",
+    )
+    parser.add_argument(
+        "--mlflow-uri",
+        type=str,
+        default=None,
+        help="Castellan MLflow server (default $CASTELLAN_MLFLOW_URI or http://127.0.0.1:5001)",
+    )
+    parser.add_argument(
+        "--mlflow-experiment", type=str, default=None, help="Override MLflow experiment"
+    )
+    parser.add_argument(
         "--tag", type=str, default="", help="Custom tag label for this benchmark run"
     )
     args = parser.parse_args()
 
-    asyncio.run(
+    summary = asyncio.run(
         run_benchmark(
             dsn=args.dsn,
             limit=args.limit,
             canary=args.canary,
             no_mlflow=args.no_mlflow,
             tag=args.tag,
+            qualification=args.qualification,
+            mlflow_uri=args.mlflow_uri,
+            mlflow_experiment=args.mlflow_experiment,
         )
     )
+    if summary.get("mlflow_failed"):
+        raise SystemExit(3)
 
 
 if __name__ == "__main__":

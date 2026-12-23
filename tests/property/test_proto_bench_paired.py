@@ -1,5 +1,7 @@
-from hypothesis import given, strategies as st
-from scripts.proto_bench_paired import evidence_signature, compare
+from hypothesis import given
+from hypothesis import strategies as st
+from scripts.proto_bench_paired import compare, evidence_signature
+
 
 @given(st.lists(st.integers(min_value=1,max_value=100000),max_size=30),st.text())
 def test_signatures_preserve_order_and_bytes(ids,text):

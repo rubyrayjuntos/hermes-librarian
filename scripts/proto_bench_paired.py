@@ -1,19 +1,25 @@
 """Candidate-only, read-only paired proto benchmark. Reuse #359 scoring and canary."""
 from __future__ import annotations
+
 import argparse
 import asyncio
-from collections import Counter
-from dataclasses import asdict
 import hashlib
 import json
 import os
-from pathlib import Path
 import subprocess
 import time
+from collections import Counter
+from dataclasses import asdict
+from pathlib import Path
 from urllib.parse import quote
 
-from scripts.proto_bench import (DEFAULT_DATASET, FROZEN_CANARY_30_IDS, SPAN_RE,
-                                 score_retrieval, validate_benchmark_dsn)
+from scripts.proto_bench import (
+    DEFAULT_DATASET,
+    FROZEN_CANARY_30_IDS,
+    SPAN_RE,
+    score_retrieval,
+    validate_benchmark_dsn,
+)
 
 SHA = '9a29df580f0629de7e47cb2d8ddb59a9c2783fc6'
 DATASET_SHA = 'd6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442'
@@ -44,8 +50,9 @@ def select_questions(dataset, canary):
     return chosen
 
 
-async def run(canary, output):
+async def run(canary, output, mlflow_options=None):
     import asyncpg
+
     from castellan import AuthorityPolicy, CastellanConfig, open_castellan, prefetch
     from castellan._prefetch import _PrefetchSettings
     from hermes_librarian.config import HermesLibrarianConfig
@@ -134,7 +141,18 @@ async def run(canary, output):
             output.write_text(json.dumps({'meta':meta,'results':records},indent=2))
         parity = sum(r['valid'] and all(r['match'].values()) for r in records)
         print(f'Paired parity: {parity}/{len(chosen)}',flush=True)
-        return parity == len(chosen)
+        ok = parity == len(chosen)
+        if mlflow_options is not None and not mlflow_options.no_mlflow:
+            # The results file has been written above; log it through the shared logger.
+            from scripts.castellan_mlflow_log import MLflowLogError, log_results_file
+            try:
+                log_results_file(output, tracking_uri=mlflow_options.mlflow_uri,
+                                 experiment=mlflow_options.mlflow_experiment,
+                                 qualification=mlflow_options.qualification)
+            except MLflowLogError as ex:
+                print(f'ERROR: {ex}', file=__import__('sys').stderr)
+                return False
+        return ok
     finally:
         await pool.close()
 
@@ -143,6 +161,13 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--canary',action='store_true')
     parser.add_argument('--output',type=Path,required=True)
+    parser.add_argument('--no-mlflow',action='store_true',help='Disable MLflow logging')
+    parser.add_argument('--qualification',action='store_true',
+                        help='Qualification run: exit non-zero if any MLflow write or read-back fails')
+    parser.add_argument('--mlflow-uri',default=None,
+                        help='Castellan MLflow server (default $CASTELLAN_MLFLOW_URI or http://127.0.0.1:5001)')
+    parser.add_argument('--mlflow-experiment',default=None,help='Override MLflow experiment')
     args = parser.parse_args()
-    if args.output.exists(): raise SystemExit('Refusing to overwrite evidence')
-    raise SystemExit(0 if asyncio.run(run(args.canary,args.output)) else 1)
+    if args.output.exists():
+        raise SystemExit('Refusing to overwrite evidence')
+    raise SystemExit(0 if asyncio.run(run(args.canary,args.output,args)) else 1)
