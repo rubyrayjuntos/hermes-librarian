@@ -1,0 +1,26 @@
+name: Docs map check
+
+# Light documentation check: compares the repository with docs/map.yml and the
+# generated docs/README.md. Report-only: it prints findings and never fails the
+# build. No benchmarks, no dependencies, stdlib Python only.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs_map:
+    name: "docs: map check (report only)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Check the documentation map (report only)
+        run: python3 scripts/docs_map.py --check --report-only
