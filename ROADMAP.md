@@ -42,10 +42,11 @@ Two-week sprints; Deliverable is the sprint unit (see [GOVERNANCE.md](GOVERNANCE
 Ray decides these; this roadmap does not settle them:
 
 - whether the API takes only memory input and output, or also control operations;
-- the Python import name of the standalone core;
 - whether Castellan uses its own database or shares one (a proposal that it uses its own database is under review in #382);
 - who supplies Postgres;
 - whether the current hermes-librarian plugin keeps shipping.
+
+The core package is `castellan-mem` and its Python import name is `castellan_mem` (Ray, 2026-12-23). The code on `main` still imports as `castellan`; the change is Beta work in [#382](https://github.com/rubyrayjuntos/hermes-librarian/issues/382).
 
 The GitHub repository rename has not happened and waits for Ray's separate authorization (#389).
 
