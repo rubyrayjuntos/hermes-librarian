@@ -26,7 +26,11 @@ superseded_by:
 - The per-turn memory tool quota keeps its current limit and reset.
 - One conversation turn is captured once.
 - Session end and closing the core are different operations.
-- While note removal is off, a note removed in Hermes stays in Castellan. The adapter reports the refusal and never says the note was removed.
+- The adapter supports everything the current plugin does through Hermes, working on first install with no owner action: saving conversation turns, prompt recall, session end, note add, replace and remove, and the two lookup tools `memory_get` and `memory_search` (optional, tied to the same tiered-injection setting as today).
+- Note removal keeps its own permission in the core and is on for Hermes from the start. Only if the owner turns it off does a note removed in Hermes stay in Castellan; the adapter then reports the refusal and never says the note was removed.
+- Removing a note removes only the note Hermes named, never others. The current plugin has a bug that can delete every note in the list; a fix is being built on branch `fix/note-removal-deletes-only-named-note`. The adapter matches the plugin's intended behavior, not this bug.
+- Deleting conversation history was never offered through Hermes. It and maintenance stay off for the adapter.
+- Each command the current plugin installs (`pyproject.toml` `[project.scripts]`, including the deprecated aliases) needs a named replacement or Ray's recorded decision to drop it.
 
 ### What choosing Hermes installs (decided)
 
@@ -46,7 +50,7 @@ Other profiles stay byte-identical. The adapter owns these steps and the core se
 - **Python** is the core-only choice. It sets up an identity and starting permissions like any other interface, and changes no host application.
 - **Hermes** runs the adapter's own steps, not a second copy of them.
 - MCP and other interfaces are offered once they are built. None is part of the beta.
-- The owner can turn on permanent deletion or maintenance for one interface. Both are off unless chosen.
+- The owner can turn on deleting conversation history or maintenance for one interface. Both are off unless chosen. For Hermes, note removal is on from the start; the owner can turn it off.
 - Adding an interface later reuses the installed core and database.
 - *Undecided:* the exact command names, flags, aliases, error codes and order in which settings win.
 
@@ -58,7 +62,8 @@ Other profiles stay byte-identical. The adapter owns these steps and the core se
 ## Examples
 
 - Allowed: a user installs core-only, adds Hermes later, and keeps every memory, owner and setting.
-- Allowed: the owner turns on note removal for Hermes; a note removed in Hermes is then removed in Castellan.
+- Allowed: on first install, a note removed in Hermes removes only that note in Castellan.
+- Allowed: the owner turns note removal off for Hermes; a note removed in Hermes then stays in Castellan, and the adapter reports the refusal.
 - Prohibited: a failed or repeated install leaves two registrations, duplicate rows or an edited unrelated profile.
 
 ## Failure behavior

@@ -39,7 +39,8 @@ superseded_by:
 
 - The API exposes every public core operation and decides nothing about access. Adapters are the promoted interface.
 - An adapter proves who the caller is and passes that identity on. The core decides on every call, and there are no grants by default.
-- A new adapter starts with memory input and output only. Permanent deletion, including removing saved notes, and maintenance stay off until the owner turns them on for that adapter.
+- A new adapter, other than the Hermes adapter, starts with memory input and output only. Permanent deletion and maintenance stay off until the owner turns them on for that adapter.
+- The Hermes adapter supports everything the current plugin does through Hermes, working on first install with no owner action, including note add, replace and remove ([CASTELLAN-INTERFACES](CASTELLAN-INTERFACES.md)). Note removal keeps its own permission in the core. For Hermes it is on from the start, and the owner can turn it off. Deleting conversation history was never offered through Hermes and stays off for the adapter.
 - Removing a saved note needs its own permission, separate from adding and replacing.
 - The owner's choices for each adapter are saved and apply again after a restart. *Undecided:* where they are saved.
 - *Proposed:* replacing a note is on by default, although it overwrites the old text and keeps no copy.
@@ -61,7 +62,7 @@ superseded_by:
 
 - Allowed: on a machine without Hermes, install the core wheel, run the database command on an empty disposable database, open Castellan, save and find a note, restart, and find it again.
 - Allowed: a caller with the add permission adds a note.
-- Prohibited: that caller removes a note without the removal permission.
+- Prohibited: that caller removes a note without the removal permission. The Hermes adapter is granted that permission when it is set up.
 - Prohibited: an adapter runs a migration, or an install step edits a Hermes profile during a core-only install.
 
 ## Failure behavior

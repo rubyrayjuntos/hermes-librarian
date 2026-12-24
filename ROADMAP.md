@@ -41,7 +41,6 @@ Two-week sprints; Deliverable is the sprint unit (see [GOVERNANCE.md](GOVERNANCE
 
 Ray decides these; this roadmap does not settle them:
 
-- whether the API takes only memory input and output, or also control operations;
 - whether Castellan uses its own database or shares one (a proposal that it uses its own database is under review in #382);
 - who supplies Postgres;
 - whether the current hermes-librarian plugin keeps shipping.

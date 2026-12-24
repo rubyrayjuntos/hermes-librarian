@@ -22,7 +22,6 @@ The core package is `castellan-mem` and its Python import name is `castellan_mem
 
 Still undecided, and not settled by this README:
 
-- whether the API takes only memory input and output, or also control operations;
 - whether Castellan uses its own database or shares one (a proposal that it uses its own database is under review in #382);
 - who supplies Postgres;
 - whether the current `hermes_librarian` plugin keeps shipping.
