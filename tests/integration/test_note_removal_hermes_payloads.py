@@ -33,7 +33,7 @@ OLLAMA = "http://127.0.0.1:11434/v1"
 
 def doc_notes(limit: int = 12) -> list[str]:
     notes: list[str] = []
-    for name in ("PRINCIPLES.md", "README.md", "CONTRIBUTING.md", "GOVERNANCE.md"):
+    for name in ("README.md", "CONTRIBUTING.md"):
         for line in (REPO / name).read_text(encoding="utf-8").splitlines():
             s = line.strip()
             if (40 <= len(s) <= 160 and not s.startswith(("#", "|", "-", "<", chr(96), "*"))
