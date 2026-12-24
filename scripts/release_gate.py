@@ -163,7 +163,7 @@ def _stage_source(repo: Path, destination: Path) -> None:
     }
     allowed |= {
         "pyproject.toml", "setup.py", "hermes_build_info.py", "README.md",
-        "RELEASE_CRITERIA.md", "RELEASING.md", "CONTRIBUTING.md", "LICENSE",
+        "RELEASE_CRITERIA.md", "RELEASING.md", "CONTRIBUTING.md", "AGENTS.md", "LICENSE",
         ".env.example", ".gitignore",
     }
     ignored = shutil.ignore_patterns(
