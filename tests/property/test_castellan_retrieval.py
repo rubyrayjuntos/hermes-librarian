@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import copy
 import datetime as dt
+import math
 
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from castellan import _adaptive as core_adaptive
@@ -78,6 +79,7 @@ def test_seed_and_ts_keys_match_legacy(items):
 
 
 @settings(max_examples=200, deadline=None)
+@example(rankings=[["a"], ["a"], ["a"]], k=4)
 @given(rankings=st.lists(
            st.lists(st.sampled_from(["a", "b", "c", "d", "e"]), max_size=10),
            max_size=4),
@@ -87,7 +89,10 @@ def test_rrf_matches_legacy(rankings, k):
     assert core_fusion.rrf(rankings, k=k) == legacy_fusion.rrf(rankings, k=k)
     scores = core_fusion.rrf_scores(rankings, k=k)
     entries = sum(len(ranking) for ranking in rankings)
-    assert all(0 < score <= entries / (k + 1) for score in scores.values())
+    assert all(
+        0 < score <= math.nextafter(entries / (k + 1), math.inf)
+        for score in scores.values()
+    )
 
 
 @settings(max_examples=200, deadline=None)
