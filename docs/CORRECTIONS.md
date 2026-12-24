@@ -14,7 +14,7 @@ result, a passing test) — never from a hunch.
 
 | # | Wrong claim | Actual fact | Verified |
 |---|---|---|---|
-| 1 | The AGE flower (`:Turn`/`:Session`/`NEXT`/`IN_SESSION`) encodes or represents semantic/meaning relationships. | The flower is a prompt/view organizer only. `beam_score` and all retrieval logic read Postgres `noun`/`semantic_edge`, never AGE. The flower's shape is fixed by turn/session order, not content — it cannot visually encode meaning. | `docs/reports/2026-09-07-schema-function-map.md`; storage diagram, this thread |
+| 1 | The AGE flower (`:Turn`/`:Session`/`NEXT`/`IN_SESSION`) encodes or represents semantic/meaning relationships. | The flower is a prompt/view organizer only. `beam_score` and all retrieval logic read Postgres `noun`/`semantic_edge`, never AGE. The flower's shape is fixed by turn/session order, not content — it cannot visually encode meaning. | `docs/archive/reports/2026-09-07-schema-function-map.md`; storage diagram, this thread |
 | 2 | `beam_score`'s centrality term `c` is computed via Personalized PageRank (PPR). | `c = src_align * tgt_align` — cosine pole alignment. No PPR anywhere in the codebase. | `walk.py:76-91` |
 | 3 | AGE edge label `Mentions` and SQL `semantic_edge.verb_type = 'mentions'` are the same relationship. | Two unrelated pieces of schema. Recall uses only the SQL verb. The AGE `Mentions` elabel is declared in V1 DDL with zero `src/` MATCH/MERGE calls. | `V1__vector_age.sql`; repo-wide grep, this thread |
 | 4 | `_HIGH_RELEVANCE = 0.65` is a score-based inclusion/drop gate — memories below it get excluded from injection. | It only selects the header word ("high relevance" vs "related"). It never excludes a memory from `<PAST_CONTEXT>`. | `provider_helpers.py:12,108,117,214,249` |

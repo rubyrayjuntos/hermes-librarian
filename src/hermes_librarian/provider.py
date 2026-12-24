@@ -1,7 +1,7 @@
 """hermes_librarian.provider — HermesLibrarianMemoryProvider(MemoryProvider).
 
 Port of the production-proven plugin (~/.hermes/plugins/hybrid-age/provider.py)
-to the packaged provider layout, per docs/plans/v0.1.md §3.1.
+to the packaged provider layout, per docs/archive/plans/v0.1.md §3.1.
 
 Contract highlights (Session/Turn flower + extract_nouns + SQL mentions):
 - name = "hybrid-age"

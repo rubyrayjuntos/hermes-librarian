@@ -40,3 +40,13 @@ maintainers help with the mapping.
 ## Impact and evidence
 
 What should have been retained, shown or withheld? Include sanitized results only. Remove credentials, private conversation content, owner identifiers and connection strings.
+
+## Piece
+
+<!--
+Which part of the project this issue belongs to, using the pieces in
+docs/map.yml: ingest, transform, save, retrieve, prompt-inject, api,
+stewardship, inspection, adapter (Hermes adapter), installer,
+packaging-and-release, evaluation, tests, governance, whole-project.
+Write "unsure" if none fits; triage can set it.
+-->

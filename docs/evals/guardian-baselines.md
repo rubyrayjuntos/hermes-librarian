@@ -29,7 +29,7 @@ This is a target scenario. If an interface cannot express the policy, record the
 
 ## Evidence and disposition
 
-Separate provider telemetry, independent probes and human observation. The [stewardship catalogue](../specs/STEWARDSHIP_METRICS.md) describes event counts and coverage gaps. The [HEAMS proposal](../specs/HEAMS_STEWARDSHIP_COMPARISON.md) describes a comparison design. A logged action alone cannot establish that it was appropriate.
+Separate provider telemetry, independent probes and human observation. The [stewardship catalogue](../specs/STEWARDSHIP_METRICS.md) describes event counts and coverage gaps. The [HEAMS proposal](../archive/specs/HEAMS_STEWARDSHIP_COMPARISON.md) describes a comparison design. A logged action alone cannot establish that it was appropriate.
 
 For each result record the KPI, policy and fixture version, baseline and candidate revisions, raw counts, exclusions, reviewer, evidence link and limitations. Use synthetic or redacted evidence. Record both performance and stewardship findings in the [tracker history](../../VISION_TRACKER.md#recording-a-measurement).
 

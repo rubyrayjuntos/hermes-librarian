@@ -1,6 +1,6 @@
 """Shared Hypothesis strategies for the hermes-memory test suite.
 
-Register: docs/plans/v0.1.md §6 (P1-P8).
+Register: docs/archive/plans/v0.1.md §6 (P1-P8).
 """
 from __future__ import annotations
 
@@ -114,7 +114,7 @@ ts_module_names = st.sampled_from([
 ])
 
 md_link_targets = st.sampled_from([
-    "docs/architecture.md", "../README.md", "src/server.ts", "app.py",
+    "docs/design.md", "../README.md", "src/server.ts", "app.py",
 ])
 
 

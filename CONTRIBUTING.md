@@ -1,4 +1,4 @@
-# Contributing to The Hermes Librarian
+# Contributing to Castellan-mem
 
 Thanks for your interest in contributing.
 
@@ -18,7 +18,7 @@ The [readiness rule](ROADMAP.md#readiness) decides when this project actively in
 
 Design talk belongs in [GitHub Discussions](https://github.com/rubyrayjuntos/hermes-librarian/discussions). Bugs and tasks belong in issues. That is the channel for now. RFCs come later, once there are contributors. Milestone delivery is tracked on the GitHub project board (Project 6 for MVP Beta); the board tracks status and dependencies, but it does not override `ROADMAP.md` or the binding rows in `RELEASE_CRITERIA.md`.
 
-Do not file a second roadmap. [`ROADMAP.md`](ROADMAP.md) is the plan. Binding Open/Met rows live only in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md). [`docs/plans/board.md`](docs/plans/board.md) is sprint scratch. A pane or other user-facing pull request needs a [`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md) level-6 artifact.
+Do not file a second roadmap. [`ROADMAP.md`](ROADMAP.md) is the plan. Binding Open/Met rows live only in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md). The old sprint board is sprint scratch, kept in [`docs/archive/plans/board.md`](docs/archive/plans/board.md). A pane or other user-facing pull request needs a [`DEFINITION_OF_DONE.md`](DEFINITION_OF_DONE.md) level-6 artifact.
 
 ## Principles
 
@@ -140,11 +140,13 @@ Every Deliverable and milestone Task carries the same metadata, so the board can
 - `Spec ID`, `Spec URL`, and `Primary KPI` issue fields. The one exception is a release-gate Deliverable that spans criteria rows: it may omit `Spec ID` and `Primary KPI` when its `Spec URL` points at the gate (for example the Beta entry bar) and the issue body says it is the gate.
 - A `work:` label, plus an `area:` or routing label when an existing one fits.
 
-Use the Deliverable and Task issue templates. Both use the same body structure: **Met when** (the acceptance condition), **In scope**, **Out of scope**, **Depends on**, and **Evidence**. Evidence names the exact artifact paths, the tested commit SHA, the CI run, and the criteria row to update. If an artifact filename carries a date, it is the date of the run; rename it if the run slips instead of backdating evidence. A Deliverable also lists its sub-Tasks.
+Use the Deliverable form for an outcome and the [Agent job form](.github/ISSUE_TEMPLATE/agent-job.md) for a Task. A Deliverable states **Met when** (the acceptance condition), **In scope**, **Out of scope**, **Depends on**, and **Evidence**. An agent job states its goal, limits, rules and **Proof of completion** on about one page. Evidence names the exact artifact paths, the tested commit SHA, the CI run, and the criteria row to update. If an artifact filename carries a date, it is the date of the run; rename it if the run slips instead of backdating evidence. A Deliverable also lists its sub-Tasks.
 
 **Decompose every Deliverable into Task sub-issues before it leaves Backlog.**
-Each acceptance checklist item becomes a Task sub-issue with its own Met when,
-scope, evidence and dependencies — not a checkbox in the Deliverable body.
+Each job, about one pull request, becomes a Task sub-issue with its own goal,
+scope, proof and dependencies — not a checkbox in the Deliverable body. Write a
+job's full ticket only when it is ready to hand off; until then the Deliverable
+lists it with what it waits on.
 That is what gives the board card its sub-issue progress bar (for example
 0/4, 0%), and it is how progress is read at a glance: a Deliverable card
 without a progress bar is not yet decomposed and is not ready. Sub-Tasks
@@ -179,7 +181,7 @@ named next step) before considering the spawn done. An issue with an open
 implementing/deciding PR is In progress, not Backlog; when that PR merges
 and acceptance is met, the issue closes (Done) — closing keyword when merge
 alone completes it, otherwise `Refs` and a manual close after the check. The originating issue's
-**Discoveries** section may give stricter per-issue instructions; follow
+**Discoveries** section (**Stop & escalate if** in an agent job) may give stricter per-issue instructions; follow
 those where they apply. Continue the origin issue unless the spawn blocks
 its acceptance condition — then mark it blocked and say what it waits on.
 Do not expand the origin issue's scope silently, and do not implement around
@@ -219,6 +221,10 @@ Beyond the next-free-V rule above:
 | `docs/superpowers/specs/2026-12-04-module-manifest-contract.md` | Manifest field list |
 | `modules/reference/` | Reference module. Lands with `cursor/manifest-loader`. Not in this tree yet. |
 | `docs/` | Map in [`docs/README.md`](docs/README.md) |
+| `docs/map.yml` | Every document with its piece, type and state. Add a new document here in the same change. |
+| `docs/archive/` | Finished, superseded or rejected documents. Pointer stubs are not left at old paths. |
+
+Where a new document goes is set by "Where documents go" in [AGENTS.md](AGENTS.md). A document under `docs/superpowers/` is current unless `docs/map.yml` says otherwise; new documents do not go there.
 
 `docker-compose.yml` publishes `127.0.0.1:5450`. That port is out of scope for tests and for the install.
 
@@ -226,7 +232,7 @@ Beyond the next-free-V rule above:
 
 `main` on `rubyrayjuntos/hermes-librarian` is the branch Ray merges into. Contributors do not push it.
 
-Work is claimed on GitHub issues: assign the issue and move it to Todo or In progress when you start. Name the criteria row in the pull request when the change touches one (for current MVP, cite `MVP-AC-01`–`MVP-AC-11` and CAP IDs; legacy IDs refer to historical evidence). Interface sketches in [`docs/plans/v0.1.md`](docs/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
+Work is claimed on GitHub issues: assign the issue and move it to Todo or In progress when you start. Name the criteria row in the pull request when the change touches one (for current MVP, cite `MVP-AC-01`–`MVP-AC-11` and CAP IDs; legacy IDs refer to historical evidence). Interface sketches in [`docs/archive/plans/v0.1.md`](docs/archive/plans/v0.1.md) are historical. Live contracts are the code and `HERMES_MEMORY_SPEC.md` §2–4.
 
 `main` is the only durable branch. Every other branch is throwaway: one branch per pull request, named `<type>/<issue>-<slug>` (for example `fix/245-turn-attribution`, `docs/262-beta-gate`), branched from current `main`, and deleted when its pull request merges. Agents follow the same rule — no long-lived agent branches, no stacking work for a second issue onto a merged branch, and no pushing `stash/*`, `local-sync/*`, or snapshot branches. Work that is not on `main` is not done; if a branch holds unique unmerged work, it gets a pull request or an issue recording what is unique and why, before anyone deletes it.
 

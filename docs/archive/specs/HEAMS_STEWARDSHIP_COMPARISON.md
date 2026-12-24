@@ -8,7 +8,7 @@ task-level build plan is Appendix A.
 
 Owner of record: this file owns the adapter, run, evidence-join and publication
 contract.  Metric definitions, status meanings and decision-log semantics remain
-owned by [`STEWARDSHIP_METRICS.md`](STEWARDSHIP_METRICS.md) and are referenced, not
+owned by [`STEWARDSHIP_METRICS.md`](../../specs/STEWARDSHIP_METRICS.md) and are referenced, not
 redefined, here.
 
 ## 0. Decision

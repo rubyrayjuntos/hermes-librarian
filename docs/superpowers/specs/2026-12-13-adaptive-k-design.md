@@ -2,7 +2,7 @@
 
 **Status:** v0.4, 2026-12-13. Merged in #174 (main ddd2363); v1.6.0 prepared on `release/v1.6.0-prep`. Built behind `adaptive_k` (default off); free exit in §8; judged runs of the sessions arm (§8.1, Ray's go 9:00 PM CT) and the gap arm (§8.2, Ray's go 9:55 PM CT). No default changes. Sprint 7, ROADMAP item 8. Decisions A1–A3 resolved by Ray (§7).
 
-**Builds on:** [competitor comparison](2026-12-03-competitor-memory-comparison.md) §4.4 (adaptive depth: raise k until the similarity gap falls or new sessions stop appearing; stop at the token cap; tiered pointers hold the tail); [retrieval widening](2026-12-03-retrieval-widening-ablation-design.md) §3.3 (the fixed arms and the per-arm report fields); the Sprint 3 sweeps ([`2026-12-08-sprint3-sweeps-mini-baseline.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-sweeps-mini-baseline.json)); the #168 packer (the one budget mechanism).
+**Builds on:** [competitor comparison](../../archive/superpowers/specs/2026-12-03-competitor-memory-comparison.md) §4.4 (adaptive depth: raise k until the similarity gap falls or new sessions stop appearing; stop at the token cap; tiered pointers hold the tail); [retrieval widening](2026-12-03-retrieval-widening-ablation-design.md) §3.3 (the fixed arms and the per-arm report fields); the Sprint 3 sweeps ([`2026-12-08-sprint3-sweeps-mini-baseline.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-08-sprint3-sweeps-mini-baseline.json)); the #168 packer (the one budget mechanism).
 
 ## 1. Problem
 

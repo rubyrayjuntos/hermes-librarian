@@ -58,11 +58,11 @@ text. If a filename carries a date, it is the run date.
 ## Sub-tasks
 
 <!--
-Required before this Deliverable leaves Backlog: decompose each acceptance
-checklist item into a Task sub-issue (not a checkbox here), inheriting this
-issue's milestone, labels and trace fields. The sub-issues give the board
-card its progress bar; a Deliverable without one is not yet decomposed.
-List them here in dependency order.
+Required before this Deliverable leaves Backlog: break it into jobs of about
+one pull request each and list them here in dependency order, marked ready or
+with what they wait on. A ready job becomes a Task sub-issue with the Agent
+job form, inheriting this issue's milestone, labels and trace fields. The
+sub-issues give the board card its progress bar.
 -->
 
 ## Discoveries
@@ -77,4 +77,14 @@ handling, for example:
 - Missing/ambiguous requirement: stop, file Spec/Governance, wait for decision.
 - Feature ideas: file as Feature, reference only, keep working.
 - Security: private process in SECURITY.md, never a public issue.
+-->
+
+## Piece
+
+<!--
+Which part of the project this issue belongs to, using the pieces in
+docs/map.yml: ingest, transform, save, retrieve, prompt-inject, api,
+stewardship, inspection, adapter (Hermes adapter), installer,
+packaging-and-release, evaluation, tests, governance, whole-project.
+Write "unsure" if none fits; triage can set it.
 -->

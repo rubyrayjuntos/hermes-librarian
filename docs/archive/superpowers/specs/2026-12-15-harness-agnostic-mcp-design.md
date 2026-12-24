@@ -9,7 +9,7 @@
 
 ## 0. Scope after ADR-001
 
-The [accepted core decision](../../decisions/ADR-001-independent-memory-core.md) and [governing specification §§7 and 10](../../specs/HERMES_MEMORY_SPEC.md) govern this earlier design. Only an opt-in, disabled-by-default local MCP experiment over standard input and output is permitted early. Use synthetic data in an isolated evaluation store, require a trusted explicit owner and reject caller overrides. Exclude live memory, remote listeners, administration and automatic transcript capture. General MCP release still requires Phase 1 Production clearance.
+The [accepted core decision](../../../decisions/ADR-001-independent-memory-core.md) and [governing specification §§7 and 10](../../../specs/HERMES_MEMORY_SPEC.md) govern this earlier design. Only an opt-in, disabled-by-default local MCP experiment over standard input and output is permitted early. Use synthetic data in an isolated evaluation store, require a trusted explicit owner and reject caller overrides. Exclude live memory, remote listeners, administration and automatic transcript capture. General MCP release still requires Phase 1 Production clearance.
 
 Treat the provider-wrapper approach below as historical design input. The adapter targets the independent core contract. Other phases and installation changes remain proposals.
 

@@ -8,7 +8,7 @@ Status: **built, not run.** Nothing ships from this. Runner:
 The top 12 vector candidates hold 0.847 of gold turns, the top 24 hold 0.917 and the top 48 hold 0.955
 ([session-diversity candidates](../../evals/longmemeval/500_run/artifacts/committed/2026-12-15-session-diversity-candidates.json),
 `policies_no_seed_budget`). The 1080-token block fits about 8 full spans at 400 characters
-([span width](2026-12-15-span-width-design.md)), which already render 0.836 of gold turns. Reordering the same 12
+([span width](../../archive/superpowers/specs/2026-12-15-span-width-design.md)), which already render 0.836 of gold turns. Reordering the same 12
 can add at most about 1 point at 8 spans. The only lever past 0.847 is choosing the 6 or 8 from a deeper pool.
 Roadmap item 11 lists a MiniLM-L6 cross-encoder reranker; fastembed (already a dependency) runs
 `Xenova/ms-marco-MiniLM-L-6-v2` (0.08 GB ONNX) in process. No LLM, nothing hosted.

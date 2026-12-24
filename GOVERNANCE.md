@@ -22,8 +22,10 @@ and roadmap updates.**
 describes where it is going. When documents disagree, the layer that owns the
 question wins, and the disagreement is filed as doc drift (below) rather than
 resolved by whichever file was read first. A project board tracks delivery; it
-never overrides these documents. Archived and working-note documents
-(`docs/archive/`, `docs/superpowers/`) are non-authoritative, and the wiki
+never overrides these documents. Archived documents (`docs/archive/`) are non-authoritative. Where a document
+lives does not decide its authority: current specs and plans under
+`docs/superpowers/` are current unless `docs/map.yml` marks them otherwise
+(see "Where documents go" in [AGENTS.md](AGENTS.md)). The wiki
 carries human how-tos only — binding status lives in the repository.
 
 ## Where to start
@@ -61,7 +63,7 @@ carries human how-tos only — binding status lives in the repository.
    Pure doc-drift fixes, governance work and the release-gate Deliverable are
    exempt from Primary KPI; the exemption is recorded on the issue instead of
    forcing a KPI that means nothing.
-3. **Define readiness.** Record the scope, dependencies, acceptance checks and evidence location in the issue. A Deliverable is decomposed into Task sub-issues — one per acceptance checklist item — before it leaves Backlog, so board progress is visible as sub-issue completion rather than checkboxes. For a memory change include both an allowed and a prohibited case. Changes to public contracts, ownership, data exposure or release policy need an explicit decision record.
+3. **Define readiness.** Record the scope, dependencies, acceptance checks and evidence location in the issue. A Deliverable is broken into jobs of about one pull request each before it leaves Backlog. A job becomes a Task sub-issue when it is ready to hand off, so board progress is visible as sub-issue completion rather than checkboxes; until then the Deliverable lists it with what it waits on. For a memory change include both an allowed and a prohibited case. Changes to public contracts, ownership, data exposure or release policy need an explicit decision record.
 4. **Review the evidence.** Use the [contribution guide](CONTRIBUTING.md) and [definition of done](DEFINITION_OF_DONE.md). A reviewer checks the original requirement against the result, including failures and exclusions. Link the revision and reproducible evidence. Unverified work stays visible.
 5. **Close the loop.** Record the disposition in the issue. Update the tracker for measured changes, the decision register for changed direction and the changelog for shipped behavior. A merged design establishes intent. Implementation and release each need their own evidence.
 
@@ -71,7 +73,8 @@ Agents and contributors regularly discover, mid-issue, that another issue is
 needed. The discovery is not handled by expanding the current issue silently,
 and it is not handled by filing a bare title. Work through these steps in
 order; the originating issue may add stricter instructions in its
-**Discoveries** section, and those win where they are stricter.
+**Discoveries** section (**Stop & escalate if** in an agent job), and those win
+where they are stricter.
 
 1. **Check the exits first.** Search open and closed issues for a duplicate;
    link it instead of filing. A suspected security issue goes through the
@@ -86,10 +89,10 @@ order; the originating issue may add stricter instructions in its
    | Defect | Bug | Bug Report | Blocked-by if it blocks the origin; otherwise reference both ways |
    | Missing requirement | Spec | Spec | Origin is blocked by it when implementation must wait for the decision |
    | Ambiguous or conflicting requirement | Governance (policy) or Spec (contract) | Governance / Spec | Origin is blocked by it until the decision is recorded |
-   | Doc drift | Task | Task | Reference both ways; sub-issue only if it is part of the origin Deliverable's acceptance |
+   | Doc drift | Task | Agent job | Reference both ways; sub-issue only if it is part of the origin Deliverable's acceptance |
    | Feature | Feature | Feature Request | Reference only, unless the origin Deliverable's acceptance requires it — then it is a scope decision for the maintainer, not a silent sub-issue |
-   | Investigation | Task | Task | Reference both ways; blocked-by only if the origin cannot proceed without the answer |
-   | Decomposed acceptance item | Task | Task | Sub-issue of its Deliverable (see readiness, step 3 above) |
+   | Investigation | Task | Agent job | Reference both ways; blocked-by only if the origin cannot proceed without the answer |
+   | Decomposed acceptance item | Task | Agent job | Sub-issue of its Deliverable (see readiness, step 3 above) |
 
    A spawned issue is a sub-issue only when it is a decomposed part of the
    origin's acceptance condition. Everything else links by native
