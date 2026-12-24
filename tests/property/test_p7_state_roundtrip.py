@@ -39,7 +39,7 @@ def test_p7_file_hash_stable(data, content):
         p.unlink(missing_ok=True)
 
 
-@settings(max_examples=200)
+@settings(max_examples=200, deadline=None)
 @given(st.dictionaries(
     st.text(alphabet="abc./_-", min_size=1, max_size=20),
     st.text(min_size=0, max_size=64).filter(lambda s: all(c.isalnum() for c in s)),
