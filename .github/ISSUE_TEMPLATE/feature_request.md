@@ -38,3 +38,13 @@ Describe effects on cost, privacy, provenance and failure behavior. Omit private
 ## Stewardship and performance
 
 For memory behavior changes, give one example where the system should help and one where it should exercise restraint. How could the owner check or correct the result? Compare speed and resource use with the simplest credible alternative. See docs/evals/guardian-baselines.md.
+
+## Piece
+
+<!--
+Which part of the project this issue belongs to, using the pieces in
+docs/map.yml: ingest, transform, save, retrieve, prompt-inject, api,
+stewardship, inspection, adapter (Hermes adapter), installer,
+packaging-and-release, evaluation, tests, governance, whole-project.
+Write "unsure" if none fits; triage can set it.
+-->

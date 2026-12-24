@@ -966,7 +966,7 @@ python3 lme_quantity_exit.py summarize --out ../artifacts/committed/2026-12-12-s
 
 The summary's `on` phase is the all-routes trace; `off_pre` and `off_post` come from the default-routes directory. Afterwards restore the dump again and check read-only: `migration_history` 23 rows (V1–V25, no V4, V5 or V26), `to_regclass('public.quantity_span')` NULL, 241,342 conversations, 1,395 claims.
 
-Paid, run 2026-12-13 on Ray's approval: re-judge of the 7 date_diff questions whose bytes changed, ids in `sprint4c.rejudge_proposal.date_diff_qids`, with `--arm quantity_aggregate_4b` and a fresh `LME_ARTIFACT_DIR` as in the d851d5ba re-judge above; caps $0.05 answer and $0.02 judge, actual $0.0386305. Result: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json`](../artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json).
+Paid, run 2026-12-13 on Ray's approval: re-judge of the 7 date_diff questions whose bytes changed, ids in `sprint4c.rejudge_proposal.date_diff_qids`, with `--arm quantity_aggregate_4b` and a fresh `LME_ARTIFACT_DIR` as in the d851d5ba re-judge above; caps $0.05 answer and $0.02 judge, actual $0.0386305. Result: [`docs/evals/longmemeval/500_run/artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json`](artifacts/committed/2026-12-13-sprint4c-date-diff-rejudge.json).
 
 The Sprint 3 sweeps script is tracked at `scripts/run_sweeps_v25.sh` (paid). It resolves the repo root with `git -C <script dir> rev-parse --show-toplevel`.
 
@@ -987,7 +987,7 @@ python3 lme_lexical_exit.py summarize --out ../artifacts/committed/2026-12-13-sp
 
 No model calls. Afterwards restore the eval database to exact V25 (the Sprint 4b restore plus `docs/ops/restore_eval_dump_fixups.psql`) and check it read-only. Judged accuracy for an arm needs Ray's go; the sweep arms are `lexical_arm` and `recency_rrf` in `scripts/eval_sweep_arms.py`, and the cheapest run answers only the questions whose injection changed.
 
-Paid, run 2026-12-13 on Ray's approval: the 35 questions whose injection `lexical_arm` changed (`question_ids` in the judged JSON), with V27 applied by `scripts/migrate.py`, a fresh `LME_ARTIFACT_DIR`, and `OPENROUTER_API_KEY` loaded from the Hermes `.env` without printing it. Caps $0.30 answer and $0.05 judge, actual $0.154632. Then restore the dump again. Result: [`2026-12-13-sprint5-lexical-judged.json`](../artifacts/committed/2026-12-13-sprint5-lexical-judged.json).
+Paid, run 2026-12-13 on Ray's approval: the 35 questions whose injection `lexical_arm` changed (`question_ids` in the judged JSON), with V27 applied by `scripts/migrate.py`, a fresh `LME_ARTIFACT_DIR`, and `OPENROUTER_API_KEY` loaded from the Hermes `.env` without printing it. Caps $0.30 answer and $0.05 judge, actual $0.154632. Then restore the dump again. Result: [`2026-12-13-sprint5-lexical-judged.json`](artifacts/committed/2026-12-13-sprint5-lexical-judged.json).
 
 ```bash
 python3 lme_generate_tiered.py --arm lexical_arm --qids-file <changed qids> --answer-cap-usd 0.30

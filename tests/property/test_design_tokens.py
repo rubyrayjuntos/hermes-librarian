@@ -18,7 +18,7 @@ import re
 from pathlib import Path
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -223,6 +223,17 @@ def acyclic_token_sets(draw: st.DrawFn) -> dict:
 
 
 @settings(max_examples=150, deadline=None)
+@example(tokens={
+    "name": "T",
+    "color": {
+        "themes": [{"id": "ink"}, {"id": "parchment"}],
+        "tokens": [
+            {"name": "a", "value": {"ink": "#000000"}, "usage": "x"},
+            {"name": "b--a", "value": {"ink": "{a}"}, "usage": "x"},
+        ],
+    },
+    "type": {"families": {"sans": "x"}, "groups": []},
+})
 @given(acyclic_token_sets())
 def test_any_acyclic_alias_graph_compiles_and_resolves_to_hex(tokens: dict) -> None:
     css = bdt.compile_css(tokens)
@@ -230,8 +241,9 @@ def test_any_acyclic_alias_graph_compiles_and_resolves_to_hex(tokens: dict) -> N
     themes = ["ink", "parchment"]
     table = {t["name"]: bdt._themed(t["value"], themes) for t in tokens["color"]["tokens"]}
     first_block = css.split("}")[0]
+    declarations = re.findall(r"(?m)^\s*--([a-z][a-z0-9-]*)\s*:", first_block)
     for t in tokens["color"]["tokens"]:
-        assert first_block.count(f"--{t['name']}:") == 1
+        assert declarations.count(t["name"]) == 1
         for th in themes:
             assert bdt.HEX_RE.match(bdt.resolve_color(t["name"], th, table, "ink"))
 

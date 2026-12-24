@@ -1,6 +1,6 @@
 """span_chars / full_span_cap defaults (Ray, 2026-12-15): 8 full spans of a 400-character window.
 
-Judged evidence: docs/superpowers/specs/2026-12-15-span-width-design.md. span_chars 600 with
+Judged evidence: docs/archive/superpowers/specs/2026-12-15-span-width-design.md. span_chars 600 with
 full_span_cap 4 must reproduce the earlier rendering byte for byte.
 """
 from __future__ import annotations

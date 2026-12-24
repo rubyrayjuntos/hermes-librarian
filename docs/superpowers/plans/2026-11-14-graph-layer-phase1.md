@@ -3067,7 +3067,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 Spec §10 Phase 1 gate: migration gate, timelines gate, reception unchanged except §5.3's listed changes.
 
 **Files:**
-- Modify: `CHANGELOG.md`, `README.md` (served-prompt statement), `docs/superpowers/plans/2026-11-14-graph-layer.md` (pointer)
+- Modify: `CHANGELOG.md`, `README.md` (served-prompt statement), `docs/archive/superpowers/plans/2026-11-14-graph-layer.md` (pointer)
 
 - [ ] **Step 1: Full test run**
 
@@ -3128,12 +3128,12 @@ Expected: V18 and V19 apply; `violations == []`; `superseded` lists only newer-p
 
 `README.md`: where the README describes what the provider injects, make sure one sentence says the served prompt is vector memory with neighbour and claim overlays and that graph traversal is not yet on the prompt path (spec §1). Add the sentence only if it is missing.
 
-`docs/superpowers/plans/2026-11-14-graph-layer.md`: add under its Superseded banner: `Phase 1 plan: 2026-11-14-graph-layer-phase1.md. Phases 2 and 3 get their own plans once Phase 1's interfaces have shipped.`
+`docs/archive/superpowers/plans/2026-11-14-graph-layer.md`: add under its Superseded banner: `Phase 1 plan: 2026-11-14-graph-layer-phase1.md. Phases 2 and 3 get their own plans once Phase 1's interfaces have shipped.`
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add CHANGELOG.md README.md docs/superpowers/plans/2026-11-14-graph-layer.md
+git add CHANGELOG.md README.md docs/archive/superpowers/plans/2026-11-14-graph-layer.md
 git commit -m "docs: graph layer Phase 1 changelog and served-prompt statement
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"

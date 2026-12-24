@@ -1,10 +1,10 @@
-# AGENTS.md — hermes-memory
+# AGENTS.md: Castellan-mem (repository hermes-librarian)
 
 This file is auto-loaded by OpenCode for every agent and command in this repo. It provides shared repo context and the security rules that all agents inherit.
 
 ## What this repo is
 
-**The Hermes Librarian** — being redefined (#310) as castellan-mem (standalone complete memory core including embedding, packing and evidence rendering) + castellan-api (thin capability-derived functional interface, no memory algorithms) + castellan-adapter (per-endpoint shims; Hermes is the current adapter). Dependency rule: adapter -> api -> mem; do not re-couple the core to Hermes or any endpoint, and do not assume the raw user prompt is the only future input. v1.8.0 (`2ab4b34`) is the frozen benchmark baseline. Underneath: Postgres + Apache AGE + pgvector (`hybrid-age` provider id retained for installs), unofficial community plugin, not part of Hermes. It provides durable vector semantic recall injected into the prompt; the graph (claims, nouns) stays off the prompt path. The dev stack runs on `apache/age:release_PG17_1.6.0` + pgvector at `127.0.0.1:5450` with in-process `nomic-embed-text` embeddings (768-dim via fastembed/ONNX; optional `HYBRID_AGE_EMBED_URL` for HTTP/Ollama/OpenAI).
+**The Hermes Librarian** — being redefined (#310) as castellan-mem (standalone complete memory core including embedding, packing and evidence rendering) + castellan-api (thin capability-derived functional interface, no memory algorithms) + castellan-adapter (per-endpoint shims; Hermes is the current adapter). Access rule: the API exposes every core operation, adapters pass the caller's identity through, and the core decides access on every call. Dependency rule: adapter -> api -> mem; do not re-couple the core to Hermes or any endpoint, and do not assume the raw user prompt is the only future input. v1.8.0 (`2ab4b34`) is the frozen benchmark baseline. Underneath: Postgres + Apache AGE + pgvector (`hybrid-age` provider id retained for installs), unofficial community plugin, not part of Hermes. It provides durable vector semantic recall injected into the prompt; the graph (claims, nouns) stays off the prompt path. The dev stack runs on `apache/age:release_PG17_1.6.0` + pgvector at `127.0.0.1:5450` with in-process `nomic-embed-text` embeddings (768-dim via fastembed/ONNX; optional `HYBRID_AGE_EMBED_URL` for HTTP/Ollama/OpenAI).
 
 Key files an agent should read for context:
 - `docs/specs/HERMES_MEMORY_SPEC.md` — narrative: what the machine is and why (NOW contracts, destination deltas). Do not quote §6 as `main`.
@@ -24,6 +24,28 @@ Key files an agent should read for context:
 **Out of scope** (triage these as off-topic): general Hermes Agent core, non-memory features, frontend/UI beyond the Graph Explorer pane.
 
 **Controlling MVP scope (maintainer-approved 2026-12-21):** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) defines the sprint, MVP-AC-01–11; the [version-controlled contract](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md) and companion inventory/evidence hydrate it. `RELEASE_CRITERIA.md` owns acceptance status. The independent castellan-mem preserves all existing memory functionality (including embedding, ingestion, graph construction, retrieval, packing, evidence rendering, durability, stewardship and optional paths). castellan-api is the thin authorized functional port covering the complete core inventory, not a fixed operation count. Core owns resource, session and turn lifecycle with typed outcome/config/authority contracts. The new Hermes adapter and host cutover are separate post-MVP initiative #353; legacy provider remains operational, and MVP verifies existing memory behavior independently through the API. Host-only registration/translation/placement is deferred; all underlying memory functions remain mandatory. No new integrations, network transport, schema redesign or algorithm changes. This is the approved target, not evidence of implementation or release acceptance.
+
+## Standing rules for every job
+
+These apply to every issue written with the [Agent job form](.github/ISSUE_TEMPLATE/agent-job.md). The issue adds only its own limits.
+
+- **Smallest change.** Make the smallest coherent change, reusing existing helpers and patterns.
+- **Never weaken a check.** Do not loosen a test, type check or security check to get a pass.
+- **Proof, not statements.** Every completion item names its proof and where to find it: a named test, a log, or the CI run on the exact final commit. An item without proof stays unticked.
+- **Property tests.** A rule that must always hold gets a Hypothesis test where possible. If one does not fit, say why.
+- **Show the test works.** New tests fail without the change and pass with it. Keep both logs.
+- **Real over synthetic.** Use real data, real embeddings and a real disposable database wherever possible. Generated input is for order, combinations and edge cases. Synthetic data or a mock needs a one-line reason.
+- **Private data stays out.** Never commit raw dataset text, private memories or embeddings, and never use Ray's production memories as test data.
+
+## Where documents go
+
+Every Markdown document is listed in [`docs/map.yml`](docs/map.yml) with a plain title, its project piece, its document type and its state. [`docs/README.md`](docs/README.md) is generated from that map by `python scripts/docs_map.py`; do not edit it by hand.
+
+- **New document:** add it to `docs/map.yml` in the same change, and regenerate `docs/README.md`.
+- **Placement by type:** vision, roadmap, governance and standard repository files stay where they are today. Decision records go in `docs/decisions/`. New ticket-sized spec fragments go in `docs/specs/fragments/`. Evidence goes in `docs/evals/` or `docs/reports/`.
+- **`docs/superpowers/`:** existing specs and plans there stay where they are and are current unless their map entry says otherwise. The folder name records the planning tool that wrote them; it does not make them non-authoritative, and it is not where new documents go.
+- **Finished, superseded or rejected documents** move into `docs/archive/` with `git mv`, and every link and path reference is updated in the same change. Do not leave a pointer stub at the old path.
+- **Checks:** `python scripts/docs_map.py --check` reports documents missing from the map, map entries without a file, unknown values, archived documents outside `docs/archive/`, a stale index, broken relative links and references to moved paths. It runs in CI in report-only mode.
 
 ## Conventions (cite these in reviews)
 

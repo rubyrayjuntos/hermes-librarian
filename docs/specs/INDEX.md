@@ -6,12 +6,26 @@ Ticket-sized spec fragments, assembled on the fly. Each fragment is the
 durable contract for its ticket(s); issues carry scope, acceptance and
 evidence. See ADR-005 and GOVERNANCE.md.
 
+## K1 · Application independence
+
+- [CASTELLAN-PACKAGE](fragments/CASTELLAN-PACKAGE.md) — Core package, database ownership, access and release files (proposed, V1)
+
+## K3 · Knowledge continuity
+
+- [CASTELLAN-INTERFACES](fragments/CASTELLAN-INTERFACES.md) — Hermes adapter and the single installer (proposed, V1)
+- [CASTELLAN-NAMES](fragments/CASTELLAN-NAMES.md) — Moving product names without losing data (proposed, V1)
+
 ## K6 · Provenance
 
+- [CASTELLAN-EVALUATION](fragments/CASTELLAN-EVALUATION.md) — Pull request checks and final benchmark evidence (proposed, V3)
 - [HM-00B](fragments/HM-00B.md) — Castellan MVP capability-derived API contract (proposed, V3)
 
 ## Traceability matrix
 
 | Vision | KPI | Spec | Status | Issues | Release rows |
 |---|---|---|---|---|---|
-| V3 | K6 · Provenance | [HM-00B](fragments/HM-00B.md) | proposed | 310, 313, 322, 323, 324, 325, 327, 343, 344 | MVP-AC-04, MVP-AC-05, MVP-AC-09, MVP-AC-10 |
+| V3 | K6 · Provenance | [CASTELLAN-EVALUATION](fragments/CASTELLAN-EVALUATION.md) | proposed | 381, 378, 388 | BETA-01, BETA-07 |
+| V1 | K3 · Knowledge continuity | [CASTELLAN-INTERFACES](fragments/CASTELLAN-INTERFACES.md) | proposed | 353, 383, 387 | BETA-04, BETA-05 |
+| V1 | K3 · Knowledge continuity | [CASTELLAN-NAMES](fragments/CASTELLAN-NAMES.md) | proposed | 389, 378 | BETA-06 |
+| V1 | K1 · Application independence | [CASTELLAN-PACKAGE](fragments/CASTELLAN-PACKAGE.md) | proposed | 382, 378, 353, 383 | BETA-03, BETA-08 |
+| V3 | K6 · Provenance | [HM-00B](fragments/HM-00B.md) | proposed | 310, 313, 322, 323, 324, 325, 327, 343, 344, 387 | MVP-AC-04, MVP-AC-05, MVP-AC-09, MVP-AC-10, BETA-02 |

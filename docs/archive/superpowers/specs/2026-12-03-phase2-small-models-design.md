@@ -12,7 +12,7 @@ Cognee already has an optional GLiNER2 extractor beside a default of one LLM cal
 
 ## 2. Hardware
 
-Target machine: a laptop NVIDIA T1000, 4 GB, plus CPU. The in-process embedder is already ONNX: `fastembed` loads `nomic-ai/nomic-embed-text-v1.5` ([embed.py](../../../src/hermes_librarian/embed.py), `LOCAL_MODEL_ID`). The Hub record for that repo, read 2026-12-03, reports 136,731,648 parameters, Apache-2.0, and a repository storage of about 4.2 GB because the repo holds more than the quantized ONNX file fastembed loads. The resident ONNX size on the T1000 was **not measured**.
+Target machine: a laptop NVIDIA T1000, 4 GB, plus CPU. The in-process embedder is already ONNX: `fastembed` loads `nomic-ai/nomic-embed-text-v1.5` ([embed.py](../../../../src/hermes_librarian/embed.py), `LOCAL_MODEL_ID`). The Hub record for that repo, read 2026-12-03, reports 136,731,648 parameters, Apache-2.0, and a repository storage of about 4.2 GB because the repo holds more than the quantized ONNX file fastembed loads. The resident ONNX size on the T1000 was **not measured**.
 
 Budget for anything new:
 

@@ -1,6 +1,6 @@
 """Spec 7 T7.2/T7.3 end-to-end: multi-segment sessions, each segment its own
 work_item, and already-processed (pre-Spec-7) sessions left untouched by the
-live enqueue path. Test numbers match docs/hermes-memory-dev-spec.md 7.2.
+live enqueue path. Test numbers match docs/archive/hermes-memory-dev-spec.md 7.2.
 """
 from __future__ import annotations
 

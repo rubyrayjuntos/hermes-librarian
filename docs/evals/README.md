@@ -53,7 +53,7 @@ not treated as a pass. With n=9/10 the sample was small, the "off" baseline look
 low, and the token cost per call rose. The "+45%" summary is the string in
 `t84c_final_report.json` → `decision_criteria_check` ("T8.4b's +45% raw token increase").
 The token fields above are off 2823, on 4081. Rationale:
-[`docs/hermes-memory-dev-spec.md`](../hermes-memory-dev-spec.md) §8.5.3.
+[`docs/archive/hermes-memory-dev-spec.md`](../archive/hermes-memory-dev-spec.md) §8.5.3.
 
 ## T8.4c: 30 fresh multi-span questions + 5 single-fact controls. Pass.
 
@@ -75,7 +75,7 @@ Source: [`t84c_final_report.json`](t84c_final_report.json)
   criterion is recorded as a "borderline-pass".
 - `spend_usd` is 1.445242.
 
-Caveats, also recorded in `docs/hermes-memory-dev-spec.md` §8.5.3:
+Caveats, also recorded in `docs/archive/hermes-memory-dev-spec.md` §8.5.3:
 
 - The second grader was an independent subagent, but probably from the same model family. It
   was not a different model or a human.

@@ -3,7 +3,7 @@
 **HEAD:** `26e2ee1` (docs+test: Path B first per 2026-09-08 peer review — OC-MVP-3/4 over codebase-ingest)
 **Process:** `hermes-memory-postgres:local 127.0.0.1:5450->5432 Up 2 days (healthy)` + `127.0.0.1:7890 python pid=768664` (verified `docker ps` + `ss -tulpn` this cycle). Provider `HYBRID_AGE_DSN=postgresql://hermes:***@127.0.0.1:5450/hermes_memory` (Documents/.env).
 
-This is the **first Level-6 artifact on HEAD after #78 merge** (`58e2662`). Prior `docs/reports/2026-09-07-oc-mvp-4-level6.md` was pre-merge `@ba2fd9d` and states “not a Met flip — Open until new artifact on HEAD.” This file is that new artifact for `OC-MVP-4` §§1-3 + String-ID gate.
+This is the **first Level-6 artifact on HEAD after #78 merge** (`58e2662`). Prior `docs/archive/reports/2026-09-07-oc-mvp-4-level6.md` was pre-merge `@ba2fd9d` and states “not a Met flip — Open until new artifact on HEAD.” This file is that new artifact for `OC-MVP-4` §§1-3 + String-ID gate.
 
 ---
 

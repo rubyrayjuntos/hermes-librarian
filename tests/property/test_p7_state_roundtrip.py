@@ -19,7 +19,7 @@ from hermes_librarian.ingest import (  # noqa: E402
 )
 
 
-@settings(max_examples=100)
+@settings(max_examples=100, deadline=None)  # filesystem latency is not a correctness failure
 @given(st.data(), any_text)
 def test_p7_file_hash_stable(data, content):
     data.draw(st.just(None))

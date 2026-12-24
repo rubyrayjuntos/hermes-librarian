@@ -1,6 +1,6 @@
 """hermes_librarian.config — configuration resolution (yaml > env > defaults).
 
-Config surface per docs/plans/v0.1.md §3.2:
+Config surface per docs/archive/plans/v0.1.md §3.2:
 
     # ~/.hermes/config.yaml
     hybrid_age:
@@ -88,7 +88,7 @@ class HermesLibrarianConfig:
     # regression. Default is now True. Set tiered_injection: false in a
     # profile's config to opt back into the old unlimited-full-span behavior.
     tiered_injection: bool = True
-    # Span width (2026-12-15, Ray; spec 2026-12-15-span-width-design.md): 8 full spans of a 400-character
+    # Span width (2026-12-15, Ray; spec docs/archive/superpowers/specs/2026-12-15-span-width-design.md): 8 full spans of a 400-character
     # window inside the same 1080-token cap. Judged on LongMemEval-S (500, Sonnet reader, gpt-4o judge):
     # 391/500 vs 358/500 for 4 spans of 600, no question type down. span_chars 600 with full_span_cap 4
     # restores the earlier rendering.

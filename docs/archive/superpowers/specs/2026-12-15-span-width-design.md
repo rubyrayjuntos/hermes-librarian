@@ -37,7 +37,7 @@ Against base:
 If an arm passes, the judged run costs money: ask Ray first. A passing arm would then need a real
 `span_chars` setting (default 600) before any default changes.
 
-## Round 1 result (Ray, 2026-12-15; [`2026-12-15-span-width-exit.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-15-span-width-exit.json))
+## Round 1 result (Ray, 2026-12-15; [`2026-12-15-span-width-exit.json`](../../../evals/longmemeval/500_run/artifacts/committed/2026-12-15-span-width-exit.json))
 
 Base reproduced main byte for byte (500/500 identical injected SHA-256). All arms: over_cap 0, empty 0,
 foreign 0, p95 within 0.003 s of base.
@@ -94,6 +94,6 @@ temporal-reasoning 82 → 91. Rule 3 (a string-match proxy) had rejected the arm
 as Ray's budget approval allowed. **Ray chose to make it the default.** Code: `span_chars` (default 400) and
 `full_span_cap` (default 8); `lme_span_width_exit.py default-check` (free) confirms the shipped defaults render
 the judged blocks byte for byte (500/500). Confirmed by the committed
-[`2026-12-15-gap-ladder.json`](../../evals/longmemeval/500_run/artifacts/committed/2026-12-15-gap-ladder.json): paired
+[`2026-12-15-gap-ladder.json`](../../../evals/longmemeval/500_run/artifacts/committed/2026-12-15-gap-ladder.json): paired
 +0.066 [+0.036, +0.094] capped, +0.076 [+0.048, +0.106] with the 500-token answer limit lifted, +0.048 with a
 gpt-4o reader (369 vs 345).

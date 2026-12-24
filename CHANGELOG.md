@@ -149,8 +149,8 @@ Release scope: #176, #177, #178, #179, #180, #181, #182, #183, #184 and #185, me
 ### Added
 - **Free reranker check** `lme_rerank_exit.py`: a local MiniLM-L6 cross-encoder (fastembed, no LLM) sorts the top 48 vector candidates; vector top-N vs reranked top-6/8 replayed offline with a rule fixed before the run (spec [2026-12-15 reranked deeper pool](docs/superpowers/specs/2026-12-15-rerank-deeper-pool-design.md)). Not run; no runtime change.
 - **Gap ladder runner** `lme_gap_ladder.py`: six rungs (no memory, main, cap 4000, oracle, and main/oracle with a `gpt-4o` reader), each changing one decision, with paired deltas fixed before any run (spec [2026-12-15 gap ladder](docs/superpowers/specs/2026-12-15-gap-ladder-design.md)) and a "Where the gap comes from" table on [RESULTS.md](docs/evals/longmemeval/RESULTS.md). Paid commands refuse without `--confirm-spend` and stop at `--max-usd`; `run-schedule` runs eight steps in priority order inside Ray's $14.92 budget (stops at $14.42), including an 8-spans-at-400 experiment rung and a quantity-aggregate stack that reuses verdicts for byte-identical blocks. Not run; no runtime change.
-- **Eval-only span-width arm** `lme_span_width_exit.py`: 300-character full-span windows with 4, 6 or 8 full spans against main, inside the same 1080 cap, with a rule fixed before the run (spec [2026-12-15 span width](docs/superpowers/specs/2026-12-15-span-width-design.md)). Round 1: no arm passes; 8 spans at 300 characters put every gold turn in spans for +59 net questions (mean turn recall 0.735 -> 0.836) but push 11 answers out of the window (limit 2) ([`2026-12-15-span-width-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-15-span-width-exit.json)). Round 2 arms (400/450 characters, 6 or 8 spans, same rule) added, not run. No runtime change.
-- **Free candidate-recall tool** `lme_session_diversity.py` (`probe` the served vector search once on the eval database, then `score` candidate-selection policies offline). Its first use rejected session-diverse candidates: capping a session at 2 or 3 of the 12 candidates loses gold turns on 107 / 58 questions (mean turn recall 0.847 -> 0.671 / 0.757), so no flag shipped (spec [2026-12-15 session diversity](docs/superpowers/specs/2026-12-15-session-diversity-design.md)). No runtime change.
+- **Eval-only span-width arm** `lme_span_width_exit.py`: 300-character full-span windows with 4, 6 or 8 full spans against main, inside the same 1080 cap, with a rule fixed before the run (spec [2026-12-15 span width](docs/archive/superpowers/specs/2026-12-15-span-width-design.md)). Round 1: no arm passes; 8 spans at 300 characters put every gold turn in spans for +59 net questions (mean turn recall 0.735 -> 0.836) but push 11 answers out of the window (limit 2) ([`2026-12-15-span-width-exit.json`](docs/evals/longmemeval/500_run/artifacts/committed/2026-12-15-span-width-exit.json)). Round 2 arms (400/450 characters, 6 or 8 spans, same rule) added, not run. No runtime change.
+- **Free candidate-recall tool** `lme_session_diversity.py` (`probe` the served vector search once on the eval database, then `score` candidate-selection policies offline). Its first use rejected session-diverse candidates: capping a session at 2 or 3 of the 12 candidates loses gold turns on 107 / 58 questions (mean turn recall 0.847 -> 0.671 / 0.757), so no flag shipped (spec [2026-12-15 session diversity](docs/archive/superpowers/specs/2026-12-15-session-diversity-design.md)). No runtime change.
 
 ### Fixed
 - **Packer reserve slice at raised caps** (Sprint 9 Phase A; spec [2026-12-14 packer vs flower](docs/superpowers/specs/2026-12-14-sprint9-packer-flower-design.md)): the reserve slice is now sized from at most the served 1080-token cap, so a raised budget no longer fills every full-span slot in rank order and drops grounded spans to pointers. No served change (served cap <= 1080). Regression test tests/test_packer_reserve_budget_invariance.py.
@@ -549,7 +549,7 @@ release, and it has no changelog section of its own.
   `_span_tag` (the Tier-1 / `memory_get` path) now redacts before escaping. New rules cover
   prose passwords, phone numbers and email addresses, and the JWT-shape and prose-password
   patterns were tightened against false positives. The leaked copies were scrubbed. Details:
-  `docs/hermes-memory-dev-spec.md` `8.5.1.
+  `docs/archive/hermes-memory-dev-spec.md` `8.5.1.
 - Work-item summaries redact credentials before summarizing (#115).
 - The legacy injection renderer now escapes stored content, so a span containing
   `</PAST_CONTEXT>` or a fake `<system>` block can no longer close the memory fence (#114).
@@ -614,7 +614,7 @@ Pre-release for human-observed install testing. Not a public release.
 
 ## [0.1.0] - 2026-08-24
 
-First tagged release. Six kanban cards ([docs/plans/board.md](docs/plans/board.md)).
+First tagged release. Six kanban cards ([docs/archive/plans/board.md](docs/archive/plans/board.md)).
 
 ### Added
 - **C1 — Scaffold & consolidation:** `src/hermes_librarian/` package layout with

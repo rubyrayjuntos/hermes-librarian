@@ -1,6 +1,6 @@
 # Ingestion — hash→chunk→embed→vector+graph+bridge
 
-Per `docs/plans/v0.1.md` §3/§4. `src/hermes_librarian/ingest.py: Ingestor._index_file`.
+Per `docs/archive/plans/v0.1.md` §3/§4. `src/hermes_librarian/ingest.py: Ingestor._index_file`.
 
 - Walk → `file_hash(path)` SHA-256 → state diff (skip unchanged / flag drift / prune deleted)
 - Chunk → `Embedder.embed_text` (in-process fastembed/ONNX `nomic-embed-text`, 768-dim; `HERMES_LIBRARIAN_EMBED_URL` optional) → `vec_to_literal`

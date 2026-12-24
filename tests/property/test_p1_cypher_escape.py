@@ -1,4 +1,4 @@
-"""P1 — Cypher string escaping (docs/plans/v0.1.md §6).
+"""P1 — Cypher string escaping (docs/archive/plans/v0.1.md §6).
 
 age_str output must contain no unescaped ``'`` or ``\\`` from the input, so
 arbitrary text can never break out of a Cypher string literal.

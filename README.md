@@ -2,20 +2,35 @@
 
 **Controlling MVP scope (maintainer-approved 2026-12-21):** [#310](https://github.com/rubyrayjuntos/hermes-librarian/issues/310) defines the sprint, MVP-AC-01–11; the [version-controlled contract](docs/reports/Castellan-MVP-Sprint-Contract-Reconciliation.md) and companion inventory/evidence hydrate it. `RELEASE_CRITERIA.md` owns acceptance status. The independent castellan-mem preserves all existing memory functionality (including embedding, ingestion, graph construction, retrieval, packing, evidence rendering, durability, stewardship and optional paths). castellan-api is the thin authorized functional port covering the complete core inventory, not a fixed operation count. Core owns resource, session and turn lifecycle with typed outcome/config/authority contracts. The new Hermes adapter and host cutover are separate post-MVP initiative #353; legacy provider remains operational, and MVP verifies existing memory behavior independently through the API. Host-only registration/translation/placement is deferred; all underlying memory functions remain mandatory. No new integrations, network transport, schema redesign or algorithm changes. This is the approved target, not evidence of implementation or release acceptance.
 
-# The Hermes Librarian
+# Castellan-mem
 
-**Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent).**
-Provider name `hermes-librarian`. Package `hermes-librarian`. License MIT.
+**Durable. Accountable. Yours.**
+
+Persistent memory for [Hermes Agent](https://github.com/nousresearch/hermes-agent), becoming an independent memory core. Today it is installed as the `hermes-librarian` plugin (provider name `hermes-librarian`, package `hermes-librarian`). License MIT.
 
 Unofficial plugin for Hermes Agent. Not affiliated with or endorsed by Nous Research.
 
-**v1.9.0** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag, for a single local operator. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
+**v1.9.0** (`pyproject.toml`, `src/hermes_librarian/plugin.yaml`) is the current tag, for a single local operator. The Castellan MVP was accepted on 2026-12-22 (#350/#351); the Castellan-mem 2.0.0 Beta is planned and its sprint has not started ([Sprint AD #378](https://github.com/rubyrayjuntos/hermes-librarian/issues/378)) and is not released. Postgres, pgvector, and Apache AGE share one database. Every bind in the install path is loopback (`127.0.0.1`). Production-scale rows (fleet deploys, auth off loopback, a human-judged golden set in CI) stay open in [`RELEASE_CRITERIA.md`](RELEASE_CRITERIA.md).
 
 [Vision](VISION.md) · [KPI tracker](VISION_TRACKER.md) · [Roadmap](ROADMAP.md#outcome-map) · [Decisions](docs/decisions/README.md) · [Governance](GOVERNANCE.md) · [Contribute](CONTRIBUTING.md)
 
+## Castellan-mem and the 2.0.0 Beta
+
+The memory core is independent of Hermes ([ADR-001](docs/decisions/ADR-001-independent-memory-core.md)). The planned product is castellan-mem (the complete memory core), castellan-api (a thin functional interface that exposes everything the core can do) and castellan-adapter-hermes (the Hermes adapter). Adapters identify the caller, and the core decides what that caller may do. The 2.0.0 Beta is tracked in [Sprint AD #378](https://github.com/rubyrayjuntos/hermes-librarian/issues/378), with workstreams for the [Hermes adapter #353](https://github.com/rubyrayjuntos/hermes-librarian/issues/353), [evaluation #381](https://github.com/rubyrayjuntos/hermes-librarian/issues/381), [standalone distribution #382](https://github.com/rubyrayjuntos/hermes-librarian/issues/382), [one installer and CLI #383](https://github.com/rubyrayjuntos/hermes-librarian/issues/383), [session end separate from shutdown #387](https://github.com/rubyrayjuntos/hermes-librarian/issues/387), [remote-embedding compatibility #388](https://github.com/rubyrayjuntos/hermes-librarian/issues/388) and [product naming #389](https://github.com/rubyrayjuntos/hermes-librarian/issues/389). Until the Beta ships, the install steps below are the supported path.
+
+The core package is `castellan-mem` and its Python import name is `castellan_mem` (Ray, 2026-12-23). The code on `main` still imports as `castellan`; the change is Beta work in [#382](https://github.com/rubyrayjuntos/hermes-librarian/issues/382).
+
+Still undecided, and not settled by this README:
+
+- whether Castellan uses its own database or shares one (a proposal that it uses its own database is under review in #382);
+- who supplies Postgres;
+- whether the current `hermes_librarian` plugin keeps shipping.
+
+The GitHub repository has not been renamed, so links keep the `rubyrayjuntos/hermes-librarian` URL.
+
 ## What it is
 
-The Hermes Librarian gives Hermes Agent long-term memory that stays on your machine. It stores each conversation turn in one local Postgres database (pgvector for vectors, Apache AGE for the graph), embeds the text in-process, and before each reply injects the most relevant past turns into the prompt as a small `<memory>` block. Rules extract facts (claims) in a background worker, off the prompt path. Every service binds to loopback (`127.0.0.1`).
+Castellan-mem gives Hermes Agent long-term memory that stays on your machine. It stores each conversation turn in one local Postgres database (pgvector for vectors, Apache AGE for the graph), embeds the text in-process, and before each reply injects the most relevant past turns into the prompt as a small `<memory>` block. Rules extract facts (claims) in a background worker, off the prompt path. Every service binds to loopback (`127.0.0.1`).
 
 You need Python 3.11+, Docker, and Hermes Agent. The installer starts the database container (Postgres + pgvector + AGE) for you. The short version:
 
@@ -42,7 +57,7 @@ The accuracy cost of that choice is small. On LongMemEval-S (500 questions, `gpt
 
 <a id="Quick-Start"></a>
 
-Today's install path is the wheel built from the `v1.8.0` tag, then `hermes-librarian-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-librarian/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
+Today's install path is the wheel built from the `v1.9.0` tag, then `hermes-librarian-install`. That command is the single front door (#138). It brings up the installed database on `127.0.0.1:5452` / `hermes_memory_installed`, then installs this package into `~/.hermes/hermes-librarian/venv` and wires the setup skill through `skills.external_dirs`. Nothing is published to PyPI. A push of a `v*` tag runs the `release` job in `.github/workflows/ci.yml` after lint, property, integration, `wheel (clean venv)`, `schema (fresh AGE)`, and `release gate (static)`. The release job checks the tag against `pyproject.toml` and `CHANGELOG.md`, then attaches the `dist/*.whl` from the clean-venv job to the GitHub Release. It does not publish that wheel to a package index.
 
 ### Prerequisites
 
@@ -148,7 +163,7 @@ Uninstall does not remove:
 ## Read next
 
 - **[PRINCIPLES.md](PRINCIPLES.md)** — seven principles: accessible, purposeful compute, owned, inspectable, optional complexity, evidence, and a community voice.
-- **[ROADMAP.md](ROADMAP.md)** — the public plan. Sprint 0 was the v1.0.2 patch. Sprint 4 shipped in v1.3.0, with `quantity_aggregate` default off (the full Sprint 4 exit is not claimed). Sprint 5 shipped in v1.4.0 behind flags that default off. Sprint 6 shipped in v1.5.0 behind flags that default off. Sprint 7 shipped in v1.6.0 behind `adaptive_k`, which defaults off. Since v1.6.0, recall-first packing, `span_window: match` (#179) and 8 spans × 400 characters (#185) became defaults; see [What v1.7.0 actually does](#what-v170-actually-does). New behavior merges turned off until its own recorded comparison says to turn it on.
+- **[ROADMAP.md](ROADMAP.md)** — the public plan: the accepted Castellan MVP, the Castellan-mem 2.0.0 Beta workstreams, and the outcome map. Earlier sprint detail is kept in the archive.
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — how to set up, test, and open a pull request. The maintainer merges.
 - **[docs/README.md](docs/README.md)** — map of the spec, the pane contract, and the archive.
 - **[docs/evals/longmemeval/RESULTS.md](docs/evals/longmemeval/RESULTS.md)** — LongMemEval-S scores, their setup, and how to recompute them.
