@@ -97,6 +97,37 @@ def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _blank(text: Any) -> bool:
+    return not isinstance(text, str) or not text.strip()
+
+
+def plan_memory_removal(content: Any, metadata: Optional[Dict[str, Any]]) -> Tuple[str, str]:
+    """Decide how one remove request selects notes. Returns (mode, text).
+
+    Hermes reports a removed note as content='' with metadata old_text (the short
+    search text) and previous_content (the full removed note). Rules:
+    - previous_content present and not blank: ("exact", previous_content);
+    - otherwise old_text present and not blank: ("unique", old_text);
+    - otherwise non-blank content: ("substring", content), the documented rule for
+      callers that pass the note text as content;
+    - anything blank: ("none", ""), which never deletes.
+    A present but blank previous_content or old_text never falls back to a broader rule.
+    """
+    meta = metadata if isinstance(metadata, dict) else {}
+    if meta.get("previous_content") is not None:
+        prev = meta.get("previous_content")
+        if not _blank(prev):
+            return "exact", str(prev)
+        if meta.get("old_text") is None:
+            return "none", ""
+    if meta.get("old_text") is not None:
+        old = meta.get("old_text")
+        return ("none", "") if _blank(old) else ("unique", str(old))
+    if _blank(content):
+        return "none", ""
+    return "substring", content
+
+
 _SAFE_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -157,6 +188,21 @@ _LIVE = "('pending', 'leased', 'retryable')"
 MODEL_BATCH_SIZE = 8
 MODEL_BATCH_IDLE_S = 600
 MODEL_BATCH_MAX_WAIT_S = 1800
+
+
+@dataclass
+class RemoveOutcome:
+    """Result of one remove request.
+
+    deleted is how many rows were removed. matched is how many rows the
+    request's text selected. result is one of: applied, not_found,
+    ambiguous (search text matched several notes: nothing deleted), no_text
+    (no usable text: nothing deleted).
+    """
+
+    deleted: int
+    matched: int
+    result: str = "applied"
 
 
 @dataclass(frozen=True)
@@ -1542,10 +1588,63 @@ class _StorageContext(_StoreMergeMixin, _ConceptStoreMixin, _ExpandMixin, _Explo
                 return ReplaceOutcome(updated=0, matched=matched, result="present")
             return ReplaceOutcome(updated=1, matched=matched, result="applied")
 
+    async def remove_memory_from_write(
+        self,
+        agent_identity: str,
+        target: str,
+        content: Any,
+        metadata: Optional[Dict[str, Any]] = None,
+    ) -> "RemoveOutcome":
+        """Apply one remove request (live or replayed from the outbox) by the rules in
+        plan_memory_removal. Only rows of this owner and target are considered.
+        Logs counts only, never note text."""
+        mode, text = plan_memory_removal(content, metadata)
+        if mode == "none":
+            logger.info("memory remove ignored: no usable note text (owner scoped)")
+            return RemoveOutcome(deleted=0, matched=0, result="no_text")
+        async with self.pool.acquire() as conn:
+            async with conn.transaction():
+                if mode == "exact":
+                    rows = await conn.fetch(
+                        "SELECT id FROM memory_entries WHERE agent_identity = $1 "
+                        "AND target = $2 AND content = $3 FOR UPDATE",
+                        agent_identity, target, text,
+                    )
+                else:
+                    rows = await conn.fetch(
+                        "SELECT id FROM memory_entries WHERE agent_identity = $1 "
+                        "AND target = $2 AND content LIKE $3 ESCAPE '\\' FOR UPDATE",
+                        agent_identity, target, f"%{_escape_like(text)}%",
+                    )
+                matched = len(rows)
+                if mode == "unique" and matched != 1:
+                    logger.info(
+                        "memory remove by search text skipped: matched=%d (needs exactly 1)",
+                        matched,
+                    )
+                    return RemoveOutcome(
+                        deleted=0, matched=matched,
+                        result="not_found" if matched == 0 else "ambiguous",
+                    )
+                if matched == 0:
+                    return RemoveOutcome(deleted=0, matched=0, result="not_found")
+                status = await conn.execute(
+                    "DELETE FROM memory_entries WHERE id = ANY($1::bigint[]) "
+                    "AND agent_identity = $2 AND target = $3",
+                    [r["id"] for r in rows], agent_identity, target,
+                )
+        try:
+            deleted = int(str(status).rsplit(" ", 1)[-1])
+        except (TypeError, ValueError):
+            deleted = 0
+        return RemoveOutcome(deleted=deleted, matched=matched, result="applied")
+
     async def remove_memory_entries(
         self, agent_identity: str, target: str, content_substr: str
     ) -> int:
         """Delete matching entries; returns how many rows were removed (decision ``n_targets``)."""
+        if _blank(content_substr):
+            return 0  # empty or whitespace-only text never deletes
         async with self.pool.acquire() as conn:
             status = await conn.execute(
                 """

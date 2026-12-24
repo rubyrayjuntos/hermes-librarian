@@ -6,6 +6,9 @@ versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Removing one note no longer deletes every note in the list.** When Hermes removes a saved note, it tells the memory provider with an empty text and puts the removed note in the details (the full note as previous_content, plus the short search text as old_text). The Hermes plugin and the Castellan core looked only at the empty text, so the delete matched every note of that owner and list. Now a removal deletes only the note whose text equals previous_content. If only the search text is present, it deletes only when exactly one note contains it; with no match or several matches it deletes nothing and logs how many matched, never the text. A caller that passes the note text directly keeps the earlier substring behavior, except that empty or whitespace-only text now deletes nothing, including in the store function itself, so removal requests queued before the upgrade and replayed afterwards cannot wipe a list. Other owners and the other list are never touched.
+
 ## [1.9.0] - 2026-12-22
 
 **The Castellan MVP release.** The sprint contract (#310) redefined the product as castellan-mem (the standalone memory core) + castellan-api (a thin, capability-derived functional interface) + castellan-adapter (per-endpoint shims; Hermes is the current adapter, and its cutover is post-MVP work). The maintainer accepted the MVP on 2026-12-22, with acceptance recorded on the D6 issues (#350, #351), after the extraction below reached paired proto-benchmark parity with the legacy provider: 500/500 exact retrieval matches at $0 of paid evaluation. v1.8.0 remains the frozen benchmark baseline; no new LongMemEval run was made for this release, and the existing totals (403/500, 331/500, 369/500) were re-verified offline from the committed artifacts instead. The version sites were set to 1.9.0 in #330, and RELEASE_CRITERIA was rewritten for the Castellan MVP bar in #379 (D6-T2, #348).

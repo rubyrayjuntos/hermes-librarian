@@ -780,9 +780,12 @@ class HermesLibrarianMemoryProvider(MemoryProvider):
                             agent_identity, target, content, vec_literal, metadata,
                         )
                 elif action == "remove":
-                    n_targets = int(await store.remove_memory_entries(
-                        agent_identity, target, content,
-                    ) or 0)
+                    # Hermes sends content='' with old_text/previous_content in metadata;
+                    # the store picks the one named note and never deletes on blank text.
+                    removal = await store.remove_memory_from_write(
+                        agent_identity, target, content, metadata,
+                    )
+                    n_targets, matched = int(removal.deleted), int(removal.matched)
                 item["_persisted"] = True
                 self._decide(
                     {"add": "retain_admit", "replace": "correct", "remove": "delete"}.get(
