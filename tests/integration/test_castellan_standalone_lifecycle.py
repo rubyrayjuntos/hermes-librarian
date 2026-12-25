@@ -24,6 +24,7 @@ from castellan import (
     record_turn,
     search_memory,
 )
+from castellan.embedding import warm_local_embedder
 
 pytestmark = pytest.mark.integration
 
@@ -66,13 +67,20 @@ def guarded_config(request, hermes_test_dsn, tmp_path, monkeypatch):
         names = conn.execute("SELECT datname FROM pg_database").fetchall()
     assert not any(name.startswith("hermes_memory") for (name,) in names)
     request.getfixturevalue("migrated_db")
-    return CastellanConfig.from_environment(
+    config = CastellanConfig.from_environment(
         {"CASTELLAN_PG_PASSWORD": unquote(parts.password)},
         host=parts.hostname, port=port, user=unquote(parts.username),
         database="hermes_test",
         application_name=f"castellan-standalone-{uuid4().hex[:8]}",
         embed_cache_dir=str(tmp_path / "models"),
         open_timeout_s=15, close_timeout_s=10)
+    # Download the model into the disposable cache now, during setup.
+    # Otherwise the first embed pays the download inside the reopened
+    # prefetch, whose budget is the 2-second default, and a slow download
+    # fails the search instead of the network. Same pattern as the
+    # warm-up suite's settings fixture.
+    warm_local_embedder(cache_dir=str(tmp_path / "models"))
+    return config
 
 
 def _policy(owner: str):
